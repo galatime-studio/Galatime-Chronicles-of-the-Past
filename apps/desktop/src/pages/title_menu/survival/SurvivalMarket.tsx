@@ -2,17 +2,20 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
-import { ControlIcon, InventoryIcon, SelectorIcon, UnknownIcon } from '@/assets/GalatimeIcon';
+import { ChangeIcon, ControlIcon, InventoryIcon, SelectorIcon, UnknownIcon } from '@/assets/GalatimeIcon';
 import { SURVIVAL_HEAL_COST, SURVIVAL_HEAL_FRACTION } from '@/constants/SurvivalConstants';
 import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
-import type { BaseStats } from '@/types/EntityDataType';
-import type { ItemDefinition, ItemRarity } from '@/types/InventoryType';
+import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
+import type { ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
-import type { SurvivalRun } from '@/types/SurvivalType';
+import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
-import { canBuySurvivalItem } from './survivalModel';
+import { canBuySurvivalItem, type SurvivalPackEntity } from './survivalModel';
 import { SurvivalCharacter } from './SurvivalCharacter';
+import { SurvivalPacks } from './SurvivalPacks';
+import { SurvivalTeam } from './SurvivalTeam';
+import { RARITY_CLASS } from './survivalPresentation';
 
 interface SurvivalMarketProps {
     run: SurvivalRun;
@@ -27,14 +30,23 @@ interface SurvivalMarketProps {
     progression: PlayerProgression;
     /** Arthur's authored stats, before bought increases. */
     baseStats: BaseStats | null;
+    /** Every authored character, used by the team board and pack pool. */
+    characters: readonly CharacterData[];
+    /** Every authored mob, used by the team board and pack pool. */
+    mobs: readonly MobData[];
+    /** Entities this run's recruit pack may draw. */
+    packPool: readonly SurvivalPackEntity[];
     onHeal: () => void;
     onBuy: (itemId: string) => void;
+    onBuyPack: () => void;
+    onSetTeamSlot: (uid: string, line: SurvivalLine | null) => void;
+    onSell: (uid: string, price: number) => void;
     onImproveStat: (stat: PlayerStatKey) => void;
     onStart: () => void;
     onSettings: () => void;
 }
 
-type MarketTabId = 'shop' | 'inventory' | 'character' | 'skillTree' | 'fountain';
+type MarketTabId = 'shop' | 'packs' | 'team' | 'inventory' | 'character' | 'skillTree' | 'fountain';
 
 interface MarketTab {
     id: MarketTabId;
@@ -54,15 +66,6 @@ const RESOURCE_LABEL: Record<string, string> = {
     hp: 'HP',
     mana: 'MP',
     stamina: 'SP',
-};
-
-/** Rarity is a colour cue everywhere it is printed. */
-const RARITY_CLASS: Record<ItemRarity, string> = {
-    common: 'text-white/50',
-    uncommon: 'text-galatime-success',
-    rare: 'text-galatime-primaryHover',
-    epic: 'text-galatime-accent',
-    legendary: 'text-galatime-warning',
 };
 
 /** A compact shelf label such as `HP +30 · MP +20`. */
@@ -138,8 +141,14 @@ export function SurvivalMarket({
     stock,
     progression,
     baseStats,
+    characters,
+    mobs,
+    packPool,
     onHeal,
     onBuy,
+    onBuyPack,
+    onSetTeamSlot,
+    onSell,
     onImproveStat,
     onStart,
     onSettings,
@@ -185,6 +194,18 @@ export function SurvivalMarket({
         {
             id: 'shop',
             labelKey: 'survival.tabs.shop',
+            disabled: false,
+        },
+        {
+            id: 'packs',
+            labelKey: 'survival.tabs.packs',
+            icon: <UnknownIcon className={TAB_ICON_CLASS} />,
+            disabled: false,
+        },
+        {
+            id: 'team',
+            labelKey: 'survival.tabs.team',
+            icon: <ChangeIcon className={TAB_ICON_CLASS} />,
             disabled: false,
         },
         {
@@ -313,7 +334,17 @@ export function SurvivalMarket({
                 </aside>
 
                 <section className="flex flex-col gap-3 lg:min-h-0">
-                    {activeTab === 'character' ? (
+                    {activeTab === 'packs' ? (
+                        <SurvivalPacks run={run} pool={packPool} onBuy={onBuyPack} />
+                    ) : activeTab === 'team' ? (
+                        <SurvivalTeam
+                            run={run}
+                            characters={characters}
+                            mobs={mobs}
+                            onSetSlot={onSetTeamSlot}
+                            onSell={onSell}
+                        />
+                    ) : activeTab === 'character' ? (
                         <SurvivalCharacter
                             progression={progression}
                             baseStats={baseStats}

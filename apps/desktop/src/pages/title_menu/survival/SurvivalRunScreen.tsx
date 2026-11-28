@@ -5,7 +5,7 @@ import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
 import { SURVIVAL_CHARACTER_ID } from '@/constants/SurvivalConstants';
 import { fetchCombatInventory } from '@/controllers/combatController';
-import { fetchAllMobs, fetchCharacter } from '@/controllers/entityController';
+import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController';
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
 import { resolveUnitSprite } from '@/services/combatSpriteService';
 import { getEntityImages } from '@/services/entityImageService';
@@ -17,18 +17,19 @@ import {
     gainExperience,
     improveStat,
 } from '@/services/progressionService';
-import type { BaseStats, MobData } from '@/types/EntityDataType';
+import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type {
     CombatEncounter as CombatEncounterData,
     CombatOutcome,
     CombatState,
 } from '@/types/CombatType';
 import type { PlayerStatKey } from '@/types/ProgressionType';
-import type { SurvivalRun } from '@/types/SurvivalType';
+import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { useControlListener } from '@/context/GameContext';
 import { SettingsScreen } from '../SettingsScreen';
 import { SurvivalDefeat, type SurvivalDefeatSummary } from './SurvivalDefeat';
 import { SurvivalMarket } from './SurvivalMarket';
+import { SurvivalPackReveal } from './SurvivalPackReveal';
 import { SurvivalVictory, type SurvivalVictorySummary } from './SurvivalVictory';
 import {
     buySurvivalItem,
@@ -36,14 +37,22 @@ import {
     countGoldCoins,
     createSurvivalEncounter,
     healSurvivalRun,
+    openSurvivalPack,
     raiseSurvivalMaxHp,
     resolveSurvivalDefeat,
     resolveSurvivalVictory,
+    sellSurvivalEntity,
+    setSurvivalTeamSlot,
     survivalCurrentHp,
     survivalMaxHp,
+    survivalPackPool,
     survivalRoundCoinReward,
     survivalShopStock,
 } from './survivalModel';
+import {
+    survivalEntityDisplay,
+    type SurvivalEntityDisplay,
+} from './survivalPresentation';
 
 interface SurvivalRunScreenProps {
     save: SaveData;
@@ -76,9 +85,13 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const [victory, setVictory] = useState<SurvivalVictorySummary | null>(null);
     const [clearedRound, setClearedRound] = useState<number | null>(null);
     const [waveMobs, setWaveMobs] = useState<MobData[] | null>(null);
+    const [characters, setCharacters] = useState<CharacterData[] | null>(null);
     const [arthurBaseStats, setArthurBaseStats] = useState<BaseStats | null>(null);
+    const [packReveal, setPackReveal] = useState<SurvivalEntityDisplay | null>(null);
     // The first-round launch must happen once, even across the state updates it causes.
     const autoStarted = useRef(false);
+    /** Guards the pack against a double click paying twice. */
+    const packOpening = useRef(false);
     /** Enemies authored into the current wave, fixed before any split can add units. */
     const waveEnemiesPlaced = useRef(0);
 
@@ -87,13 +100,15 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     useEffect(() => {
         let active = true;
 
-        void Promise.all([fetchAllMobs(), fetchCharacter('arthur')]).then(([mobs, arthur]) => {
+        void Promise.all([fetchAllMobs(), fetchAllCharacters()]).then(([mobs, loadedCharacters]) => {
             if (!active) return;
             // Waves draw from the mob folder; only mobs that actually ship
             // sprites in `public/images/entities/mobs` can stand in the arena.
             setWaveMobs(mobs.filter((mob) => (
                 getEntityImages({ type: 'mob', id: mob.id, name: mob.name }).length > 0
             )));
+            setCharacters(loadedCharacters);
+            const arthur = loadedCharacters.find((character) => character.id === SURVIVAL_CHARACTER_ID);
             setArthurBaseStats(arthur ? arthur.base_stats : null);
         });
 
@@ -114,7 +129,14 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const baseMaxHp = (arthurBaseStats?.hp ?? 0) + (record.progression.statBonuses.maxHp ?? 0);
     const maxHp = survivalMaxHp(run, Math.max(1, baseMaxHp));
     const currentHp = survivalCurrentHp(run, maxHp);
-    const ready = arthurBaseStats !== null && waveMobs !== null && waveMobs.length > 0;
+    const ready = arthurBaseStats !== null
+        && waveMobs !== null
+        && waveMobs.length > 0
+        && characters !== null;
+    const packPool = useMemo(
+        () => survivalPackPool(characters ?? [], waveMobs ?? []),
+        [characters, waveMobs],
+    );
     // The shelf is derived from the chronicle seed and the round, so it changes
     // only when the run advances — never between two renders of the same visit.
     const shopStock = useMemo(
@@ -135,6 +157,46 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         if (!item) return;
 
         const nextRun = buySurvivalItem(run, item);
+        if (nextRun === run) return;
+        void persist({ ...record, survival: nextRun });
+    }, [run, record, persist]);
+
+    const buyPack = useCallback(() => {
+        if (packOpening.current || packReveal || !characters || !waveMobs) return;
+
+        const result = openSurvivalPack(
+            run,
+            packPool,
+            createSeededCombatRandom(`survival-pack:${record.seed}:${run.packPulls}`),
+        );
+        if (!result) return;
+
+        const display = survivalEntityDisplay(
+            result.pulled.entityType,
+            result.pulled.entityId,
+            characters,
+            waveMobs,
+        );
+        if (!display) return;
+
+        packOpening.current = true;
+        setPackReveal(display);
+        void persist({ ...record, survival: result.run });
+    }, [packReveal, characters, waveMobs, run, packPool, record, persist]);
+
+    const closePackReveal = useCallback(() => {
+        packOpening.current = false;
+        setPackReveal(null);
+    }, []);
+
+    const setTeamSlot = useCallback((uid: string, line: SurvivalLine | null) => {
+        const nextRun = setSurvivalTeamSlot(run, uid, line);
+        if (nextRun === run) return;
+        void persist({ ...record, survival: nextRun });
+    }, [run, record, persist]);
+
+    const sellEntity = useCallback((uid: string, price: number) => {
+        const nextRun = sellSurvivalEntity(run, uid, price);
         if (nextRun === run) return;
         void persist({ ...record, survival: nextRun });
     }, [run, record, persist]);
@@ -201,12 +263,16 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         const enemiesPlaced = waveEnemiesPlaced.current;
         setEncounter(null);
 
-        if (outcome === 'victory') {
+        // Arthur's fall ends the run even when the recruits finish the wave:
+        // the run's health, bag and progression belong to him alone.
+        const arthur = state.units.find((unit) => (
+            unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
+        ));
+        const arthurFell = !arthur || arthur.currentHp <= 0;
+
+        if (outcome === 'victory' && !arthurFell) {
             // The picker spent items straight into the combat session, so the
             // remaining bag has to be read back before the session is closed.
-            const arthur = state.units.find((unit) => (
-                unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
-            ));
             const carried = arthur ? fetchCombatInventory(state.sessionId, arthur.id) : null;
             const inventory = carried?.ok
                 ? Object.fromEntries(
@@ -257,7 +323,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
      * left to back out of. A popup mutes this the same way it mutes Back.
      */
     useControlListener(
-        settingsOpen || (phase !== 'combat' && phase !== 'market')
+        settingsOpen || packReveal !== null || (phase !== 'combat' && phase !== 'market')
             ? {}
             : { deny: () => setSettingsOpen(true) },
         { mutedByModal: true },
@@ -382,12 +448,22 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 stock={shopStock}
                 progression={record.progression}
                 baseStats={arthurBaseStats}
+                characters={characters ?? []}
+                mobs={waveMobs ?? []}
+                packPool={packPool}
                 onHeal={heal}
                 onBuy={buyItem}
+                onBuyPack={buyPack}
+                onSetTeamSlot={setTeamSlot}
+                onSell={sellEntity}
                 onImproveStat={improveCharacterStat}
                 onStart={startRound}
                 onSettings={() => setSettingsOpen(true)}
             />
+
+            {packReveal && (
+                <SurvivalPackReveal display={packReveal} onContinue={closePackReveal} />
+            )}
         </motion.div>
     );
 }

@@ -12,20 +12,27 @@ import {
     SURVIVAL_COIN_PER_DEFEATED_MOB,
     SURVIVAL_HEAL_COST,
     SURVIVAL_HEAL_FRACTION,
+    SURVIVAL_PACK_PRICE,
+    SURVIVAL_PACK_RARITY_WEIGHTS,
+    SURVIVAL_RARITY_ORDER,
     SURVIVAL_ROUND_SCALING,
+    SURVIVAL_SELL_PRICES,
     SURVIVAL_SHOP_RARITY_MIN_ROUND,
     SURVIVAL_SHOP_RARITY_WEIGHTS,
     SURVIVAL_SHOP_SIZE,
+    SURVIVAL_TEAM_LINE_SIZE,
     SURVIVAL_WAVE_BUDGET_BASE,
     SURVIVAL_WAVE_BUDGET_GROWTH,
     SURVIVAL_WAVE_COST_DIVISOR,
+    createDefaultSurvivalRun,
+    isItemRarity,
 } from '../../../constants/SurvivalConstants';
 import { threatScore } from '../../../services/combat/threatScore';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
 import { addItem } from '../../../services/inventory/entityInventoryService';
-import type { MobData } from '../../../types/EntityDataType';
-import type { EntityInventoryState, ItemDefinition } from '../../../types/InventoryType';
-import type { SurvivalRun } from '../../../types/SurvivalType';
+import type { CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
+import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
+import type { SurvivalEntityType, SurvivalLine, SurvivalRun } from '../../../types/SurvivalType';
 import type {
     CombatEncounter,
     CombatEncounterMember,
@@ -180,6 +187,283 @@ export function buySurvivalItem(run: SurvivalRun, item: ItemDefinition): Surviva
     return { ...run, coins: run.coins - item.price, inventory };
 }
 
+/** Threat score of any entity, used when a character has no authored rarity. */
+export function entityThreat(entity: EntitiesData): number {
+    const base = entity.base_stats;
+
+    return threatScore({
+        hp: base.hp,
+        physicalAttack: base.physical_attack,
+        magicalAttack: base.magical_attack,
+        physicalDefense: base.physical_defense,
+        magicalDefense: base.magical_defense,
+    });
+}
+
+/** Threat thresholds that map a character without authored rarity onto a band. */
+const RARITY_THREAT_BANDS: ReadonlyArray<{ rarity: ItemRarity; minimum: number }> = [
+    { rarity: 'legendary', minimum: 2200 },
+    { rarity: 'epic', minimum: 1400 },
+    { rarity: 'rare', minimum: 800 },
+    { rarity: 'uncommon', minimum: 400 },
+];
+
+/** A character's recruit rarity: authored when valid, otherwise derived from threat. */
+export function characterRarity(character: CharacterData): ItemRarity {
+    if (isItemRarity(character.rarity)) return character.rarity;
+
+    const threat = entityThreat(character);
+    return RARITY_THREAT_BANDS.find((band) => threat >= band.minimum)?.rarity ?? 'common';
+}
+
+/** A mob's authored rarity, or `null` when the YAML is malformed. */
+export function mobRarity(mob: MobData): ItemRarity | null {
+    return isItemRarity(mob.rarity) ? mob.rarity : null;
+}
+
+/** One entity that can come out of a recruit pack. */
+export interface SurvivalPackEntity {
+    entityType: SurvivalEntityType;
+    entityId: string;
+    rarity: ItemRarity;
+}
+
+/** One rarity's share of a pack's odds. */
+export interface SurvivalPackOdd {
+    rarity: ItemRarity;
+    weight: number;
+    chance: number;
+}
+
+/** The outcome of opening a pack. */
+export interface SurvivalPackResult {
+    run: SurvivalRun;
+    pulled: SurvivalPackEntity;
+    uid: string;
+}
+
+/**
+ * Everything a pack may draw this run.
+ *
+ * Arthur is excluded (the player already owns him), characters use their
+ * authored rarity with a threat fallback, and mobs with an invalid rarity are
+ * skipped. Sorting by type then id keeps seeded draws stable.
+ */
+export function survivalPackPool(
+    characters: readonly CharacterData[],
+    mobs: readonly MobData[],
+): SurvivalPackEntity[] {
+    const entries: SurvivalPackEntity[] = [];
+    const seen = new Set<string>();
+
+    const add = (entityType: SurvivalEntityType, entityId: string, rarity: ItemRarity) => {
+        const key = `${entityType}:${entityId}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        entries.push({ entityType, entityId, rarity });
+    };
+
+    for (const character of characters) {
+        if (character.id === SURVIVAL_CHARACTER_ID) continue;
+        add('character', character.id, characterRarity(character));
+    }
+    for (const mob of mobs) {
+        const rarity = mobRarity(mob);
+        if (rarity) add('mob', mob.id, rarity);
+    }
+
+    return entries.sort((a, b) => (
+        a.entityType.localeCompare(b.entityType) || a.entityId.localeCompare(b.entityId)
+    ));
+}
+
+/** Odds of each rarity actually present in a pool, normalized to 100%. */
+export function survivalPackOdds(pool: readonly SurvivalPackEntity[]): SurvivalPackOdd[] {
+    const available = new Set(pool.map((entry) => entry.rarity));
+    const rarities = SURVIVAL_RARITY_ORDER.filter((rarity) => available.has(rarity));
+    const totalWeight = rarities.reduce(
+        (total, rarity) => total + SURVIVAL_PACK_RARITY_WEIGHTS[rarity],
+        0,
+    );
+
+    return rarities.map((rarity) => {
+        const weight = SURVIVAL_PACK_RARITY_WEIGHTS[rarity];
+        return { rarity, weight, chance: totalWeight > 0 ? weight / totalWeight : 0 };
+    });
+}
+
+/**
+ * Opens one pack: pay, roll a rarity, then draw uniformly inside that rarity.
+ *
+ * The roll only considers rarities the pool can actually provide, so a pool
+ * without legendaries never wastes a legendary roll. Duplicate entities are
+ * allowed and become a new instance with a `#2`, `#3`, … uid.
+ */
+export function openSurvivalPack(
+    run: SurvivalRun,
+    pool: readonly SurvivalPackEntity[],
+    random: () => number = Math.random,
+): SurvivalPackResult | null {
+    if (run.coins < SURVIVAL_PACK_PRICE || pool.length === 0) return null;
+
+    const byRarity = new Map<ItemRarity, SurvivalPackEntity[]>();
+    for (const entry of pool) {
+        const bucket = byRarity.get(entry.rarity);
+        if (bucket) bucket.push(entry);
+        else byRarity.set(entry.rarity, [entry]);
+    }
+
+    const rarities = SURVIVAL_RARITY_ORDER.filter((rarity) => byRarity.has(rarity));
+    if (rarities.length === 0) return null;
+
+    const totalWeight = rarities.reduce(
+        (total, rarity) => total + SURVIVAL_PACK_RARITY_WEIGHTS[rarity],
+        0,
+    );
+    let roll = random() * totalWeight;
+    let rarity = rarities[rarities.length - 1];
+    for (const candidate of rarities) {
+        roll -= SURVIVAL_PACK_RARITY_WEIGHTS[candidate];
+        if (roll < 0) {
+            rarity = candidate;
+            break;
+        }
+    }
+
+    const candidates = byRarity.get(rarity) ?? [];
+    if (candidates.length === 0) return null;
+    const pulled = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+
+    const baseUid = `${pulled.entityType}:${pulled.entityId}`;
+    const used = new Set(run.roster.map((entry) => entry.uid));
+    let uid = baseUid;
+    let copy = 2;
+    while (used.has(uid)) {
+        uid = `${baseUid}#${copy}`;
+        copy += 1;
+    }
+
+    return {
+        run: {
+            ...run,
+            coins: run.coins - SURVIVAL_PACK_PRICE,
+            roster: [
+                ...run.roster,
+                { uid, entityType: pulled.entityType, entityId: pulled.entityId },
+            ],
+            packPulls: run.packPulls + 1,
+        },
+        pulled,
+        uid,
+    };
+}
+
+/** Coins paid for selling one recruit of this rarity. */
+export function survivalSellPrice(rarity: ItemRarity): number {
+    return SURVIVAL_SELL_PRICES[rarity];
+}
+
+/** Whether a roster entry is Arthur, who is never removable or sellable. */
+export function isSurvivalArthur(entityType: SurvivalEntityType, entityId: string): boolean {
+    return entityType === 'character' && entityId === SURVIVAL_CHARACTER_ID;
+}
+
+/** Sells one owned recruit; Arthur, unknown uids and non-positive prices are refused. */
+export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number): SurvivalRun {
+    const entry = run.roster.find((candidate) => candidate.uid === uid);
+    if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
+    if (!Number.isFinite(price) || price <= 0) return run;
+
+    return {
+        ...run,
+        coins: run.coins + Math.round(price),
+        roster: run.roster.filter((candidate) => candidate.uid !== uid),
+        team: run.team.filter((slot) => slot.uid !== uid),
+    };
+}
+
+/**
+ * Places or moves a recruit, or removes it with `null`.
+ *
+ * Arthur may move between lanes but can never leave the team. A target lane
+ * refuses the move when it already holds three other recruits.
+ */
+export function setSurvivalTeamSlot(
+    run: SurvivalRun,
+    uid: string,
+    line: SurvivalLine | null,
+): SurvivalRun {
+    const entry = run.roster.find((candidate) => candidate.uid === uid);
+    if (!entry) return run;
+
+    const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
+    if (line === null) {
+        if (arthur || !run.team.some((slot) => slot.uid === uid)) return run;
+        return { ...run, team: run.team.filter((slot) => slot.uid !== uid) };
+    }
+
+    const current = run.team.find((slot) => slot.uid === uid);
+    if (current?.line === line) return run;
+
+    const occupied = run.team.filter((slot) => slot.line === line && slot.uid !== uid).length;
+    if (occupied >= SURVIVAL_TEAM_LINE_SIZE) return run;
+
+    const front = run.team.filter((slot) => slot.line === 'front' && slot.uid !== uid);
+    const rear = run.team.filter((slot) => slot.line === 'rear' && slot.uid !== uid);
+    const target = line === 'front' ? front : rear;
+    target.push({ uid, line });
+
+    return { ...run, team: [...front, ...rear] };
+}
+
+/**
+ * The allies a wave starts with.
+ *
+ * Every recruit on the formation is player-controlled. Only Arthur carries the
+ * run's inventory, bought stat increases and current health into the fight;
+ * recruits always enter at full health. Arthur is unshifted if a malformed run
+ * somehow lacks him.
+ */
+export function survivalAllies(
+    run: SurvivalRun,
+    characterStats?: Partial<CombatStats>,
+): CombatEncounterMember[] {
+    const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
+    const allies: CombatEncounterMember[] = [];
+
+    for (const slot of run.team) {
+        const entry = roster.get(slot.uid);
+        if (!entry) continue;
+
+        const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
+        allies.push({
+            entityId: entry.entityId,
+            entityType: entry.entityType,
+            line: slot.line,
+            isPlayerControlled: true,
+            ...(arthur ? {
+                inventory: { ...run.inventory },
+                ...(characterStats ? { stats: characterStats } : {}),
+                ...(run.hp === null ? {} : { currentHp: run.hp }),
+            } : {}),
+        });
+    }
+
+    if (!allies.some((ally) => isSurvivalArthur(ally.entityType, ally.entityId))) {
+        allies.unshift({
+            entityId: SURVIVAL_CHARACTER_ID,
+            entityType: 'character',
+            line: 'front',
+            isPlayerControlled: true,
+            inventory: { ...run.inventory },
+            ...(characterStats ? { stats: characterStats } : {}),
+            ...(run.hp === null ? {} : { currentHp: run.hp }),
+        });
+    }
+
+    return allies;
+}
+
 /** Gold coins found in the fight's final log. */
 export function countGoldCoins(state: CombatState): number {
     return state.log.reduce((total, event: CombatEvent) => (
@@ -314,13 +598,13 @@ function memberOf(mob: MobData, line: 'front' | 'rear', scale: number, hold?: nu
 /**
  * Builds the encounter for one round.
  *
- * Arthur stands alone, controlled by the player, with the health the run
- * carried over. The enemies are drawn from the mob catalogue the caller passes
- * until the round's difficulty budget runs out: a growing field group plus,
- * from the third round on, off-field waves that deploy as the rear line
- * empties. Each pick costs {@link mobWaveCost} points and may cost at most half
- * of the remaining budget, so stronger bodies only appear on later rounds — and
- * only alongside cheaper ones.
+ * The team fights under player control; only Arthur carries the run's health,
+ * inventory and bought stat increases. The enemies are drawn from the mob
+ * catalogue the caller passes until the round's difficulty budget runs out: a
+ * growing field group plus, from the third round on, off-field waves that
+ * deploy as the rear line empties. Each pick costs {@link mobWaveCost} points
+ * and may cost at most half of the remaining budget, so stronger bodies only
+ * appear on later rounds — and only alongside cheaper ones.
  */
 export function createSurvivalEncounter({
     round,
@@ -368,15 +652,7 @@ export function createSurvivalEncounter({
     return {
         id: `survival_round_${round}`,
         name,
-        allies: [{
-            entityId: SURVIVAL_CHARACTER_ID,
-            entityType: 'character',
-            line: 'front',
-            isPlayerControlled: true,
-            inventory: { ...run.inventory },
-            ...(characterStats ? { stats: characterStats } : {}),
-            ...(run.hp === null ? {} : { currentHp: run.hp }),
-        }],
+        allies: survivalAllies(run, characterStats),
         enemies,
     };
 }
@@ -415,12 +691,7 @@ export function resolveSurvivalVictory(
 /** The run after a defeat: the best round is kept and the next run starts fresh. */
 export function resolveSurvivalDefeat(run: SurvivalRun, round: number): SurvivalRun {
     return {
-        ...run,
-        round: 1,
-        hp: null,
-        coins: 0,
-        inventory: {},
+        ...createDefaultSurvivalRun(),
         bestRound: Math.max(run.bestRound, round),
-        active: false,
     };
 }

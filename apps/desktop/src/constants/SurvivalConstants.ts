@@ -1,8 +1,49 @@
 import type { EntityInventoryState, ItemRarity } from '../types/InventoryType';
-import type { SurvivalRun } from '../types/SurvivalType';
+import type { SurvivalLine, SurvivalRosterEntry, SurvivalRun, SurvivalTeamSlot } from '../types/SurvivalType';
 
 /** Entity id of the player character in Survival Mode. */
 export const SURVIVAL_CHARACTER_ID = 'arthur';
+
+/** Roster uid of Arthur, whose place in the team is never optional. */
+export const SURVIVAL_ARTHUR_UID = `character:${SURVIVAL_CHARACTER_ID}`;
+
+/** How many recruits fit on each lane of the formation. */
+export const SURVIVAL_TEAM_LINE_SIZE = 3;
+
+/** Coins charged for one recruit pack. */
+export const SURVIVAL_PACK_PRICE = 20;
+
+/** Relative odds of each rarity coming out of a recruit pack. */
+export const SURVIVAL_PACK_RARITY_WEIGHTS: Record<ItemRarity, number> = {
+    common: 55,
+    uncommon: 25,
+    rare: 12,
+    epic: 6,
+    legendary: 2,
+};
+
+/** Coins paid for selling a recruit of each rarity. */
+export const SURVIVAL_SELL_PRICES: Record<ItemRarity, number> = {
+    common: 3,
+    uncommon: 6,
+    rare: 10,
+    epic: 14,
+    legendary: 18,
+};
+
+/** Rarities from weakest to strongest. */
+export const SURVIVAL_RARITY_ORDER: readonly ItemRarity[] = [
+    'common',
+    'uncommon',
+    'rare',
+    'epic',
+    'legendary',
+];
+
+/** Whether a value is one of the known item rarities. */
+export function isItemRarity(value: unknown): value is ItemRarity {
+    return SURVIVAL_RARITY_ORDER.includes(value as ItemRarity);
+}
 
 /** Coins charged for one Fountain of Life heal. */
 export const SURVIVAL_HEAL_COST = 10;
@@ -64,6 +105,15 @@ export function createDefaultSurvivalRun(): SurvivalRun {
         maxHp: 0,
         coins: 0,
         inventory: {},
+        roster: [
+            {
+                uid: SURVIVAL_ARTHUR_UID,
+                entityType: 'character',
+                entityId: SURVIVAL_CHARACTER_ID,
+            },
+        ],
+        team: [{ uid: SURVIVAL_ARTHUR_UID, line: 'front' }],
+        packPulls: 0,
         bestRound: 0,
         active: false,
     };
@@ -87,11 +137,84 @@ function normalizeInventory(raw: unknown): EntityInventoryState {
     return inventory;
 }
 
+/**
+ * Keeps the roster valid: Arthur is always first, every entry has a usable uid
+ * and no two entries share one.
+ */
+function normalizeRoster(raw: unknown): SurvivalRosterEntry[] {
+    const roster: SurvivalRosterEntry[] = [
+        {
+            uid: SURVIVAL_ARTHUR_UID,
+            entityType: 'character',
+            entityId: SURVIVAL_CHARACTER_ID,
+        },
+    ];
+    if (!Array.isArray(raw)) return roster;
+
+    const seen = new Set<string>([SURVIVAL_ARTHUR_UID]);
+    for (const entry of raw) {
+        if (!entry || typeof entry !== 'object') continue;
+
+        const data = entry as Partial<SurvivalRosterEntry>;
+        const entityType = data.entityType;
+        const entityId = typeof data.entityId === 'string' ? data.entityId.trim() : '';
+        if ((entityType !== 'character' && entityType !== 'mob') || !entityId) continue;
+        if (entityType === 'character' && entityId === SURVIVAL_CHARACTER_ID) continue;
+
+        const uid = typeof data.uid === 'string' && data.uid.trim()
+            ? data.uid.trim()
+            : `${entityType}:${entityId}`;
+        if (seen.has(uid)) continue;
+
+        seen.add(uid);
+        roster.push({ uid, entityType, entityId });
+    }
+    return roster;
+}
+
+/**
+ * Keeps the formation valid: only owned uids, no duplicates, at most three per
+ * lane, and Arthur always present (front when his old slot is unusable).
+ */
+function normalizeTeam(raw: unknown, roster: SurvivalRosterEntry[]): SurvivalTeamSlot[] {
+    const owned = new Set(roster.map((entry) => entry.uid));
+    const placed = new Map<string, SurvivalLine>();
+
+    if (Array.isArray(raw)) {
+        for (const entry of raw) {
+            if (!entry || typeof entry !== 'object') continue;
+
+            const data = entry as Partial<SurvivalTeamSlot>;
+            const uid = typeof data.uid === 'string' ? data.uid.trim() : '';
+            if (!uid || !owned.has(uid) || placed.has(uid)) continue;
+            if (data.line !== 'front' && data.line !== 'rear') continue;
+
+            placed.set(uid, data.line);
+        }
+    }
+
+    const front: SurvivalTeamSlot[] = [];
+    const rear: SurvivalTeamSlot[] = [];
+    const arthurLine = placed.get(SURVIVAL_ARTHUR_UID) ?? 'front';
+    (arthurLine === 'front' ? front : rear).push({ uid: SURVIVAL_ARTHUR_UID, line: arthurLine });
+
+    for (const [uid, line] of placed) {
+        if (uid === SURVIVAL_ARTHUR_UID) continue;
+
+        const lane = line === 'front' ? front : rear;
+        if (lane.length >= SURVIVAL_TEAM_LINE_SIZE) continue;
+        lane.push({ uid, line });
+    }
+
+    return [...front, ...rear];
+}
+
 /** Normalises a run read from a save, so old or malformed saves still open. */
 export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
     if (!raw || typeof raw !== 'object') return createDefaultSurvivalRun();
 
     const data = raw as Partial<SurvivalRun>;
+    const roster = normalizeRoster(data.roster);
     return {
         round: wholeNumber(data.round, 1, 1),
         hp: typeof data.hp === 'number' && Number.isFinite(data.hp)
@@ -100,6 +223,9 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
         maxHp: wholeNumber(data.maxHp, 0),
         coins: wholeNumber(data.coins, 0),
         inventory: normalizeInventory(data.inventory),
+        roster,
+        team: normalizeTeam(data.team, roster),
+        packPulls: wholeNumber(data.packPulls, 0),
         bestRound: wholeNumber(data.bestRound, 0),
         active: data.active === true,
     };

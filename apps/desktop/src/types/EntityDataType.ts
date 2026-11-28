@@ -1,7 +1,7 @@
 import type { AbilityDefinition } from './AbilityType';
 import type { AiProfileDefinition } from './AiType';
 import type { AttackSkill } from './AttackDataType';
-import type { EntityInventoryState } from './InventoryType';
+import type { EntityInventoryState, ItemRarity } from './InventoryType';
 import type { WeaponDefinition, WeaponReference } from './WeaponType';
 
 export interface BaseStats {
@@ -92,6 +92,8 @@ export interface CharacterData extends EntitiesData {
     age: number | null;
     birthday: string | null;
     origin: string;
+    /** Recruit rarity; absence falls back to a threat-score band. */
+    rarity?: ItemRarity;
     starting_relationships?: { liking?: number; trust?: number };
     /** Legacy flat friendship/trust; newer files use `starting_relationships`. */
     friendship?: number;
