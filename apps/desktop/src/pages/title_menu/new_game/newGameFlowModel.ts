@@ -6,7 +6,7 @@ import { createDefaultProgression } from '../../../constants/ProgressionConstant
 import { createDefaultSurvivalRun } from '../../../constants/SurvivalConstants';
 import type { Difficulty } from '../../../constants/DifficultyConstants';
 import { GAME_MODES, type GameMode } from '../../../constants/GameModeConstants';
-import { createRandomSeed, resolveSeed } from '../../../utils/seedUtils';
+import { resolveSeed } from '../../../utils/seedUtils';
 
 /** The answers the New Game wizard collects. */
 export interface NewGameDraft {
@@ -24,7 +24,7 @@ export interface NewGameDraft {
   showNowPlayingMusic: boolean;
 }
 
-/** The parts of the current settings a new chronicle starts from. */
+/** The parts of the current settings a new save starts from. */
 export type NewGameDefaults = Pick<
   GameSettings,
   | 'difficulty'
@@ -40,7 +40,6 @@ export type NewGameDefaults = Pick<
 export type NewGameStepId =
   | 'mode'
   | 'difficulty'
-  | 'seed'
   | 'tooltips'
   | 'allies'
   | 'presentation'
@@ -60,9 +59,6 @@ export function getNewGameSteps(mode: GameMode): readonly NewGameStepId[] {
   const steps: NewGameStepId[] = ['mode'];
 
   if (capabilities.hasCombat) steps.push('difficulty');
-  // Every mode owns a seed, even the ones without randomness yet, so future
-  // systems can derive from it without migrating saves.
-  steps.push('seed');
   steps.push('tooltips');
   if (capabilities.configuresAllyControl) steps.push('allies');
   steps.push('presentation');
@@ -74,10 +70,10 @@ export function getNewGameSteps(mode: GameMode): readonly NewGameStepId[] {
 export function createNewGameDraft(defaults: NewGameDefaults): NewGameDraft {
   return {
     saveName: '',
-    // Prefilled so the wizard already answers the question; the player may
-    // replace it with a number or any words they prefer.
-    seedInput: String(createRandomSeed()),
-    // A new chronicle always starts on Normal; only an edit reopens a different mode.
+    // Optional: blank asks `resolveSeed` for a fresh random seed, so the field
+    // starts empty and only fills when the player wants a known one.
+    seedInput: '',
+    // A new save always starts on Normal; only an edit reopens a different mode.
     gameMode: 'normal',
     difficulty: defaults.difficulty,
     allyControl: defaults.allyControl,
@@ -156,7 +152,7 @@ export function toSaveData(draft: NewGameDraft, previous?: SaveData | null): Sav
   return {
     version: 1,
     name: draft.saveName.trim(),
-    // Editing keeps the author's seed: letting it change mid-chronicle would
+    // Editing keeps the author's seed: letting it change mid-save would
     // reroll the current round's shelves and waves.
     seed: previous?.seed ?? resolveSeed(draft.seedInput),
     gameMode: draft.gameMode,
