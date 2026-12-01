@@ -1,5 +1,5 @@
 /**
- * Pixel-buffer filters used to scale the chronicle's sprites — most of the source art is only
+ * Pixel-buffer filters used to scale the save's sprites — most of the source art is only
  * 14x14 — up to the size they occupy on screen.
  *
  * Why these exist: `image-rendering: pixelated` and `image-rendering: crisp-edges` are

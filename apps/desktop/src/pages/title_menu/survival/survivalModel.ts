@@ -55,6 +55,19 @@ export interface SurvivalWaveOptions {
     random?: () => number;
 }
 
+/** The four hours a Survival run walks through, one per round. */
+const SURVIVAL_ROUND_HOURS = [6, 12, 18, 0] as const;
+
+/**
+ * The hour a Survival round fights at.
+ *
+ * Rounds cycle dawn → day → dusk → night, so the arena's sky changes every wave
+ * and the solar/lunar rules matter differently from round to round.
+ */
+export function survivalRoundHour(round: number): number {
+    return SURVIVAL_ROUND_HOURS[(Math.max(1, Math.round(round)) - 1) % SURVIVAL_ROUND_HOURS.length];
+}
+
 /**
  * Adds a bought health increase to the carried run.
  *
@@ -114,8 +127,8 @@ function shopWeight(rarity: ItemDefinition['rarity'], round: number): number {
  * The catalogue is the only source of stock: every consumable usable in combat
  * may appear (ammunition and key items are excluded), gated by its rarity's
  * first round and weighted against the rest. The draw is seeded by the round
- * and, when the save has one, by its chronicle seed, so the shelf is stable
- * while the player shops, differs between chronicles, and rolls over only when
+ * and, when the save has one, by its save seed, so the shelf is stable
+ * while the player shops, differs between saves, and rolls over only when
  * the run advances. The first slot prefers a common supply, so a shelf is
  * never six luxury items the player cannot afford.
  */
@@ -525,10 +538,10 @@ function scaledMobStats(mob: MobData, scale: number): Partial<CombatStats> {
  * like the combat it describes:
  *
  * - **pressure** — the mob's strongest attack (`max(physical, magical)`)
- *   against a reference defence, because the mob swings with its best stat
+ *   against a reference defense, because the mob swings with its best stat
  *   while Arthur's player exploits the weaker axis.
  * - **durability** — the mob's HP divided by the hits-to-kill through its
- *   weakest defence against a reference attack: effective HP against Arthur.
+ *   weakest defense against a reference attack: effective HP against Arthur.
  *
  * The product approximates how much damage the mob can apply over its
  * lifetime, which is what a wave budget should buy.

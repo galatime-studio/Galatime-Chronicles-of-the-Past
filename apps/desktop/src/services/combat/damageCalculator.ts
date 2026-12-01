@@ -8,7 +8,7 @@
  * `MITIGATION` is `ATTACK_DEFENSE_WEIGHT x ATK / DEF`, clamped between
  * {@link ATTACK_DEFENSE_MIN_FACTOR} and {@link ATTACK_DEFENSE_MAX_FACTOR}. The
  * pure ratio keeps the authored 2:1 benchmark at `x2` while letting equal stats
- * read `x1`: attack buffs and defence buffs move the hit by their own share
+ * read `x1`: attack buffs and defense buffs move the hit by their own share
  * instead of being diluted by the sum, and a frail attacker still scratches an
  * armoured target. The clamp keeps an overwhelming advantage from ballooning a
  * single hit. `attackDefenseFactor` is the exported helper for previews and
@@ -33,7 +33,7 @@
  *
  * - `solar` / `lunar` — the hour of the day the fight happens at (full strength
  *   for a solar skill by day, a quarter of it at night; the lunar mirror).
- * - `defense_pierce` — the fraction of the target's defence the hit ignores.
+ * - `defense_pierce` — the fraction of the target's defense the hit ignores.
  * - `bonus_vs_elements` — an extra multiplier per element of the defender.
  * - `bonus_vs_hp_below` — an extra multiplier against a wounded target.
  * - `crit_chance` / `guaranteed_crit_vs_status` — the critical hit (x1.5).
@@ -140,13 +140,13 @@ export function attackStat(stats: CombatStats, damageType: DamageType): number {
     return damageType === 'physical' ? stats.physicalAttack : stats.magicalAttack;
 }
 
-/** The defence stat a damage channel reads. */
+/** The defense stat a damage channel reads. */
 export function defenseStat(stats: CombatStats, damageType: DamageType): number {
     return damageType === 'physical' ? stats.physicalDefense : stats.magicalDefense;
 }
 
 /**
- * The attack/defence multiplier of one hit.
+ * The attack/defense multiplier of one hit.
  *
  * `ATTACK_DEFENSE_WEIGHT x ATK / DEF`, clamped to the authored bounds. The pure
  * ratio keeps buffs proportional: `+20 ATK` on a `100 ATK` unit always reads
@@ -385,7 +385,7 @@ export function bonusVsHpBelowMultiplier(
     return defenderHpFraction < threshold ? multiplier : 1;
 }
 
-/** The defence the hit actually faces, after the pierce takes its share. */
+/** The defense the hit actually faces, after the pierce takes its share. */
 export function piercedDefense(defenseValue: number, pierce: number): number {
     const fraction = clamp(pierce ?? 0, 0, 1);
     return defenseValue * (1 - fraction);
@@ -437,9 +437,9 @@ interface DamageBreakdown {
  * The damage chain: `MITIGATION x EFFECT x (PWR / POWER_DIVISOR)`, then the
  * skill's traits, the lane and the bracing, then the variance, then rounded.
  *
- * `MITIGATION` is {@link attackDefenseFactor}: the pure attack/defence ratio,
+ * `MITIGATION` is {@link attackDefenseFactor}: the pure attack/defense ratio,
  * clamped between its authored bounds. It keeps the 2:1 benchmark at `x2` while
- * letting the difference between attack and defence show. Defence is clamped
+ * letting the difference between attack and defense show. Defence is clamped
  * to {@link MINIMUM_DEFENSE} before the ratio. A hit that lands always deals at
  * least {@link MINIMUM_DAMAGE} — except against an immune target (effect `x0`),
  * which takes nothing.
@@ -526,8 +526,9 @@ export interface DamageRequest {
     attackerTraits?: number;
     /**
      * `true` (the default) rolls accuracy and variance, producing the numbers a
-     * real hit would use. `false` returns the deterministic expectation of a
-     * single hit — no accuracy roll, variance `1` — for target previews.
+     * real hit would use. `false` resolves one deterministic blow — no accuracy
+     * roll, variance `1`, no crit — for target previews; {@link averageDamageFor}
+     * folds those rolls back in when the caller needs the mean.
      */
     roll?: boolean;
     /**
@@ -557,7 +558,7 @@ export interface DamageResult {
     attackValue: number;
     /** Defence stat the action read from the defender. */
     defenseValue: number;
-    /** Soft attack/defence multiplier applied before element and power. */
+    /** Soft attack/defense multiplier applied before element and power. */
     mitigation: number;
     /** Authored power. */
     power: number;
@@ -695,8 +696,8 @@ export function resolveDamage(request: DamageRequest): DamageResult {
 
     const attackValue = attackStat(request.attackerStats, action.damageType);
     const rawDefense = defenseStat(request.defenderStats, action.damageType);
-    // A pierce takes its share of the defence before the division, so the hit
-    // faces a smaller number from the start. The reported defence stays the
+    // A pierce takes its share of the defense before the division, so the hit
+    // faces a smaller number from the start. The reported defense stays the
     // target's own, so the log does not claim it was weaker than it is. A
     // `bonus_vs_status` trait (hydro_lance versus Wet) deepens it further.
     const statusBonus = bonusVsStatusFor(action, request.defender);
@@ -848,6 +849,46 @@ export function resolveDamage(request: DamageRequest): DamageResult {
         isCrit,
         hitChance: accuracy,
     };
+}
+
+/**
+ * Expected damage of one attempt against a target.
+ *
+ * `result` is the deterministic reading (`roll: false`) for a single blow:
+ * mitigation, efficacy, traits and bracing are already applied at variance `1`
+ * and without a crit. Folding the mean of each remaining roll here keeps the
+ * HUD's average on the same chain the real hit uses instead of a second formula
+ * that could drift from it. Accuracy weights the attempt (a miss deals nothing),
+ * the crit chance weights its multiplier, and `damage_variance` /
+ * `randomize_power` contribute their means. A landed blow still deals at least
+ * {@link MINIMUM_DAMAGE}.
+ */
+export function averageDamageFor(
+    result: DamageResult,
+    action: CombatAction,
+    defender?: CombatUnit | null,
+): number {
+    if (result.immune || result.elementMultiplier === 0) return 0;
+
+    const [varianceMin, varianceMax] = action.damageVariance ?? DAMAGE_VARIANCE_RANGE;
+    const meanVariance = (varianceMin + varianceMax) / 2;
+    const critChance = clamp(result.critChance, 0, 100) / 100;
+    // An authored `crit_multiplier` replaces the global one, exactly as the
+    // rolling chain does, and a target that takes extra crit damage keeps that.
+    const critMultiplier = (action.critMultiplier && action.critMultiplier > 0)
+        ? action.critMultiplier
+        : CRIT_MULTIPLIER;
+    const critFactor = 1 + critChance * (critMultiplier * (1 + critDamageTakenFor(defender)) - 1);
+    const [powerMin, powerMax] = RANDOMIZE_POWER_RANGE;
+    const powerFactor = action.weapon?.randomizePower === true
+        ? (powerMin + powerMax) / 2
+        : 1;
+    const perHit = Math.max(
+        MINIMUM_DAMAGE,
+        result.finalDamage * meanVariance * critFactor * powerFactor,
+    );
+
+    return perHit * (clamp(result.hitChance, 0, 100) / 100);
 }
 
 /**

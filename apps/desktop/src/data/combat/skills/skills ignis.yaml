@@ -68,7 +68,7 @@ skills:
 
   - id: molten_lance
     name: Molten Lance
-    description: "The caster strikes with molten flame that pierces part of the target's defences; ignores 15% of them."
+    description: "The caster strikes with molten flame that pierces part of the target's defenses;"
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -76,14 +76,14 @@ skills:
     learning_cost: { experience_points: 3 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 39 } }
-    defense_pierce: 0.15
+    defense_pierce: 0.25
     accuracy: 90
     hit_count: 1
     costs: { mana: 8, stamina: 0, cooldown: 0 }
 
   - id: sunder_lance
     name: Sunder Lance
-    description: "A piercing flame strike that damages an enemy and lowers PDEF and MDEF by 10% for 2 turns; ignores 15% of defences."
+    description: "A piercing flame strike that pierces some of the target's defenses and lowers PDEF and MDEF by 10% for 2 turns."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -91,7 +91,7 @@ skills:
     learning_cost: { experience_points: 5 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 48 } }
-    defense_pierce: 0.15
+    defense_pierce: 0.50
     accuracy: 85
     hit_count: 1
     costs: { mana: 12, stamina: 0, cooldown: 0 }
@@ -251,7 +251,7 @@ skills:
 
   - id: piercing_flare
     name: Piercing Flare
-    description: "Damages all enemies while ignoring 10% of their defences; each has a 30% chance to Burn."
+    description: "Damages all enemies while ignoring a bit of their defenses; each has a 30% chance to Burn."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -397,7 +397,7 @@ skills:
 
   - id: flash_point
     name: Flash Point
-    description: "Consumes every Burn stack on the target for 4 defence-ignoring damage per stack, then deals the base hit."
+    description: "Consumes every Burn stack on the target for 4 defense-ignoring damage per stack, then deals the base hit."
     element_id: ignis
     sfx: ignis
     kind: attack

@@ -188,7 +188,7 @@ skills:
         polarity: positive
   - id: divine_light
     name: Divine Light
-    description: "The caster launches a concentrated beam of divine sunlight; ignores 25% of MDEF, may hit other targets next to the target"
+    description: "The caster launches a concentrated beam of divine sunlight; ignores half of defense, may hit other targets next to the target"
     element_id: lux
     sfx: lux
     learning_cost:
@@ -206,7 +206,7 @@ skills:
     accuracy: 100
     hit_count: 1
     solar: true
-    defense_pierce: 0.25
+    defense_pierce: 0.50
     costs:
       mana: 30
       stamina: 0
@@ -493,7 +493,7 @@ skills:
         polarity: positive
   - id: piercing_lance
     name: Piercing Lance
-    description: "A thin ray that lowers of the targets defence; PDEF −10 for 2 turns."
+    description: "A thin ray that lowers of the targets defense; PDEF −10 for 2 turns."
     element_id: lux
     sfx: lux
     learning_cost:
@@ -510,7 +510,7 @@ skills:
         value: 54
     accuracy: 100
     hit_count: 1
-    defense_pierce: 0.3
+    defense_pierce: 0.80
     bonus_vs_elements:
       umbra: 1.5
     costs:

@@ -20,8 +20,8 @@ export interface ThreatProfile {
  *
  * Both terms ride the engine's own mitigation ratio (`attackDefenseFactor`, see
  * `combat-damage-formula`), so the score reads like the combat it describes:
- * the strongest attack against a reference defence, multiplied by the HP the
- * reference attack has to chew through the weakest defence.
+ * the strongest attack against a reference defense, multiplied by the HP the
+ * reference attack has to chew through the weakest defense.
  *
  * Survival uses it to price wave slots; progression uses the same reading so XP
  * is proportional to the body the player actually defeated.

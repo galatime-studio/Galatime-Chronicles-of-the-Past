@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 
 interface StatBarProps {
     label: string;
@@ -20,7 +20,7 @@ const StatBar: React.FC<StatBarProps> = ({ label, value, max }) => {
 
     return (
         <div className="flex items-center gap-4">
-            <span className="w-24 text-sm text-white/70 capitalize whitespace-nowrap overflow-hidden text-ellipsis font-custom">
+            <span className="w-24 text-xs text-white/70 capitalize whitespace-nowrap overflow-hidden text-ellipsis font-custom">
                 {label.replace(/_/g, ' ')}
             </span>
             <div className="flex-1 h-2 bg-white/10 overflow-hidden">
@@ -29,7 +29,7 @@ const StatBar: React.FC<StatBarProps> = ({ label, value, max }) => {
                     style={{ width: `${percentage}%` }}
                 />
             </div>
-            <span className="w-10 text-right text-sm font-custom text-white">
+            <span className="w-10 text-right text-xs font-custom text-white">
                 {value}
             </span>
         </div>

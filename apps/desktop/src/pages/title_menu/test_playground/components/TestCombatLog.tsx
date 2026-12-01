@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import CommonButton from '../../../../components/common/CommonButton';
@@ -57,7 +57,7 @@ interface CostEntry {
  * Trims a computed number to at most two decimals.
  *
  * The damage pipeline multiplies floats, so a raw `baseDamage` reads as
- * `2.4390243902439024` — precise, and useless on a log line.
+ * `2.4390243902439024` â€” precise, and useless on a log line.
  */
 function short(value: number): number {
     return Math.round(value * 100) / 100;
@@ -68,13 +68,13 @@ function short(value: number): number {
  *
  * Every block is a unit's turn: the header names the unit, and everything that
  * happened before the next turn belongs to it. The events that fire between
- * turns — idle regeneration, echoes, deferred damage, triggers — are buffered
+ * turns â€” idle regeneration, echoes, deferred damage, triggers â€” are buffered
  * and handed to the unit that is about to act, so a turn never looks emptier
  * than it was. Only combat start, combat end and loot stand on their own.
  *
- * Costs are part of the action that paid them: the log reports `MN −8` beside
+ * Costs are part of the action that paid them: the log reports `MN âˆ’8` beside
  * the skill, never as a floating resource mutation. Outside rest, mana and
- * stamina changes are dropped entirely — they are bookkeeping, not battle.
+ * stamina changes are dropped entirely â€” they are bookkeeping, not battle.
  */
 function formatEvents(
     events: readonly CombatEvent[],
@@ -162,7 +162,7 @@ function formatEvents(
                 return lineOf(
                     key,
                     t('playground.combat.log.started'),
-                    t('playground.combat.log.order', { order: event.order.map(nameOf).join(' → ') }),
+                    t('playground.combat.log.order', { order: event.order.map(nameOf).join(' â†’ ') }),
                 );
 
             case 'combat_ended':
@@ -192,7 +192,7 @@ function formatEvents(
                     return lineOf(
                         key,
                         t('playground.combat.log.miss', { target: nameOf(hit.targetId) }),
-                        `${stats} · ${t('playground.combat.log.element', { value: hit.elementMultiplier })}`,
+                        `${stats} Â· ${t('playground.combat.log.element', { value: hit.elementMultiplier })}`,
                     );
                 }
 
@@ -219,7 +219,7 @@ function formatEvents(
                         target: nameOf(hit.targetId),
                         amount: short(hit.finalDamage),
                     }),
-                    `${chain} · ${stats} · ${t('playground.combat.log.hp', {
+                    `${chain} Â· ${stats} Â· ${t('playground.combat.log.hp', {
                         before: short(hit.targetHpBefore),
                         after: short(hit.targetHpAfter),
                     })}`,
@@ -330,7 +330,7 @@ function formatEvents(
                     [
                         t('playground.combat.log.from', { source: event.abilityName }),
                         t('playground.combat.log.hpAfter', { hp: short(event.targetHpAfter) }),
-                    ].join(' · '),
+                    ].join(' Â· '),
                 );
 
             case 'shield_absorbed':
@@ -381,7 +381,7 @@ function formatEvents(
                 return lineOf(
                     key,
                     t('playground.combat.log.rewind', { count: event.turns }),
-                    [pools, removed].filter(Boolean).join(' · '),
+                    [pools, removed].filter(Boolean).join(' Â· '),
                 );
             }
 
@@ -454,7 +454,7 @@ function formatEvents(
         const finalizeRest = () => {
             if (!restLine) return;
             restLine.detail = restRecovery.length > 0
-                ? t('playground.combat.log.restRecovered', { recovery: restRecovery.join(' · ') })
+                ? t('playground.combat.log.restRecovered', { recovery: restRecovery.join(' Â· ') })
                 : t('playground.combat.log.restNoRecovery');
             restLine = null;
             restRecovery = [];
@@ -527,7 +527,7 @@ function formatEvents(
                 const targets = event.targetIds.length > 0
                     ? t('playground.combat.log.on', { targets: event.targetIds.map(nameOf).join(', ') })
                     : '';
-                const detail = [targets, ...paid].filter(Boolean).join(' · ');
+                const detail = [targets, ...paid].filter(Boolean).join(' Â· ');
 
                 lines.push(lineOf(
                     key,
@@ -585,7 +585,7 @@ function formatEvents(
  *
  * The log is a panel that floats over the right edge of the battle, never a column
  * that steals width from it. It opens and closes from its own header, and every
- * block is one unit's turn — the name in its element colour, the action in white,
+ * block is one unit's turn â€” the name in its element colour, the action in white,
  * the maths in grey.
  */
 export function TestCombatLog({ events, units, onClear, className = '' }: TestCombatLogProps) {
@@ -604,14 +604,14 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
     }, [groups.length, open]);
 
     return (
-        <div className={`pointer-events-none absolute bottom-2 right-2 top-12 z-30 flex flex-col items-end ${className}`}>
+        <div className={`pointer-events-none absolute bottom-2 right-2 top-32 z-30 flex flex-col items-end sm:top-20 ${className}`}>
             {open ? (
                 <section
                     aria-label={t('playground.combat.log.title')}
                     className="pointer-events-auto flex min-h-0 w-[min(22rem,calc(100vw-2rem))] flex-1 flex-col border-game border-white/70 bg-galatime-dark/95 shadow-[0_0_24px_rgba(0,0,0,0.65)] backdrop-blur-sm sm:w-[24rem]"
                 >
                     <header className="flex shrink-0 items-center gap-2 border-b-game border-white/15 px-3 py-2">
-                        <h3 className="mr-auto text-base uppercase leading-none tracking-[0.12em] text-white">
+                        <h3 className="mr-auto text-sm uppercase leading-none tracking-[0.12em] text-white">
                             {t('playground.combat.log.title')}
                         </h3>
 
@@ -644,7 +644,7 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
 
                     <div ref={boxRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
                         {groups.length === 0 ? (
-                            <p className="text-sm text-white/40">{t('playground.combat.log.empty')}</p>
+                            <p className="text-xs text-white/40">{t('playground.combat.log.empty')}</p>
                         ) : (
                             <ol className="flex flex-col gap-5">
                                 {groups.map((group) => (
@@ -654,7 +654,7 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
                                         style={{ borderColor: `${group.color}55` }}
                                     >
                                         <span
-                                            className="text-sm uppercase leading-none tracking-[0.14em]"
+                                            className="text-xs uppercase leading-none tracking-[0.14em]"
                                             style={{ color: group.color }}
                                         >
                                             [{group.title.toUpperCase()}]
@@ -663,7 +663,7 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
                                         <div className="flex flex-col gap-1.5">
                                             {group.lines.map((line) => (
                                                 <div key={line.key} className="flex flex-col">
-                                                    <span className="text-sm leading-snug text-white">
+                                                    <span className="text-xs leading-snug text-white">
                                                         {line.text}
                                                     </span>
                                                     {line.detail && (

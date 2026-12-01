@@ -15,7 +15,7 @@ export type SaveSlot = (typeof SAVE_SLOTS)[number];
 /** Bump only when the shape below changes incompatibly. */
 export const SAVE_VERSION = 1;
 
-/** Which hints the player asked the chronicle to draw. */
+/** Which hints the player asked the save to draw. */
 export interface SaveTooltipSettings {
   fighting: boolean;
   actions: boolean;
@@ -33,7 +33,7 @@ export interface SaveTooltipSettings {
 export interface SaveData {
   version: number;
   name: string;
-  /** Fixed at creation; every random draw in the chronicle derives from it. */
+  /** Fixed at creation; every random draw in the save derives from it. */
   seed: number;
   gameMode: GameMode;
   difficulty: Difficulty;
@@ -44,7 +44,7 @@ export interface SaveData {
   showNowPlayingMusic: boolean;
   /** Survival Mode's carried state; unused by the other modes. */
   survival: SurvivalRun;
-  /** Experience and skill points earned across the chronicle. */
+  /** Experience and skill points earned across the save. */
   progression: PlayerProgression;
   /** ISO timestamp of the first creation; preserved when the save is edited. */
   createdAt: string;

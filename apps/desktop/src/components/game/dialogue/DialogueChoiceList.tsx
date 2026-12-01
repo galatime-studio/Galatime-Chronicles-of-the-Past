@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+﻿import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { DialogueChoiceView } from '../../../types/DialogueType';
 import { playSfx } from '../../../controllers/audioController';
@@ -105,7 +105,7 @@ export function DialogueChoiceList({
                             onSelect(choice);
                         }}
                         // Options are the one thing here that is genuinely pressable,
-                        // so they carry the pointer cursor themselves — the dialogue
+                        // so they carry the pointer cursor themselves â€” the dialogue
                         // box deliberately does not hand it down to its prose.
                         className={`flex items-center justify-end gap-2 border-r-game px-3 py-1.5 text-right transition-colors duration-300 ease-out ${
                             isLocked
@@ -118,7 +118,7 @@ export function DialogueChoiceList({
                         }`}
                     >
                         <span className="flex flex-col items-end">
-                            <span className="text-sm font-custom">{choice.text}</span>
+                            <span className="text-xs font-custom">{choice.text}</span>
 
                             {showReason && (
                                 <span className="text-xs text-white/40">

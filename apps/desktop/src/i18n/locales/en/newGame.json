@@ -22,11 +22,11 @@
 		"modes": {
 			"story": {
 				"title": "Story Mode",
-				"description": "Follow the chronicle through its dialogue and its world, with no battles to interrupt it."
+				"description": "If you only want to focus on the story and exploration."
 			},
 			"normal": {
 				"title": "Normal Mode",
-				"description": "The full chronicle: story, exploration and turn-based combat."
+				"description": "Story, exploration and combat."
 			},
 			"survival": {
 				"title": "Survival Mode",

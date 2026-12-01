@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from 'react';
+﻿import type { CSSProperties, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { ElementIcon } from '../../../assets/GalatimeIcon';
 import CommonTooltipCard from '../../common/CommonTooltipCard';
@@ -30,14 +30,14 @@ export function SkillNodeTooltip({ skill, open, floatingRef, floatingStyles }: S
         >
             <div className="flex items-center gap-2 px-3 pb-2 pt-2.5">
                 <ElementIcon id={skill.element_id} className="h-6 w-6 shrink-0" />
-                <h2 className="text-lg font-bold uppercase tracking-wide">{skill.name}</h2>
+                <h2 className="text-base font-bold uppercase tracking-wide">{skill.name}</h2>
             </div>
 
             {skill.description?.trim() ? (
-                <p className="px-3 pb-2 text-sm text-white/70">{skill.description.trim()}</p>
+                <p className="px-3 pb-2 text-xs text-white/70">{skill.description.trim()}</p>
             ) : null}
 
-            <dl className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 pb-2.5 text-base">
+            <dl className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 pb-2.5 text-sm">
                 <SkillStat label="PW" value={readPower(skill)} />
                 <SkillStat label="MN" value={readNumber(skill.costs?.mana)} />
                 <SkillStat label="SN" value={readNumber(skill.costs?.stamina)} />

@@ -22,7 +22,7 @@ base_stats:
 skills:
   - id: bite
     name: Bite
-    description: "Rock-hard mandibles grind into the target for power 12 physical damage at 95% accuracy, ignoring 15% of its defence."
+    description: "Rock-hard mandibles grind into the target for power 12 physical damage at 95% accuracy, ignoring 15% of its defense."
     element_id: corporis
     kind: attack
     targeting: any_one

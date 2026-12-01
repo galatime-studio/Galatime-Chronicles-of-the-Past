@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MUSIC_TRACKS } from '../../../constants/AudioConstants';
 import { getCurrentMusicTrackId, playMusic, stopMusic } from '../../../controllers/audioController';
@@ -44,8 +44,8 @@ export function TestMusicPanel() {
                     <div className="flex items-center gap-3">
                         <MusicNote className="text-galatime-accent" />
                         <div>
-                            <h2 className="text-lg text-white">{t('playground.music.nowPlaying')}</h2>
-                            <p className="text-sm text-white/60">
+                            <h2 className="text-base text-white">{t('playground.music.nowPlaying')}</h2>
+                            <p className="text-xs text-white/60">
                                 {currentTrackId
                                     ? MUSIC_TRACKS.find((track) => track.id === currentTrackId)?.title ?? currentTrackId
                                     : t('playground.music.nothingPlaying')}
@@ -84,7 +84,7 @@ export function TestMusicPanel() {
                             className={`flex items-center justify-between border-b-game border-white/10 py-3 ${isPlaying ? 'text-galatime-accent' : 'text-white'}`}
                         >
                             <div className="flex-1">
-                                <p className="text-sm font-medium">{track.title}</p>
+                                <p className="text-xs font-medium">{track.title}</p>
                                 <p className="text-xs text-white/40">{track.id}</p>
                             </div>
                             <CommonButton
@@ -99,7 +99,7 @@ export function TestMusicPanel() {
                 })}
 
                 {visibleTracks.length === 0 && (
-                    <p className="px-2 py-3 text-sm text-white/45">{t('playground.music.noResults')}</p>
+                    <p className="px-2 py-3 text-xs text-white/45">{t('playground.music.noResults')}</p>
                 )}
             </div>
         </div>

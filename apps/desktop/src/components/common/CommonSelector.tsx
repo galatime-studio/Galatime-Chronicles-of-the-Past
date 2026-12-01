@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../controllers/audioController';
 import { BUTTON_SFX_ID } from '../../constants/AudioConstants';
@@ -91,7 +91,7 @@ const CommonSelector: React.FC<CommonSelectorProps> = ({
         >
             {/* Title */}
             <h2
-                className={`${isHorizontal ? 'text-lg text-white' : 'text-2xl text-white/70'
+                className={`${isHorizontal ? 'text-base text-white' : 'text-xl text-white/70'
                     } ${titleClassName}`}
             >
                 {title}
@@ -124,7 +124,7 @@ const CommonSelector: React.FC<CommonSelectorProps> = ({
                         </button>
 
                         {/* Selected Option Title */}
-                        <div className={`text-lg text-white text-center ${optionsWidthClassName} ${optionsClassName}`}>
+                        <div className={`text-base text-white text-center ${optionsWidthClassName} ${optionsClassName}`}>
                             {currentItem?.title ? t(currentItem.title, { ns }) : currentItem?.id}
                         </div>
 
@@ -144,9 +144,9 @@ const CommonSelector: React.FC<CommonSelectorProps> = ({
                     </div>
                 </CommonTooltip>
 
-                {/* Description Section — vertical layouts keep the text inline */}
+                {/* Description Section â€” vertical layouts keep the text inline */}
                 {!isHorizontal && descriptionText && (
-                    <div className={`mt-1 text-galatime-accent text-xs text-center max-w-md ${descriptionClassName}`}>
+                    <div className={`mt-1 text-galatime-accent text-2xs text-center max-w-md ${descriptionClassName}`}>
                         {descriptionText}
                     </div>
                 )}

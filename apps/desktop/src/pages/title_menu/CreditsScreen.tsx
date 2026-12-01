@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+﻿import { Fragment } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
@@ -26,7 +26,7 @@ function CreditSection({ group, className = '' }: { group: CreditGroup; classNam
     return (
         <section className={className}>
             <div className="flex items-center justify-center mb-4">
-                <h2 className="whitespace-nowrap text-sm uppercase tracking-[0.28em] text-galatime-warning sm:text-base">
+                <h2 className="whitespace-nowrap text-xs uppercase tracking-[0.28em] text-galatime-warning sm:text-sm">
                     {group.title}
                 </h2>
             </div>
@@ -35,7 +35,7 @@ function CreditSection({ group, className = '' }: { group: CreditGroup; classNam
                 {group.entries.map((entry) => (
                     <li key={entry.role ?? entry.names.join(', ')} className="flex flex-col items-center gap-0.5">
                         {entry.role && <span className="text-xs tracking-wide text-white/40">{entry.role}</span>}
-                        <span className="flex flex-wrap items-center justify-center gap-x-2.5 text-[15px] text-white/90 sm:text-base">
+                        <span className="flex flex-wrap items-center justify-center gap-x-2.5 text-base text-white/90 sm:text-sm">
                             {entry.names.map((name, i) => (
                                 <Fragment key={name}>
                                     {i > 0 && (
@@ -60,26 +60,26 @@ export function CreditsScreen({ onBack }: CreditsScreenProps) {
             key: 'story',
             title: t('credits.groups.story'),
             entries: [
-                { role: t('credits.roles.narrativeWriter'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
-                { role: t('credits.roles.storyWriter'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.narrativeWriter'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.storyWriter'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
             ],
         },
         {
             key: 'art',
             title: t('credits.groups.art'),
             entries: [
-                { role: t('credits.roles.environment'), names: ['Sérgio Gabriel'] },
-                { role: t('credits.roles.visualEffects'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
-                { role: t('credits.roles.extras'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
-                { role: t('credits.roles.characterDesigner'), names: ['Sérgio Gabriel', 'GamerKnight64', 'Mr Sann'] },
+                { role: t('credits.roles.environment'), names: ['SÃ©rgio Gabriel'] },
+                { role: t('credits.roles.visualEffects'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.extras'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.characterDesigner'), names: ['SÃ©rgio Gabriel', 'GamerKnight64', 'Mr Sann'] },
             ],
         },
         {
             key: 'code',
             title: t('credits.groups.code'),
             entries: [
-                { role: t('credits.roles.coder'), names: ['Sérgio Gabriel'] },
-                { role: t('credits.roles.gameEnvironmentDesigner'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.coder'), names: ['SÃ©rgio Gabriel'] },
+                { role: t('credits.roles.gameEnvironmentDesigner'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
             ],
         },
         {
@@ -115,7 +115,7 @@ export function CreditsScreen({ onBack }: CreditsScreenProps) {
                         <BackButton label={t('back')} onClick={onBack} />
                     </div>
                     <div className="text-center">
-                        <h1 className="pl-[0.18em] text-3xl uppercase text-white sm:text-4xl">
+                        <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
                             {t('credits.title')}
                         </h1>
                     </div>

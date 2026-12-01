@@ -40,7 +40,7 @@ skills:
 
   - id: mud_armor
     name: Mud Armor
-    description: "Packs wet earth into armour: strong defence, but the bearer cannot change lanes; Aqua strips it away."
+    description: "Packs wet earth into armour: strong defense, but the bearer cannot change lanes; Aqua strips it away."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -564,7 +564,7 @@ skills:
 
   - id: rock_spike
     name: Rock Spike
-    description: "A spear of stone erupts through the target, ignoring part of its physical and magical defence."
+    description: "A spear of stone erupts through the target, ignoring part of its physical and magical defense."
     element_id: lapis
     sfx: lapis
     kind: attack
@@ -653,7 +653,7 @@ skills:
 
   - id: crystal
     name: Crystal
-    description: "A shard of raw crystal cuts through part of the target's magical defence."
+    description: "A shard of raw crystal cuts through part of the target's magical defense."
     element_id: lapis
     sfx: lapis
     kind: attack
@@ -671,7 +671,7 @@ skills:
 
   - id: stone_wall
     name: Stone Wall
-    description: "Raises a wall around one ally: +14 physical defence and +8 magical defence. Only a critical or super-effective hit, or five turns, brings it down."
+    description: "Raises a wall around one ally: +14 physical defense and +8 magical defense. Only a critical or super-effective hit, or five turns, brings it down."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -690,7 +690,7 @@ skills:
 
   - id: stone_fortress
     name: Stone Fortress
-    description: "Raises a wall across the caster's lane: +11 physical defence and +7 magical defence for every ally there."
+    description: "Raises a wall across the caster's lane: +11 physical defense and +7 magical defense for every ally there."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -709,7 +709,7 @@ skills:
 
   - id: crystal_wall
     name: Crystal Wall
-    description: "A crystal barrier around one ally: +22 physical defence, +15 magical defence, and no new status can touch the bearer while it stands."
+    description: "A crystal barrier around one ally: +22 physical defense, +15 magical defense, and no new status can touch the bearer while it stands."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -754,7 +754,7 @@ skills:
 
   - id: challenger_stance
     name: Challenger Stance
-    description: "For two turns every enemy must aim single-target attacks at the bearer whenever it can; +10 physical defence."
+    description: "For two turns every enemy must aim single-target attacks at the bearer whenever it can; +10 physical defense."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -792,7 +792,7 @@ skills:
 
   - id: granite_hide
     name: Granite Hide
-    description: "Thicker than stone skin: physical attacks against the bearer deal 35% less, +6 physical defence, at −6 speed."
+    description: "Thicker than stone skin: physical attacks against the bearer deal 35% less, +6 physical defense, at −6 speed."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -831,7 +831,7 @@ skills:
 
   - id: crystal_aegis
     name: Crystal Aegis
-    description: "A four-turn crystal aegis: +16 physical defence, +12 magical defence, immunity to new statuses, and +30% magical damage. Crits or super-effective hits shatter it early."
+    description: "A four-turn crystal aegis: +16 physical defense, +12 magical defense, immunity to new statuses, and +30% magical damage. Crits or super-effective hits shatter it early."
     element_id: lapis
     sfx: lapis
     kind: buff
@@ -879,7 +879,7 @@ skills:
 
   - id: crystalize
     name: Crystalize
-    description: "Crystallizes the target for four turns: −12 physical and magical defence, and Lux attacks deal ×1.5. A physical hit shatters it, leaving a three-turn bleed."
+    description: "Crystallizes the target for four turns: −12 physical and magical defense, and Lux attacks deal ×1.5. A physical hit shatters it, leaving a three-turn bleed."
     element_id: lapis
     sfx: lapis
     kind: attack

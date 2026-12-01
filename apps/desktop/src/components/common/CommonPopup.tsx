@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+﻿import React, { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LimitMode, MoveDirection, OutMode, type Container, type ISourceOptions } from '@tsparticles/engine';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -7,7 +7,7 @@ import { useModalControls } from '../../context/GameContext';
 import { createParticleLayer } from '../../utils/particlesEngine';
 import { CloseIcon } from '../../assets/GalatimeIcon';
 
-//region — Types
+//region â€” Types
 /** Visual theme of the popup (drives accent colors + default confirm button). */
 export type PopupVariant = 'normal' | 'danger' | 'warning' | 'success';
 /** Width preset of the dialog. */
@@ -35,16 +35,16 @@ export interface CommonPopupProps {
     /** Controls visibility. */
     open: boolean;
 
-    //region — Content
+    //region â€” Content
     /** Main heading. */
     title?: string;
     /** Main body text. Supports rich content (JSX). */
     message?: React.ReactNode;
     /** Extra content rendered below the message. */
     children?: React.ReactNode;
-    //endregion — Content
+    //endregion â€” Content
 
-    //region — Appearance
+    //region â€” Appearance
     /** Visual theme. Default: `normal`. */
     variant?: PopupVariant;
     /** Width preset. Default: `md`. */
@@ -59,9 +59,9 @@ export interface CommonPopupProps {
     actionsClassName?: string;
     /** Overrides the overlay z-index class. Default: `z-50`. */
     zClassName?: string;
-    //endregion — Appearance
+    //endregion â€” Appearance
 
-    //region — Actions
+    //region â€” Actions
     /**
      * Shorthand for a confirmation/alert primary button (right side).
      * Use alone for an alert (1 button) or with `cancelAction` for a confirmation (2 buttons).
@@ -71,9 +71,9 @@ export interface CommonPopupProps {
     cancelAction?: CommonPopupAction;
     /** Full control: explicit list of actions. When provided, overrides `confirmAction`/`cancelAction`. */
     actions?: CommonPopupAction[];
-    //endregion — Actions
+    //endregion â€” Actions
 
-    //region — Behavior
+    //region â€” Behavior
     /** Called whenever the popup wants to close (backdrop click, Escape, close button, action autoClose). */
     onDismiss?: () => void;
     /** Close when the backdrop is clicked. Default: `true`. */
@@ -84,9 +84,9 @@ export interface CommonPopupProps {
     autoCloseMs?: number;
     /** Lock body scroll while open. Default: `true`. */
     lockScroll?: boolean;
-    //endregion — Behavior
+    //endregion â€” Behavior
 
-    //region — Glow
+    //region â€” Glow
     /**
      * Ambient particle glow drifting around the card while the popup is open.
      * Default: `true`.
@@ -94,11 +94,11 @@ export interface CommonPopupProps {
     glow?: boolean;
     /** Overrides the glow tone. Defaults to the primary tone from `PRIMARY_GLOW_COLOR`. */
     glowColor?: string;
-    //endregion — Glow
+    //endregion â€” Glow
 }
-//endregion — Types
+//endregion â€” Types
 
-//region — Style maps
+//region â€” Style maps
 const VARIANT_STYLES: Record<PopupVariant, {
     border: string;
     accent: string;
@@ -119,9 +119,9 @@ const SIZE_STYLES: Record<PopupSize, string> = {
     md: 'max-w-md',
     lg: 'max-w-lg',
 };
-//endregion — Style maps
+//endregion â€” Style maps
 
-//region — Glow config
+//region â€” Glow config
 /** Particles seeded the first time the card can be measured, so the halo is never bare. */
 const GLOW_SEED_COUNT = 8;
 /** One more particle every N ms keeps the ring alive without ever looking busy. */
@@ -152,9 +152,9 @@ const hexToRgba = (hex: string, alpha: number) => {
 
 const glowShadow = (tone: string) =>
     `0 0 45px -6px ${hexToRgba(tone, 0.3)}, 0 0 110px -26px ${hexToRgba(tone, 0.3)}`;
-//endregion — Glow config
+//endregion â€” Glow config
 
-//region — Glow helpers
+//region â€” Glow helpers
 /** The card's box, expressed in the particle canvas' own coordinate space. */
 interface GlowBox {
     left: number;
@@ -196,8 +196,8 @@ function measureGlowBox(container: Container, card: HTMLElement | null): GlowBox
 /**
  * Pushes `count` square particles onto the ring just around the card's edges.
  *
- * Each particle is born on one of the four edges — sometimes a little *under* it, so the
- * card hides it at first — and is aimed straight outwards from that edge, which is what
+ * Each particle is born on one of the four edges â€” sometimes a little *under* it, so the
+ * card hides it at first â€” and is aimed straight outwards from that edge, which is what
  * makes a handful of squares read as if they were escaping from behind the card. Sides
  * are picked proportionally to their length, so the ring stays even.
  */
@@ -228,7 +228,7 @@ function spawnGlowParticles(container: Container, box: GlowBox, count: number) {
         container.particles.push(1, { x, y }, { move: { direction } });
     }
 }
-//endregion — Glow helpers
+//endregion â€” Glow helpers
 
 export function CommonPopup({
     open,
@@ -276,7 +276,7 @@ export function CommonPopup({
     const haloTone = glowColor ?? styles.tone;
     const particleTone = glowColor ?? styles.particleTone;
 
-    //region — Resolved actions
+    //region â€” Resolved actions
     const resolvedActions = useMemo<CommonPopupAction[]>(() => {
         if (actions) return actions;
         const list: CommonPopupAction[] = [];
@@ -289,12 +289,12 @@ export function CommonPopup({
         action.onPress?.();
         if (action.autoClose !== false) onDismiss?.();
     }, [onDismiss]);
-    //endregion — Resolved actions
+    //endregion â€” Resolved actions
 
-    //region — Controls
+    //region â€” Controls
     // The controls the popup answers to while it is open: `confirm` presses the primary
-    // action and `deny` the secondary one — the same two the Settings screen binds to
-    // Enter and Escape — so a dialog can be answered without a pointer. Claiming a modal
+    // action and `deny` the secondary one â€” the same two the Settings screen binds to
+    // Enter and Escape â€” so a dialog can be answered without a pointer. Claiming a modal
     // layer is what keeps the press from reaching the screen behind it, so one `deny`
     // cancels this dialog instead of also, say, leaving the screen that opened it.
     const confirmTarget = confirmAction ?? resolvedActions[resolvedActions.length - 1];
@@ -308,9 +308,9 @@ export function CommonPopup({
         },
         open,
     );
-    //endregion — Controls
+    //endregion â€” Controls
 
-    //region — Glow options
+    //region â€” Glow options
     // Kept memoised on purpose: the engine rebuilds the container whenever the options
     // (or the loaded callback) change identity.
     const glowOptions = useMemo<ISourceOptions>(() => ({
@@ -318,8 +318,8 @@ export function CommonPopup({
         fullScreen: { enable: false },
         fpsLimit: 60,
         particles: {
-            // The engine spawns nothing on its own — particles are pushed in around the
-            // card's border — so this stays at zero and only the limit does any work.
+            // The engine spawns nothing on its own â€” particles are pushed in around the
+            // card's border â€” so this stays at zero and only the limit does any work.
             number: { value: 0, limit: { value: GLOW_MAX_PARTICLES, mode: LimitMode.delete } },
             // The same square mote as the button click burst, so the popup reads as part of
             // the same UI language.
@@ -365,9 +365,9 @@ export function CommonPopup({
             },
         },
     }), [particleTone]);
-    //endregion — Glow options
+    //endregion â€” Glow options
 
-    //region — Effects
+    //region â€” Effects
     // Move focus into the dialog when it opens.
     useEffect(() => {
         if (open) dialogRef.current?.focus();
@@ -414,7 +414,7 @@ export function CommonPopup({
                 // never opens bare; every later tick only tops it up.
                 let seeded = false;
                 const tick = () => {
-                    // Decorative: a bad frame must never take the interval — or the popup — down.
+                    // Decorative: a bad frame must never take the interval â€” or the popup â€” down.
                     try {
                         if (container.destroyed) return;
                         const box = measureGlowBox(container, dialogRef.current);
@@ -446,7 +446,7 @@ export function CommonPopup({
                 .catch(() => { });
         };
     }, [open, glow, glowOptions]);
-    //endregion — Effects
+    //endregion â€” Effects
 
     const handleBackdropClick = () => {
         if (closeOnBackdrop) onDismiss?.();
@@ -502,7 +502,7 @@ export function CommonPopup({
                                     {title && (
                                         <h2
                                             id={titleId}
-                                            className={`min-w-0 flex-1 text-left text-2xl uppercase tracking-[0.12em] text-white ${titleClassName}`}
+                                            className={`min-w-0 flex-1 text-left text-xl uppercase tracking-[0.12em] text-white ${titleClassName}`}
                                         >
                                             {title}
                                         </h2>
@@ -520,7 +520,7 @@ export function CommonPopup({
                             )}
 
                             {message && (
-                                <div id={messageId} className={`mt-4 text-base text-white/65 ${messageClassName}`}>{message}</div>
+                                <div id={messageId} className={`mt-4 text-sm text-white/65 ${messageClassName}`}>{message}</div>
                             )}
 
                             {children && <div className="mt-4">{children}</div>}

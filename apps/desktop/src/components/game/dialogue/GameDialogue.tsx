@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+﻿import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { DialogueDelivery, DialogueSegment } from '../../../types/DialogueType';
 import {
@@ -14,13 +14,13 @@ import { DialogueTextRenderer } from './DialogueTextRenderer';
 /**
  * The dialogue box: a name plate, a text area and the `>>` indicator.
  *
- * It owns the two things that depend on its own geometry — how a line is split
- * into pages, and how fast a page types out — because both are measured against
+ * It owns the two things that depend on its own geometry â€” how a line is split
+ * into pages, and how fast a page types out â€” because both are measured against
  * the box it actually draws. Everything above it (which node is showing, what a
  * click means, where the sprites stand) belongs to `DialogueView`.
  *
  * It therefore does not read the controls. The advance key means different things
- * at different moments — finish the page, turn the page, confirm a choice — and
+ * at different moments â€” finish the page, turn the page, confirm a choice â€” and
  * only the view knows which of them applies.
  */
 
@@ -35,7 +35,7 @@ export interface GameDialogueProps {
     /** The current node's text, as the backend resolved it. */
     segments: DialogueSegment[];
     /**
-     * How the whole line is delivered — the node's voice, not any one
+     * How the whole line is delivered â€” the node's voice, not any one
      * segment's.
      *
      * Both copies of the text take it: the measuring mirror has to see the
@@ -104,8 +104,8 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
         setPageIndex(0);
     }, [segments]);
 
-    // Repagination can leave the box on a page that no longer exists — a wider
-    // window fits the same line in fewer pages — so the index is clamped rather
+    // Repagination can leave the box on a page that no longer exists â€” a wider
+    // window fits the same line in fewer pages â€” so the index is clamped rather
     // than trusted.
     const currentPageIndex = Math.min(pageIndex, Math.max(0, pages.length - 1));
     const currentPage = pages[currentPageIndex] ?? [];
@@ -184,8 +184,8 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
     /*
       `cursor-default` on purpose: the box is one large click target, but a pointer
       over the prose promises a link that is not there. Only the things that really
-      are pressable — the phrases inside the line, and the options in
-      `DialogueChoiceList` — take the pointer cursor.
+      are pressable â€” the phrases inside the line, and the options in
+      `DialogueChoiceList` â€” take the pointer cursor.
     */
     return (
         <div
@@ -208,7 +208,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 */}
                 <div className="w-full px-4 pt-1 pb-0">
                     <span
-                        className={`text-2xl font-bold uppercase tracking-widest text-white/60 ${nameClassName}`}
+                        className={`text-xl font-bold uppercase tracking-widest text-white/60 ${nameClassName}`}
                     >
                         {/* The plate keeps its line box while the box is empty, so a
                             held beat cannot shrink the box and resize the cast. */}
@@ -218,8 +218,8 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
 
                 {/*
                   The gutter belongs to the line, not to the box. A glyph that
-                  leans past its own advance width — or the italic of a styled
-                  segment — starts flush against the text's left edge, so a
+                  leans past its own advance width â€” or the italic of a styled
+                  segment â€” starts flush against the text's left edge, so a
                   gutter taken from this wrapper would put the clip edge exactly
                   on top of the first character of every line. The clip stays
                   here instead, where the padding gives the ink room to lean.
@@ -231,7 +231,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 <div className="overflow-hidden pb-6">
                     <div
                         aria-live="polite"
-                        className={`px-4 font-custom text-base text-white whitespace-pre-wrap ${textClassName}`}
+                        className={`px-4 font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
                         // The type size and the row height come from the same two variables,
                         // so a full page always fills the box exactly instead of floating in
                         // the top of a box taller than the text it holds.
@@ -266,7 +266,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                     initial={false}
                     animate={{ opacity: isIndicatorVisible ? 1 : 0 }}
                     transition={{ duration: 0.3 }}
-                    className="pointer-events-none absolute bottom-2 right-4 text-lg font-bold text-white"
+                    className="pointer-events-none absolute bottom-2 right-4 text-base font-bold text-white"
                 >
                     &gt;&gt;
                 </motion.div>
@@ -283,7 +283,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 */}
                 <div
                     ref={measureRef}
-                    className={`px-4 font-custom text-base text-white whitespace-pre-wrap ${textClassName}`}
+                    className={`px-4 font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
                     // The same type size and row height as the visible copy, read from the
                     // same variables. The paginator measures this element, so anything that
                     // differs here breaks the line into pages the box cannot hold.

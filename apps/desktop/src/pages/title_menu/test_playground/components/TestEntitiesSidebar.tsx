@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonInput from '../../../../components/common/CommonInput';
 import CommonButton from '../../../../components/common/CommonButton';
@@ -89,7 +89,7 @@ export function TestEntitiesSidebar({ characters, mobs, selected, onSelect }: Te
                 </div>
             </div>
             {filteredCharacters.length === 0 && filteredMobs.length === 0 && (
-                <p className="px-2 py-3 text-sm text-white/45">{t('playground.entities.noResults')}</p>
+                <p className="px-2 py-3 text-xs text-white/45">{t('playground.entities.noResults')}</p>
             )}
         </div>
     );

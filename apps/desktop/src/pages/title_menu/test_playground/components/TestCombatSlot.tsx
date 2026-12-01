@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+﻿import { useTranslation } from 'react-i18next';
 import { AddIcon, CloseIcon, ControlIcon, InventoryIcon } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
@@ -24,8 +24,8 @@ interface TestCombatSlotProps {
  * One roster position of the combat setup.
  *
  * Empty, it is the "add" button that opens the entity picker. Filled, it shows the
- * character together with the three marks the setup cares about: the control mark —
- * the visible "I play this one" switch — the inventory button that opens the stock
+ * character together with the three marks the setup cares about: the control mark â€”
+ * the visible "I play this one" switch â€” the inventory button that opens the stock
  * editor, and the remove button.
  */
 export function TestCombatSlot({
@@ -78,7 +78,7 @@ export function TestCombatSlot({
                 className="h-7 w-7 shrink-0"
             />
 
-            <p className="w-full truncate text-center text-[0.65rem] text-white/85" title={name}>
+            <p className="w-full truncate text-center text-xs text-white/85" title={name}>
                 {name}
             </p>
 
@@ -100,7 +100,7 @@ export function TestCombatSlot({
                     icon={<>
                         <InventoryIcon className="h-3 w-3" />
                         {carriedKinds > 0 && (
-                            <span className="absolute -right-1 -top-1 flex h-3 min-w-3 items-center justify-center bg-galatime-accent px-0.5 font-pixel text-[0.5rem] text-galatime-dark">
+                            <span className="absolute -right-1 -top-1 flex h-3 min-w-3 items-center justify-center bg-galatime-accent px-0.5 font-pixel text-xs text-galatime-dark">
                                 {carriedKinds}
                             </span>
                         )}

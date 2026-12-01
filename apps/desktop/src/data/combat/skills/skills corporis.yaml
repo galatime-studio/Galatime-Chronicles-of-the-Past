@@ -189,7 +189,7 @@ skills:
 
   - id: ripple_kick
     name: Ripple Kick
-    description: "The caster sends a breath-guided kick through the target's guard; deals power 36 and ignores 25% of the target's PDEF."
+    description: "The caster sends a breath-guided kick through the target's guard, ignoring half of their defense"
     element_id: corporis
     sfx: corporis
     kind: attack
@@ -203,11 +203,11 @@ skills:
     accuracy: 90
     hit_count: 1
     costs: { mana: 0, stamina: 10, cooldown: 0 }
-    defense_pierce: 0.25
+    defense_pierce: 0.50
 
   - id: perfect_ripple_kick
     name: Perfect Ripple Kick
-    description: "The caster drives a fully focused ripple kick through the target's guard; deals power 54 and ignores 50% of the target's PDEF."
+    description: "The caster drives a fully focused ripple kick through the target's guard, ignores the target's defense."
     element_id: corporis
     sfx: corporis
     kind: attack
@@ -221,12 +221,12 @@ skills:
     accuracy: 90
     hit_count: 1
     costs: { mana: 0, stamina: 14, cooldown: 1 }
-    defense_pierce: 0.5
+    defense_pierce: 1.00
 
   # Pure physicality capstones: the last node of the punch and of the kick line
   - id: perfect_punch
     name: Perfect Punch
-    description: "The caster lands a perfectly centred punch; one physical hit deals power 60 at 90% accuracy, ignores 25% of the target's PDEF, and lands at normal effectiveness even against a target immune to Corporis."
+    description: "The caster lands a perfectly centred punch; one physical hit deals power 60 at 90% accuracy, ignores a quarter of the target's defense, and lands at normal effectiveness even against a target immune to Corporis."
     element_id: corporis
     sfx: corporis
     kind: attack
@@ -245,7 +245,7 @@ skills:
 
   - id: perfect_kick
     name: Perfect Kick
-    description: "The caster drives a perfectly centred kick; one physical hit deals power 60 at 90% accuracy, ignores 50% of the target's PDEF, and lands at normal effectiveness even against a target immune to Corporis."
+    description: "The caster drives a perfectly centred kick; one physical hit deals power 60 at 90% accuracy, ignores half of the target's defense, and lands at normal effectiveness even against a target immune to Corporis."
     element_id: corporis
     sfx: corporis
     kind: attack

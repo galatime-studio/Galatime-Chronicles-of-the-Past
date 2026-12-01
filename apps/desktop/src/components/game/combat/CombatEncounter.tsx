@@ -15,9 +15,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
-import { createPortal } from 'react-dom';
 import {
     endCombatSession,
     fetchCombatActions,
@@ -27,6 +26,7 @@ import {
     startCombatEncounter,
     takeCombatAction,
     takeCombatWeaponSwitch,
+    takeCombatWeaponUnequip,
     type CombatInventoryEntry,
     type CombatWeaponEntry,
 } from '../../../controllers/combatController';
@@ -35,10 +35,7 @@ import { playSfx } from '../../../controllers/audioController';
 import { elementSfxId } from '../../../utils/elementSfx';
 import { DAMAGE_SFX_ID, LANE_CHANGE_SFX_ID } from '../../../constants/CombatSoundConstants';
 import { chooseCombatAction } from '../../../services/combat/combatAi';
-import { CloseIcon, UNKNOWN_ELEMENT_ICON } from '../../../assets/GalatimeIcon';
-import CommonImage from '../../common/CommonImage';
 import CommonButton from '../../common/CommonButton';
-import CommonTooltipCard from '../../common/CommonTooltipCard';
 import type {
     CombatAction,
     CombatActionImpact,
@@ -51,12 +48,14 @@ import type {
     CombatState,
     StartCombatOptions,
 } from '../../../types/CombatType';
-import { useGame } from '../../../context/GameContext';
+import { useGame, useControlListener } from '../../../context/GameContext';
+import type { ControlId } from '../../../constants/ControlConstants';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
-import { BREAK_WARNING_DURABILITY } from './hud/ExtraMovementCard';
+import { resolveCombatControlAction } from '../../../utils/combatHotkeys';
+import { CombatInventoryPopup } from './hud/CombatInventoryPopup';
 import { buildArenaSequence, type ArenaSequence } from './battle/combatArenaSequence';
 import { CombatBattle } from './battle/CombatBattle';
-import { outcomeForPlayer, selectTurnUnit } from './battle/combatBattleView';
+import { outcomeForPlayer, selectTurnUnit, toAttackCards } from './battle/combatBattleView';
 import type { CombatSpriteResolver } from './battle/combatBattleView';
 
 /**
@@ -89,6 +88,13 @@ export interface CombatEncounterProps {
     /** Attack grid shape; defaults to the HUD's 2x2. */
     gridConfig?: { columns: number; rows: number };
     /**
+     * Whether the player is offered the flee movement.
+     *
+     * Survival sets it to `false`: a run is fought to the last body, so there is
+     * no escape from a wave. Defaults to `true`.
+     */
+    showFlee?: boolean;
+    /**
      * Which semantic side is drawn on the left of the board.
      *
      * There is no canonical orientation in the generalized battle: the caller
@@ -105,10 +111,16 @@ export interface CombatEncounterProps {
     /** Pause before an opponent's move, so the player can follow what happened. */
     aiDelayMs?: number;
     /**
-     * Opens a picker when the player chooses the `inventory` action, so an item and
-     * its target can be chosen. Off by default: only the Test Playground turns it on.
+     * Opens the inventory popup when the player chooses the `inventory` action, so
+     * an item or weapon can be picked and, for targeted items, a target chosen on
+     * the board. Off by default; Survival and the Test Playground turn it on.
      */
     inventoryPicker?: boolean;
+    /**
+     * Coins shown in the inventory header. Omitted where no economy exists (the
+     * Test Playground), which hides the purse instead of showing a fake zero.
+     */
+    coins?: number;
     /**
      * Extra options for the `startCombat` call, read once when the fight opens.
      *
@@ -140,214 +152,6 @@ function snapshot(state: CombatState): CombatState {
     return { ...state, units: state.units.map((unit) => ({ ...unit })) };
 }
 
-/**
- * One row of the combat item picker: sprite, name, count — nothing else.
- *
- * The sprite path is derived from the item id (`/images/items/<id>.png`), never
- * authored; an item without a drawing falls back to the unknown glyph, the same
- * convention the rest of the icons follow. The full description waits for the
- * hover, so the grid stays scannable while the detail stays one glance away.
- */
-function InventoryChoiceButton({
-    entry,
-    tooltips,
-    selected,
-    dimmed,
-    onChoose,
-}: {
-    entry: CombatInventoryEntry;
-    tooltips: boolean;
-    /** The item whose target is being picked: drawn with a soft white glow. */
-    selected: boolean;
-    /** Another item is being aimed, so this one recedes behind it. */
-    dimmed: boolean;
-    onChoose: (entry: CombatInventoryEntry) => void;
-}) {
-    const [isTooltipVisible, setIsTooltipVisible] = useState(false);
-
-    const { refs, floatingStyles } = useFloating({
-        open: isTooltipVisible,
-        onOpenChange: setIsTooltipVisible,
-        placement: 'top',
-        whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift({ padding: 12 })],
-    });
-
-    return (
-        <button
-            type="button"
-            ref={refs.setReference}
-            onClick={() => {
-                if (entry.usable) onChoose(entry);
-            }}
-            onMouseEnter={() => setIsTooltipVisible(true)}
-            onMouseLeave={() => setIsTooltipVisible(false)}
-            aria-disabled={!entry.usable || undefined}
-            aria-pressed={selected || undefined}
-            className={`flex w-full items-center gap-2 border-game p-1 text-left transition-[opacity,filter,box-shadow,background-color,border-color] duration-200 ${
-                selected
-                    ? 'border-white bg-galatime-darkHover text-white shadow-[0_0_14px_rgba(255,255,255,0.45)]'
-                    : entry.usable
-                        ? 'border-white/70 bg-galatime-dark text-white/70 hover:border-white hover:bg-galatime-darkHover hover:text-white'
-                        : 'cursor-not-allowed border-white/70 bg-galatime-dark text-white/70 opacity-30 grayscale'
-            } ${dimmed ? 'opacity-40 grayscale' : ''}`}
-        >
-            <CommonImage
-                src={`/images/items/${entry.itemId}.png`}
-                alt={entry.name}
-                fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                className="h-10 w-10 shrink-0 object-contain"
-            />
-
-            <div className="min-w-0 flex-1 flex items-baseline justify-between gap-2">
-                <span className="truncate text-lg uppercase tracking-wide -translate-y-0.5">
-                    {entry.name}
-                </span>
-                <span className="shrink-0 text-sm text-white/40">
-                    ×<span className="tabular-nums text-white">{entry.quantity}</span>
-                </span>
-            </div>
-
-            {tooltips && isTooltipVisible && createPortal(
-                <div
-                    ref={refs.setFloating}
-                    style={floatingStyles}
-                    className="pointer-events-none z-50"
-                >
-                    <CommonTooltipCard className="flex max-w-[min(20rem,calc(100vw-2rem))] items-start gap-3 px-3 py-2.5">
-                        <CommonImage
-                            src={`/images/items/${entry.itemId}.png`}
-                            alt={entry.name}
-                            fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                            className="h-16 w-16 shrink-0 object-contain"
-                        />
-                        <div className="flex min-w-0 flex-col gap-y-0.5">
-                            <span className="font-pixel text-sm uppercase tracking-[0.08em] sm:text-lg">
-                                {entry.name}
-                            </span>
-                            <span className="font-pixel text-xs text-white/75 sm:text-sm">
-                                ×{entry.quantity}
-                            </span>
-                            {entry.description && (
-                                <span className="font-pixel text-[10px] text-white/55 sm:text-xs">
-                                    {entry.description}
-                                </span>
-                            )}
-                        </div>
-                    </CommonTooltipCard>
-                </div>,
-                document.body,
-            )}
-        </button>
-    );
-}
-
-/**
- * One weapon in the inventory's weapon tab.
- *
- * The weapon in hand is drawn all white, with black text. Every other weapon is black
- * with white borders and text. A weapon close to breaking gets the same red pulse the
- * extra movement card uses, so the warning reads the same in both places. A broken
- * weapon is kept on the list but cannot be drawn.
- */
-function WeaponChoiceButton({
-    entry,
-    tooltips,
-    onChoose,
-}: {
-    entry: CombatWeaponEntry;
-    tooltips: boolean;
-    onChoose: (entry: CombatWeaponEntry) => void;
-}) {
-    const { t } = useTranslation('combat');
-    const [isTooltipVisible, setIsTooltipVisible] = useState(false);
-    const { refs, floatingStyles } = useFloating({
-        open: isTooltipVisible,
-        onOpenChange: setIsTooltipVisible,
-        placement: 'top',
-        whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift({ padding: 12 })],
-    });
-
-    const broken = !entry.usable;
-    const aboutToBreak = !entry.indestructible
-        && entry.durability !== null
-        && entry.durability > 0
-        && entry.durability < BREAK_WARNING_DURABILITY;
-
-    return (
-        <button
-            type="button"
-            ref={refs.setReference}
-            onClick={() => {
-                if (entry.usable && !entry.equipped) onChoose(entry);
-            }}
-            onMouseEnter={() => setIsTooltipVisible(true)}
-            onMouseLeave={() => setIsTooltipVisible(false)}
-            aria-disabled={broken || undefined}
-            aria-pressed={entry.equipped || undefined}
-            className={`flex w-full items-center gap-2 border-game p-1 text-left transition-[opacity,filter,box-shadow,background-color,border-color] duration-200 ${
-                entry.equipped
-                    ? 'border-white bg-white text-black'
-                    : 'border-white bg-black text-white hover:bg-white/10'
-            } ${aboutToBreak ? 'border-galatime-error shadow-[0_0_14px_rgba(255,80,80,0.55)] animate-pulse motion-reduce:animate-none' : ''} ${
-                broken ? 'cursor-not-allowed opacity-30 grayscale' : ''
-            }`}
-        >
-            <CommonImage
-                src={`/images/weapons/${entry.weaponId}.png`}
-                alt={entry.name}
-                fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                className="h-10 w-10 shrink-0 object-contain"
-            />
-
-            <div className="min-w-0 flex-1 flex flex-col">
-                <span className="truncate text-base uppercase tracking-wide">
-                    {entry.name}
-                </span>
-                {(broken || aboutToBreak) && (
-                    <span className={`font-pixel text-[10px] ${entry.equipped ? '' : 'text-galatime-error'}`}>
-                        {broken ? t('combat.weaponBroken') : t('combat.weaponAboutToBreak')}
-                    </span>
-                )}
-            </div>
-
-            {tooltips && isTooltipVisible && createPortal(
-                <div
-                    ref={refs.setFloating}
-                    style={floatingStyles}
-                    className="pointer-events-none z-50"
-                >
-                    <CommonTooltipCard className="flex max-w-[min(20rem,calc(100vw-2rem))] flex-col gap-y-1 px-3 py-2.5">
-                        <span className="font-pixel text-sm uppercase tracking-[0.08em] sm:text-lg">
-                            {entry.name}
-                        </span>
-                        <div className="flex gap-3 text-sm text-white/40">
-                            <div className="flex gap-1">
-                                <span>PW</span>
-                                <span className="text-white">{entry.power}</span>
-                            </div>
-                            <div className="flex gap-1">
-                                <span>ACC</span>
-                                <span className="text-white">{entry.accuracy}</span>
-                            </div>
-                            <div className="flex gap-1">
-                                <span>MN</span>
-                                <span className="text-white">{entry.manaCost}</span>
-                            </div>
-                            <div className="flex gap-1">
-                                <span>SN</span>
-                                <span className="text-white">{entry.staminaCost}</span>
-                            </div>
-                        </div>
-                    </CommonTooltipCard>
-                </div>,
-                document.body,
-            )}
-        </button>
-    );
-}
-
 export function CombatEncounter({
     encounter,
     encounterId,
@@ -356,10 +160,12 @@ export function CombatEncounter({
     onEvents,
     tooltipVisible,
     gridConfig,
+    showFlee = true,
     leftSide,
     animationsEnabled,
     aiDelayMs = DEFAULT_AI_DELAY_MS,
     inventoryPicker = false,
+    coins,
     startOptions,
     paused = false,
     className = '',
@@ -371,13 +177,11 @@ export function CombatEncounter({
     const [failed, setFailed] = useState(false);
     /** Action the player picked that still needs a target named. */
     const [pending, setPending] = useState<CombatActionPreview | null>(null);
-    /** The usable items, while the item picker is open (Test Playground only). */
+    /** The items and weapons carried, while the inventory popup is open. */
     const [inventoryChoices, setInventoryChoices] = useState<CombatInventoryEntry[] | null>(null);
-    /** The weapons the active unit carries, read when the inventory opens (Test Playground only). */
+    /** The weapons the active unit carries, read when the inventory popup opens. */
     const [weaponChoices, setWeaponChoices] = useState<CombatWeaponEntry[]>([]);
-    /** Which tab of the inventory is showing. */
-    const [inventoryTab, setInventoryTab] = useState<'items' | 'weapons'>('items');
-    /** An item chosen from the picker that still needs a target on the board. */
+    /** An item chosen from the inventory that still needs a target on the board. */
     const [pendingItem, setPendingItem] = useState<{ itemId: string; name: string; targetIds: string[] } | null>(null);
     const [pendingFate, setPendingFate] = useState<{ actionId: string; name: string } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -635,7 +439,7 @@ export function CombatEncounter({
 
         setPendingFate(null);
 
-        // The inventory is not an attack: the picker chooses the item, and — for a
+        // The inventory is not an attack: the popup chooses the item, and — for a
         // single-target item — the board then chooses who it lands on.
         if (action.kind === 'inventory') {
             if (!inventoryPicker || !state || !turnUnit) return;
@@ -652,11 +456,10 @@ export function CombatEncounter({
                 return;
             }
 
-            // An empty bag still opens the picker: the player sees the panel and
+            // An empty bag still opens the popup: the player sees the panel and
             // its empty state rather than a notice that flashes and is gone.
             setPending(null);
             setWeaponChoices(weapons.data);
-            setInventoryTab('items');
             setInventoryChoices(result.data);
             return;
         }
@@ -677,8 +480,43 @@ export function CombatEncounter({
     }, [pending, pendingItem, previews, submit, inventoryPicker, state, turnUnit, sequence]);
 
     /**
-     * An item was chosen: submit it, or keep the picker open while the player picks
-     * its target on the board. The picker only closes once the item is actually used.
+     * Keyboard shorthand for the HUD cards.
+     *
+     * Each card answers to a control (`Q` for the weapon, `E` for the bag, `1`–`4` for the
+     * skills, …), so a turn can be played without the pointer. The action is resolved in the
+     * card order the HUD draws, so the key printed on a card presses exactly that card.
+     */
+    const runHotkey = useCallback((controlId: ControlId) => {
+        // Another unit's turn, a narrated step or a surface on top owns the board.
+        if (!state || !turnUnit || !playerTurn || paused) return;
+        // The rune choice owns the board until one of its techniques is picked.
+        if (pendingFate) return;
+        // The bag is a surface of its own: its key closes it, the other keys wait.
+        if (inventoryChoices) {
+            if (controlId === 'inventory') setInventoryChoices(null);
+            return;
+        }
+
+        const skillIds = toAttackCards(turnUnit.actions, previews, turnUnit).map((card) => card.id);
+        const action = resolveCombatControlAction(controlId, turnUnit.actions, skillIds);
+        if (action) handleAction(action);
+    }, [state, turnUnit, playerTurn, paused, pendingFate, inventoryChoices, previews, handleAction]);
+
+    useControlListener({
+        melee: () => runHotkey('melee'),
+        inventory: () => runHotkey('inventory'),
+        defend: () => runHotkey('defend'),
+        rest: () => runHotkey('rest'),
+        switchLine: () => runHotkey('switchLine'),
+        skill1: () => runHotkey('skill1'),
+        skill2: () => runHotkey('skill2'),
+        skill3: () => runHotkey('skill3'),
+        skill4: () => runHotkey('skill4'),
+    }, { mutedByModal: true });
+
+    /**
+     * An item was chosen: submit it, or hide the inventory while the player picks
+     * its target on the board. Cancelling that target brings the inventory back.
      */
     const handleInventoryChoice = useCallback((entry: CombatInventoryEntry) => {
         if (entry.targetIds.length === 0) {
@@ -691,6 +529,19 @@ export function CombatEncounter({
     }, [submit]);
 
     /**
+     * Refreshes the lists behind an open inventory. Equipping and unequipping
+     * keep the popup up, so its badges, costs and action button must follow the
+     * new loadout without closing and reopening it.
+     */
+    const refreshInventoryChoices = useCallback((sessionId: string, unitId: string) => {
+        const inventory = fetchCombatInventory(sessionId, unitId);
+        if (inventory.ok) setInventoryChoices(inventory.data);
+
+        const weapons = fetchCombatWeapons(sessionId, unitId);
+        if (weapons.ok) setWeaponChoices(weapons.data);
+    }, []);
+
+    /**
      * A weapon was chosen: it is swapped into hand straight away.
      *
      * Costs no turn, so the fight is not advanced and no opponent moves. The
@@ -698,7 +549,7 @@ export function CombatEncounter({
      * the swings the HUD offers.
      */
     const handleWeaponChoice = useCallback((entry: CombatWeaponEntry) => {
-        if (!state || sequence || pendingItem || pending) return;
+        if (!state || !turnUnit || sequence || pendingItem || pending) return;
         if (!entry.usable || entry.equipped) return;
 
         const result = takeCombatWeaponSwitch(state.sessionId, entry.index);
@@ -709,14 +560,35 @@ export function CombatEncounter({
 
         const next = snapshot(result.data.state);
         setNotice(null);
-        setInventoryChoices(null);
         setState(next);
         onEventsRef.current?.(result.data.events, next);
-    }, [state, sequence, pending, pendingItem]);
+        refreshInventoryChoices(next.sessionId, turnUnit.id);
+    }, [state, sequence, pending, pendingItem, turnUnit, refreshInventoryChoices]);
 
     /**
-     * Backs out of the current choice: a pending target goes first, then the item
-     * picker itself. The picker stays open when only an item target was cancelled.
+     * The weapon in hand is put away: the unit is left bare-handed but keeps the
+     * weapon carried, so it can be drawn again later. Like a swap, it costs no
+     * turn and the refreshed state replaces the board immediately.
+     */
+    const handleWeaponUnequip = useCallback(() => {
+        if (!state || !turnUnit || sequence || pendingItem || pending) return;
+
+        const result = takeCombatWeaponUnequip(state.sessionId);
+        if (!result.ok) {
+            setNotice(result.error.message);
+            return;
+        }
+
+        const next = snapshot(result.data.state);
+        setNotice(null);
+        setState(next);
+        onEventsRef.current?.(result.data.events, next);
+        refreshInventoryChoices(next.sessionId, turnUnit.id);
+    }, [state, sequence, pending, pendingItem, turnUnit, refreshInventoryChoices]);
+
+    /**
+     * Backs out of the current choice: a pending target goes first, then the
+     * inventory itself. Cancelling an item target brings the inventory back.
      */
     const cancelSelection = useCallback(() => {
         if (pending || pendingItem || pendingFate) {
@@ -765,11 +637,11 @@ export function CombatEncounter({
     }, [sequence, pending, pendingItem, submit]);
 
     if (failed) {
-        return <p className={`text-sm text-white/60 ${className}`}>{t('combat.startFailed')}</p>;
+        return <p className={`text-2xs text-white/60 ${className}`}>{t('combat.startFailed')}</p>;
     }
 
     if (!state) {
-        return <p className={`text-sm text-white/60 ${className}`}>{t('combat.loading')}</p>;
+        return <p className={`text-2xs text-white/60 ${className}`}>{t('combat.loading')}</p>;
     }
 
     // Whose turn it is is no longer announced here: the board marks the acting
@@ -804,25 +676,15 @@ export function CombatEncounter({
                 onActionSelect={handleAction}
                 onExtraMovementSelect={handleAction}
                 onEntitySelect={handleEntitySelect}
+                hint={label}
+                onCancelSelection={pending || pendingItem || pendingFate ? cancelSelection : undefined}
                 tooltipVisible={tooltipVisible}
                 gridConfig={gridConfig}
+                showFlee={showFlee}
                 leftSide={leftSide}
                 className="h-full"
             />
 
-            {/* What the fight is waiting on — a target prompt or the outcome */}
-            <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2">
-                {label && (
-                    <div className="flex items-center gap-2 border-game border-white/70 bg-black/60 px-2 py-1 backdrop-blur-sm">
-                        <p
-                            aria-live="polite"
-                            className="text-[11px] uppercase tracking-[0.15em] text-white/80"
-                        >
-                            {label}
-                        </p>
-                    </div>
-                )}
-            </div>
             {/* Rune of Fate asks which half of the rune line to open. */}
             {pendingFate && (
                 <div className="absolute inset-x-0 bottom-4 z-40 flex justify-center gap-2">
@@ -846,111 +708,23 @@ export function CombatEncounter({
                     </CommonButton>
                 </div>
             )}
-            {/* Cancel affordance: shows how to back out of a pending attack or item.
-                Clicking it does the same as pressing Escape. */}
-            {(pending || pendingItem || pendingFate) && (
-                <div className="absolute right-2 top-2 z-40">
-                    <button
-                        type="button"
-                        onClick={cancelSelection}
-                        title={t('combat.cancelSelection')}
-                        className="flex items-center gap-2 border-game border-white/70 bg-black/60 px-2 py-1 text-[11px] uppercase tracking-[0.15em] text-white/80 backdrop-blur-sm transition-colors hover:border-white hover:text-white"
-                    >
-                        <kbd className="border-game border-white/60 px-1 font-pixel text-[10px]">{t('combat.escKey')}</kbd>
-                        {t('combat.cancelSelection')}
-                    </button>
-                </div>
-            )}
-            {/* The item picker: only the Test Playground turns it on. A click
-                anywhere outside it closes it, so the board stays one click away.
-                While an item's target is being chosen the picker stays open and the
-                board is left clickable, so the target can be picked on it. */}
-            {inventoryChoices && (
-                <>
-                    {!pendingItem && (
-                        <div
-                            aria-hidden="true"
-                            onClick={() => setInventoryChoices(null)}
-                            className="absolute inset-0 z-20"
-                        />
-                    )}
-                    {/* Min height equals max height: the panel keeps its size
-                        whether the bag holds one potion or a page of them. */}
-                    <div className="absolute inset-x-2 bottom-2 z-30 flex h-[55%] flex-col border-game border-white/70 bg-galatime-dark p-3 backdrop-blur-sm">
-                        <div className="mb-2 flex shrink-0 items-center justify-end gap-2">
-                            <CommonButton
-                                variant="ghost"
-                                icon={<CloseIcon className="h-5 w-5" />}
-                                className="p-1 opacity-50 hover:opacity-100"
-                                aria-label={t('combat.inventoryCancel')}
-                                onPress={() => setInventoryChoices(null)}
-                            />
-                        </div>
-
-                        <div className="flex min-h-0 flex-1 gap-2">
-                            {/* Tabs down the left. Locked while an item's target is being picked,
-                                so the choice in progress is never lost to a tab switch. */}
-                            <div role="tablist" aria-orientation="vertical" className="flex w-24 shrink-0 flex-col gap-1">
-                                {(['items', 'weapons'] as const).map((tab) => (
-                                    <button
-                                        key={tab}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={inventoryTab === tab}
-                                        disabled={pendingItem !== null}
-                                        onClick={() => setInventoryTab(tab)}
-                                        className={`border-game px-2 py-1.5 text-left text-xs uppercase tracking-[0.15em] transition-colors disabled:opacity-40 ${
-                                            inventoryTab === tab
-                                                ? 'border-white bg-white text-galatime-dark'
-                                                : 'border-white/40 text-white/60 hover:border-white hover:text-white'
-                                        }`}
-                                    >
-                                        {t(tab === 'items' ? 'combat.inventoryTabItems' : 'combat.inventoryTabWeapons')}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {inventoryTab === 'items' ? (
-                                inventoryChoices.length === 0 ? (
-                                    <p className="flex flex-1 items-center justify-center text-sm text-white/40">
-                                        {t('combat.inventoryEmpty')}
-                                    </p>
-                                ) : (
-                                    <ul className="grid min-w-0 flex-1 content-start gap-2 overflow-y-auto grid-cols-2 sm:grid-cols-3">
-                                        {inventoryChoices.map((entry) => (
-                                            <li key={entry.itemId}>
-                                                <InventoryChoiceButton
-                                                    entry={entry}
-                                                    tooltips={tooltipVisible ?? gameState.settings.fightingTooltipVisible}
-                                                    selected={pendingItem?.itemId === entry.itemId}
-                                                    dimmed={pendingItem !== null && pendingItem.itemId !== entry.itemId}
-                                                    onChoose={handleInventoryChoice}
-                                                />
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )
-                            ) : weaponChoices.length === 0 ? (
-                                <p className="flex flex-1 items-center justify-center text-sm text-white/40">
-                                    {t('combat.weaponsEmpty')}
-                                </p>
-                            ) : (
-                                <ul className="grid min-w-0 flex-1 content-start gap-2 overflow-y-auto grid-cols-2 sm:grid-cols-3">
-                                    {weaponChoices.map((entry) => (
-                                        <li key={entry.index}>
-                                            <WeaponChoiceButton
-                                                entry={entry}
-                                                tooltips={tooltipVisible ?? gameState.settings.fightingTooltipVisible}
-                                                onChoose={handleWeaponChoice}
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    </div>
-                </>
-            )}
+            {/* The inventory popup: centred over the board. A targeted item hides
+                it while the board picks the target; cancelling brings it back. */}
+            <AnimatePresence>
+                {inventoryChoices && turnUnit && !pendingItem && (
+                    <CombatInventoryPopup
+                        key="combat-inventory"
+                        unit={turnUnit}
+                        items={inventoryChoices}
+                        weapons={weaponChoices}
+                        coins={coins}
+                        onUseItem={handleInventoryChoice}
+                        onEquipWeapon={handleWeaponChoice}
+                        onUnequipWeapon={handleWeaponUnequip}
+                        onClose={() => setInventoryChoices(null)}
+                    />
+                )}
+            </AnimatePresence>
         </section>
     );
 }

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
 import { createPortal } from 'react-dom';
 
 import CommonHoverElement from '../../../common/CommonHoverElement';
-import CommonHoverAttackType from '../../../common/CommonHoverAttackType';
 import CommonImage from '../../../common/CommonImage';
+import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import buffTypeUrl from '../../../../assets/images/combat/type/buff.svg';
 import debuffTypeUrl from '../../../../assets/images/combat/type/debuff.svg';
@@ -22,6 +23,8 @@ export interface Attack {
     accuracy: number;
     mana_cost: number;
     stamina_cost: number;
+    /** What the action does, shown when the card is hovered. */
+    description?: string;
     /**
      * The short labels of the action's traits (`Solar`, `Crit 30%`).
      *
@@ -33,6 +36,8 @@ export interface Attack {
     disabled?: boolean;
     /** Why it is refused, in the player's words (`Not enough mana.`). */
     disabledReason?: string;
+    /** Key that presses this card, spelled as a key cap (`Q`, `1`); omitted when unbound. */
+    hotkey?: string | null;
 }
 
 interface AttackCardProps {
@@ -52,6 +57,8 @@ interface AttackCardProps {
     disabled?: boolean;
     /** Why the action is out of reach; carried as the card's tooltip. */
     disabledReason?: string;
+    /** Key that presses this card, spelled as a key cap (`Q`, `1`); omitted when unbound. */
+    hotkey?: string | null;
     className?: string;
 }
 
@@ -62,6 +69,13 @@ const ATTACK_TYPE_ICONS: Record<Attack['type'], string> = {
     debuff: debuffTypeUrl,
 };
 
+const ATTACK_TYPE_KEYS: Record<Attack['type'], string> = {
+    magical: 'combat.hud.typeMagical',
+    physical: 'combat.hud.typePhysical',
+    buff: 'combat.hud.typeBuff',
+    debuff: 'combat.hud.typeDebuff',
+};
+
 const AttackCard: React.FC<AttackCardProps> = ({
     attack,
     onClick,
@@ -69,11 +83,13 @@ const AttackCard: React.FC<AttackCardProps> = ({
     dimmed = false,
     disabled = false,
     disabledReason,
+    hotkey,
     className = "",
 }) => {
-    const { title, elementId, type, power, accuracy, mana_cost, stamina_cost, traits } = attack;
+    const { t } = useTranslation('combat');
+    const { title, elementId, type, power, accuracy, mana_cost, stamina_cost, description } = attack;
     const [isElementTooltipVisible, setIsElementTooltipVisible] = useState(false);
-    const [isAttackTypeTooltipVisible, setIsAttackTypeTooltipVisible] = useState(false);
+    const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
 
     const typeIconPath = ATTACK_TYPE_ICONS[type];
     // Skill sprites live under `public/images/skills/<element>/<skill>.png`, the same
@@ -91,142 +107,141 @@ const AttackCard: React.FC<AttackCardProps> = ({
         middleware: [offset(8), flip(), shift()],
     });
 
-    const { refs: typeRefs, floatingStyles: typeFloatingStyles } = useFloating({
-        open: isAttackTypeTooltipVisible,
-        onOpenChange: setIsAttackTypeTooltipVisible,
-        placement: 'right-end',
+    const { refs: descriptionRefs, floatingStyles: descriptionFloatingStyles } = useFloating({
+        open: isDescriptionVisible,
+        onOpenChange: setIsDescriptionVisible,
+        placement: 'top',
         whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift()],
+        middleware: [offset(8), flip(), shift({ padding: 12 })],
     });
+
+    // The card's own description yields to the element bubble so the two hover
+    // surfaces never stack on top of each other.
+    const showDescription = Boolean(description)
+        && isDescriptionVisible
+        && !isElementTooltipVisible;
+
+    const statValue = (value: number, suffix = '') => (value === 0 ? '–' : `${value}${suffix}`);
+
+    const stat = (caption: string, value: React.ReactNode, valueClass: string) => (
+        <span className="flex flex-col items-start gap-0.5">
+            <span className="font-custom text-2xs uppercase leading-none tracking-[0.1em] text-galatime-inkMuted">
+                {caption}
+            </span>
+            <span className={`font-custom text-xs leading-none tabular-nums ${valueClass}`}>{value}</span>
+        </span>
+    );
 
     return (
         <div
+            ref={descriptionRefs.setReference}
             onClick={() => {
                 if (!disabled) onClick?.(attack);
             }}
+            onMouseEnter={() => {
+                if (description && TooltipIsVisible) setIsDescriptionVisible(true);
+            }}
+            onMouseLeave={() => setIsDescriptionVisible(false)}
             aria-disabled={disabled || undefined}
             title={disabled ? disabledReason : undefined}
-            className={`relative w-full min-w-0 flex items-center group transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-25 grayscale' : dimmed ? 'cursor-pointer opacity-40 grayscale' : 'cursor-pointer'} ${className}`}
+            className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
-            {/* The image on the left - positioned above the box */}
-            <div className="absolute left-0 z-10 w-20 h-20 flex items-center justify-center">
-                <div className="w-20 h-20 overflow-hidden flex items-center justify-center">
+            <div
+                className={`@container flex h-full w-full min-w-0 flex-row items-center gap-2 p-1.5 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${selected ? 'bg-white/10 outline-white' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelRaised outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
+            >
+                {/* The skill's own art in the slot a hotkey box would occupy. */}
+                <div className="relative flex aspect-square w-[clamp(40px,3.2vw,52px)] shrink-0 items-center justify-center">
                     <CommonImage
                         src={mainIconPath}
                         alt={title}
                         fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                        className="w-full h-full object-contain"
+                        className="h-full w-full object-contain"
                     />
+                    {/* The key that presses the card, pinned to the art's corner. */}
+                    {hotkey && (
+                        <kbd className="pointer-events-none absolute left-0 top-0 flex h-4 min-w-4 items-center justify-center border-game border-white/30 bg-galatime-background/90 px-0.5 font-pixel text-2xs leading-none text-white/80">
+                            {hotkey}
+                        </kbd>
+                    )}
+                </div>
+
+                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 @5xl:gap-2.5">
+                    {/* Element glyph, name, and the kind of action on the right. */}
+                    <div className="flex min-w-0 w-full items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <div
+                                ref={elementRefs.setReference}
+                                onMouseEnter={() => {
+                                    if (!disabled) setIsElementTooltipVisible(true);
+                                }}
+                                onMouseLeave={() => setIsElementTooltipVisible(false)}
+                                className="flex shrink-0 items-center justify-center"
+                            >
+                                <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />
+                            </div>
+
+                            <span className="min-w-0 truncate font-custom text-sm uppercase leading-none tracking-[0.04em] text-galatime-ink">
+                                {title}
+                            </span>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1 @5xl:gap-2">
+                            <span className="font-custom text-2xs uppercase leading-none tracking-[0.12em] text-galatime-inkMuted">
+                                {t(ATTACK_TYPE_KEYS[type])}
+                            </span>
+                            <div className="flex items-center justify-center">
+                                <CommonImage
+                                    src={typeIconPath}
+                                    alt={type}
+                                    className="h-3 w-3 object-contain"
+                                />
+                            </div>
+                        </div>
+
+                        {isElementTooltipVisible && createPortal(
+                            <div
+                                ref={elementRefs.setFloating}
+                                style={elementFloatingStyles}
+                                className="z-50 pointer-events-none"
+                            >
+                                <CommonHoverElement
+                                    elementId={elementId}
+                                    elementName={elementId}
+                                    isVisible={true}
+                                    isTooltip={TooltipIsVisible}
+                                    isAttack={true}
+                                />
+                            </div>,
+                            document.body
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-[repeat(4,max-content)] items-end gap-x-4 gap-y-1.5">
+                        {stat(t('combat.hud.power'), statValue(power), 'text-white')}
+                        {stat(t('combat.hud.accuracy'), statValue(accuracy, '%'), 'text-white')}
+                        {stat(t('combat.hud.mana'), statValue(mana_cost), 'text-galatime-stats-manaTo')}
+                        {stat(t('combat.hud.stamina'), statValue(stamina_cost), 'text-galatime-stats-stamina')}
+                    </div>
                 </div>
             </div>
 
-            {/* The main box - shifted right to accommodate the icon */}
-            <div className={`ml-8 my-2 mr-2 w-full outline-game flex flex-col text-white overflow-hidden gap-1 transition-colors ${selected ? 'bg-galatime-darkHover outline-white shadow-[0_0_18px_rgba(255,255,255,0.45)]' : disabled ? 'bg-black/70 outline-white/40' : 'bg-galatime-dark hover:bg-galatime-darkHover outline-white'}`}>
-
-                {/* Top Half */}
-                <div className="flex flex-1">
-                    {/* Top Left: Name of the attack */}
-                    <div className="flex-1 flex items-center pl-14 text-xl font-medium truncate uppercase tracking-wide">
-                        {title}
-                    </div>
-
-                    {/* Top Right: Element of the attack */}
-                    <div
-                        ref={elementRefs.setReference}
-                        onMouseEnter={() => {
-                            if (!disabled) setIsElementTooltipVisible(true);
-                        }}
-                        onMouseLeave={() => setIsElementTooltipVisible(false)}
-                        className="flex items-center justify-end p-1"
-                    >
-                    <ElementIcon id={elementId} className="h-5 w-5 object-contain" />
-                    </div>
-
-                    {/* Tooltip */}
-                    {isElementTooltipVisible && createPortal(
-                        <div
-                            ref={elementRefs.setFloating}
-                            style={elementFloatingStyles}
-                            className="z-50 pointer-events-none"
-                        >
-                            <CommonHoverElement
-                                elementId={elementId}
-                                elementName={elementId}
-                                isVisible={true}
-                                isTooltip={TooltipIsVisible}
-                                isAttack={true}
-                            />
-                        </div>,
-                        document.body
-                    )}
-                </div>
-
-                {/* Bottom Half */}
-                <div className="flex flex-1 w-full">
-                    {/* Bottom Left: Relevant stats */}
-                    <div className="flex-1 flex items-center pl-14 pb-1 gap-2 text-sm text-white/40">
-                        <div className="flex gap-1">
-                            <span>PW</span>
-                            <span className="text-white">{power}</span>
-                        </div>
-                        <div className="flex gap-1">
-                            <span>ACC</span>
-                            <span className="text-white">{accuracy}</span>
-                        </div>
-                        <div className="flex gap-1">
-                            <span>MN</span>
-                            <span className="text-white">{mana_cost}</span>
-                        </div>
-                        <div className="flex gap-1">
-                            <span>SN</span>
-                            <span className="text-white">{stamina_cost}</span>
-                        </div>
-                    </div>
-
-                    {/* The action's traits, named so the numbers can be read. */}
-                    {traits && traits.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1 pl-14 text-[10px] uppercase tracking-[0.12em] text-white/50">
-                            {traits.map((trait) => (
-                                <span key={trait} className="border-game border-white/25 px-1">
-                                    {trait}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Bottom Right: Type image */}
-                    <div
-                        ref={typeRefs.setReference}
-                        onMouseEnter={() => {
-                            if (!disabled) setIsAttackTypeTooltipVisible(true);
-                        }}
-                        onMouseLeave={() => setIsAttackTypeTooltipVisible(false)}
-                        className="flex items-center justify-end p-1"
-                    >
-                        <CommonImage
-                            src={typeIconPath}
-                            alt={type}
-                            className="h-3 w-3 object-contain"
-                        />
-                    </div>
-
-                    {/* Tooltip */}
-                    {isAttackTypeTooltipVisible && createPortal(
-                        <div
-                            ref={typeRefs.setFloating}
-                            style={typeFloatingStyles}
-                            className="z-50 pointer-events-none"
-                        >
-                            <CommonHoverAttackType
-                                typeName={type}
-                                typeIconPath={typeIconPath}
-                                isVisible={true}
-                            />
-                        </div>,
-                        document.body
-                    )}
-                </div>
-            </div>
+            {showDescription && createPortal(
+                <div
+                    ref={descriptionRefs.setFloating}
+                    style={descriptionFloatingStyles}
+                    className="pointer-events-none z-50"
+                >
+                    <CommonTooltipCard className="flex max-w-[min(22rem,calc(100vw-2rem))] flex-col gap-1 px-3 py-2">
+                        <span className="font-custom text-2xs uppercase tracking-[0.08em] sm:text-xs">
+                            {title}
+                        </span>
+                        <span className="font-custom text-xs leading-snug text-white/70">
+                            {description}
+                        </span>
+                    </CommonTooltipCard>
+                </div>,
+                document.body,
+            )}
         </div>
     );
 };

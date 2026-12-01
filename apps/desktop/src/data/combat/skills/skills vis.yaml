@@ -493,7 +493,7 @@ skills:
       cooldown: 0
   - id: overwhelming_bolt
     name: Overwhelming Bolt
-    description: "The caster pours more mana into a single devastating bolt; deals 57 magical damage and ignores 15% of magical defence."
+    description: "The caster pours more mana into a single devastating bolt; deals 57 magical damage and ignores 15% of magical defense."
     element_id: vis
     sfx: vis
     learning_cost:
@@ -518,7 +518,7 @@ skills:
       cooldown: 0
   - id: piercing_bolt
     name: Piercing Bolt
-    description: "The caster sends a tightly focused bolt through the target's guard; deals 42 magical damage and ignores 10% of magical defence."
+    description: "The caster sends a tightly focused bolt through the target's guard; deals 42 magical damage and ignores 10% of magical defense."
     element_id: vis
     sfx: vis
     learning_cost:

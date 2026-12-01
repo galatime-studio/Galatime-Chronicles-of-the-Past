@@ -204,7 +204,7 @@ export const AI_MEND_REFERENCE_FRACTION = 0.05;
 export const AI_HEAL_RESCUE_THRESHOLD = 0.5;
 export const AI_HEAL_RESCUE_WEIGHT = 1.5;
 
-/** Stat-delta magnitude (attack/defence points) that reads as a "full" effect. */
+/** Stat-delta magnitude (attack/defense points) that reads as a "full" effect. */
 export const AI_EFFECT_REFERENCE = 40;
 
 /** How far a disliked-but-legal target's score is scaled down (never to zero). */

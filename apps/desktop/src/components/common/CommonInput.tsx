@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import CommonTooltip from './CommonTooltip';
 import { resolveInputLineWidth } from './commonInputStyles';
 
@@ -8,13 +8,13 @@ export type CommonInputVariant =
     | 'title-top'
     /** Title to the left of the input. */
     | 'title-left'
-    /** No visible title — only the input field. */
+    /** No visible title â€” only the input field. */
     | 'bare';
 
 interface CommonInputProps {
     /**
      * Title displayed with the input: above it for `title-top`, to its left for `title-left`.
-     * For `bare` it is not rendered — it only becomes the input's accessible label.
+     * For `bare` it is not rendered â€” it only becomes the input's accessible label.
      */
     title?: string;
     /** Optional description */
@@ -107,7 +107,7 @@ const CommonInput: React.FC<CommonInputProps> = ({
 
     /*
      * The rule is measured from the rendered text instead of assuming a fixed
-     * character advance: m5x7 is proportional, so `ch` drifts for narrow or wide
+     * character advance: mac's Minecraft.ttf is proportional, so `ch` drifts for narrow or wide
      * glyphs. The hidden mirror below renders exactly what the field shows; an
      * empty field at rest mirrors the full length it may fill.
      */
@@ -151,7 +151,7 @@ const CommonInput: React.FC<CommonInputProps> = ({
     /*
      * A number field reserves room on its right for the spin buttons, so its
      * centred value lands a few pixels left of the centred rule below it. The
-     * `textfield` appearance drops that reserve — the value, the hidden mirror
+     * `textfield` appearance drops that reserve â€” the value, the hidden mirror
      * and the rule are then measured against the same box.
      */
     const numberFieldClassName = type === 'number'
@@ -195,8 +195,8 @@ const CommonInput: React.FC<CommonInputProps> = ({
                 <div className={isTitleLeft ? 'flex-1' : 'w-full'}>
                     <h2
                         className={`${isTitleLeft
-                            ? 'text-lg text-white'
-                            : 'text-white/70 text-2xl text-center'
+                            ? 'text-base text-white'
+                            : 'text-white/70 text-xl text-center'
                             } ${titleClassName}`}
                     >
                         {title}
@@ -247,17 +247,17 @@ const CommonInput: React.FC<CommonInputProps> = ({
                                 placeholder={placeholder}
                                 aria-label={title}
                                 aria-describedby={showInlineDescription ? descriptionId : undefined}
-                                className={`w-full bg-transparent border-0 border-b-game border-transparent text-lg text-white placeholder:text-galatime-primary/40 focus:placeholder:opacity-0 focus:outline-none focus:ring-0 px-0 ${alignClassName} ${numberFieldClassName} ${inputClassName}`}
+                                className={`w-full bg-transparent border-0 border-b-game border-transparent text-base text-white placeholder:text-galatime-primary/40 focus:placeholder:opacity-0 focus:outline-none focus:ring-0 px-0 ${alignClassName} ${numberFieldClassName} ${inputClassName}`}
                             />
                             <span
                                 ref={lineRef}
                                 aria-hidden="true"
-                                className={`common-input-line pointer-events-none absolute bottom-0 h-[var(--game-border-width)] bg-galatime-primary/40 text-lg ${lineAlignClassName}`}
+                                className={`common-input-line pointer-events-none absolute bottom-0 h-[var(--game-border-width)] bg-galatime-primary/40 text-base ${lineAlignClassName}`}
                             />
                             <span
                                 ref={measureRef}
                                 aria-hidden="true"
-                                className="pointer-events-none invisible absolute top-0 left-0 whitespace-pre text-lg"
+                                className="pointer-events-none invisible absolute top-0 left-0 whitespace-pre text-base"
                             >
                                 {measurementText}
                             </span>
@@ -274,7 +274,7 @@ const CommonInput: React.FC<CommonInputProps> = ({
                     </div>
                 </CommonTooltip>
 
-                {/* Description Section — `title-top` and `bare` layouts keep the text inline */}
+                {/* Description Section â€” `title-top` and `bare` layouts keep the text inline */}
                 {showInlineDescription && (
                     <div id={descriptionId} className={`mt-1 text-galatime-accent text-xs text-center max-w-xs ${descriptionClassName}`}>
                         {description}

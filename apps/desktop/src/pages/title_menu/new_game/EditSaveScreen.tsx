@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '../../../components/common/BackButton';
@@ -86,7 +86,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                         <BackButton label={t('back')} onClick={cancel} />
                     </div>
                     <div className="text-center">
-                        <h1 className="pl-[0.18em] text-3xl uppercase text-white sm:text-4xl">
+                        <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
                             {t('newGame.editTitle')}
                         </h1>
                     </div>
@@ -105,20 +105,20 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                                 spellCheck={false}
                                 inputRef={nameInputRef}
                                 containerClassName="w-full"
-                                inputClassName="text-2xl"
+                                inputClassName="text-xl"
                             />
                         </div>
 
                         <div className="setting-line border-b-game border-white/10 py-4">
                             <div>
-                                <span className="text-lg text-white">{t('newGame.labels.mode')}</span>
+                                <span className="text-base text-white">{t('newGame.labels.mode')}</span>
                             </div>
                             <span className="shrink-0 text-white/75">{t(GAME_MODES[save.gameMode].title)}</span>
                         </div>
 
                         <div className="setting-line border-b-game border-white/10 py-4">
                             <div>
-                                <span className="text-lg text-white">{t('newGame.labels.seed')}</span>
+                                <span className="text-base text-white">{t('newGame.labels.seed')}</span>
                             </div>
                             <span className="shrink-0 text-white/75">{save.seed}</span>
                         </div>

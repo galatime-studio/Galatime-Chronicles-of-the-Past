@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+﻿import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     CONTROL_DEFINITIONS,
@@ -32,10 +32,10 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
     const { setControlBinding, gamepad } = useControls();
     const [rebinding, setRebinding] = useState<{ id: ControlId; device: RebindingDevice } | null>(null);
 
-    // Button labels follow the connected controller: the same position is A, ✕ or B.
+    // Button labels follow the connected controller: the same position is A, âœ• or B.
     const family = gamepad?.family ?? 'generic';
 
-    //region — Helpers
+    //region â€” Helpers
     const bindingOf = (id: ControlId): ControlBinding => settings.controls[id] ?? { keyboard: [], gamepad: [] };
 
     /**
@@ -47,8 +47,8 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
         if (!rebinding) return;
 
         const handleKeyDown = (event: KeyboardEvent) => {
-            // Escape always aborts the rebinding instead of being bound. It stops here — this
-            // runs in the capture phase — so it does not also reach the game controls behind
+            // Escape always aborts the rebinding instead of being bound. It stops here â€” this
+            // runs in the capture phase â€” so it does not also reach the game controls behind
             // the panel, where `deny` would step back out of the Settings screen.
             if (event.code === 'Escape') {
                 event.stopPropagation();
@@ -67,7 +67,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                 return;
             }
 
-            // The same key may serve several controls — controllers have few buttons —
+            // The same key may serve several controls â€” controllers have few buttons â€”
             // so it is kept on whoever else holds it and only flagged as a conflict.
             setControlBinding(rebinding.id, { ...bindingOf(rebinding.id), keyboard: [pressedCode] });
             setRebinding(null);
@@ -84,13 +84,13 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
         setControlBinding(rebinding.id, { ...bindingOf(rebinding.id), gamepad: [button] });
         setRebinding(null);
     });
-    //endregion — Helpers
+    //endregion â€” Helpers
 
-    //region — Render
+    //region â€” Render
     return (
         <div className="space-y-1">
 
-            {/* Controls List — comes from the registry, so a new control is listed as soon as it is declared. */}
+            {/* Controls List â€” comes from the registry, so a new control is listed as soon as it is declared. */}
             {CONTROL_DEFINITIONS.map((definition) => {
                 const binding = bindingOf(definition.id);
                 const defaults = getDefaultControlBinding(definition.id);
@@ -104,7 +104,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
 
                 return (
                     <div key={definition.id} className="setting-line border-b-game border-white/10 py-3">
-                        <span className="text-lg text-white">{t(definition.label)}</span>
+                        <span className="text-base text-white">{t(definition.label)}</span>
 
                         <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
                             {isCustom && (
@@ -119,7 +119,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                             )}
 
                             {gamepad ? (
-                                /* Gamepad connected — show only the controller binding. */
+                                /* Gamepad connected â€” show only the controller binding. */
                                 <span className="flex items-center gap-2">
                                     <CommonButton
                                         variant="ghost"
@@ -144,7 +144,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                     </CommonButton>
                                 </span>
                             ) : (
-                                /* No gamepad — show only the keyboard binding. */
+                                /* No gamepad â€” show only the keyboard binding. */
                                 <span className="flex items-center gap-2">
                                     <CommonButton
                                         variant="ghost"
@@ -175,5 +175,5 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
             })}
         </div>
     );
-    //endregion — Render
+    //endregion â€” Render
 }

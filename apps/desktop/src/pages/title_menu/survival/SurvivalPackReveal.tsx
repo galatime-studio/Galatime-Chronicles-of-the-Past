@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
@@ -78,7 +78,7 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
                 className={`flex w-full max-w-xl flex-col items-center border-game ${RARITY_BORDER[display.rarity]} bg-galatime-dark p-5 text-center sm:p-8`}
             >
                 <motion.div variants={art} className="flex flex-col items-center">
-                    <p className="text-[0.6rem] uppercase tracking-[0.34em] text-white/40">
+                    <p className="text-xs uppercase tracking-[0.34em] text-white/40">
                         {t('survival.reveal.kicker')}
                     </p>
 
@@ -91,21 +91,21 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
                                 style={{ imageRendering: 'pixelated' }}
                             />
                         ) : (
-                            <div className="flex h-48 w-48 items-center justify-center text-5xl text-white/20 sm:h-56 sm:w-56">
+                            <div className="flex h-48 w-48 items-center justify-center text-4xl text-white/20 sm:h-56 sm:w-56">
                                 ?
                             </div>
                         )}
                     </div>
 
-                    <p className={`mt-5 text-[0.65rem] uppercase tracking-[0.24em] ${RARITY_CLASS[display.rarity]}`}>
+                    <p className={`mt-5 text-xs uppercase tracking-[0.24em] ${RARITY_CLASS[display.rarity]}`}>
                         {t(`survival.rarity.${display.rarity}`)}
-                        {' · '}
+                        {' Â· '}
                         {t(`survival.team.type.${display.entityType}`)}
                     </p>
-                    <h2 className="mt-1 text-2xl uppercase tracking-[0.08em] text-white sm:text-3xl">
+                    <h2 className="mt-1 text-xl uppercase tracking-[0.08em] text-white sm:text-2xl">
                         {display.name}
                     </h2>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-white/55">
+                    <p className="mt-3 max-w-md text-xs leading-relaxed text-white/55">
                         {display.description}
                     </p>
                 </motion.div>

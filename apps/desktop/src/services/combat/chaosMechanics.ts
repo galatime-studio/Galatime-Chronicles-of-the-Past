@@ -50,11 +50,11 @@ function chargeHolder(unit: CombatUnit, label: string): CombatEffectInstance | n
 /** Living units in one line, in slot order. */
 
 /**
- * Applies flat, defence-ignoring damage and reports it as a normal hit.
+ * Applies flat, defense-ignoring damage and reports it as a normal hit.
  *
  * Chaos aftermath (shrapnel, marks, conductor jumps, reflect) uses flat PWR, so
  * it shares the shield absorption and the arena's `attack_resolved` beat while
- * skipping the attack/defence formula.
+ * skipping the attack/defense formula.
  */
 export function dealFlatDamage(
     events: CombatEvent[],

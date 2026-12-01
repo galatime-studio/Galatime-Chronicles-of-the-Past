@@ -112,7 +112,9 @@
 			"needsBothSides": "Both sides need at least one entity to start.",
 			"hour": "Hour of the day",
 			"difficulty": "Difficulty",
+			"dawn": "(dawn)",
 			"day": "(day)",
+			"dusk": "(dusk)",
 			"night": "(night)",
 			"log": {
 				"title": "Combat log",

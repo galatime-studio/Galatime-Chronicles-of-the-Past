@@ -4,7 +4,7 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                custom: ['m5x7', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
+                custom: ['"mac\'s Minecraft.ttf"', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
             },
             colors: {
                 galatime: {
@@ -20,6 +20,24 @@ export default {
                     warningHover: '#FFD869',
                     error: '#A42132',
                     errorHover: '#D42B42',
+                    // Combat command-panel chrome (Hollow Causeway mockup). Surfaces,
+                    // rules, text and the gold accent that heads the panel; the
+                    // health/mana/stamina fills keep their `stats.*` tokens.
+                    panel: '#08080E',
+                    panelSunken: '#0C0C14',
+                    panelRaised: '#14141E',
+                    panelInset: '#1B1B27',
+                    track: '#101019',
+                    line: '#2A2A3C',
+                    lineMid: '#33334B',
+                    lineSoft: '#23233A',
+                    lineStrong: '#4A4A66',
+                    ink: '#EAE8F2',
+                    inkMuted: '#8A87A3',
+                    inkFaint: '#5A5675',
+                    gold: '#F5C24A',
+                    goldDeep: '#241E0C',
+                    goldLine: '#5A4A1E',
                     element: {
                         immune: '#1B4B3E',
                         superStrong: '#236050',

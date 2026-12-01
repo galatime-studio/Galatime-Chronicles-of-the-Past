@@ -6,7 +6,7 @@
  * bank, the rune rescue, the `damage_taken` counter, the Spatium echo and the
  * chant interruption happen exactly once and in the same order.
  *
- * The attack/defence formula stays in `damageCalculator`/`actionResolver`; this
+ * The attack/defense formula stays in `damageCalculator`/`actionResolver`; this
  * module only owns what happens after a number is known to reach health.
  */
 

@@ -1,5 +1,5 @@
 /**
- * Chronicle seeds.
+ * Save seeds.
  *
  * A save owns one numeric seed for its whole lifetime. The player may type any
  * text into the setup: plain numbers round-trip exactly, while a word or a
@@ -12,7 +12,7 @@ import { hashAiSeed } from '../services/combat/ai/training/seededRandom';
 
 const UINT32_RANGE = 0x100000000;
 
-/** A fresh unsigned 32-bit seed for a chronicle that did not choose one. */
+/** A fresh unsigned 32-bit seed for a save that did not choose one. */
 export function createRandomSeed(): number {
     const buffer = new Uint32Array(1);
 

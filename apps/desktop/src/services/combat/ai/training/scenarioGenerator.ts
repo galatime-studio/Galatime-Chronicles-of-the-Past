@@ -183,8 +183,8 @@ const FORMATIONS: Record<AiScenarioFormation, FormationSpec> = {
         roundScale: 1.1,
         openingStatusChance: 0.45,
     },
-    // High defence, low damage: a pure race has to grind through, so sustained
-    // damage-over-time and defence shredding are the efficient answers.
+    // High defense, low damage: a pure race has to grind through, so sustained
+    // damage-over-time and defense shredding are the efficient answers.
     wall: {
         enemyArchetypes: ['vanguard', 'vanguard', 'duelist', 'vanguard'],
         enemyStatScale: {

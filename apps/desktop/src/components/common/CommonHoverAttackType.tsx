@@ -1,4 +1,4 @@
-import CommonImage from './CommonImage';
+﻿import CommonImage from './CommonImage';
 import CommonTooltipCard from './CommonTooltipCard';
 
 interface CommonHoverAttackTypeProps {
@@ -21,7 +21,7 @@ const CommonHoverAttackType: React.FC<CommonHoverAttackTypeProps> = ({
         <CommonTooltipCard className={`flex flex-col z-50 ${className}`}>
             {/* Header: Name and Main Icon */}
             <div className="flex items-center justify-center gap-2 mx-4">
-                <h2 className="text-lg font-bold text-white uppercase tracking-wider">
+                <h2 className="text-xs font-bold text-white uppercase tracking-wider">
                     {typeName}
                 </h2>
                 <CommonImage

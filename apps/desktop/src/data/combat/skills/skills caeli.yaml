@@ -144,7 +144,7 @@ skills:
 
   - id: vacuum_blade
     name: Vacuum Blade
-    description: "A blade of voided air; PDEF −10 for 2 turns, ignores some defence."
+    description: "A blade of voided air; PDEF −10 for 2 turns, ignores some defense."
     element_id: caeli
     sfx: caeli
     learning_cost:
@@ -699,7 +699,7 @@ skills:
 
   - id: cloudpiercer
     name: Cloudpiercer
-    description: "A needle of compressed air thrown from the clouds. It flies true (never misses) and pierces part of the target's defence."
+    description: "A needle of compressed air thrown from the clouds. It flies true (never misses) and pierces part of the target's defense."
     element_id: caeli
     sfx: caeli
     learning_cost:
@@ -807,7 +807,7 @@ skills:
 
   - id: rain_of_lances
     name: Rain of Lances
-    description: "Hardens the sky into spears that rain down on every enemy, ignoring part of their defence."
+    description: "Hardens the sky into spears that rain down on every enemy, ignoring part of their defense."
     element_id: caeli
     sfx: caeli
     learning_cost:

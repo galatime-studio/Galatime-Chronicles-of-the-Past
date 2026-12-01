@@ -51,6 +51,54 @@ export const CONTROL_DEFINITIONS = [
         // deliberately unbound on a controller, where no button is lost to it by default.
         defaultBinding: { keyboard: ['F11'], gamepad: [] },
     },
+    // Combat card shortcuts. They fire the HUD card of the same name, so the key a card
+    // prints is the key the player rebound here. A controller has no cursor over the
+    // cards, so these stay unbound on that device instead of stealing its buttons.
+    {
+        id: 'melee',
+        label: 'settings.controls.melee',
+        defaultBinding: { keyboard: ['KeyQ'], gamepad: [] },
+    },
+    {
+        id: 'inventory',
+        label: 'settings.controls.inventory',
+        defaultBinding: { keyboard: ['KeyE'], gamepad: [] },
+    },
+    {
+        id: 'defend',
+        label: 'settings.controls.defend',
+        defaultBinding: { keyboard: ['KeyF'], gamepad: [] },
+    },
+    {
+        id: 'rest',
+        label: 'settings.controls.rest',
+        defaultBinding: { keyboard: ['KeyR'], gamepad: [] },
+    },
+    {
+        id: 'switchLine',
+        label: 'settings.controls.switchLine',
+        defaultBinding: { keyboard: ['KeyX'], gamepad: [] },
+    },
+    {
+        id: 'skill1',
+        label: 'settings.controls.skill1',
+        defaultBinding: { keyboard: ['Digit1', 'Numpad1'], gamepad: [] },
+    },
+    {
+        id: 'skill2',
+        label: 'settings.controls.skill2',
+        defaultBinding: { keyboard: ['Digit2', 'Numpad2'], gamepad: [] },
+    },
+    {
+        id: 'skill3',
+        label: 'settings.controls.skill3',
+        defaultBinding: { keyboard: ['Digit3', 'Numpad3'], gamepad: [] },
+    },
+    {
+        id: 'skill4',
+        label: 'settings.controls.skill4',
+        defaultBinding: { keyboard: ['Digit4', 'Numpad4'], gamepad: [] },
+    },
 ] as const;
 
 export type ControlDefinition = (typeof CONTROL_DEFINITIONS)[number];

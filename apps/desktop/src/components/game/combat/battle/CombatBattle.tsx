@@ -13,8 +13,11 @@
  */
 
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CombatAction, CombatUnit } from '../../../../types/CombatType';
 import { effectiveTimePhase } from '../../../../services/combat/phaseOverride';
+import { useControls } from '../../../../context/GameContext';
+import { controlKeyLabel, movementControl, skillControl } from '../../../../utils/combatHotkeys';
 import type { CombatBattleProps } from './CombatBattle.types';
 import { CombatFormationHUD } from '../formation/CombatFormationHUD';
 import { CombatHUD } from '../hud/CombatHUD';
@@ -25,7 +28,9 @@ import {
     toExtraMovements,
     toFormationSides,
     toHudStats,
+    toHudSummary,
 } from './combatBattleView';
+import { CombatTurnOrderBar } from './CombatTurnOrderBar';
 
 export type { CombatBattleProps } from './CombatBattle.types';
 export type { CombatFormationSides, CombatSpriteResolver } from './combatBattleView';
@@ -42,11 +47,16 @@ export function CombatBattle({
     onActionSelect,
     onExtraMovementSelect,
     onEntitySelect,
+    hint,
+    onCancelSelection,
     tooltipVisible,
     gridConfig,
+    showFlee = true,
     leftSide,
     className = '',
 }: CombatBattleProps) {
+    const { t } = useTranslation('combat');
+    const { controls } = useControls();
     const turnUnit = useMemo(() => selectTurnUnit(state), [state]);
     // While a step is being narrated the turn has not really moved on yet: the actor keeps
     // the marker and nobody is offered actions until the choreography finishes.
@@ -84,28 +94,43 @@ export function CombatBattle({
                 unit.side === leftSide ? 'left' : 'right',
             )
             : undefined;
-        const formation = toFormationSides(state.units, resolve);
+        const formation = toFormationSides(state.units, t, resolve);
 
         return leftSide === 'allies'
             ? formation
             : { allies: formation.adversaries, adversaries: formation.allies };
-    }, [state.units, resolveSpriteUrl, leftSide]);
+    }, [state.units, resolveSpriteUrl, leftSide, t]);
     const stats = useMemo(() => toHudStats(hudUnit), [hudUnit]);
     // Cards are only usable on the player's own (idle) turn; while a step plays out they are
     // shown as out of reach, so the HUD can stay on screen without inviting a click.
     const attacks = useMemo(
-        () => toAttackCards(hudUnit?.actions ?? [], previews, hudUnit).map((attack) => (
-            playerTurn ? attack : { ...attack, disabled: true, disabledReason: undefined }
-        )),
-        [hudUnit, previews, playerTurn],
+        () => toAttackCards(hudUnit?.actions ?? [], previews, hudUnit).map((attack, slot) => {
+            // The key a card prints is the one bound to its grid slot in Settings.
+            const hotkey = controlKeyLabel(controls, skillControl(slot));
+            const card = hotkey ? { ...attack, hotkey } : attack;
+            return playerTurn ? card : { ...card, disabled: true, disabledReason: undefined };
+        }),
+        [hudUnit, previews, playerTurn, controls],
     );
     const extraMovements = useMemo(
-        () => toExtraMovements(hudUnit?.actions ?? [], previews, hudUnit).map((movement) => (
-            playerTurn ? movement : { ...movement, disabled: true, disabledReason: undefined }
-        )),
-        [hudUnit, previews, playerTurn],
+        () => toExtraMovements(hudUnit?.actions ?? [], previews, hudUnit)
+            .filter((movement) => showFlee || movement.kind !== 'flee')
+            .map((movement) => {
+                // The weapon, bag and universal movements each carry their own key.
+                const hotkey = controlKeyLabel(controls, movementControl(movement.kind));
+                const card = hotkey ? { ...movement, hotkey } : movement;
+                return playerTurn ? card : { ...card, disabled: true, disabledReason: undefined };
+            }),
+        [hudUnit, previews, playerTurn, showFlee, controls],
     );
     const actionsById = useMemo(() => indexActionsById(hudUnit?.actions ?? []), [hudUnit]);
+    const hudSummary = useMemo(() => toHudSummary(hudUnit, t, resolveSpriteUrl), [hudUnit, t, resolveSpriteUrl]);
+    // The unit the board is currently narrating (or the one whose turn it is).
+    // Elements read as the unit's plate under its name; the lane is the gold
+    // position line beneath it. Both are already on the combat unit.
+    const hudSubtitle = hudUnit && hudUnit.elementIds.length > 0
+        ? hudUnit.elementIds.join(' · ').toUpperCase()
+        : undefined;
 
     /** Traces a clicked card back to the action it stands for. */
     const emitAction = (actionId: string, handler?: (action: CombatAction) => void) => {
@@ -119,7 +144,13 @@ export function CombatBattle({
             className={`flex h-full min-h-0 flex-col bg-galatime-background text-white ${className}`}
         >
             {/* Battlefield — where the characters stand */}
-            <div className="min-h-0 flex-1">
+            <div className="relative min-h-0 flex-1">
+                <CombatTurnOrderBar
+                    state={state}
+                    leftSide={leftSide}
+                    hint={hint}
+                    className="absolute inset-x-0 top-0 z-20"
+                />
                 <CombatFormationHUD
                     allies={sides.allies}
                     adversaries={sides.adversaries}
@@ -143,11 +174,18 @@ export function CombatBattle({
                 the player's reserve unit with every action inert. */}
             <div
                 aria-label="Combat actions"
-                className={`shrink-0 bg-galatime-background px-2 pb-2 pt-1 ${playerTurn ? '' : 'pointer-events-none'}`}
+                className={`shrink-0 border-t border-white/10 bg-galatime-background px-2 pb-2 pt-1 ${playerTurn ? '' : 'pointer-events-none'}`}
             >
                 {hudUnit && (
                     <CombatHUD
                         unitId={hudUnit.id}
+                        unitName={hudSummary?.name}
+                        unitSpriteUrl={hudSummary?.spriteUrl}
+                        unitSubtitle={hudSubtitle}
+                        unitLane={hudUnit.line}
+                        waiting={!playerTurn}
+                        waitingFor={turnUnit?.name}
+                        statusBadges={hudSummary?.statusBadges}
                         hp={stats.hp}
                         mana={stats.mana}
                         stamina={stats.stamina}
@@ -157,6 +195,7 @@ export function CombatBattle({
                         selectedActionId={pendingActionId}
                         onAttackClick={(attack) => emitAction(String(attack.id), onActionSelect)}
                         onExtraMovementClick={(movement) => emitAction(movement.id, onExtraMovementSelect)}
+                        onCancelSelection={onCancelSelection}
                     />
                 )}
             </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '../../../components/common/CommonButton';
 import { CombatEncounter } from '../../../components/game/combat/CombatEncounter';
@@ -36,7 +36,7 @@ import { TestCombatSetup } from './TestCombatSetup';
  *
  * Two steps, because a fight cannot be shown before it is composed: the setup screen,
  * where both rosters are filled and the player marks which characters they play, and
- * then the battle itself — one `CombatEncounter`, which owns the session, the turn
+ * then the battle itself â€” one `CombatEncounter`, which owns the session, the turn
  * queue and the opponent's moves, beside a log of everything the fight resolved.
  */
 export function TestCombatPanel() {
@@ -51,7 +51,7 @@ export function TestCombatPanel() {
      * The hour of the day the next fight happens at.
      *
      * The fight takes the world clock's hour, so moving it here moves the
-     * world's clock — which is how a solar or lunar skill is tried out.
+     * world's clock â€” which is how a solar or lunar skill is tried out.
      */
     const [hour, setHour] = useState(getWorldHour());
     /**
@@ -63,8 +63,8 @@ export function TestCombatPanel() {
      */
     const [difficulty, setDifficulty] = useState<Difficulty>(() => {
         const saved = gameState.settings.difficulty ?? 'normal';
-        // `hardcore` plays exactly like `hard` here — the level only removes the
-        // player's retries — so the bench opens on the behaviour it really gets.
+        // `hardcore` plays exactly like `hard` here â€” the level only removes the
+        // player's retries â€” so the bench opens on the behaviour it really gets.
         return AI_DIFFICULTY_LEVELS.includes(saved) ? saved : 'hard';
     });
 
@@ -103,7 +103,7 @@ export function TestCombatPanel() {
     };
 
     if (catalogue === null) {
-        return <p className="text-sm text-white/60">{t('playground.combat.loading')}</p>;
+        return <p className="text-xs text-white/60">{t('playground.combat.loading')}</p>;
     }
 
     if (encounter) {

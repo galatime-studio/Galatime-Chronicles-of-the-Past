@@ -30,7 +30,7 @@ export type PlayerStatKey =
 /**
  * How much each stat was raised through progression.
  *
- * Only raised stats are stored, so a clean chronicle writes `{}` instead of a
+ * Only raised stats are stored, so a clean save writes `{}` instead of a
  * row of zeroes, and a missing key reads as no bonus.
  */
 export type PlayerStatBonuses = Partial<Record<PlayerStatKey, number>>;

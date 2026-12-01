@@ -159,7 +159,7 @@ skills:
 
   - id: detonate
     name: Detonate
-    description: "A heavy delayed detonation that lowers magic defence and marks the target. Further Chaos hits on a marked target deal +8 PWR and can set off adjacent marks."
+    description: "A heavy delayed detonation that lowers magic defense and marks the target. Further Chaos hits on a marked target deal +8 PWR and can set off adjacent marks."
     element_id: chaos
     sfx: chaos_explosion
     kind: attack
@@ -189,7 +189,7 @@ skills:
 
   - id: shatter_burst
     name: Shatter Burst
-    description: "A crushing blast that lowers physical defence. It can clip the enemy rear line, and a full target line reflects part of the blow onto the caster."
+    description: "A crushing blast that lowers physical defense. It can clip the enemy rear line, and a full target line reflects part of the blow onto the caster."
     element_id: chaos
     sfx: chaos_explosion
     kind: attack
@@ -390,7 +390,7 @@ skills:
 
   - id: demolition
     name: Demolition
-    description: "A crushing area blast that lowers physical defence. Every target it defeats detonates again, damaging entities beside it, allies included."
+    description: "A crushing area blast that lowers physical defense. Every target it defeats detonates again, damaging entities beside it, allies included."
     element_id: chaos
     sfx: chaos_explosion
     kind: attack
@@ -471,7 +471,7 @@ skills:
 
   - id: recoil_guard
     name: Recoil Guard
-    description: "Hardens the caster with +12 physical defence and throws 8 PWR back at every attacker, at the cost of 4 HP per turn."
+    description: "Hardens the caster with +12 physical defense and throws 8 PWR back at every attacker, at the cost of 4 HP per turn."
     element_id: chaos
     sfx: chaos_explosion
     kind: buff
@@ -491,7 +491,7 @@ skills:
 
   - id: volatile_core
     name: Volatile Core
-    description: "The caster becomes a walking detonation: +20 MATK, +12 speed and +10 physical defence for three turns, paid for with 10 HP per turn."
+    description: "The caster becomes a walking detonation: +20 MATK, +12 speed and +10 physical defense for three turns, paid for with 10 HP per turn."
     element_id: chaos
     sfx: chaos_explosion
     kind: buff
@@ -876,7 +876,7 @@ skills:
 
   - id: conductive_skin
     name: Conductive Skin
-    description: "The caster gains +10 physical defence, reflects 16 PWR, and conducts electric hits onward for 10 PWR."
+    description: "The caster gains +10 physical defense, reflects 16 PWR, and conducts electric hits onward for 10 PWR."
     element_id: chaos
     sfx: chaos_electricity
     kind: buff
@@ -896,7 +896,7 @@ skills:
 
   - id: capacitor
     name: Capacitor
-    description: "Raises magic defence and magic attack, restores 6 mana per turn, and steals part of the next mana an enemy spends."
+    description: "Raises magic defense and magic attack, restores 6 mana per turn, and steals part of the next mana an enemy spends."
     element_id: chaos
     sfx: chaos_electricity
     kind: buff
@@ -954,7 +954,7 @@ skills:
 
   - id: insulating_aura
     name: Insulating Aura
-    description: "Grants every ally +8 physical and magic defence for three turns. A grounded conductor can still be turned into a shield by a Lapis skill."
+    description: "Grants every ally +8 physical and magic defense for three turns. A grounded conductor can still be turned into a shield by a Lapis skill."
     element_id: chaos
     sfx: chaos_electricity
     kind: buff

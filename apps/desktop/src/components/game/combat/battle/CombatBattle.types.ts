@@ -47,10 +47,21 @@ export interface CombatBattleProps {
     onExtraMovementSelect?: (action: CombatAction) => void;
     /** Called with the unit id behind a sprite the player clicks. */
     onEntitySelect?: (unitId: string) => void;
+    /** What the fight is waiting on (target prompt, acting notice or outcome). */
+    hint?: string;
+    /** Cancels a pending selection; the header shows Deselect when set. */
+    onCancelSelection?: () => void;
     /** Overrides `gameState.settings.fightingTooltipVisible` for previews. */
     tooltipVisible?: boolean;
     /** Attack grid shape; defaults to the HUD's 2x2. */
     gridConfig?: { columns: number; rows: number };
+    /**
+     * Whether the HUD offers the flee movement.
+     *
+     * Survival hides it because a run is fought to the last body: there is no
+     * escape from a wave. Defaults to `true`.
+     */
+    showFlee?: boolean;
     /**
      * Which semantic side is drawn on the left of the board.
      *

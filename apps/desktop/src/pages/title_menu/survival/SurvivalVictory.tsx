@@ -1,4 +1,4 @@
-import { motion, type Variants } from 'framer-motion';
+﻿import { motion, type Variants } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
@@ -118,13 +118,13 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                         ))}
                     </div>
 
-                    <p className="mt-5 text-[0.65rem] uppercase tracking-[0.35em] text-galatime-success/85">
+                    <p className="mt-5 text-xs uppercase tracking-[0.35em] text-galatime-success/85">
                         {t('survival.victory.kicker', { round: summary.round })}
                     </p>
-                    <h1 className="mt-2 text-4xl uppercase tracking-wide text-white sm:text-6xl">
+                    <h1 className="mt-2 text-3xl uppercase tracking-wide text-white sm:text-5xl">
                         {t('survival.victory.title')}
                     </h1>
-                    <p className="mt-3 max-w-2xl text-sm text-white/55">
+                    <p className="mt-3 max-w-2xl text-xs text-white/55">
                         {t('survival.victory.subtitle')}
                     </p>
                 </motion.div>
@@ -134,35 +134,35 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                     className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.defeated')}
                         </p>
-                        <p className="mt-1 text-3xl text-white">{summary.defeated}</p>
+                        <p className="mt-1 text-2xl text-white">{summary.defeated}</p>
                     </div>
                     <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.roundReward')}
                         </p>
-                        <p className="mt-1 flex items-center gap-2 text-3xl text-galatime-success">
+                        <p className="mt-1 flex items-center gap-2 text-2xl text-galatime-success">
                             <CommonImage src="/images/ui/coin.png" alt="" className="size-6" />
                             +{summary.roundReward}
                         </p>
                     </div>
                     <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.loot')}
                         </p>
-                        <p className="mt-1 flex items-center gap-2 text-3xl text-galatime-accent">
+                        <p className="mt-1 flex items-center gap-2 text-2xl text-galatime-accent">
                             <CommonImage src="/images/ui/coin.png" alt="" className="size-6" />
                             +{summary.loot}
                         </p>
                     </div>
                     <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.experience')}
                         </p>
-                        <p className="mt-1 text-3xl text-galatime-primary">+{summary.xpGained}</p>
-                        <p className="mt-1 text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="mt-1 text-2xl text-galatime-primary">+{summary.xpGained}</p>
+                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.experienceProgress', {
                                 xp: summary.xp,
                                 next: summary.xpToNext,
@@ -170,13 +170,13 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                         </p>
                     </div>
                     <div className="border-game border-galatime-accent/30 bg-galatime-dark p-4">
-                        <p className="text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.skillPoints')}
                         </p>
-                        <p className="mt-1 text-3xl text-galatime-accent">
+                        <p className="mt-1 text-2xl text-galatime-accent">
                             +{summary.skillPointsGained}
                         </p>
-                        <p className="mt-1 text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-white/40">
                             {t('survival.victory.skillPointsOwned', { total: summary.skillPoints })}
                         </p>
                     </div>
@@ -185,10 +185,10 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                         aria-label={t('survival.coinsAria', { coins: summary.coins })}
                     >
                         <div>
-                            <p className="text-[0.6rem] uppercase tracking-[0.2em] text-white/40">
+                            <p className="text-xs uppercase tracking-[0.2em] text-white/40">
                                 {t('survival.victory.purse')}
                             </p>
-                            <p className="mt-1 text-3xl text-galatime-warning">{summary.coins}</p>
+                            <p className="mt-1 text-2xl text-galatime-warning">{summary.coins}</p>
                         </div>
                         <CommonImage src="/images/ui/coin.png" alt="" className="size-8" />
                     </div>

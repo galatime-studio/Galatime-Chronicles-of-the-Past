@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ElementIcon } from '../../../assets/GalatimeIcon';
 import CommonButton from '../../../components/common/CommonButton';
@@ -32,12 +32,12 @@ const SKILL_TREE_FRAME = 'h-[30rem]';
  * size instead of the micro size: at the pixel font's scale, anything smaller
  * stops being read and starts being decoration.
  */
-const SECTION_TITLE = 'text-sm uppercase tracking-[0.2em] text-white/50';
+const SECTION_TITLE = 'text-xs uppercase tracking-[0.2em] text-white/50';
 
 /**
  * The element page of the playground: every element of the catalogue, one at a time, and the
- * three things worth knowing about the selected one — what it is, how it fares against the
- * other elements and the skill trees it opens — all on one page, which scrolls.
+ * three things worth knowing about the selected one â€” what it is, how it fares against the
+ * other elements and the skill trees it opens â€” all on one page, which scrolls.
  */
 export function TestElementsPanel() {
     const { t } = useTranslation('playground');
@@ -119,21 +119,21 @@ export function TestElementsPanel() {
     }
 
     if (loading) {
-        return <div className="flex h-full items-center justify-center text-base text-white/50">{t('playground.elements.loading')}</div>;
+        return <div className="flex h-full items-center justify-center text-sm text-white/50">{t('playground.elements.loading')}</div>;
     }
 
     if (loadFailed) {
-        return <div role="alert" className="flex h-full items-center justify-center text-base text-red-200/80">{t('playground.elements.loadError')}</div>;
+        return <div role="alert" className="flex h-full items-center justify-center text-sm text-red-200/80">{t('playground.elements.loadError')}</div>;
     }
 
     if (!selectedElement) {
-        return <div className="flex h-full items-center justify-center text-base text-white/45">{t('playground.elements.empty')}</div>;
+        return <div className="flex h-full items-center justify-center text-sm text-white/45">{t('playground.elements.empty')}</div>;
     }
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
-            {/* The picker holds the whole catalogue — the playground is a dev bench, so nothing
-                is hidden from it — and only one element is selected at a time. It is a single
+            {/* The picker holds the whole catalogue â€” the playground is a dev bench, so nothing
+                is hidden from it â€” and only one element is selected at a time. It is a single
                 horizontal strip: the catalogue is long, the information of the element is what
                 the page is about, and a strip that only scrolls sideways leaves the height of
                 the page to the thing the reader came for. */}
@@ -147,13 +147,13 @@ export function TestElementsPanel() {
                         onChange={setQuery}
                         maxCharacters={40}
                         containerClassName="items-stretch"
-                        inputClassName="text-base"
+                        inputClassName="text-sm"
                     />
                 </div>
 
                 <div className="min-w-0 flex-1 overflow-x-auto pb-2 pl-1">
                     {groups.length === 0 ? (
-                        <p className="text-sm text-white/45">{t('playground.elements.searchEmpty')}</p>
+                        <p className="text-xs text-white/45">{t('playground.elements.searchEmpty')}</p>
                     ) : (
                         <div className="flex items-center gap-4">
                             {groups.map((group) => (
@@ -217,7 +217,7 @@ export function TestElementsPanel() {
                     <div className={`relative ${SKILL_TREE_FRAME} overflow-hidden border-game border-white/10 bg-galatime-background`}>
                         <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
                         {visibleAttacks.length === 0 ? (
-                            <div className="relative flex h-full items-center justify-center px-4 text-center text-base text-white/45">
+                            <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-white/45">
                                 {t('playground.elements.skillTree.empty')}
                             </div>
                         ) : (

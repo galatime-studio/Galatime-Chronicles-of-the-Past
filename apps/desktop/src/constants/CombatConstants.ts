@@ -153,7 +153,7 @@ export const EXTRA_TURN_RATIO = 3.5;
  */
 export const WEAPON_DAMAGE_TYPE: DamageType = 'physical';
 
-/** Divisor applied to an action's power before the defence step. */
+/** Divisor applied to an action's power before the defense step. */
 export const POWER_DIVISOR = 1;
 
 /**
@@ -161,14 +161,14 @@ export const POWER_DIVISOR = 1;
  *
  * The hit scales by `WEIGHT x ATK / DEF`. With the weight at `1` the ratio is
  * proportional: every point of attack (including a buff) buys the same share of
- * damage, and every point of defence takes the same share away. The authored
+ * damage, and every point of defense takes the same share away. The authored
  * 2:1 benchmark (`20 ATK` against `10 DEF`) still reads `x2`, while equal stats
- * read `x1` — the difference between attack and defence is no longer flattened.
+ * read `x1` — the difference between attack and defense is no longer flattened.
  */
 export const ATTACK_DEFENSE_WEIGHT = 1;
 
 /**
- * Lower bound of the attack/defence factor.
+ * Lower bound of the attack/defense factor.
  *
  * A frail attacker facing a wall still scratches it instead of rounding to
  * nothing; the floor keeps that scratch proportional to the action's power.
@@ -176,10 +176,10 @@ export const ATTACK_DEFENSE_WEIGHT = 1;
 export const ATTACK_DEFENSE_MIN_FACTOR = 0.25;
 
 /**
- * Upper bound of the attack/defence factor.
+ * Upper bound of the attack/defense factor.
  *
  * An overwhelming attack advantage cannot balloon a single hit without bound.
- * Low-defence mobs still take a heavy hit, but not an uncapped one.
+ * Low-defense mobs still take a heavy hit, but not an uncapped one.
  */
 export const ATTACK_DEFENSE_MAX_FACTOR = 3;
 
@@ -189,7 +189,7 @@ export const MINIMUM_DEFENSE = 1;
 /**
  * A hit that lands always deals at least this much.
  *
- * Without it, a low-power attack against a heavy defence would round to `0` and
+ * Without it, a low-power attack against a heavy defense would round to `0` and
  * read as a miss. A target that is immune (element `x0`) still takes nothing.
  */
 export const MINIMUM_DAMAGE = 1;
@@ -301,13 +301,13 @@ export const PLAYER_FLEE_BELOW_HP = 0.3;
  */
 export const SOLAR_DAY_MULTIPLIER = 1.0;
 
-/** Multiplier a `solar` skill gets when it is not day (i.e. at night). */
+/** Multiplier a `solar` skill gets outside exact day (night and both twilights). */
 export const SOLAR_NIGHT_MULTIPLIER = 0.25;
 
 /** Multiplier a `lunar` skill gets at night. */
 export const LUNAR_NIGHT_MULTIPLIER = 1.0;
 
-/** Multiplier a `lunar` skill gets when it is not night (i.e. by day). */
+/** Multiplier a `lunar` skill gets outside exact night (day and both twilights). */
 export const LUNAR_DAY_MULTIPLIER = 0.25;
 
 /** Multiplier a critical hit deals. */
@@ -327,14 +327,21 @@ export const COUNTER_REFLECT_FRACTION = 0.5;
 export const MIN_EFFECTIVE_ACCURACY = 5;
 
 /**
- * First hour of the day, in the 24-hour clock.
+ * The four bands of the 24-hour clock.
  *
- * Before it, the world is in `night`; after {@link NIGHT_START_HOUR}, again.
+ * `dawn` runs 05–07, `day` 07–17, `dusk` 17–19 and `night` 19–05. The two
+ * twilight bands are the ones where both the sun and the moon are visible.
  */
-export const DAY_START_HOUR = 6;
+export const DAWN_START_HOUR = 5;
 
-/** Hour the sun goes down. */
-export const NIGHT_START_HOUR = 18;
+/** First hour of the day, after dawn. */
+export const DAY_START_HOUR = 7;
+
+/** Hour the sun starts going down. */
+export const DUSK_START_HOUR = 17;
+
+/** Hour the sun has gone down and the moon rules alone. */
+export const NIGHT_START_HOUR = 19;
 
 /**
  * How many of a unit's past turns are remembered.

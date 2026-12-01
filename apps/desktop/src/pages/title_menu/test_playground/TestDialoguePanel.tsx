@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../../controllers/audioController';
 import { fetchDialogue } from '../../../controllers/dialogueController';
@@ -37,7 +37,7 @@ import {
  * play it against and there is no way to guess one.
  *
  * 1. **Load** an id. The dialogue file is read and the values it gates on are
- *    worked out from its conditions — plus the items its effects move, because a
+ *    worked out from its conditions â€” plus the items its effects move, because a
  *    dialogue that takes an item the player does not own cannot be played at all.
  *    Nothing else is offered, because nothing else would do anything.
  * 2. **Set those values**, then start. The defaults open every branch, so the
@@ -48,10 +48,10 @@ import {
  * (`TestDialoguePopup`), the way the combat log floats over a fight. The panel
  * mounts it open on Variables and switches it to Session the moment the
  * conversation ends, because the end is reported there: the box does not
- * announce it, and Session also lists — in red — the expressions no sprite
+ * announce it, and Session also lists â€” in red â€” the expressions no sprite
  * answered for while the session ran.
  *
- * The session readout reports exactly what the backend returned — which node,
+ * The session readout reports exactly what the backend returned â€” which node,
  * which options it considered visible, what it changed and what it warned about.
  */
 
@@ -169,7 +169,7 @@ function seedRelationships(
  * Folds one step's relationship changes into the running readings.
  *
  * `next` is the value after the change, not the delta, so reporting the same
- * step twice is a no-op instead of a double count — which is why the readings
+ * step twice is a no-op instead of a double count â€” which is why the readings
  * are accumulated rather than summed from the deltas.
  *
  * A path nothing seeded is one the dialogue only *writes*: its change carries
@@ -208,7 +208,7 @@ interface ExpressionRequest {
 
 /**
  * The faces one response asks for: everyone standing in the cast, plus the
- * line and the question being read — they carry the emotion of this very step.
+ * line and the question being read â€” they carry the emotion of this very step.
  */
 function collectExpressionRequests(response: DialogueResponse): ExpressionRequest[] {
     const requests: ExpressionRequest[] = response.cast_state.characters.map((member) => ({
@@ -232,7 +232,7 @@ function collectExpressionRequests(response: DialogueResponse): ExpressionReques
 /**
  * The requested faces no sprite answers, as `character/emotion` keys.
  *
- * A named emotion is looked up on its own — no neutral fallback, because the
+ * A named emotion is looked up on its own â€” no neutral fallback, because the
  * fallback is exactly what hides a missing expression from the stage. A face
  * that names no emotion only counts as missing when the character has no
  * artwork at all, and is then reported as `character/*`, since every
@@ -288,7 +288,7 @@ export function TestDialoguePanel() {
      *
      * A response only carries the changes *this step* applied, so the readout
      * accumulates them here. That is also what keeps the final values on screen
-     * once the session is over, when the response — and its `state_changes` —
+     * once the session is over, when the response â€” and its `state_changes` â€”
      * are gone.
      */
     const [relationships, setRelationships] = useState<Record<string, RelationshipReading>>({});
@@ -328,7 +328,7 @@ export function TestDialoguePanel() {
         }
     }, [snapshot]);
 
-    // The end is reported in Session — the box no longer announces it — so the
+    // The end is reported in Session â€” the box no longer announces it â€” so the
     // popup opens on that tab the moment the conversation completes.
     useEffect(() => {
         if (snapshot?.status !== 'completed') {
@@ -440,7 +440,7 @@ export function TestDialoguePanel() {
         }
     };
 
-    //region — Session readout
+    //region â€” Session readout
     const speakerDescription = node?.speaker_id
         ? `${node.speaker_id}${node.emotion ? `/${node.emotion}` : ''}`
         : t('dialogue.debug.none');
@@ -474,7 +474,7 @@ export function TestDialoguePanel() {
         .map(([path, reading]) => (
             reading.from === reading.to
                 ? `${path}: ${reading.to}`
-                : `${path}: ${reading.from} → ${reading.to}`
+                : `${path}: ${reading.from} â†’ ${reading.to}`
         ))
         .join(', ') || t('dialogue.debug.none');
 
@@ -483,9 +483,9 @@ export function TestDialoguePanel() {
             .map((warning) => `${warning.code}${warning.path ? ` @ ${warning.path}` : ''}`)
             .join(', ') || t('dialogue.debug.none')
         : t('dialogue.debug.none');
-    //endregion — Session readout
+    //endregion â€” Session readout
 
-    //region — Render
+    //region â€” Render
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
             {loaded === null ? (
@@ -513,7 +513,7 @@ export function TestDialoguePanel() {
                     </CommonButton>
 
                     {error && (
-                        <p className="border-l-game border-galatime-error pl-3 text-sm text-galatime-error">
+                        <p className="border-l-game border-galatime-error pl-3 text-xs text-galatime-error">
                             {error}
                         </p>
                     )}
@@ -525,7 +525,7 @@ export function TestDialoguePanel() {
                     <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-game border-white/10 pb-3">
                         <div className="min-w-0">
                             <p className="settings-label">{t('playground.dialogue.inputTitle')}</p>
-                            <p className="truncate font-mono text-sm text-white">{loaded.id}</p>
+                            <p className="truncate font-mono text-xs text-white">{loaded.id}</p>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3">
@@ -544,7 +544,7 @@ export function TestDialoguePanel() {
 
                       It belongs on the whole surface, not on the stage.
                       `DialogueView` clips its own overflow, so a floor on the stage
-                      would not push the panel into a scroll — it would push the box
+                      would not push the panel into a scroll â€” it would push the box
                       out of the bottom of the clip, and a half-drawn line is the one
                       thing that must never happen. Flooring the surface instead
                       makes the *panel* taller than its section, and the section
@@ -555,8 +555,8 @@ export function TestDialoguePanel() {
                       honour it: the stage is what the characters stand on, so the
                       floor has to move with the minimum.
 
-                      The stage takes the whole width: its neighbours — the variables
-                      and the session readout — float over it rather than standing
+                      The stage takes the whole width: its neighbours â€” the variables
+                      and the session readout â€” float over it rather than standing
                       beside it, so nothing here has to be shared out.
                     */}
                     <div className="relative flex min-h-64 flex-1">
@@ -580,7 +580,7 @@ export function TestDialoguePanel() {
                                 stageClassName="min-h-0"
                                 idleContent={(
                                     <div className="absolute inset-0 flex items-center justify-center px-6">
-                                        <p className="text-center text-sm text-white/40">
+                                        <p className="text-center text-xs text-white/40">
                                             {t('playground.dialogue.idle')}
                                         </p>
                                     </div>
@@ -590,7 +590,7 @@ export function TestDialoguePanel() {
 
                         {/*
                           Both readouts in one panel over the stage's right edge,
-                          opened and closed from its own header — the dialogue's
+                          opened and closed from its own header â€” the dialogue's
                           answer to the combat log.
                         */}
                         <TestDialoguePopup
@@ -682,5 +682,5 @@ export function TestDialoguePanel() {
             )}
         </div>
     );
-    //endregion — Render
+    //endregion â€” Render
 }

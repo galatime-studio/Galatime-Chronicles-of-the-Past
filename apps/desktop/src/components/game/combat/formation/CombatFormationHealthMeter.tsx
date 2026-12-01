@@ -8,6 +8,8 @@ interface CombatFormationHealthMeterProps {
     previewDamage?: number;
     /** Health the pending action would give back, previewed as a pulsing band. */
     previewHeal?: number;
+    /** Width of the bar; the formation uses a wider one inside its name plate. */
+    className?: string;
 }
 
 /**
@@ -22,6 +24,7 @@ export function CombatFormationHealthMeter({
     max,
     previewDamage = 0,
     previewHeal = 0,
+    className = 'w-5 sm:w-10',
 }: CombatFormationHealthMeterProps) {
     if (!Number.isFinite(current) || current < 0 || !Number.isFinite(max) || max <= 0) {
         return null;
@@ -37,7 +40,7 @@ export function CombatFormationHealthMeter({
             aria-valuemax={max}
             aria-valuenow={value}
             aria-valuetext={`${value} / ${max} HP`}
-            className="mt-0.5 w-5 sm:w-10"
+            className={`mt-0.5 ${className}`}
         >
             <CombatStatsBar
                 current={current}

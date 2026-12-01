@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../controllers/audioController';
 import { SwitchIcon } from '../../assets/GalatimeIcon';
@@ -74,7 +74,7 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
         >
             {/* Title Section */}
             <h2
-                className={`text-center ${isHorizontal ? 'text-lg text-white' : 'text-white/70 text-2xl'
+                className={`text-center ${isHorizontal ? 'text-base text-white' : 'text-white/70 text-xl'
                     } ${titleClassName}`}
             >
                 {title}
@@ -82,7 +82,7 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
 
             {/* Switch + Description wrapper */}
             <div className={`relative flex flex-col items-center ${isHorizontal ? '' : 'mt-3'}`}>
-                {/* Switch Toggle — the description floats above the layout so it is never clipped */}
+                {/* Switch Toggle â€” the description floats above the layout so it is never clipped */}
                 <CommonTooltip
                     content={description}
                     disabled={!isHorizontal || !showDescription}
@@ -94,7 +94,7 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
                             onPointerDown={handlePointerDown}
                             onMouseEnter={handleMouseEnter}
                             disabled={disabled}
-                            className={`text-2xl focus:outline-none transition-colors duration-150 ${disabled
+                            className={`text-xl focus:outline-none transition-colors duration-150 ${disabled
                                 ? 'text-white/15 cursor-not-allowed'
                                 : 'text-white/70 cursor-pointer hover:text-white'
                                 } ${switchClassName}`}
@@ -105,9 +105,9 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
                     </div>
                 </CommonTooltip>
 
-                {/* Description Section — vertical layouts keep the text inline */}
+                {/* Description Section â€” vertical layouts keep the text inline */}
                 {!isHorizontal && showDescription && description && (
-                    <div className={`mt-1 text-galatime-accent text-xs text-center max-w-md ${descriptionClassName}`}>
+                    <div className={`mt-1 text-galatime-accent text-2xs text-center max-w-md ${descriptionClassName}`}>
                         {description}
                     </div>
                 )}

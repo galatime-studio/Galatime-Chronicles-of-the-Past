@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
@@ -21,7 +21,7 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
     const { t } = useTranslation(['playground', 'common']);
     const [activeTab, setActiveTab] = useState<PlaygroundTab>('music');
 
-    //region — Tab Data
+    //region â€” Tab Data
     const labels: Record<PlaygroundTab, string> = {
         music: t('playground.tabs.music'),
         dialogue: t('playground.tabs.dialogue'),
@@ -47,9 +47,9 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
     };
 
     const panel = panels[activeTab];
-    //endregion — Tab Data
+    //endregion â€” Tab Data
 
-    //region — Render
+    //region â€” Render
     return (
         <motion.main
             className="relative h-dvh overflow-hidden"
@@ -66,20 +66,20 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
                     <div
                         className="relative inline-flex items-center text-center justify-center"
                     >
-                        <h1 className="relative z-10 pl-[0.18em] text-3xl uppercase text-white sm:text-4xl">
+                        <h1 className="relative z-10 pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
                             {t('playground.title')}
                         </h1>
                     </div>
                     <span aria-hidden="true" />
                 </header>
 
-                {/* Content — Sidebar + Panel */}
+                {/* Content â€” Sidebar + Panel */}
                 <div className="flex min-h-0 flex-1 flex-col justify-center gap-8 py-6">
                     <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-4">
-                        {/* Left Column — Sidebar */}
+                        {/* Left Column â€” Sidebar */}
                         <TestPlaygroundSidebar activeTab={activeTab} onChange={setActiveTab} labels={labels} />
 
-                        {/* Right Column — Tab Panel */}
+                        {/* Right Column â€” Tab Panel */}
                         <section className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-x-hidden overflow-y-auto p-2">
                             <AnimatePresence mode="wait">
                                 <motion.div
@@ -99,5 +99,5 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
             </div>
         </motion.main>
     );
-    //endregion — Render
+    //endregion â€” Render
 }

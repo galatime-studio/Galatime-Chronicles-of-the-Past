@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../../../context/GameContext';
 import { ARENA_IMPACT_MS } from '../../../../constants/CombatAnimationConstants';
+import { CombatArenaBackdrop } from '../battle/CombatArenaBackdrop';
 import { CombatArenaParticles } from '../battle/CombatArenaParticles';
 import { CombatFormationSide } from './CombatFormationSide';
-import dayPhaseIcon from '../../../../assets/images/combat/time/day.svg';
-import daytimeNoSunIcon from '../../../../assets/images/combat/time/day_no_solar.svg';
-import nightPhaseIcon from '../../../../assets/images/combat/time/night.svg';
-import nightNoMoonIcon from '../../../../assets/images/combat/time/night_no_lunar.svg';
 import type { CombatFormationEntity, CombatFormationHUDProps } from './CombatFormationHUD.types';
 
 export type {
@@ -16,25 +13,6 @@ export type {
 } from './CombatFormationHUD.types';
 
 type FocusedEntity = { key: string; entity: CombatFormationEntity } | null;
-
-/** Mirrored, visual-only formation board to compose above the combat action HUD. */
-function isDayState(phase: string | undefined): boolean {
-    return phase === 'day' || phase === 'day_no_solar';
-}
-
-function timeIconFor(phase: string): string {
-    switch (phase) {
-        case 'day_no_solar':
-            return daytimeNoSunIcon;
-        case 'night_no_lunar':
-            return nightNoMoonIcon;
-        case 'night':
-            return nightPhaseIcon;
-        case 'day':
-        default:
-            return dayPhaseIcon;
-    }
-}
 
 export function CombatFormationHUD({
     allies,
@@ -163,43 +141,24 @@ export function CombatFormationHUD({
             className={`combat-arena-board relative isolate flex h-full min-h-56 w-full items-center justify-center bg-galatime-background text-white ${className}`}
             onClick={clearPin}
         >
+            {/* The battlefield itself: sky, sun or moon, the city on the
+                horizon and the ground the combatants stand on. */}
+            <CombatArenaBackdrop hour={hour} timePhase={timePhase} />
+
             {/* Sparks and dust for the whole board, in one pair of canvases. */}
             <CombatArenaParticles sequence={sequence ?? null} boardRef={boardRef} />
 
             {/* Depth vignette: the arena darkens toward its edges, so the two rows read
                 as standing on a lit ground instead of floating on flat colour. z-0 puts
-                it under every sprite (they all carry a z-index of their own) and under
-                the hour chip, but above the board's background colour. */}
+                it under every sprite (they all carry a z-index of their own) but above
+                the board's background colour. */}
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-0"
                 style={{ background: 'radial-gradient(115% 90% at 50% 32%, transparent 55%, rgba(0,0,0,0.5) 100%)' }}
             />
 
-            {/* The hour of the day: a solar skill bites harder by day and a
-                lunar one at night. An eclipse blocks its celestial body
-                (`day_no_solar` / `night_no_lunar`) without changing the
-                natural hour, and the icon shows which body is hidden. */}
-            {timePhase && (
-                <div className="pointer-events-none absolute left-2 top-2 z-10 flex items-center gap-2 border-game border-white/70 bg-black/60 px-2 py-1 backdrop-blur-sm">
-                    <img
-                        aria-hidden="true"
-                        src={timeIconFor(timePhase)}
-                        alt=""
-                        className="h-4 w-4"
-                    />
-                    <span className="text-[11px] uppercase tracking-[0.15em] text-white/80">
-                        {isDayState(timePhase) ? 'Day' : 'Night'}
-                    </span>
-                    {hour !== undefined && (
-                        <span className="text-[11px] tabular-nums tracking-[0.15em] text-white/60">
-                            {String(hour).padStart(2, '0')}:00
-                        </span>
-                    )}
-                </div>
-            )}
-
-            <div className="mx-auto grid h-full min-h-56 w-full max-w-5xl grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)]">
+            <div className="mx-auto grid h-full min-h-56 w-full max-w-6xl grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)]">
                 {/* The battle is drawn side-view: the player's party stands on the left of
                     the field, the enemies on the right, both leaning into the central gap
                     with their walls climbing at 45° into their own side. */}

@@ -2,6 +2,7 @@
 	"survival": {
 		"character": "Arthur",
 		"round": "Round {{round}}",
+		"arena": "The Arena",
 		"bestRound": "Best round",
 		"nextRound": "Next round",
 		"coinsAria": "{{coins}} coins",

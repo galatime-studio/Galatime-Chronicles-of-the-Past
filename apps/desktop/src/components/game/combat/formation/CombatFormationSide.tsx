@@ -53,6 +53,15 @@ const WALL_EDGE_PX = 10;
 const MAX_STEP_WIDTHS = 0.75;
 
 /**
+ * How far the front wall leans in toward the centre.
+ *
+ * The rear wall keeps the full row lift as extra outboard room, so the two rows
+ * separate on both axes: the front sits nearer the gap, the back is higher and
+ * further out.
+ */
+const FRONT_INBOARD_PX = 32;
+
+/**
  * Deepest a crowded wall may nest its units past each other, keeping this share
  * of each sprite visible — or a full line-up turns into one blob.
  */
@@ -336,21 +345,21 @@ export function CombatFormationSide({
                 // front line's spots, which hid which line anybody belonged to.
                 const climb = isRearWall ? WALL_CLIMB * 0.5 : WALL_CLIMB;
                 // The *drawn* wall — sprite bottom to sprite crest — is what the player
-                // reads, so it is that surface, not the button boxes, that gets centred:
-                // the front wall's band floats at the board's centre (the fight happens
-                // in the middle, not hugging the bottom), and the rear wall's band
-                // stands exactly one lift above it.
+                // reads, so it is that surface, not the button boxes, that gets centred
+                // horizontally. Vertically the walls stand on the ground line of their
+                // row: the board keeps its height for the sky and the horizon above the
+                // fighters, and only the diagonal climb lifts the deeper slots.
                 const graphicSize = metrics.spriteSize > 0 ? metrics.spriteSize : Math.round(metrics.entitySize * 0.6);
-                const visibleSpan = groundSpan * climb + graphicSize;
-                const feetBase = Math.max(0, (metrics.height - visibleSpan) / 2)
-                    + (isRearWall ? metrics.lift : 0);
+                const feetBase = 0;
                 const usableWidth = metrics.laneWidth - WALL_EDGE_PX * 2;
                 const lowOut = Math.max(0, (usableWidth - groundSpan - graphicSize) / 2);
-                /** Where a rear twin of this wall's slots stands: one lift deeper into the field. */
+                /** Front leans in; rear keeps the lift as extra outboard room. */
+                const rowShift = isRearWall ? -metrics.lift : FRONT_INBOARD_PX;
+                /** Where a rear twin of this wall's slots stands: up, out and behind. */
                 const stepFrom = lane === 'front' && metrics.lift > 0
                     ? (side === 'allies'
-                        ? { dx: -metrics.lift, dy: -metrics.lift }
-                        : { dx: metrics.lift, dy: -metrics.lift })
+                        ? { dx: -(FRONT_INBOARD_PX + metrics.lift), dy: -metrics.lift }
+                        : { dx: FRONT_INBOARD_PX + metrics.lift, dy: -metrics.lift })
                     : undefined;
                 // The wall runs out from its low end: the last slot stands on
                 // the wall's own ground, every earlier slot a step higher
@@ -363,7 +372,7 @@ export function CombatFormationSide({
                         + (roster.length - 1 - index) * step * climb,
                     out: Math.max(
                         WALL_EDGE_PX,
-                        WALL_EDGE_PX + lowOut - (isRearWall ? metrics.lift : 0),
+                        WALL_EDGE_PX + lowOut + rowShift,
                     ) + (roster.length - 1 - index) * step,
                 }));
                 // Remember every drawn spot, corpses included: the born units read the

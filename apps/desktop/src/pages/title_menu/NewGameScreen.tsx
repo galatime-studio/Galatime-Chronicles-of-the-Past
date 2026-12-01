@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+﻿import { Fragment, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ALLY_CONTROLS } from '../../constants/AllyControlConstants';
@@ -189,8 +189,8 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                     onFocus={() => setFocused(true)}
                                     onBlur={() => setFocused(false)}
                                 >
-                                    <h1 className="relative z-10 pl-[0.18em] text-center text-3xl uppercase text-white sm:text-4xl">{t('newGame.title')}</h1>
-                                    <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-3xl sm:text-4xl">
+                                    <h1 className="relative z-10 pl-[0.18em] text-center text-2xl uppercase text-white sm:text-3xl">{t('newGame.title')}</h1>
+                                    <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-2xl sm:text-3xl">
                                         <motion.button
                                             type="button"
                                             aria-label={t('newGame.openFolder')}
@@ -239,7 +239,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                     <>
                                                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                                             <span className="text-xs tracking-wide text-galatime-warning/70">{t('newGame.slot', { slot })}</span>
-                                                            <h2 className="text-lg font-semibold tracking-wide text-white sm:text-xl">{save.name}</h2>
+                                                            <h2 className="text-base font-semibold tracking-wide text-white sm:text-lg">{save.name}</h2>
                                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-md text-white/50">
                                                                 {([
                                                                     [t(GAME_MODES[save.gameMode].title), t('newGame.labels.mode')],

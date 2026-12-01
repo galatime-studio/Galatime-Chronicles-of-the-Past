@@ -22,9 +22,21 @@ export interface CombatStatusBadge {
     named: boolean;
     /** Element the effect came from, used for the chip's tint. */
     elementId: string | null;
+    /**
+     * What the effect does, spelled out from its own numbers (`ATK −8`,
+     * `6 damage per turn`). Empty when the effect carries nothing to describe.
+     */
+    description: string;
     tone: 'buff' | 'debuff' | 'neutral';
     /** Remaining turns; `null` means "until the fight ends". */
     turns: number | null;
+    /**
+     * The effect is only damage over time (a bleed, poison, burn…).
+     *
+     * The HUD lifts these next to the health bar instead of burying them in the
+     * status chips, so "is this unit bleeding?" is answered at a glance.
+     */
+    damageOverTime: boolean;
 }
 
 /**

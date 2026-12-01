@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
@@ -89,17 +89,17 @@ export function SurvivalTeam({
     return (
         <div className="flex flex-col border-game border-white/10 bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <div className="flex shrink-0 items-center justify-between border-b-game border-white/10 px-3 py-2">
-                <h2 className="text-[0.65rem] uppercase tracking-[0.3em] text-white/45">
+                <h2 className="text-xs uppercase tracking-[0.3em] text-white/45">
                     {t('survival.team.title')}
                 </h2>
-                <p className="text-[0.6rem] uppercase tracking-[0.12em] text-white/35">
+                <p className="text-xs uppercase tracking-[0.12em] text-white/35">
                     {t('survival.team.rosterCount', { count: roster.length })}
                 </p>
             </div>
 
             <div className="flex flex-col gap-4 p-3 sm:p-4">
                 <section>
-                    <p className="mb-2 text-[0.6rem] uppercase tracking-[0.24em] text-white/40">
+                    <p className="mb-2 text-xs uppercase tracking-[0.24em] text-white/40">
                         {t('survival.team.formation')}
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -111,7 +111,7 @@ export function SurvivalTeam({
                                     key={line}
                                     className="border-game border-white/10 bg-galatime-background/60 p-2.5"
                                 >
-                                    <p className="mb-2 text-[0.6rem] uppercase tracking-[0.18em] text-galatime-primaryHover">
+                                    <p className="mb-2 text-xs uppercase tracking-[0.18em] text-galatime-primaryHover">
                                         {t(`survival.team.lines.${line}`)}
                                     </p>
                                     <ul className="grid gap-2">
@@ -123,7 +123,7 @@ export function SurvivalTeam({
                                                 return (
                                                     <li
                                                         key={`${line}-${index}`}
-                                                        className="flex h-16 items-center justify-center border-game border-dashed border-white/10 text-[0.6rem] uppercase tracking-[0.16em] text-white/20"
+                                                        className="flex h-16 items-center justify-center border-game border-dashed border-white/10 text-xs uppercase tracking-[0.16em] text-white/20"
                                                     >
                                                         {t('survival.team.emptySlot')}
                                                     </li>
@@ -148,7 +148,7 @@ export function SurvivalTeam({
                                                         <p className="truncate text-xs uppercase tracking-[0.08em] text-white">
                                                             {view.display.name}{view.copy}
                                                         </p>
-                                                        <p className={`text-[0.55rem] uppercase tracking-[0.16em] ${RARITY_CLASS[view.display.rarity]}`}>
+                                                        <p className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[view.display.rarity]}`}>
                                                             {t(`survival.rarity.${view.display.rarity}`)}
                                                         </p>
                                                     </div>
@@ -173,12 +173,12 @@ export function SurvivalTeam({
                 </section>
 
                 <section>
-                    <p className="mb-2 text-[0.6rem] uppercase tracking-[0.24em] text-white/40">
+                    <p className="mb-2 text-xs uppercase tracking-[0.24em] text-white/40">
                         {t('survival.team.roster')}
                     </p>
 
                     {roster.length <= 1 && (
-                        <p className="mb-2 text-sm leading-relaxed text-white/45">
+                        <p className="mb-2 text-xs leading-relaxed text-white/45">
                             {t('survival.team.noRecruits')}
                         </p>
                     )}
@@ -201,15 +201,15 @@ export function SurvivalTeam({
                                             ) : null}
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm uppercase tracking-[0.08em] text-white">
+                                            <p className="truncate text-xs uppercase tracking-[0.08em] text-white">
                                                 {view.display.name}{view.copy}
                                             </p>
-                                            <p className={`text-[0.6rem] uppercase tracking-[0.16em] ${RARITY_CLASS[view.display.rarity]}`}>
+                                            <p className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[view.display.rarity]}`}>
                                                 {t(`survival.rarity.${view.display.rarity}`)}
                                             </p>
-                                            <p className="mt-0.5 text-[0.55rem] uppercase tracking-[0.14em] text-white/35">
+                                            <p className="mt-0.5 text-xs uppercase tracking-[0.14em] text-white/35">
                                                 {t(`survival.team.type.${view.display.entityType}`)}
-                                                {view.line ? ` · ${t(`survival.team.lines.${view.line}`)}` : ''}
+                                                {view.line ? ` Â· ${t(`survival.team.lines.${view.line}`)}` : ''}
                                             </p>
                                         </div>
                                     </div>
@@ -243,7 +243,7 @@ export function SurvivalTeam({
                                         )}
 
                                         {view.arthur ? (
-                                            <span className="ml-auto self-center text-[0.55rem] uppercase tracking-[0.14em] text-galatime-primaryHover/70">
+                                            <span className="ml-auto self-center text-xs uppercase tracking-[0.14em] text-galatime-primaryHover/70">
                                                 {t('survival.team.starter')}
                                             </span>
                                         ) : (

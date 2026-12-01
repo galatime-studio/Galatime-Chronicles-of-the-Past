@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
@@ -82,9 +82,9 @@ export function TestCombatPickerPopup({ open, catalogue, onDismiss, onPick }: Te
                                 alt=""
                                 className="h-7 w-7 shrink-0"
                             />
-                            <span className="min-w-0 flex-1 truncate normal-case text-sm">{entry.name}</span>
+                            <span className="min-w-0 flex-1 truncate normal-case text-xs">{entry.name}</span>
                             <span className="shrink-0 font-pixel text-xs normal-case">{entry.entityId}</span>
-                            <span className="shrink-0 border-game border-white/15 px-1.5 py-0.5 text-[0.6rem] uppercase tracking-[0.12em]">
+                            <span className="shrink-0 border-game border-white/15 px-1.5 py-0.5 text-xs uppercase tracking-[0.12em]">
                                 {entry.entityType}
                             </span>
                         </CommonButton>
@@ -92,7 +92,7 @@ export function TestCombatPickerPopup({ open, catalogue, onDismiss, onPick }: Te
                 ))}
 
                 {suggestions.length === 0 && (
-                    <li className="px-2 py-3 text-sm text-white/45">{t('playground.combat.pickerNoResults')}</li>
+                    <li className="px-2 py-3 text-xs text-white/45">{t('playground.combat.pickerNoResults')}</li>
                 )}
             </ul>
         </CommonPopup>

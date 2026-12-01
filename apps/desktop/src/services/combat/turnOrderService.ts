@@ -164,6 +164,47 @@ export function hasActedThisRound(state: CombatState, unitId: string): boolean {
 }
 
 /**
+ * The living units that act next, starting from the live slot.
+ *
+ * The queue is a list of slots, not a roster: a fast unit appears more than
+ * once, and a unit that fell keeps its slots until the round is replanned. The
+ * current slot is `turnIndex`, never a lookup by id — the first occurrence of a
+ * unit may already be spent.
+ *
+ * When the current round's tail cannot fill `limit`, the window continues into
+ * the next round using the same planner the wrap itself will call. Only the
+ * units still alive are projected, so a strip never fills up with placeholders
+ * just because the current round is nearly over.
+ */
+export function upcomingTurnIds(state: CombatState, limit: number): string[] {
+    if (limit <= 0) return [];
+
+    const living = state.units.filter((unit) => unit.status === 'alive');
+    if (living.length === 0) return [];
+
+    const livingById = new Map(living.map((unit) => [unit.id, unit]));
+    const queue = state.order.length > 0 ? state.order : living.map((unit) => unit.id);
+    const startIndex = Math.min(Math.max(state.turnIndex, 0), Math.max(queue.length - 1, 0));
+    const ids: string[] = [];
+
+    for (let index = startIndex; index < queue.length && ids.length < limit; index += 1) {
+        const unitId = queue[index];
+        if (!livingById.has(unitId)) continue;
+        ids.push(unitId);
+    }
+
+    if (ids.length < limit) {
+        const nextRound = planTurnOrder(state.units, state.turnGauges);
+        for (const unitId of nextRound.order) {
+            if (ids.length >= limit) break;
+            ids.push(unitId);
+        }
+    }
+
+    return ids;
+}
+
+/**
  * Pushes the unit's next turn this round back through the live queue.
  *
  * The unit's first upcoming occurrence after the current slot is lifted out

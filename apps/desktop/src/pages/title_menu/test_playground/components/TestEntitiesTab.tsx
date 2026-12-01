@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
 import { createPortal } from 'react-dom';
 import type {
@@ -50,7 +50,7 @@ export function TestEntitiesTab({ item }: TestEntitiesTabProps) {
                 // Keyed by entity so the gallery page and the element tooltip reset with it.
                 <EntityDetail key={`${item.type}-${item.id}`} item={item} />
             ) : (
-                <p className="text-sm text-white/40">Select an entity to view details.</p>
+                <p className="text-xs text-white/40">Select an entity to view details.</p>
             )}
         </div>
     );
@@ -131,8 +131,8 @@ function EntityDetail({ item }: { item: EntityItem }) {
                 <div className="min-w-48 flex-1 space-y-6">
                     {/* Header */}
                     <div>
-                        <h2 className="text-2xl font-bold text-white">{item.name}</h2>
-                        <p className="text-sm text-white/50">{toText(data.description, '')}</p>
+                        <h2 className="text-xl font-bold text-white">{item.name}</h2>
+                        <p className="text-xs text-white/50">{toText(data.description, '')}</p>
                     </div>
 
                     {/* Elements.
@@ -151,12 +151,12 @@ function EntityDetail({ item }: { item: EntityItem }) {
                             {elements.length > 0 ? (
                                 elements.map((el) => <ElementIcon key={el} id={el} className="h-8 w-8" />)
                             ) : (
-                                <span className="text-sm text-white/40">None</span>
+                                <span className="text-xs text-white/40">None</span>
                             )}
                         </div>
 
                         {/* Tooltip. Portalled to `<body>`, so it escapes the panel's `overflow-y-auto`
-                            and may spill past the tab, over the sidebar — `flip()`/`shift()` only
+                            and may spill past the tab, over the sidebar â€” `flip()`/`shift()` only
                             measure against the viewport, not against the tab. */}
                         {isElementTooltipVisible && elements.length > 0 && createPortal(
                             <div
@@ -215,7 +215,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                     <h3 className="text-xs uppercase tracking-[0.15em] text-white/40">Abilities</h3>
                     <div className="flex flex-col gap-1">
                         {abilities.map((ability, i) => (
-                            <div key={i} className="flex justify-between text-sm">
+                            <div key={i} className="flex justify-between text-xs">
                                 <span className="text-white">{toText(ability?.name, 'Unnamed')}</span>
                             </div>
                         ))}
@@ -234,7 +234,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                             const name = attack?.name
                                 ?? (typeof skill === 'string' ? id : skill.name ?? id);
                             return (
-                                <div key={`${id}-${index}`} className="flex justify-between text-sm">
+                                <div key={`${id}-${index}`} className="flex justify-between text-xs">
                                     <span className="text-white">{name}</span>
                                     <span className="text-white/40">
                                         {attack ? id : 'not in catalogue'}
@@ -278,7 +278,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-white/40">No loot defined.</p>
+                    <p className="text-xs text-white/40">No loot defined.</p>
                 )}
             </div>
         </div>
@@ -287,7 +287,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex justify-between text-sm">
+        <div className="flex justify-between text-xs">
             <span className="text-white/50">{label}</span>
             <span className="text-white">{value}</span>
         </div>
@@ -348,7 +348,7 @@ function EntityImageGallery({ images }: { images: EntityImage[] }) {
             </div>
 
             {current && (
-                <span className="w-full truncate text-center text-sm text-white/60" title={current.name}>
+                <span className="w-full truncate text-center text-xs text-white/60" title={current.name}>
                     {current.name}
                 </span>
             )}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
@@ -47,6 +47,7 @@ import {
     survivalMaxHp,
     survivalPackPool,
     survivalRoundCoinReward,
+    survivalRoundHour,
     survivalShopStock,
 } from './survivalModel';
 import {
@@ -137,7 +138,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         () => survivalPackPool(characters ?? [], waveMobs ?? []),
         [characters, waveMobs],
     );
-    // The shelf is derived from the chronicle seed and the round, so it changes
+    // The shelf is derived from the save seed and the round, so it changes
     // only when the run advances — never between two renders of the same visit.
     const shopStock = useMemo(
         () => survivalShopStock(run.round, [...loadItemCatalogue().values()], record.seed),
@@ -149,6 +150,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const combatStartOptions = useMemo(() => ({
         difficulty: record.difficulty,
         persistInventories: false,
+        hour: survivalRoundHour(run.round),
         random: createSeededCombatRandom(`survival-combat:${record.seed}:${run.round}`),
     }), [record.difficulty, record.seed, run.round]);
 
@@ -235,7 +237,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             round: nextRun.round,
             run: nextRun,
             mobs: waveMobs,
-            name: t('survival.round', { round: nextRun.round }),
+            name: t('survival.arena'),
             characterStats,
             random: createSeededCombatRandom(`survival-wave:${record.seed}:${nextRun.round}`),
         });
@@ -355,24 +357,32 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                     tooltipVisible={record.tooltips.fighting}
                     startOptions={combatStartOptions}
                     inventoryPicker
+                    coins={run.coins}
+                    showFlee={false}
                     paused={settingsOpen}
                     onFinish={finishRound}
                     className="h-full"
                 />
                 {/* Settings covers the fight instead of replacing it: unmounting the
                     encounter ends the session, and closing Settings would restart the
-                    wave from the beginning. */}
-                {settingsOpen && (
-                    <div className="absolute inset-0 z-9999 bg-galatime-background">
-                        {settingsScreen}
-                    </div>
-                )}
+                    wave from the beginning. Kept mounted through its exit so the fade
+                    plays before the fight comes back. */}
+                <AnimatePresence>
+                    {settingsOpen && (
+                        <motion.div
+                            key="survival-settings"
+                            className="absolute inset-0 z-9999 bg-galatime-background"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={PAGE_FADE_TRANSITION}
+                        >
+                            {settingsScreen}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </motion.div>
         );
-    }
-
-    if (settingsOpen) {
-        return settingsScreen;
     }
 
     if (phase === 'victory' && victory) {
@@ -464,6 +474,23 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             {packReveal && (
                 <SurvivalPackReveal display={packReveal} onContinue={closePackReveal} />
             )}
+
+            {/* Settings sits over the market too, so the stall keeps its scroll,
+                stock and team while the panel is open. */}
+            <AnimatePresence>
+                {settingsOpen && (
+                    <motion.div
+                        key="survival-settings"
+                        className="absolute inset-0 z-9999 bg-galatime-background"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={PAGE_FADE_TRANSITION}
+                    >
+                        {settingsScreen}
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </motion.div>
     );
 }

@@ -817,7 +817,7 @@ export interface AttackSkill {
     bonus_vs_immobile?: number;
     /** Adds a share of the hit's damage to an existing pending echo. */
     echo_burst?: { percent: number };
-    /** Fraction of the target's defence the hit ignores (0 … 1). */
+    /** Fraction of the target's defense the hit ignores (0 … 1). */
     defense_pierce?: number;
     /** Extra multipliers per element of the defender. */
     bonus_vs_elements?: Record<string, number>;
@@ -826,7 +826,7 @@ export interface AttackSkill {
         status: string;
         /** Damage multiplier against that bearer (`1` = unchanged). */
         multiplier?: number;
-        /** Extra defence the hit ignores against that bearer (0 … 1). */
+        /** Extra defense the hit ignores against that bearer (0 … 1). */
         defense_pierce?: number;
     } | Array<{
         status: string;

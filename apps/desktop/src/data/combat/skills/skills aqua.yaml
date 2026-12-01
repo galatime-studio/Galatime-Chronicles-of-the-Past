@@ -1174,7 +1174,7 @@ skills:
           speed: 4
   - id: glacial_blades
     name: Glacial Blades
-    description: "Heavily tempered blades of hoarfrost. Each strike deals modest damage and has a solid chance to apply a Freeze charge. Ignores 15% of the target's MDEF. If both hits land, the target loses SPD for 2 turns."
+    description: "Heavily tempered blades of hoarfrost. Each strike deals modest damage and has a solid chance to apply a Freeze charge. Ignores half of the target's defense. If both hits land, the target loses SPD for 2 turns."
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
@@ -1192,7 +1192,7 @@ skills:
         value: 18
     accuracy: 85
     hit_count: 2
-    defense_pierce: 0.15
+    defense_pierce: 0.50
     bonus_vs_status:
       - status: Wet
         multiplier: 1.05

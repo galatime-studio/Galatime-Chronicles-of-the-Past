@@ -24,6 +24,7 @@ import {
     startCombat,
     submitCombatAction,
     submitWeaponSwitch,
+    submitWeaponUnequip,
     type CombatInventoryEntry,
     type CombatWeaponEntry,
 } from '../services/combatService';
@@ -103,6 +104,13 @@ export function takeCombatWeaponSwitch(
     index: number,
 ): CombatResult<CombatTurnResult> {
     return submitWeaponSwitch(sessionId, index);
+}
+
+/** Puts the weapon in hand away. Costs no turn, so the fight stays on the same unit. */
+export function takeCombatWeaponUnequip(
+    sessionId: string,
+): CombatResult<CombatTurnResult> {
+    return submitWeaponUnequip(sessionId);
 }
 
 /** Submits the active unit's action and advances the fight. */

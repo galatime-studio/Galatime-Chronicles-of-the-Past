@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+﻿import { useTranslation } from 'react-i18next';
 import type { DialogueError } from '../../../types/DialogueType';
 import type { StateChange } from '../../../types/WorldStateType';
 import { resolveResultLabelKey } from '../../../constants/DialogueConstants';
@@ -8,7 +8,7 @@ import CommonButton from '../../common/CommonButton';
  * The panels that replace the dialogue box when there is no line to show: the
  * conversation is starting, it failed, or it is over.
  *
- * They deliberately use the same frame as the box — dark fill, white outline — so
+ * They deliberately use the same frame as the box â€” dark fill, white outline â€” so
  * the surface does not appear to jump when it swaps between them.
  */
 
@@ -21,7 +21,7 @@ export function DialogueLoadingPanel() {
 
     return (
         <div className={PANEL_FRAME}>
-            <p className="text-sm text-white/60">{t('dialogue.loading')}</p>
+            <p className="text-xs text-white/60">{t('dialogue.loading')}</p>
         </div>
     );
 }
@@ -47,11 +47,11 @@ export function DialogueErrorPanel({ error, onDismiss }: DialogueErrorPanelProps
 
     return (
         <div className={`${PANEL_FRAME} border-l-game border-l-galatime-error`}>
-            <p className="text-sm uppercase tracking-[0.15em] text-galatime-error">
+            <p className="text-xs uppercase tracking-[0.15em] text-galatime-error">
                 {t('dialogue.error.title')}
             </p>
 
-            <p className="mt-2 text-sm text-white">{message}</p>
+            <p className="mt-2 text-xs text-white">{message}</p>
 
             <p className="mt-1 text-xs text-white/40">{error.code}</p>
 
@@ -68,16 +68,16 @@ export function DialogueErrorPanel({ error, onDismiss }: DialogueErrorPanelProps
  * The readable part of a dotted state path.
  *
  * The root only says which slice it is, so it is dropped. A relationship path
- * keeps both of its remaining segments — `relationship.pacci.friendship` reads
- * as `pacci · friendship` — because "+2 friendship" alone would not say to whom.
+ * keeps both of its remaining segments â€” `relationship.pacci.friendship` reads
+ * as `pacci Â· friendship` â€” because "+2 friendship" alone would not say to whom.
  */
 function lastSegment(path: string): string {
     const [, ...rest] = path.split('.');
 
-    return rest.filter(Boolean).join(' · ') || path;
+    return rest.filter(Boolean).join(' Â· ') || path;
 }
 
-/** `+2`, `-1`, `true` — the value side of a change, without inventing grammar. */
+/** `+2`, `-1`, `true` â€” the value side of a change, without inventing grammar. */
 function formatValue(change: StateChange): string {
     const { next, delta } = change;
 
@@ -102,11 +102,11 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
 
     return (
         <div className={`${PANEL_FRAME} border-l-game border-l-galatime-accent`}>
-            <p className="text-sm uppercase tracking-[0.15em] text-white/60">
+            <p className="text-xs uppercase tracking-[0.15em] text-white/60">
                 {t('dialogue.result.title')}
             </p>
 
-            <p className="mt-2 text-lg uppercase tracking-widest text-white">
+            <p className="mt-2 text-base uppercase tracking-widest text-white">
                 {t(resolveResultLabelKey(result))}
             </p>
 
@@ -120,7 +120,7 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
                         {changes.map((change, index) => (
                             <li
                                 key={`${change.kind}-${change.target}-${index}`}
-                                className="flex items-baseline justify-between gap-4 text-sm"
+                                className="flex items-baseline justify-between gap-4 text-xs"
                             >
                                 <span className="text-white/60">{lastSegment(change.target)}</span>
                                 <span className="text-galatime-accent">{formatValue(change)}</span>

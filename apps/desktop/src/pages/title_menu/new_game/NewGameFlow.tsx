@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '../../../components/common/BackButton';
@@ -133,7 +133,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
         },
     }), [reducedMotion]);
 
-    //region — Step content
+    //region â€” Step content
     const renderModeStep = () => (
         <CommonSelector
             items={MODE_ITEMS}
@@ -267,7 +267,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 spellCheck={false}
                 inputRef={nameInputRef}
                 containerClassName="w-full"
-                inputClassName="text-2xl"
+                inputClassName="text-xl"
             />
             <div className="mt-6 w-full border-t-game border-white/10 pt-6">
                 <CommonInput
@@ -283,9 +283,9 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
         </div>
     );
 
-    //endregion — Step content
+    //endregion â€” Step content
 
-    //region — Render
+    //region â€” Render
     return (
         <motion.div
             className="relative h-full overflow-hidden"
@@ -300,7 +300,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                         <BackButton label={t('back')} onClick={onCancel} />
                     </div>
                     <div className="text-center">
-                        <h1 className="pl-[0.18em] text-3xl uppercase text-white sm:text-4xl">
+                        <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
                             {t('newGame.title')}
                         </h1>
                     </div>
@@ -369,5 +369,5 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
             </div>
         </motion.div>
     );
-    //endregion — Render
+    //endregion â€” Render
 }

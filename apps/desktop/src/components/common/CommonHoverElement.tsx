@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { getElementsWeaknesses, ElementMultiplierResult, getElementsDamage } from '../../controllers/elementController';
 import { ElementIcon } from '../../assets/GalatimeIcon';
 import { ELEMENT_DAMAGE_MULTIPLIERS } from '../../constants/CombatConstants';
@@ -70,17 +70,13 @@ const CommonHoverElement: React.FC<CommonHoverElementProps> = ({
         return 'text-galatime-element-superWeak font-bold';
     };
 
-    // Split the weakness entries into two columns
-    const getSplitWeaknessEntries = () => {
-        if (!data) return [[], []];
-        // Both attack and defence tooltips read the same filtered list: the controller leaves
-        // out every element the catalogue marks as hidden.
-        const entries = Object.entries(data.multipliers);
-        const half = Math.ceil(entries.length / 2);
-        return [entries.slice(0, half), entries.slice(half)];
-    };
+    // Both attack and defense tooltips read the same filtered list: the controller leaves
+    // out every element the catalogue marks as hidden.
+    const entries = data ? Object.entries(data.multipliers) : [];
 
-    const [leftColumn, rightColumn] = getSplitWeaknessEntries();
+    // The ladder only ever produces the handful of stacked multipliers, so trimming the
+    // float keeps a tidy `x0.65` instead of a long tail.
+    const formatMultiplier = (score: number) => Number(score.toFixed(2)).toString();
 
     // Resolve display names
     const displayName = Array.isArray(elementName)
@@ -88,10 +84,10 @@ const CommonHoverElement: React.FC<CommonHoverElementProps> = ({
         : (elementName || resolvedIds.join(' / ') || elementId || '');
 
     return (
-        <CommonTooltipCard className={`flex flex-col z-50 ${className}`}>
+        <CommonTooltipCard className={`flex min-w-[10rem] flex-col z-50 ${className}`}>
             {/* Header: Name(s) and Icon(s) */}
-            <div className="flex items-center justify-center gap-2 mx-4">
-                <h2 className="text-lg font-bold text-white uppercase tracking-wider">
+            <div className="flex items-center justify-center gap-2 border-b border-white/15 px-3 pb-1.5 pt-2">
+                <h2 className="text-xs font-bold text-white uppercase tracking-wider">
                     {displayName}
                 </h2>
                 {resolvedIds.map((id) => (
@@ -99,36 +95,19 @@ const CommonHoverElement: React.FC<CommonHoverElementProps> = ({
                 ))}
             </div>
 
-            {/* Weakness Table */}
+            {/* Weakness table: one element per row, two balanced columns. */}
             {isTooltip && (
-                <div className="flex gap-1 p-2 w-full">
-                    {/* Left Column */}
-                    <div className="flex-1 flex flex-col">
-                        {leftColumn.map(([id, multiplier]) => (
-                            <div key={id} className="flex items-center justify-between mb-[-10px] whitespace-nowrap">
-                                <div className="flex items-center w-4 h-4 mr-1">
-                                    <ElementIcon id={id} className="w-4 h-4" />
-                                </div>
-                                <span className={`text-lg ${getMultiplierStyle(multiplier.score)}`}>
-                                    x{multiplier.score}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Right Column */}
-                    <div className="flex-1 flex flex-col">
-                        {rightColumn.map(([id, multiplier]) => (
-                            <div key={id} className="flex items-center justify-between mb-[-10px] whitespace-nowrap">
-                                <div className="flex items-center w-4 h-4 mr-1">
-                                    <ElementIcon id={id} className="w-4 h-4" />
-                                </div>
-                                <span className={`text-lg ${getMultiplierStyle(multiplier.score)}`}>
-                                    x{multiplier.score}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                <div className="grid w-full grid-cols-2 gap-x-4 gap-y-1 px-3 pb-2.5 pt-2">
+                    {entries.map(([id, multiplier]) => (
+                        <div key={id} className="flex items-center gap-1.5 whitespace-nowrap">
+                            <ElementIcon id={id} className="h-4 w-4 shrink-0" />
+                            <span
+                                className={`font-custom text-2xs leading-none tabular-nums ${getMultiplierStyle(multiplier.score)}`}
+                            >
+                                x{formatMultiplier(multiplier.score)}
+                            </span>
+                        </div>
+                    ))}
                 </div>
             )}
         </CommonTooltipCard>

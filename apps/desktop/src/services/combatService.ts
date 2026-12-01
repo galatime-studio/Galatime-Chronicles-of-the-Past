@@ -67,7 +67,6 @@ import {
     resolveEffectTargets,
     tickUnitEffects,
     tickTurnEndEffects,
-    unitHpFraction,
 } from './combat/effectResolver';
 import { recordTimelineSnapshot, rewindUnit } from './combat/rewind';
 import {
@@ -97,7 +96,12 @@ import { effectiveActionCost } from './combat/weaponEffects';
 import { effectiveThresholds, resolveAiTuning } from './combat/ai/aiDifficulty';
 import { createAiProfile } from './combat/ai/aiProfileFactory';
 import { instantiateUnit, loadUnitBlueprint, preloadAbilityBlueprints, resolveSkillActionsFromIds } from './combat/unitBlueprint';
-import { equipCarriedWeapon, isWeaponUsable, resolveCarriedWeapon } from './combat/weaponLoadout';
+import {
+    equipCarriedWeapon,
+    isWeaponUsable,
+    resolveCarriedWeapon,
+    unequipCarriedWeapon,
+} from './combat/weaponLoadout';
 import { getAllElementsDataService } from './elementService';
 import { getCharacterData, getMobData } from './entityService';
 import { getInventory } from './inventory/entityInventoryStore';
@@ -1146,6 +1150,59 @@ export function submitWeaponSwitch(
 }
 
 /**
+ * Puts the weapon the active unit has in hand away.
+ *
+ * Like a swap, it costs no turn and stays on the same unit. The weapon remains
+ * carried, so it can be drawn again later; until then the unit fights with its
+ * bare hands. Only player-controlled units can do it, on their own turn.
+ */
+export function submitWeaponUnequip(
+    sessionId: string,
+): CombatResult<CombatTurnResult> {
+    const session = sessions.get(sessionId);
+    if (!session) {
+        return combatFail(createCombatError('session_not_found', `Session "${sessionId}" was not found.`, { sessionId }));
+    }
+
+    const { state } = session;
+    if (state.phase === 'finished') {
+        return combatFail(createCombatError('session_finished', 'This fight is already over.', { sessionId }));
+    }
+
+    const actor = currentUnit(state);
+    if (!actor) {
+        return combatFail(createCombatError('unit_not_found', 'The fight has no active unit.', { sessionId }));
+    }
+
+    if (!actor.isPlayerControlled) {
+        return combatFail(createCombatError('not_your_turn', 'Only the player can put a weapon away on this turn.', {
+            actorId: actor.id,
+        }));
+    }
+
+    if (!actor.weapon) {
+        return combatFail(createCombatError('weapon_not_found', 'This unit has no weapon in hand.', {
+            actorId: actor.id,
+        }));
+    }
+
+    const previousWeaponId = actor.weapon.id;
+    const bare = unequipCarriedWeapon(actor);
+
+    const events: CombatEvent[] = [{
+        type: 'weapon_equipped',
+        unitId: actor.id,
+        weaponId: bare.id,
+        weaponName: bare.name,
+        previousWeaponId,
+    }];
+
+    appendCombatLog(state, events);
+
+    return combatOk({ state, events, outcome: state.outcome });
+}
+
+/**
  * Everything the opponent AI needs to decide one turn.
  *
  * The session's `elementIndex` and `random` are module-private, so this seam is
@@ -1222,7 +1279,8 @@ export function previewCombatDamage(
     }
 
     // One preview chain for the whole game: `damagePreview` reads the same inputs
-    // a real hit would use, minus the dice.
+    // a real hit would use, minus the dice, and without the fight's spent state
+    // (health lost, guard, lanes), so the HUD shows a stable number.
     return combatOk(previewImpact({
         actor,
         action,
@@ -1232,7 +1290,7 @@ export function previewCombatDamage(
         random,
         timePhase: effectiveTimePhase(state),
         weather: state.weather ?? null,
-        defenderHpFraction: unitHpFraction(target),
+        nominal: true,
     }));
 }
 

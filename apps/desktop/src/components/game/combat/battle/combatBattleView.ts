@@ -18,9 +18,11 @@ import type {
     CombatStats,
     CombatUnit,
 } from '../../../../types/CombatType';
-import { effectiveStats } from '../../../../services/combat/effectResolver';
+import type { TFunction } from 'i18next';
+import { effectiveStats, isMarkerOnlyStatusEffect } from '../../../../services/combat/effectResolver';
 import { effectiveActionCost } from '../../../../services/combat/weaponEffects';
 import { AVAILABILITY_MESSAGES } from '../../../../services/combatService';
+import { describeCombatEffect } from '../../../../utils/combatEffectText';
 import type { Attack } from '../hud/AttackCard';
 import type { CombatExtraMovement } from '../hud/CombatHUD';
 import type {
@@ -170,8 +172,44 @@ function toStatModifiers(unit: CombatUnit): CombatStatModifier[] {
  * back to a generic word for a pure stat change; it feeds the sprite's accessible name,
  * since the chip itself is too small to carry text.
  */
-function toStatusBadges(unit: CombatUnit): CombatStatusBadge[] {
-    return unit.effects.map((effect) => {
+/**
+ * A status whose only payload is damage over time (Bleeding, Poison, Burn…).
+ *
+ * The HUD draws these beside the health bar rather than as a generic status chip,
+ * so a bleed is read at the same glance as the health it is eating.
+ */
+function isDamageOnlyEffect(effect: CombatUnit['effects'][number]): boolean {
+    return effect.damagePerTurn > 0
+        && !effect.buff
+        && !effect.debuff
+        && !effect.statMultipliers
+        && !effect.regenPerTurn
+        && !effect.selfUpkeep
+        && !effect.deferredCost
+        && !(effect.immunities?.length)
+        && !(effect.preventActions?.length)
+        && !effect.preventSkills
+        && !effect.untargetable
+        && !effect.healBlock
+        && !effect.counter
+        && effect.turnOffset === 0
+        && effect.cooldownTick === 0
+        && !effect.move
+        && !effect.rewind
+        && !effect.healOnKill
+        && !effect.confuse
+        && !effect.bonusVsHpBelow
+        && !effect.locksTarget
+        && !(effect.damageImmunities?.length)
+        && !effect.elementModulation;
+}
+
+function toStatusBadges(unit: CombatUnit, t: TFunction<'combat'>): CombatStatusBadge[] {
+    // Drain riders (`Soul Siphon` and friends) only record that a blow drained
+    // health; they have no per-turn clause, so a chip would promise an effect the
+    // status never has. They stay in the unit state for capture and AI history.
+    const statuses = unit.effects.filter((effect) => !isMarkerOnlyStatusEffect(effect));
+    return statuses.map((effect) => {
         const buffed = effect.buff !== null || effect.statMultipliers !== null;
         const debuffed = effect.debuff !== null || (effect.preventActions?.length ?? 0) > 0;
         // The authored polarity wins when it says something: an authored `Wet` is neutral,
@@ -191,13 +229,19 @@ function toStatusBadges(unit: CombatUnit): CombatStatusBadge[] {
         return {
             id: effect.effectId,
             label: effect.statusEffect
-                ?? (tone === 'buff' ? 'Buff' : tone === 'debuff' ? 'Debuff' : 'Effect'),
+                ?? (tone === 'buff'
+                    ? t('combat.effect.fallbackBuff')
+                    : tone === 'debuff'
+                        ? t('combat.effect.fallbackDebuff')
+                        : t('combat.effect.fallbackEffect')),
             named: effect.statusEffect !== null,
             elementId: effect.elementId,
+            description: describeCombatEffect(effect, t),
             tone,
-            // The last usable turn leaves the counter at zero; the badge still
-            // promises a turn, because the effect is standing until the next tick.
+            // A standing timed effect keeps a positive counter; clamp defensively
+            // so an unexpected zero never reads as "already gone".
             turns: effect.turns === null ? null : Math.max(1, effect.turns),
+            damageOverTime: isDamageOnlyEffect(effect),
         };
     });
 }
@@ -205,6 +249,7 @@ function toStatusBadges(unit: CombatUnit): CombatStatusBadge[] {
 /** One unit as the formation HUD renders it. */
 export function toFormationEntity(
     unit: CombatUnit,
+    t: TFunction<'combat'>,
     resolveSpriteUrl?: CombatSpriteResolver,
 ): CombatFormationEntity {
     const sprite = resolveSpriteUrl?.(unit);
@@ -236,7 +281,7 @@ export function toFormationEntity(
         weapon: toWeaponDisplay(unit),
         status: unit.status,
         modifiers: toStatModifiers(unit),
-        statusBadges: toStatusBadges(unit),
+        statusBadges: toStatusBadges(unit, t),
         spriteUrl: sprite?.url,
         spriteMirrored: sprite?.mirrored === true,
         currentHp: unit.currentHp,
@@ -248,27 +293,29 @@ function laneUnits(
     units: readonly CombatUnit[],
     side: CombatSide,
     line: CombatLine,
+    t: TFunction<'combat'>,
     resolveSpriteUrl?: CombatSpriteResolver,
 ): CombatFormationEntity[] {
     return units
         .filter((unit) => unit.side === side && unit.line === line)
         .sort((a, b) => a.slot - b.slot)
-        .map((unit) => toFormationEntity(unit, resolveSpriteUrl));
+        .map((unit) => toFormationEntity(unit, t, resolveSpriteUrl));
 }
 
 /** Splits the units into the mirrored lanes the formation board draws. */
 export function toFormationSides(
     units: readonly CombatUnit[],
+    t: TFunction<'combat'>,
     resolveSpriteUrl?: CombatSpriteResolver,
 ): CombatFormationSides {
     return {
         allies: {
-            front: laneUnits(units, 'allies', 'front', resolveSpriteUrl),
-            rear: laneUnits(units, 'allies', 'rear', resolveSpriteUrl),
+            front: laneUnits(units, 'allies', 'front', t, resolveSpriteUrl),
+            rear: laneUnits(units, 'allies', 'rear', t, resolveSpriteUrl),
         },
         adversaries: {
-            front: laneUnits(units, 'enemies', 'front', resolveSpriteUrl),
-            rear: laneUnits(units, 'enemies', 'rear', resolveSpriteUrl),
+            front: laneUnits(units, 'enemies', 'front', t, resolveSpriteUrl),
+            rear: laneUnits(units, 'enemies', 'rear', t, resolveSpriteUrl),
         },
     };
 }
@@ -314,6 +361,7 @@ export function toAttackCard(action: CombatAction, actor?: CombatUnit | null): A
         accuracy: action.accuracy,
         mana_cost: costs.mana,
         stamina_cost: costs.stamina,
+        description: action.description || undefined,
         traits: toTraitLabels(action),
     };
 }
@@ -440,4 +488,30 @@ export function toHudStats(unit: CombatUnit | null): {
 /** Indexes a unit's actions by id, so a card click can be traced back to its action. */
 export function indexActionsById(actions: readonly CombatAction[]): Map<string, CombatAction> {
     return new Map(actions.map((action) => [action.id, action]));
+}
+
+/** The identity bits the HUD needs about the unit whose turn it is. */
+export interface CombatHudSummary {
+	name: string;
+	spriteUrl?: string;
+	statusBadges: CombatFormationEntity['statusBadges'];
+}
+
+/** Name, sprite and status badges for the command panel's vitals column. */
+export function toHudSummary(
+	unit: CombatUnit | null,
+	t: TFunction<'combat'>,
+	resolveSpriteUrl?: CombatSpriteResolver,
+): CombatHudSummary | null {
+	if (!unit) {
+		return null;
+	}
+
+	const entity = toFormationEntity(unit, t, resolveSpriteUrl);
+
+	return {
+		name: entity.name,
+		spriteUrl: entity.spriteUrl,
+		statusBadges: entity.statusBadges,
+	};
 }

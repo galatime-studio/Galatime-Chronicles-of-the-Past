@@ -23,7 +23,7 @@ export type CombatSide = 'allies' | 'enemies';
 /** Battle line. `front` trades blows; `rear` supports from a distance. */
 export type CombatLine = 'front' | 'rear';
 
-/** Damage channel. Picks the attack/defence stats a hit reads. */
+/** Damage channel. Picks the attack/defense stats a hit reads. */
 export type DamageType = 'physical' | 'magical';
 
 /**
@@ -562,6 +562,14 @@ export interface CombatEffectInstance {
     fateLink?: { casterId: string } | null;
     /** Turn count when the status landed, used by detonations to scale. */
     appliedTurnCount?: number;
+    /**
+     * Whether this effect has already witnessed a start-of-turn tick.
+     *
+     * The turn a status lands on does not count against its duration: its first
+     * tick pays the effect in full and only later ticks spend a turn. Effects
+     * created before any tick leave this unset, which reads as `false`.
+     */
+    hasTicked?: boolean;
 }
 
 /** Remaining cooldown, in turns, keyed by action id. */
@@ -910,7 +918,7 @@ export interface CombatAction {
     critChance: number;
     /** The hit always lands, whatever the accuracy roll would say. */
     ignoreAccuracy: boolean;
-    /** Fraction of the target's defence the hit ignores (0 … 1). */
+    /** Fraction of the target's defense the hit ignores (0 … 1). */
     defensePierce: number;
     /** Extra multipliers per element of the defender. */
     bonusVsElements: Record<string, number>;
@@ -1077,7 +1085,7 @@ export interface CombatActionImpact {
     immune: boolean;
     /** Defence stat the action read from the defender. */
     defenseValue: number;
-    /** Soft attack/defence multiplier applied before element and power. */
+    /** Soft attack/defense multiplier applied before element and power. */
     mitigation: number;
     /** Authored power. */
     power: number;
@@ -1131,7 +1139,7 @@ export interface AttackResolution {
     attackValue: number;
     /** Defence stat the action read from the defender. */
     defenseValue: number;
-    /** Soft attack/defence multiplier applied before element and power. */
+    /** Soft attack/defense multiplier applied before element and power. */
     mitigation: number;
     /** Authored power. */
     power: number;
@@ -1339,8 +1347,8 @@ export type CombatEvent =
  */
 export type CombatTurnGauges = Record<string, number>;
 
-/** Whether the sun is up, as the natural hour of the fight. */
-export type CombatTimePhase = 'day' | 'night';
+/** The natural hour of the fight: the four bands of the world clock. */
+export type CombatTimePhase = 'dawn' | 'day' | 'dusk' | 'night';
 
 /** A celestial body an eclipse can block. */
 export type CombatCelestialBlock = 'solar' | 'lunar';
@@ -1351,10 +1359,19 @@ export type CombatCelestialBlock = 'solar' | 'lunar';
  * An eclipse blocks its celestial body without changing the natural hour:
  * `day_no_solar` means the sun is blocked (solar eclipse, effective during the
  * day) and `night_no_lunar` means the moon is blocked (lunar eclipse, effective
- * during the night). Damage and effect bonuses read this state; skills that
- * only work during the day/night read the natural {@link CombatTimePhase}.
+ * during the night). Dawn and dusk show both bodies, so each block hides only
+ * its own body there (`dawn_no_solar`, `dawn_no_lunar`, `dusk_no_solar`,
+ * `dusk_no_lunar`). Damage and effect bonuses read this state; skills that only
+ * work during the day/night read the natural {@link CombatTimePhase}.
  */
-export type EffectiveCombatTimePhase = CombatTimePhase | 'day_no_solar' | 'night_no_lunar';
+export type EffectiveCombatTimePhase =
+    | CombatTimePhase
+    | 'day_no_solar'
+    | 'night_no_lunar'
+    | 'dawn_no_solar'
+    | 'dawn_no_lunar'
+    | 'dusk_no_solar'
+    | 'dusk_no_lunar';
 
 /**
  * A battlefield-wide celestial block forced by an eclipse.

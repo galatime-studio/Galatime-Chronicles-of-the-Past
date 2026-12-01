@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonSlider from '../../../components/common/CommonSlider';
@@ -21,6 +21,7 @@ import {
 } from './combatSetupModel';
 import type { CombatSide } from '../../../types/CombatType';
 import type { EntityInventoryState } from '../../../types/InventoryType';
+import { timePhaseForHour } from '../../../services/state/worldClock';
 import { TestCombatPickerPopup } from './components/TestCombatPickerPopup';
 import { TestCombatSlot } from './components/TestCombatSlot';
 import { TestSlotInventoryPopup } from './components/TestSlotInventoryPopup';
@@ -67,7 +68,7 @@ interface TestCombatSetupProps {
  * mirror what the formation board can draw. Below the battlefield each side keeps
  * its on-hold lanes: waves that wait off the board until the rear line empties,
  * then enter together. Which position holds which character is the player's call,
- * and so is which of them they play — the control mark is the only thing that
+ * and so is which of them they play â€” the control mark is the only thing that
  * decides whose actions the battle's HUD shows. Each filled slot also carries an
  * inventory the player stocks item by item: the only stock the fight will know,
  * because playground entities exist for one battle.
@@ -107,7 +108,7 @@ export function TestCombatSetup({
 
         return (
             <div key={line}>
-                <p className="mb-1 text-[0.65rem] uppercase tracking-[0.15em] text-white/40">
+                <p className="mb-1 text-xs uppercase tracking-[0.15em] text-white/40">
                     {label}
                 </p>
 
@@ -157,10 +158,10 @@ export function TestCombatSetup({
                             className="flex flex-col gap-3 border-game border-white/10 bg-white/5 p-3"
                         >
                             <div className="flex items-baseline justify-between gap-2">
-                                <h3 className="text-sm uppercase tracking-[0.15em] text-white/80">
+                                <h3 className="text-xs uppercase tracking-[0.15em] text-white/80">
                                     {t(`playground.combat.${side}`)}
                                 </h3>
-                                <span className="font-pixel text-xl text-white/75">
+                                <span className="font-pixel text-lg text-white/75">
                                     {countSide(setup, side)}
                                 </span>
                             </div>
@@ -233,7 +234,7 @@ export function TestCombatSetup({
                             className="w-fit gap-2"
                         />
                         <span className="text-xs uppercase tracking-[0.15em] text-white/40">
-                            {hour >= 6 && hour < 18 ? t('playground.combat.day') : t('playground.combat.night')}
+                            {t(`playground.combat.${timePhaseForHour(hour)}`)}
                         </span>
                     </div>
 
@@ -265,7 +266,7 @@ export function TestCombatSetup({
                 </div>
 
                 {/* Only a blocked start needs saying; a ready setup speaks for itself. */}
-                <p aria-live="polite" className="text-sm text-galatime-warning">
+                <p aria-live="polite" className="text-xs text-galatime-warning">
                     {valid ? '' : t('playground.combat.needsBothSides')}
                 </p>
 

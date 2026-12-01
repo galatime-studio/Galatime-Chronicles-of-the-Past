@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ElementIcon } from '../../../../assets/GalatimeIcon';
 import CommonTooltip from '../../../../components/common/CommonTooltip';
@@ -52,7 +52,7 @@ function bandChip(band: string): string {
     }
 }
 
-/** `1`, `1.3`, `0.65` … trimmed to at most two decimals. */
+/** `1`, `1.3`, `0.65` â€¦ trimmed to at most two decimals. */
 function formatMultiplier(multiplier: number): string {
     return String(Math.round(multiplier * 100) / 100);
 }
@@ -62,7 +62,7 @@ function formatMultiplier(multiplier: number): string {
  *
  * Rows are the attackers; columns are the defender side: the selected element alone, then the
  * selected element combined with every other element. A cell is the damage multiplier the
- * attacker gets against that combination, which is the rule combat uses — the defending elements
+ * attacker gets against that combination, which is the rule combat uses â€” the defending elements
  * add their scores together before the total is mapped to a multiplier.
  */
 export function TestElementWeaknessMatrix({ element, elements }: TestElementWeaknessMatrixProps) {
@@ -88,12 +88,12 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
 
     return (
         <div className="flex flex-col gap-2">
-            <p className="shrink-0 text-sm text-white/40">
+            <p className="shrink-0 text-xs text-white/40">
                 {t('playground.elements.weaknesses.hint')}
             </p>
 
             <div className="max-h-[26rem] overflow-auto border-game border-white/10">
-                <table className="w-max border-separate border-spacing-0 text-sm">
+                <table className="w-max border-separate border-spacing-0 text-xs">
                     <thead>
                         <tr>
                             <th
@@ -156,7 +156,7 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
                                             <span
                                                 className={`inline-flex min-w-[3.25rem] justify-center px-2 py-1 ${bandChip(cell.band)}`}
                                             >
-                                                ×{formatMultiplier(cell.multiplier)}
+                                                Ã—{formatMultiplier(cell.multiplier)}
                                             </span>
                                         </td>
                                     );

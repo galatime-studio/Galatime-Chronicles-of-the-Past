@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+﻿import { useMemo, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
@@ -65,7 +65,7 @@ function formatDelta(delta: number): string {
 function TooltipSection({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="mt-2.5 border-t-game border-white/15 pt-2 sm:mt-3 sm:pt-2.5">
-            <p className="mb-1.5 font-pixel text-[10px] uppercase tracking-[0.18em] text-white/40 sm:text-[11px]">
+            <p className="mb-1.5 font-pixel text-2xs uppercase tracking-[0.18em] text-white/40">
                 {title}
             </p>
             {children}
@@ -143,7 +143,7 @@ function FormationEffects({ statuses, modifiers }: FormationEffectsProps) {
                 {namedStatuses.map((status) => (
                     <span
                         key={status.id}
-                        className="flex w-full items-center gap-1.5 whitespace-nowrap font-pixel text-xs sm:text-sm"
+                        className="flex w-full items-center gap-1.5 whitespace-nowrap font-pixel text-2xs"
                     >
                         <span
                             aria-hidden="true"
@@ -152,7 +152,7 @@ function FormationEffects({ statuses, modifiers }: FormationEffectsProps) {
                         />
                         <span className={STATUS_TONE_TEXT[status.tone]}>{status.label}</span>
                         <span
-                            className="ml-auto pl-3 font-pixel text-[11px] tabular-nums text-white/40 sm:text-xs"
+                            className="ml-auto pl-3 font-pixel text-2xs tabular-nums text-white/40"
                             title={status.turns === null ? t('combat.tooltip.untilEnd') : undefined}
                         >
                             {status.turns === null ? '∞' : t('combat.tooltip.turns', { count: status.turns })}
@@ -165,7 +165,7 @@ function FormationEffects({ statuses, modifiers }: FormationEffectsProps) {
                     return (
                         <span
                             key={modifier.stat}
-                            className={`flex items-center gap-1 whitespace-nowrap font-pixel text-xs sm:text-sm ${raised ? 'text-galatime-successHover' : 'text-galatime-errorHover'}`}
+                            className={`flex items-center gap-1 whitespace-nowrap font-pixel text-2xs ${raised ? 'text-galatime-successHover' : 'text-galatime-errorHover'}`}
                         >
                             {raised ? <ArrowUp /> : <ArrowDown />}
                             <span className="text-white/70">{STAT_LABELS[modifier.stat]}</span>
@@ -216,7 +216,7 @@ function FormationElements({ elementIds: combinationIds, showWeaknesses }: Forma
                 {combinationIds.map((elementId) => (
                     <span
                         key={elementId}
-                        className="flex items-center gap-1 whitespace-nowrap font-pixel text-xs text-white/75 sm:text-sm"
+                        className="flex items-center gap-1 whitespace-nowrap font-pixel text-2xs text-white/75"
                     >
                         <ElementIcon id={elementId} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         {displayElementName(elementId)}
@@ -276,14 +276,14 @@ export function CombatFormationTooltip({
             className="pointer-events-auto z-100 w-max max-w-[min(17rem,calc(100vw-2rem))] px-2.5 py-2 sm:max-w-[min(22rem,calc(100vw-1.5rem))] sm:px-3.5 sm:py-2.5"
         >
             {/* Identity first: the largest text on the card, so the eye lands on the name. */}
-            <p className="font-pixel text-base uppercase leading-tight tracking-[0.08em] text-white sm:text-xl">
+            <p className="font-pixel text-xs uppercase leading-tight tracking-[0.08em] text-white sm:text-base">
                 {entity.name}
             </p>
 
             {elementIds.length > 0 ? (
                 <FormationElements elementIds={elementIds} showWeaknesses={showDetails} />
             ) : (
-                <p className="mt-1 font-pixel text-xs text-white/45">{t('combat.tooltip.noElements')}</p>
+                <p className="mt-1 font-pixel text-2xs text-white/45">{t('combat.tooltip.noElements')}</p>
             )}
 
             {/* What is happening to the unit right now: statuses and their net stat movement. */}
@@ -295,11 +295,11 @@ export function CombatFormationTooltip({
                     <div className="flex flex-col gap-y-1.5">
                         {abilities.map((ability) => (
                             <div key={ability.id} className="flex flex-col gap-y-0.5">
-                                <span className="font-pixel text-xs text-white/90 sm:text-sm">
+                                <span className="font-pixel text-2xs text-white/90">
                                     {ability.name}
                                 </span>
                                 {ability.description && (
-                                    <span className="font-pixel text-[11px] leading-snug text-white/55 sm:text-xs">
+                                    <span className="font-pixel text-2xs leading-snug text-white/55">
                                         {ability.description}
                                     </span>
                                 )}
@@ -315,7 +315,7 @@ export function CombatFormationTooltip({
                         {skills.map((skill) => (
                             <span
                                 key={skill.id}
-                                className="flex items-center gap-1 whitespace-nowrap font-pixel text-xs text-white/85 sm:text-sm"
+                                className="flex items-center gap-1 whitespace-nowrap font-pixel text-2xs text-white/85"
                             >
                                 <ElementIcon id={skill.elementId} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 {skill.name}
@@ -331,19 +331,19 @@ export function CombatFormationTooltip({
             {showDetails && weapon && (
                 <TooltipSection title={t('combat.tooltip.weapon')}>
                     <div className="flex flex-col gap-y-0.5">
-                        <span className="flex items-baseline gap-1.5 font-pixel text-xs text-white/90 sm:text-sm">
+                        <span className="flex items-baseline gap-1.5 font-pixel text-2xs text-white/90">
                             {weapon.name}
-                            <span className="text-[11px] uppercase tracking-[0.08em] text-white/40 sm:text-xs">
+                            <span className="text-2xs uppercase tracking-[0.08em] text-white/40">
                                 {weapon.type}
                             </span>
                         </span>
                         {weapon.summary && (
-                            <span className="font-pixel text-[11px] leading-snug text-white/55 sm:text-xs">
+                            <span className="font-pixel text-2xs leading-snug text-white/55">
                                 {weapon.summary}
                             </span>
                         )}
                         {weapon.ammo && (
-                            <span className="font-pixel text-[11px] text-white/45 sm:text-xs">
+                            <span className="font-pixel text-2xs text-white/45">
                                 {t('combat.tooltip.ammo', { remaining: weapon.ammo.remaining, item: weapon.ammo.item })}
                             </span>
                         )}

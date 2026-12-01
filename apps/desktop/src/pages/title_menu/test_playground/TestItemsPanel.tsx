@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonInput from '../../../components/common/CommonInput';
 import { playSfx } from '../../../controllers/audioController';
@@ -10,7 +10,7 @@ function describeEffect(effect: ItemDefinition['effects'][number]): string {
     switch (effect.type) {
         case 'restore':
             return effect.amountMax !== undefined
-                ? `restore ${effect.resource} ${effect.amount}–${effect.amountMax}`
+                ? `restore ${effect.resource} ${effect.amount}â€“${effect.amountMax}`
                 : `restore ${effect.resource} ${effect.amount}`;
         case 'restore_percent':
             return `restore ${effect.resource} ${effect.amountPercent}%`;
@@ -35,7 +35,7 @@ function describeEffect(effect: ItemDefinition['effects'][number]): string {
  * Items tab of the Test Playground.
  *
  * A read-only browser over the item catalogue: search by id or name, pick an
- * entry and read what it does. It never mutates state — combat stock is
+ * entry and read what it does. It never mutates state â€” combat stock is
  * declared per slot in the combat setup, so there is nothing to seed here.
  */
 export function TestItemsPanel() {
@@ -143,7 +143,7 @@ function ItemDetails({ item }: { item: ItemDefinition }) {
 
     return (
         <div className="flex flex-col gap-2 text-xs text-white/75">
-            <p className="text-sm font-semibold text-white">{item.name}</p>
+            <p className="text-xs font-semibold text-white">{item.name}</p>
             <p className="text-white/50">{item.id}</p>
             <p className="text-white/70">{item.description}</p>
 
@@ -162,15 +162,15 @@ function ItemDetails({ item }: { item: ItemDefinition }) {
                 </div>
                 <div className="flex justify-between gap-2">
                     <dt className="text-white/45">{t('playground.items.usableInCombat')}</dt>
-                    <dd>{item.usable_in_combat ? '✓' : '—'}</dd>
+                    <dd>{item.usable_in_combat ? 'âœ“' : 'â€”'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                     <dt className="text-white/45">{t('playground.items.usableOutsideCombat')}</dt>
-                    <dd>{item.usable_outside_combat ? '✓' : '—'}</dd>
+                    <dd>{item.usable_outside_combat ? 'âœ“' : 'â€”'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                     <dt className="text-white/45">{t('playground.items.consumedOnUse')}</dt>
-                    <dd>{item.consumed_on_use ? '✓' : '—'}</dd>
+                    <dd>{item.consumed_on_use ? 'âœ“' : 'â€”'}</dd>
                 </div>
             </dl>
 

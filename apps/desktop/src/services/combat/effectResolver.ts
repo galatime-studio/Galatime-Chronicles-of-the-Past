@@ -1510,6 +1510,7 @@ export function createEffectInstance(
         drainPerTurn: readDrainPerTurn(record.drain_per_turn),
         movementImmunity: readBoolean(record.movement_immunity, false),
         appliedTurnCount: 0,
+        hasTicked: false,
     };
 
     instance.polarity = readPolarity(effect, instance);
@@ -1568,6 +1569,7 @@ export function createStatusEffect(init: StatusEffectInit): CombatEffectInstance
         damagePerTurn: init.damagePerTurn ?? 0,
         stacks: init.stacks ?? 1,
         canStack: init.canStack ?? false,
+        hasTicked: false,
     };
 }
 
@@ -1691,16 +1693,15 @@ export function liveTaunter(units: readonly CombatUnit[], side: CombatSide): Com
 }
 
 /**
- * Whether an effect instance houses any persistent state a status can keep.
+ * Whether an effect instance houses state a live status has to keep ticking.
  *
- * Application-time clauses (`move`, `rewind`) and one-shot specs live outside
- * the status list, so an effect that carries nothing but them attaches no
- * status at all.
+ * The display name is deliberately left out: naming an effect only makes it
+ * readable, it does not give it anything to do. Application-time clauses
+ * (`move`, `rewind`) and one-shot specs live outside the status list too.
  */
-function carriesStatusPayload(instance: CombatEffectInstance): boolean {
+function hasOngoingStatusClause(instance: CombatEffectInstance): boolean {
     return Boolean(
-        instance.statusEffect
-        || instance.buff
+        instance.buff
         || instance.debuff
         || instance.statMultipliers
         || instance.preventActions
@@ -1804,6 +1805,30 @@ function carriesStatusPayload(instance: CombatEffectInstance): boolean {
         || instance.gravityZone
         || instance.riftMark,
     );
+}
+
+/**
+ * Whether an effect instance should attach a status at all.
+ *
+ * Application-time clauses (`move`, `rewind`) and one-shot specs live outside
+ * the status list, so an effect that carries nothing but them attaches no
+ * status at all. A name alone is enough to keep the effect in state, even when
+ * nothing about it ticks.
+ */
+function carriesStatusPayload(instance: CombatEffectInstance): boolean {
+    return Boolean(instance.statusEffect) || hasOngoingStatusClause(instance);
+}
+
+/**
+ * Whether a status exists only as a label.
+ *
+ * Some effects are drain riders: they heal the caster once when the blow lands
+ * (see `drain_percent_of_damage`) and the instance only records that the rider
+ * fired. They stay in `unit.effects` so rune capture and AI history can see
+ * them, but they are not debuffs and must not be presented as such.
+ */
+export function isMarkerOnlyStatusEffect(instance: CombatEffectInstance): boolean {
+    return Boolean(instance.statusEffect) && !hasOngoingStatusClause(instance);
 }
 
 /**
@@ -2410,10 +2435,11 @@ function resolveRuneReturnOnExpiry(
  * the resources back, `self_upkeep` takes them, and `deferred_cost` is paid
  * once, on the turn after the effect landed.
  *
- * Duration is counted in *usable* turns: an effect authored for three turns is
- * still standing, and still paying, during its holder's third turn. Its counter
- * reaches zero there and the effect is reaped at the following turn's tick,
- * before it could pay a fourth time.
+ * Duration is counted in *usable* turns, and the turn an effect lands on does
+ * not count. Its first tick therefore pays without spending a turn, so a
+ * self-applied three-turn buff still reads `3` on the following turn and runs
+ * `3`, `2`, `1`. Later ticks spend a turn before paying; the tick that would
+ * take the counter to zero reaps the effect unpaid instead.
  */
 export function tickUnitEffects(
     unit: CombatUnit,
@@ -2433,6 +2459,23 @@ export function tickUnitEffects(
         if (effect.turns !== null && effect.turns <= 0) {
             remaining.push(effect);
             continue;
+        }
+
+        // The turn a status lands on does not count against its duration: its
+        // first tick pays in full without spending a turn, and only later ticks
+        // decrement. The tick that would take the counter to zero reaps it
+        // without paying again, so the visible count runs N, N-1, … 1.
+        // A `turn_start` status ends as the turn opens and never spends a turn.
+        if (effect.turns !== null && effect.expiresMode !== 'turn_start') {
+            if (!effect.hasTicked) {
+                effect.hasTicked = true;
+            } else {
+                effect.turns -= 1;
+                if (effect.turns <= 0) {
+                    remaining.push(effect);
+                    continue;
+                }
+            }
         }
 
         if (effect.damagePerTurn > 0 && effect.damageTiming !== 'turn_end') {
@@ -2542,14 +2585,13 @@ export function tickUnitEffects(
         if (shedThisTick.has(effect.effectId)) continue;
         // A `turn_start` status ends the very moment its holder's turn begins
         // (`Updraft`); its turn is spent guarding, not counting.
-        // A timed status is spent only once its counter is already at zero, so
-        // the turn that takes it there is still played under its effect.
+        // Timed statuses spend their counter in the payout sweep above; by the
+        // time they reach this loop a non-expired one has already been
+        // decremented for this tick.
         const expires = effect.expiresMode === 'turn_start'
             || (effect.turns !== null && effect.turns <= 0);
         if (!expires) {
-            expiring.push(
-                effect.turns === null ? effect : { ...effect, turns: effect.turns - 1 },
-            );
+            expiring.push(effect);
             continue;
         }
 

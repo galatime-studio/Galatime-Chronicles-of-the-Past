@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { FolderIcon } from '../../../assets/GalatimeIcon';
@@ -49,14 +49,14 @@ export function SettingsHeaderTitle() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
         >
-            <h1 className="relative z-10 pl-[0.18em] text-3xl uppercase text-white sm:text-4xl">
+            <h1 className="relative z-10 pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
                 {t('settings.title')}
             </h1>
 
             {/* Positioning shell: kept out of the layout flow so the centred label never
                 shifts while the icon slides in. Its font-size mirrors the title's so the
                 icon scales with it. */}
-            <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-3xl sm:text-4xl">
+            <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-2xl sm:text-3xl">
                 <motion.button
                     type="button"
                     aria-label={t('settings.openFolder')}

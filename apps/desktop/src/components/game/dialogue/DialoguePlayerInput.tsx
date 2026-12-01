@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DialogueInputRequest } from '../../../types/DialogueType';
 import { playSfx } from '../../../controllers/audioController';
@@ -10,7 +10,7 @@ import CommonInput from '../../common/CommonInput';
  *
  * A "call to action" node stops the conversation and waits: the player types
  * an answer or picks one from a list, and the answer is stored under the
- * node's own variable — `input.<variable>` — which is what a later line
+ * node's own variable â€” `input.<variable>` â€” which is what a later line
  * speaks back and what a condition compares against.
  *
  * **The question is asked by the game, not by anybody on stage**, so there is
@@ -78,7 +78,7 @@ export function DialoguePlayerInput({
             }}
             className={`flex w-full flex-col gap-3 bg-galatime-dark p-4 outline-game outline-white ${className}`}
         >
-            <p className="font-custom text-lg text-white">
+            <p className="font-custom text-base text-white">
                 {request.question}
             </p>
 

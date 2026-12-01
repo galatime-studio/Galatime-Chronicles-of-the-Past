@@ -11,7 +11,12 @@
  * conversation that described it.
  */
 
-import { DAY_START_HOUR, NIGHT_START_HOUR } from '../../constants/CombatConstants';
+import {
+    DAWN_START_HOUR,
+    DAY_START_HOUR,
+    DUSK_START_HOUR,
+    NIGHT_START_HOUR,
+} from '../../constants/CombatConstants';
 import type { CombatTimePhase } from '../../types/CombatType';
 
 /** The hour the world starts at: mid-morning, so the sun is up. */
@@ -40,15 +45,17 @@ export function resetWorldClock(): void {
 }
 
 /**
- * Whether the sun is up at `hour`.
+ * The band of the day `hour` falls in.
  *
- * Daytime runs from {@link DAY_START_HOUR} to {@link NIGHT_START_HOUR}; the
- * two boundary hours belong to the night, so a fight that starts exactly at
- * dusk is a fight at dusk.
+ * Dawn runs 05–07, day 07–17, dusk 17–19, night 19–05. The two twilight
+ * bands are the ones that show both the sun and the moon.
  */
 export function timePhaseForHour(hour: number): CombatTimePhase {
     const normalized = ((Math.round(hour) % 24) + 24) % 24;
-    return normalized >= DAY_START_HOUR && normalized < NIGHT_START_HOUR ? 'day' : 'night';
+    if (normalized >= DAWN_START_HOUR && normalized < DAY_START_HOUR) return 'dawn';
+    if (normalized >= DAY_START_HOUR && normalized < DUSK_START_HOUR) return 'day';
+    if (normalized >= DUSK_START_HOUR && normalized < NIGHT_START_HOUR) return 'dusk';
+    return 'night';
 }
 
 /** The phase the world is in right now. */

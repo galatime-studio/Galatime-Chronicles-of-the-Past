@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AddIcon, RemoveIcon } from '../../../../assets/GalatimeIcon';
 import CommonInput from '../../../../components/common/CommonInput';
@@ -57,8 +57,8 @@ function StockRow({
             }`}
         >
             <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-white/85">{name}</p>
-                <p className="font-mono text-[0.6rem] text-white/35">{id}</p>
+                <p className="truncate text-xs text-white/85">{name}</p>
+                <p className="font-mono text-xs text-white/35">{id}</p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
@@ -72,7 +72,7 @@ function StockRow({
                     onPress={onRemove}
                 />
 
-                <span className="w-8 text-center text-sm tabular-nums text-white/90">
+                <span className="w-8 text-center text-xs tabular-nums text-white/90">
                     {quantity}
                 </span>
 
@@ -289,7 +289,7 @@ export function TestSlotInventoryPopup({
                                 <StockRow
                                     key={item.id}
                                     name={item.name}
-                                    id={`${item.id}${item.max_stack !== null ? ` · ${t('playground.combat.inventoryMax', { max: item.max_stack })}` : ''}`}
+                                    id={`${item.id}${item.max_stack !== null ? ` Â· ${t('playground.combat.inventoryMax', { max: item.max_stack })}` : ''}`}
                                     quantity={quantity}
                                     canAdd={item.max_stack === null || quantity < item.max_stack}
                                     canRemove={quantity > 0}
@@ -302,7 +302,7 @@ export function TestSlotInventoryPopup({
                         })}
 
                         {visibleItems.length === 0 && (
-                            <li className="px-2 py-3 text-sm text-white/45">
+                            <li className="px-2 py-3 text-xs text-white/45">
                                 {t('playground.combat.inventoryNoResults')}
                             </li>
                         )}
@@ -349,7 +349,7 @@ export function TestSlotInventoryPopup({
                         })}
 
                         {visibleWeapons.length === 0 && (
-                            <li className="px-2 py-3 text-sm text-white/45">
+                            <li className="px-2 py-3 text-xs text-white/45">
                                 {t('playground.combat.inventoryNoResults')}
                             </li>
                         )}

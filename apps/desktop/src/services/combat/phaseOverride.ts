@@ -17,9 +17,10 @@ import type {
 /**
  * The combat time state damage, effect magnitudes, previews and the HUD see.
  *
- * A block only takes effect when the natural phase matches the body it hides:
- * `solar` → `day_no_solar` during the day, `lunar` → `night_no_lunar` during
- * the night. Otherwise the natural phase is returned unchanged.
+ * A block only takes effect when the natural phase shows the body it hides:
+ * `solar` during the day, dawn or dusk; `lunar` during the night, dawn or
+ * dusk. Dawn and dusk show both bodies, so the other body stays visible.
+ * Otherwise the natural phase is returned unchanged.
  */
 export function effectiveTimePhase(
     state: Pick<CombatState, 'timePhase' | 'phaseOverride'>,
@@ -27,8 +28,16 @@ export function effectiveTimePhase(
     const { phaseOverride, timePhase } = state;
     if (!phaseOverride) return timePhase;
 
-    if (phaseOverride.blocked === 'solar' && timePhase === 'day') return 'day_no_solar';
-    if (phaseOverride.blocked === 'lunar' && timePhase === 'night') return 'night_no_lunar';
+    if (phaseOverride.blocked === 'solar') {
+        if (timePhase === 'day') return 'day_no_solar';
+        if (timePhase === 'dawn') return 'dawn_no_solar';
+        if (timePhase === 'dusk') return 'dusk_no_solar';
+    }
+    if (phaseOverride.blocked === 'lunar') {
+        if (timePhase === 'night') return 'night_no_lunar';
+        if (timePhase === 'dawn') return 'dawn_no_lunar';
+        if (timePhase === 'dusk') return 'dusk_no_lunar';
+    }
     return timePhase;
 }
 

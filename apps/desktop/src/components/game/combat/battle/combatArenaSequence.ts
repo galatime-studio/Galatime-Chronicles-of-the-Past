@@ -28,6 +28,7 @@ import {
     ARENA_TOTAL_MS,
 } from '../../../../constants/CombatAnimationConstants';
 import type { CombatEvent, CombatState, CombatUnit } from '../../../../types/CombatType';
+import { isMarkerOnlyStatusEffect } from '../../../../services/combat/effectResolver';
 
 /** One unit taking damage or being healed, already totalled per source. */
 export interface ArenaHit {
@@ -171,17 +172,20 @@ function findAppliedEffect(
     units: readonly CombatUnit[],
     unitId: string,
     effectId: string,
-): { tone: ArenaStatusBeat['tone']; elementId: string | null; label: string | null } {
+): { tone: ArenaStatusBeat['tone']; elementId: string | null; label: string | null; markerOnly: boolean } {
     const effect = units
         .find((unit) => unit.id === unitId)
         ?.effects.find((candidate) => candidate.effectId === effectId);
 
-    if (!effect) return { tone: 'neutral', elementId: null, label: null };
+    if (!effect) return { tone: 'neutral', elementId: null, label: null, markerOnly: false };
 
     return {
         tone: effect.polarity === 'positive' ? 'buff' : effect.polarity === 'negative' ? 'debuff' : 'neutral',
         elementId: effect.elementId,
         label: effect.statusEffect,
+        // A drain rider has nothing to announce: the health it moved was already
+        // shown as a heal on the caster.
+        markerOnly: isMarkerOnlyStatusEffect(effect),
     };
 }
 
@@ -323,6 +327,10 @@ export function buildArenaSequence(
             }
             case 'effect_applied': {
                 const applied = findAppliedEffect(state.units, event.unitId, event.effectId);
+                // A drain rider has nothing to announce: the health it moved already
+                // showed up as a heal on the caster.
+                if (applied.markerOnly) break;
+
                 statuses.push({
                     unitId: event.unitId,
                     label: event.statusEffect ?? applied.label,

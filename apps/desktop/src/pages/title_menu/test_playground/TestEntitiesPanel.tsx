@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchAllCharacters, fetchAllMobs } from '../../../controllers/entityController';
 import type { CharacterData, MobData } from '../../../types/EntityDataType';
@@ -25,17 +25,17 @@ export function TestEntitiesPanel() {
     }, []);
 
     if (loading) {
-        return <p className="text-sm text-white/60">{t('playground.comingSoon')}</p>;
+        return <p className="text-xs text-white/60">{t('playground.comingSoon')}</p>;
     }
 
     return (
         <div className="flex h-full min-h-0 gap-4 overflow-hidden">
-            {/* Sidebar: scroll próprio */}
+            {/* Sidebar: scroll prÃ³prio */}
             <div className="min-h-0 w-54 shrink-0 overflow-y-auto">
                 <TestEntitiesSidebar characters={characters} mobs={mobs} selected={selected} onSelect={setSelected} />
             </div>
 
-            {/* Tab: scroll próprio */}
+            {/* Tab: scroll prÃ³prio */}
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
                 <TestEntitiesTab item={selected} />
             </div>

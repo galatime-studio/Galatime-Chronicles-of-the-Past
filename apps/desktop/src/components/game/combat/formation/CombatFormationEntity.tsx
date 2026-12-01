@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+﻿import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
@@ -589,7 +589,7 @@ export function CombatFormationEntity({
                                 instead of dragging it underground with the corpse. */}
                             <span
                                 aria-hidden="true"
-                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-1.5 w-4/5 rounded-full bg-black/55 blur-[2px] transition-opacity duration-700 motion-reduce:transition-none ${isDying ? 'delay-1000 opacity-0' : ''}`}
+                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-2 w-11/12 rounded-[50%] bg-black/70 blur-[3px] transition-opacity duration-700 motion-reduce:transition-none ${isDying ? 'delay-1000 opacity-0' : ''}`}
                                 style={birth
                                     ? { animation: `combat-enter-shadow ${ARENA_BIRTH_MS}ms ease-out backwards ${birth.delayMs}ms` }
                                     : entering
@@ -599,7 +599,7 @@ export function CombatFormationEntity({
                             {/* Whose turn it is, pinned over the acting unit's head. The
                                 icon is sized by font-size: `MiscIcon` draws at `1em`. */}
                             {isActive && (
-                                <SelectorIcon className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 text-[14px] text-white/80 sm:text-[16px]" />
+                                <SelectorIcon className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 text-xs text-white/80 sm:text-sm" />
                             )}
                             {/*
                              * The ground line: the sprite is clipped at its own base - the
@@ -682,7 +682,7 @@ export function CombatFormationEntity({
                                         <span
                                             key={`${beat.unitId}-${beat.label ?? beat.tone}-${index}`}
                                             data-combat-status={beat.tone}
-                                            className={`whitespace-nowrap border-game border-black/60 bg-galatime-background/90 px-1 font-pixel text-[9px] uppercase tracking-[0.06em] sm:text-xs ${STATUS_TONE_TEXT[beat.tone]}`}
+                                            className={`whitespace-nowrap border-game border-black/60 bg-galatime-background/90 px-1 font-pixel text-2xs uppercase tracking-[0.06em] ${STATUS_TONE_TEXT[beat.tone]}`}
                                             style={{
                                                 borderColor: beat.elementId ? elementTint(beat.elementId) : undefined,
                                                 animation: `combat-status-pop ${ARENA_STATUS_MS}ms ease-out ${ARENA_IMPACT_MS + ARENA_STATUS_DELAY_MS + index * ARENA_STATUS_STAGGER_MS}ms both`,
@@ -717,15 +717,21 @@ export function CombatFormationEntity({
                                 sprite: the ground line must not move when the pointer does. A
                                 defeated unit is not drawn at all: its health no longer decides
                                 anything, and an empty bar over an empty slot is just noise. */}
-                            {showDetails && !isDefeated && (isFocused || revealHealth || arenaReveal) && Number.isFinite(entity.currentHp) && entity.currentHp! >= 0 && Number.isFinite(entity.maxHp) && entity.maxHp! > 0 && (
-                                <div className="absolute left-1/2 top-full -translate-x-1/2">
-                                    <CombatFormationHealthMeter
-                                        entityName={entity.name}
-                                        current={entity.currentHp!}
-                                        max={entity.maxHp!}
-                                        previewDamage={isFocused && preview?.kind === 'damage' ? preview.hpDelta : 0}
-                                        previewHeal={isFocused && preview?.kind === 'heal' ? -preview.hpDelta : 0}
-                                    />
+                            {showDetails && !isDefeated && (isFocused || isActive || revealHealth || arenaReveal) && Number.isFinite(entity.currentHp) && entity.currentHp! >= 0 && Number.isFinite(entity.maxHp) && entity.maxHp! > 0 && (
+                                <div className="pointer-events-none absolute left-1/2 top-full z-40 -translate-x-1/2 pt-1">
+                                    <div className="flex flex-col items-center gap-0.5 border-game border-white/40 bg-black/75 px-1 py-0.5">
+                                        <span className="text-2xs uppercase leading-none tracking-[0.12em] text-white/80">
+                                            {entity.name}
+                                        </span>
+                                        <CombatFormationHealthMeter
+                                            className="w-12 sm:w-16"
+                                            entityName={entity.name}
+                                            current={entity.currentHp!}
+                                            max={entity.maxHp!}
+                                            previewDamage={isFocused && preview?.kind === 'damage' ? preview.hpDelta : 0}
+                                            previewHeal={isFocused && preview?.kind === 'heal' ? -preview.hpDelta : 0}
+                                        />
+                                    </div>
                                 </div>
                             )}
                             {/* What the blow cost, or gave back, rising above the sprite
@@ -765,7 +771,7 @@ export function CombatFormationEntity({
                                                     <ElementIcon id={elementId} className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                                                 )}
                                                 <span
-                                                    className={`block whitespace-nowrap font-pixel font-bold leading-none tabular-nums ${beat.ambient ? 'text-xs sm:text-sm' : 'text-sm sm:text-lg'} ${
+                                                    className={`block whitespace-nowrap font-pixel font-bold leading-none tabular-nums ${beat.ambient ? 'text-2xs' : 'text-2xs sm:text-sm'} ${
                                                         !beat.isHit || beat.blocked || beat.immune
                                                             ? 'text-white/85'
                                                             : beat.kind === 'heal'
@@ -796,7 +802,7 @@ export function CombatFormationEntity({
                     lands. How much health that costs plays out on the bar below. */}
                 {isTargetable && preview?.kind === 'damage' && (
                     <span
-                        className={`pointer-events-none absolute -right-1 -top-1 z-40 rounded-sm px-1.5 font-pixel text-xs font-bold sm:text-sm ${effectivenessChip(preview.elementMultiplier)}`}
+                        className={`pointer-events-none absolute -right-1 -top-1 z-40 rounded-sm px-1.5 font-pixel text-2xs font-bold ${effectivenessChip(preview.elementMultiplier)}`}
                         style={{
                             // The chip colour alone is not enough with ranged multipliers
                             // (a `x1` owns near-black, a `x0.65` near-white), so the number

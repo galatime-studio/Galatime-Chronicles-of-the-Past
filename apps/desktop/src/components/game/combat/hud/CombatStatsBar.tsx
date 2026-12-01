@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 
 export interface CombatStatsBarProps {
     /** Current stat value */
@@ -23,6 +23,14 @@ export interface CombatStatsBarProps {
     orientation?: 'ltr' | 'rtl' | 'ttb' | 'btt';
     /** Optional className for the health portion of the bar */
     healthClass?: string;
+    /**
+     * Paint the fill's background across the whole track and clip it to the
+     * current reading, instead of stretching it inside the filled width.
+     *
+     * A gradient fill then keeps its endpoints anchored to the track, so mana
+     * does not slide or squash as the pool drains.
+     */
+    fillSpansTrack?: boolean;
     /** Optional className for the deplete portion of the bar */
     depleteClass?: string;
     /** Optional className for the restore portion of the bar */
@@ -33,6 +41,13 @@ export interface CombatStatsBarProps {
     previewRestoreClass?: string;
     /** Optional className for the track portion of the bar */
     trackClass?: string;
+    /**
+     * Optional height class for the horizontal track.
+     *
+     * The HUD's vitals sit on a framed 16px track, so they replace the default
+     * `h-1.5` instead of fighting it with a second height utility.
+     */
+    trackHeightClass?: string;
     /** Optional className for the title */
     titleClass?: string;
 }
@@ -54,11 +69,13 @@ const CombatStatsBar = ({
     previewRestore = 0,
     orientation = 'ltr',
     healthClass = 'bg-galatime-stats-health',
+    fillSpansTrack = false,
     depleteClass = 'bg-galatime-stats-damage',
     restoreClass = 'bg-galatime-stats-gain-health',
     previewDepleteClass = 'bg-galatime-stats-damage/60',
     previewRestoreClass = 'bg-galatime-stats-gain-health/60',
     trackClass = 'bg-white/10',
+    trackHeightClass = 'h-1.5',
     titleClass = '',
 }: CombatStatsBarProps) => {
     const [displayedHp, setDisplayedHp] = useState(() => clampValue(current, max));
@@ -182,6 +199,22 @@ const CombatStatsBar = ({
 
     const healthStyle = buildStyle(0, hpPercent, { transition: 'all 500ms ease-out' });
 
+    /**
+     * Clip applied to a full-track fill. The gradient is painted across the
+     * whole track, so only its visible edge moves as the pool drains; the
+     * colours themselves stay put.
+     */
+    const fillClipStyle = {
+        clipPath: isLTR
+            ? `inset(0 ${100 - hpPercent}% 0 0)`
+            : isRTL
+                ? `inset(0 0 0 ${100 - hpPercent}%)`
+                : isTTB
+                    ? `inset(0 0 ${100 - hpPercent}% 0)`
+                    : `inset(${100 - hpPercent}% 0 0 0)`,
+        transition: 'clip-path 500ms ease-out',
+    };
+
     const depleteStyle = depleteAnim
         ? buildStyle(
             depleteAnim.start,
@@ -229,20 +262,26 @@ const CombatStatsBar = ({
                 ? 'flex flex-col items-center gap-2'
                 : 'flex flex-col-reverse items-center gap-2';
 
-    const trackDimensionClass = isHorizontal ? 'w-full h-1.5' : 'w-1.5 h-full';
+    const trackDimensionClass = isHorizontal ? `w-full ${trackHeightClass}` : 'w-1.5 h-full';
 
     return (
         <div className={`w-full ${className} ${isVertical ? 'h-full' : ''}`}>
             <div className={`flex ${outerFlexClass} ${isVertical ? 'flex-col h-full' : 'flex-row'} justify-center items-center`}>
                 {showTitle && (
-                    <div className={`text-white/40 text-sm whitespace-nowrap ${titleClass}`}>
+                    <div className={`text-white/40 text-2xs whitespace-nowrap ${titleClass}`}>
                         {title}
                     </div>
                 )}
                 <div className={`flex-1 relative ${isVertical ? 'w-full h-full' : ''} flex justify-center items-center`}>
                     <div className={`${trackDimensionClass} relative overflow-hidden ${trackClass}`}>
                         {/* Current health fill */}
-                        <div className={`absolute ${healthClass}`} style={healthStyle} />
+                        {fillSpansTrack ? (
+                            <div className="absolute inset-0" style={fillClipStyle}>
+                                <div className={`absolute inset-0 ${healthClass}`} />
+                            </div>
+                        ) : (
+                            <div className={`absolute ${healthClass}`} style={healthStyle} />
+                        )}
 
                         {/* Deplete animation overlay */}
                         {depleteAnim && (

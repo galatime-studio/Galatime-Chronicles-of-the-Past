@@ -993,7 +993,7 @@ skills:
         polarity: negative
   - id: rot
     name: Rot
-    description: "The bearer feels weaker, taking damage overtime and lowering their physical defence; highly variable damage over 5 turns and PDEF −8."
+    description: "The bearer feels weaker, taking damage overtime and lowering their physical defense; highly variable damage over 5 turns and PDEF −8."
     element_id: umbra
     sfx: umbra
     learning_cost:
@@ -1049,7 +1049,7 @@ skills:
         polarity: negative
   - id: necrosis
     name: Necrosis
-    description: "The bearers feel weaker, taking damage overtime and lowering their physical defence; highly variable damage over 5 turns and PDEF −5."
+    description: "The bearers feel weaker, taking damage overtime and lowering their physical defense; highly variable damage over 5 turns and PDEF −5."
     element_id: umbra
     sfx: umbra
     learning_cost:

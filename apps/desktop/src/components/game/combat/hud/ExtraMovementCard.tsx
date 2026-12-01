@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, RestIcon, WeaponIcon, ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
@@ -47,6 +48,8 @@ interface ExtraMovementCardProps {
     disabled?: boolean;
     /** Why the movement is out of reach; carried as the card's tooltip. */
     disabledReason?: string;
+    /** Key that presses this card, spelled as a key cap (`Q`, `E`); omitted when unbound. */
+    hotkey?: string | null;
     className?: string;
 }
 
@@ -62,8 +65,10 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     dimmed = false,
     disabled = false,
     disabledReason,
+    hotkey,
     className = "",
 }) => {
+    const { t } = useTranslation('combat');
     const IconComponent = ICON_MAP[iconKind] ?? DefendIcon;
     const [isTooltipVisible, setIsTooltipVisible] = useState(false);
     const { gameState } = useGame();
@@ -81,6 +86,18 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         middleware: [offset(8), flip(), shift({ padding: 12 })],
     });
 
+    // The weapon strike is the committed action of the row, and fleeing reads as
+    // dangerous; the other universal movements stay quiet.
+    const toneClass = aboutToBreak && !disabled
+        ? 'bg-galatime-error/10 text-galatime-error outline-galatime-error animate-pulse motion-reduce:animate-none'
+        : selected
+            ? 'bg-white/10 text-white outline-white'
+            : disabled
+                ? 'bg-galatime-panelSunken text-galatime-inkFaint outline-galatime-line'
+                : iconKind === 'flee'
+                    ? 'bg-galatime-panelRaised text-galatime-error outline-galatime-error/40 hover:bg-galatime-error/10 hover:outline-galatime-error/70'
+                    : 'bg-galatime-panelRaised text-galatime-inkMuted outline-galatime-lineMid hover:bg-galatime-panelInset hover:text-white hover:outline-white/70';
+
     return (
         <div
             ref={refs.setReference}
@@ -97,20 +114,26 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
             }}
             aria-disabled={disabled || undefined}
             title={disabled ? disabledReason : undefined}
-            className={`relative w-auto flex items-center group transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-25 grayscale' : dimmed ? 'cursor-pointer opacity-40 grayscale' : 'cursor-pointer'} ${className}`}
+            className={`group relative flex w-full items-center transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
-            <div className={`flex flex-row w-full border-game overflow-hidden items-center p-1 transition-colors ${aboutToBreak && !disabled ? 'border-galatime-error bg-galatime-dark text-galatime-error shadow-[0_0_14px_rgba(255,80,80,0.55)] animate-pulse motion-reduce:animate-none' : selected ? 'border-white bg-galatime-darkHover text-white shadow-[0_0_14px_rgba(255,255,255,0.45)]' : disabled ? 'border-white/30 bg-black/70 text-white/60' : 'border-white/70 bg-galatime-dark text-white/70 group-hover:text-white hover:bg-galatime-darkHover group-hover:border-white'}`}>
-
-                <div className="shrink-0 flex items-center justify-center mr-1">
-                    <IconComponent className="w-3 h-3" />
+            <div className={`flex h-8 w-full flex-row items-center justify-center gap-2 overflow-hidden px-2 outline-game transition-colors @5xl:h-10 @5xl:gap-2.5 @5xl:px-3 ${toneClass}`}>
+                <div className="flex shrink-0 items-center justify-center">
+                    <IconComponent className="h-3 w-3 @5xl:h-4 @5xl:w-4" />
                 </div>
 
-                <div className="flex-1 flex items-center text-lg text-left -translate-y-0.5">
+                <div className="flex min-w-0 flex-1 items-center truncate text-left font-custom text-xs uppercase leading-none tracking-[0.12em]">
                     {title}
                 </div>
 
+                {/* The key that presses the card, at the quiet right edge of the row. */}
+                {hotkey && (
+                    <kbd className="shrink-0 border-game border-white/25 px-1 font-pixel text-2xs leading-none text-white/55 @5xl:text-xs">
+                        {hotkey}
+                    </kbd>
+                )}
+
                 {aboutToBreak && !disabled && (
-                    <span className="shrink-0 font-pixel text-xs tabular-nums text-galatime-error -translate-y-0.5">
+                    <span className="shrink-0 font-custom text-xs tabular-nums text-galatime-error">
                         {weapon?.durability}
                     </span>
                 )}
@@ -136,22 +159,22 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                             />
                         )}
                         <div className="flex min-w-0 flex-col gap-y-0.5">
-                            <span className="font-pixel text-sm uppercase tracking-[0.08em] sm:text-lg">
+                            <span className="font-custom text-2xs uppercase tracking-[0.08em] sm:text-sm">
                                 {weapon?.name ?? title}
                             </span>
                             {aboutToBreak && (
-                                <span className="font-pixel text-[10px] uppercase tracking-[0.08em] text-galatime-error sm:text-xs">
-                                    About to break · Durability {weapon?.durability}
+                                <span className="font-custom text-xs uppercase tracking-[0.08em] text-galatime-error sm:text-2xs">
+                                    {t('combat.weaponAboutToBreak')} · {weapon?.durability}
                                 </span>
                             )}
                             {weapon && (
-                                <span className="flex items-center gap-1 font-pixel text-xs text-white/75 sm:text-sm">
+                                <span className="flex items-center gap-1 font-custom text-2xs text-white/75">
                                     <ElementIcon id={weapon.elementId} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                     {displayElementName(weapon.elementId)}
                                 </span>
                             )}
                             {description && (
-                                <span className="font-pixel text-[10px] text-white/55 sm:text-xs">
+                                <span className="font-custom text-xs text-white/55 sm:text-2xs">
                                     {description}
                                 </span>
                             )}

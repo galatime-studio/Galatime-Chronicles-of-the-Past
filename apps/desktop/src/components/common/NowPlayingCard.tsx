@@ -11,6 +11,10 @@ import type { AudioTrackDefinition } from '../../types/AudioType';
  * of the interface. It is opt-in through the "Now Playing" switch in the Sound settings
  * (`showNowPlayingMusic`, on by default) and mounted once at the app root, so the card shows
  * on every screen — splash, title menu, settings and credits alike.
+ *
+ * It reads as a compact music card: a fixed width, a quiet micro-caption for "Now Playing" and
+ * the track name as the loudest line. Names wider than the card scroll leftwards in a loop so
+ * the whole title is readable instead of being cut off.
  */
 export function NowPlayingCard() {
     const { t } = useTranslation('settings');
@@ -35,11 +39,14 @@ export function NowPlayingCard() {
         <CommonPopupCard
             isOpen={enabled && track !== null}
             title={t('settings.sound.nowPlaying.title')}
+            titleClassName="text-2xs"
             message={track?.title ?? track?.id ?? ''}
+            messageMarquee
             icon={<MusicNote />}
             iconAnimation="music"
             mode="normal"
             position="top-left"
+            className="w-72"
             autoCloseTime={6000}
             onClose={handleClose}
         />

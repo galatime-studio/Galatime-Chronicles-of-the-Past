@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Tunables of the dialogue presentation layer.
  *
  * Kept apart from `AnimationConstants` (page and splash transitions) because the
@@ -17,7 +17,7 @@ export const DIALOGUE_DEFAULT_TEXT_SPEED = 30;
  * character as `DIALOGUE_DEFAULT_TEXT_SPEED`.
  *
  * `MIN` is the fastest the base line may type and `MAX` the slowest. The slider
- * in Settings → Game snaps across the range in ten equal steps, and the default
+ * in Settings â†’ Game snaps across the range in ten equal steps, and the default
  * (30) sits exactly on one of them, so restoring defaults draws a whole step.
  */
 export const DIALOGUE_TEXT_SPEED_MIN = 10;
@@ -36,7 +36,7 @@ export function clampDialogueTextSpeed(value: number): number {
 
 /**
  * The setting counts milliseconds per character, so a bigger number is a slower
- * line — while a slider's bars grow with its value. Flipping the number across
+ * line â€” while a slider's bars grow with its value. Flipping the number across
  * the two bounds makes them agree (the slider fills up as the text gets faster),
  * and the flip is its own inverse, so reading the value back needs no second
  * mapping.
@@ -49,7 +49,7 @@ export function flipDialogueTextSpeed(msPerChar: number): number {
  * Rows of text the box shows before a line is paginated.
  *
  * The height of a row is not a constant here. The spoken line scales with the
- * window — `--dialogue-text-size` / `--dialogue-line-height` in `globals.css` —
+ * window â€” `--dialogue-text-size` / `--dialogue-line-height` in `globals.css` â€”
  * because a fixed 32px row was the smallest thing on screen at a large
  * proportion. The box is still exactly `maxRows` of those rows tall, and the
  * hidden measuring mirror reads the same two variables, so pagination stays in
@@ -70,15 +70,15 @@ export const DIALOGUE_PUNCTUATION_HOLDS: Record<string, number> = {
     '.': 200,
     '!': 200,
     '?': 200,
-    '…': 260,
-    '—': 140,
+    'â€¦': 260,
+    'â€”': 140,
 };
 
 /**
  * Most characters the stage draws at once.
  *
- * A conversation is free to bring more than this in — somebody arrives while a
- * group is already talking — so the stage is a fixed-size cast it has to choose
+ * A conversation is free to bring more than this in â€” somebody arrives while a
+ * group is already talking â€” so the stage is a fixed-size cast it has to choose
  * from, rather than a list it grows to fit. `dialogueCastService` decides which
  * of them are drawn.
  *
@@ -93,16 +93,16 @@ export const DIALOGUE_MAX_VISIBLE_CHARACTERS = 4;
 /**
  * The shortest a drawn character may be, in layout pixels.
  *
- * A character is sized by *width* — the stage spreads its cast evenly, so a stage
- * `W` wide holding `N` of them gives each roughly `W / N` — and the sprite's own
+ * A character is sized by *width* â€” the stage spreads its cast evenly, so a stage
+ * `W` wide holding `N` of them gives each roughly `W / N` â€” and the sprite's own
  * 5:6 ratio turns that width into a height. On a narrow stage those two facts
  * compound: a phone's stage gives a character so little width that it comes out
  * short as well as narrow, which is the size that reads as "too small".
  *
  * So this is what the cast count exists to protect. `dialogueCastService` keeps
  * the largest cast whose sprites still reach this height and leaves characters out
- * when they cannot, which is what gives the ones who remain the width — and so the
- * height — to be drawn properly.
+ * when they cannot, which is what gives the ones who remain the width â€” and so the
+ * height â€” to be drawn properly.
  *
  * The other half of the guarantee is the surface's floor: the panel that hosts the
  * stage is floored at this height plus `DIALOGUE_BOX_HEIGHT_ALLOWANCE_PX`, so the
@@ -124,7 +124,7 @@ export const DIALOGUE_SPRITE_HEIGHT_TO_WIDTH = 6 / 5;
 /**
  * Room the dialogue box takes at the bottom of a dialogue surface, in layout px.
  *
- * The name plate (`text-2xl`, compact under the root's small leading), two rows of
+ * The name plate (`text-xl`, compact under the root's small leading), two rows of
  * `--dialogue-text-size`
  * at the bottom of its clamp, the `>>` strip's `pb-6` and the wrapper's `pb-4` come
  * to roughly this. An allowance rather than a measurement: the box's real height
@@ -145,7 +145,7 @@ export const DIALOGUE_BOX_HEIGHT_ALLOWANCE_PX = 170;
  *
  * **The slots are pulled towards the middle on purpose.** They used to be spread
  * out to the edges, which left each sprite a narrow column and made it shrink on
- * any stage that was not wide — the sprite is sized by *width*, so the gap
+ * any stage that was not wide â€” the sprite is sized by *width*, so the gap
  * between two neighbours was the thing capping its size. Trading some of that gap
  * back is what lets a sprite grow, and a slight overlap costs nothing visually
  * because the `tsp` art is a character on a transparent canvas.
@@ -157,7 +157,7 @@ export const DIALOGUE_BOX_HEIGHT_ALLOWANCE_PX = 170;
  * **The centres and `DIALOGUE_SPRITE_LAYOUT` are one decision.** Pulling a slot
  * towards the middle is only worth doing if the sprite then grows to use the room,
  * and a sprite wider than the gap between two neighbours is exactly the overlap
- * being traded for — so the two tables are read together, never tuned separately.
+ * being traded for â€” so the two tables are read together, never tuned separately.
  */
 export const DIALOGUE_SLOT_CENTRES: Record<number, number[]> = {
     1: [50],
@@ -181,7 +181,7 @@ export const DIALOGUE_SLOT_CENTRES: Record<number, number[]> = {
  * them share the stage.
  *
  * **A small cast is where these numbers do the work.** They are as wide as the slot
- * allows rather than as narrow as they can be — a sprite only ever *shrinks* from
+ * allows rather than as narrow as they can be â€” a sprite only ever *shrinks* from
  * here, since a short stage clamps it by height, so every percent given away is one
  * it never gets back. One character on a phone's stage takes 60% of it, while the
  * same stage showing four gives each of them 28%; that gap is the whole reason the
@@ -275,7 +275,7 @@ export const DIALOGUE_CHOICE_STACK_GAP_CLASS = 'gap-2';
 /**
  * i18n key per `result` label the backend reports on an `end` node.
  *
- * The outcome is authored (`good`, `neutral`, `bad`, …), so an unknown label is
+ * The outcome is authored (`good`, `neutral`, `bad`, â€¦), so an unknown label is
  * expected rather than a bug: it resolves to the generic key instead of showing
  * a raw identifier to the player.
  */

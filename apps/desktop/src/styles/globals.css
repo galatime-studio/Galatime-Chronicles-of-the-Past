@@ -1,9 +1,14 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @config "../../tailwind.config.js";
 
 @theme {
-  /* The one border/outline width of the whole game. Every framed surface — buttons,
-     cards, popups, tooltips, panels, dividers, badges — must use `border-game` (or a
+  /* Extra-small caption step below `text-xs` (10px at the 16px root): build stamps,
+     control descriptions and other quiet micro-copy. Follows the same named-class
+     contract as every other text size. */
+  --text-2xs: 0.625rem;
+
+  /* The one border/outline width of the whole game. Every framed surface â€” buttons,
+     cards, popups, tooltips, panels, dividers, badges â€” must use `border-game` (or a
      directional variant such as `border-t-game`) and `outline-game` rather than a raw
      width utility such as `border-2` / `outline-2`. Change `--game-border-width` in
      `:root` once and the entire interface follows, including future components. */
@@ -283,7 +288,7 @@
    draws its equal (behind, lifted, smaller) and settles onto the front ground.
    The node remounts into the front row when the state swaps, so the animation
    plays on mount and visually continues the journey. The start offsets arrive as
-   inline vars — the row measures them off the ground plane, since they depend on
+   inline vars â€” the row measures them off the ground plane, since they depend on
    the side facing and on the row lift. */
 @keyframes combat-step-forward {
   0% {
@@ -358,7 +363,7 @@
 
 /* The Now Playing note keeps time with the track: a choppy hop of five poses
    over the first 0.6 s of a 1 s cycle, then a 0.4 s hold. `steps(1, end)` makes
-   each pose snap to the next instead of tweening — pixel-game feel, and the
+   each pose snap to the next instead of tweening â€” pixel-game feel, and the
    loop lives in the stylesheet so it runs in every build. */
 @keyframes popup-icon-music {
   0% {
@@ -383,27 +388,43 @@
   animation: popup-icon-music 1s steps(1, end) infinite;
 }
 
-/* The arena's ground plane. Each side deploys as two diagonal walls climbing at
-   45° into the field: the front wall's low end stands on the shared ground line,
-   and the rear wall is a parallel wall lifted behind it (the same lift doubles as
-   the walls' horizontal separation, applied per unit by the row). The numbers are
+/* The Now Playing track name glides left until its last character stands flush
+   with the card's right edge, holds long enough to read the tail, then loops back
+   to the start. Only a name wider than the card gets the class; the card measures
+   the overflow and feeds both the distance and the duration through inline style. */
+@keyframes popup-marquee {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  80%,
+  100% {
+    transform: translateX(calc(-1 * var(--popup-marquee-distance, 0px)));
+  }
+}
+
+/* The arena's ground plane. Each side deploys as two shallow diagonal walls
+   climbing into the field: the front wall's low end stands on the shared ground
+   line and leans in toward the centre, while the rear wall is lifted behind it.
+   The lift doubles as the rear wall's outboard shift (applied per unit by the
+   row), so the back line reads higher and further from the gap. The numbers are
    vars on the board itself, so both sides always march in step, and
    `--arena-row-scale` doubles as the rear entry point of `combat-step-forward`. */
 .combat-arena-board {
-  --arena-ground-inset: 1.75rem;
-  --arena-row-lift: 1.5rem;
+  --arena-ground-inset: 2.5rem;
+  --arena-row-lift: 3.5rem;
   --arena-row-scale: 0.9;
 }
 
 @media (min-width: 640px) {
   .combat-arena-board {
-    --arena-ground-inset: 2.5rem;
-    --arena-row-lift: 2.25rem;
+    --arena-ground-inset: 3.5rem;
+    --arena-row-lift: 5rem;
   }
 }
 
 /* One wall of the ground plane. Absolutely placed (the rear one higher up), so the
-   walls never need transforms or z-indexes of their own — the unit buttons keep
+   walls never need transforms or z-indexes of their own â€” the unit buttons keep
    comparing their z-indexes directly across walls. The unit buttons are placed in
    inline styles, measured by the row. */
 .combat-arena-row {
@@ -420,31 +441,27 @@
 }
 
 @font-face {
-  font-family: 'm5x7';
-  src: url('/fonts/m5x7.ttf') format('truetype');
+  font-family: "mac's Minecraft.ttf";
+  src: url("/fonts/mac's Minecraft.ttf") format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  font-size: 20px;
+  font-size: 16px;
   color-scheme: dark;
   /* Single source of truth for every border/outline width in the game. The Tailwind
      `--border-width-game` / `--outline-width-game` tokens above point here, so the
-     utilities `border-game`, `border-t-game`, `outline-game`, … all follow this value. */
+     utilities `border-game`, `border-t-game`, `outline-game`, â€¦ all follow this value. */
   --game-border-width: 2px;
-  /* Global typography scale: every Tailwind `text-*` utility multiplies its base size by this
-     factor, so the whole platform's letter size can be tuned from this single value.
-     1 = original size, 1.15 = +15%, 1.25 = +25%, etc. */
-  --font-scale: 1.15;
   /* Render scale: 1 renders at native resolution; values above 1 lay the interface out on a
      smaller surface and then magnify it, enlarging components and rendering fewer pixels. */
   --render-zoom: 1;
   /* Image scaling algorithm driven by the "Image rendering" display setting. */
   --image-rendering: auto;
   /* Spoken-line typography. The dialogue line is the text the player reads at length, so it
-     follows the window instead of sitting at a fixed size — at a large proportion the box held
+     follows the window instead of sitting at a fixed size â€” at a large proportion the box held
      the smallest text on screen. Written against `--text-base` so the global typography scale
      still applies, and clamped so a small window keeps its current size while a very wide one
      stops growing. `--dialogue-line-height` is derived from it and never set by hand: the box is
@@ -458,33 +475,19 @@
   --dialogue-line-height: calc(var(--dialogue-text-size) * 1.15);
 }
 
-/* Tailwind v4 exposes its font sizes as `--text-*` theme variables. Rescaling them here enlarges
-   EVERY `text-*` utility at once (and its paired line-height, since those are unitless ratios),
-   without touching spacing, paddings or layout. These rules are unlayered, so they always win
-   over Tailwind's `@layer theme` defaults. */
+/* Tailwind v4 exposes its font sizes as `--text-*` theme variables. Text size is governed
+   purely by the named utilities (`text-xs` … `text-9xl`) at Tailwind's default sizes — no
+   global rescale. Only the paired line-height is overridden here. */
 :root {
   /* One small leading for the whole game. Drive it from a single value: the `--text-*--line-height`
      pairs below point every `text-*` utility at it, and `body` inherits the same value, so no
      component needs its own `leading-*` exception any more.
-     1 = stacked solid, 1.15 = compact (current), 1.6 = roomy, etc. */
-  --font-leading: 1.15;
-
-  --text-xs: calc(0.75rem * var(--font-scale));
-  --text-sm: calc(0.875rem * var(--font-scale));
-  --text-base: calc(1rem * var(--font-scale));
-  --text-lg: calc(1.125rem * var(--font-scale));
-  --text-xl: calc(1.25rem * var(--font-scale));
-  --text-2xl: calc(1.5rem * var(--font-scale));
-  --text-3xl: calc(1.875rem * var(--font-scale));
-  --text-4xl: calc(2.25rem * var(--font-scale));
-  --text-5xl: calc(3rem * var(--font-scale));
-  --text-6xl: calc(3.75rem * var(--font-scale));
-  --text-7xl: calc(4.5rem * var(--font-scale));
-  --text-8xl: calc(6rem * var(--font-scale));
-  --text-9xl: calc(8rem * var(--font-scale));
+     1 = stacked solid, 1.05 = tight, 1.15 = compact, 1.6 = roomy, etc. */
+  --font-leading: 1.25;
 
   /* The line-height every `text-*` utility carries. Overriding the whole ladder (rather than
      only the sizes actually in use) keeps future text sizes reading with the same lead. */
+  --text-2xs--line-height: var(--font-leading);
   --text-xs--line-height: var(--font-leading);
   --text-sm--line-height: var(--font-leading);
   --text-base--line-height: var(--font-leading);
@@ -528,7 +531,7 @@ body,
 
 body {
   margin: 0;
-  font-family: 'm5x7', "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "mac's Minecraft.ttf", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   line-height: var(--font-leading, 1.15);
   overflow-y: auto;
   overflow-x: hidden;
@@ -549,7 +552,7 @@ img {
  *
  * These rules live in the `components` cascade layer, which Tailwind always emits
  * BEFORE the `utilities` layer, so any utility a call site passes in `className`
- * (positioning, padding, tracking, hover colours, …) wins deterministically —
+ * (positioning, padding, tracking, hover colours, â€¦) wins deterministically â€”
  * callers never need the `!` important suffix.
  */
 @layer components {
@@ -598,6 +601,22 @@ img {
     animation: sprite-outline-out 200ms ease-in both;
   }
 
+  /* Now Playing card layered defaults.
+   *
+   * The label is a quiet micro-caption while the track name is the loud line. It
+   * lives in the components layer so a call site's `text-2xs` wins deterministically
+   * without the `!` important suffix. */
+  .common-popup-title {
+    @apply text-xs uppercase tracking-[0.2em];
+  }
+
+  /* Applied by `PopupMarqueeText` only when the measured text overflows. The inline
+     style supplies the real duration and travel distance. */
+  .common-popup-marquee-text {
+    animation: popup-marquee 5s linear infinite;
+    will-change: transform;
+  }
+
   /* CommonTooltip / CommonTooltipCard layered defaults.
    *
    * The card is only the frame and surface; internal layout belongs to the
@@ -612,7 +631,7 @@ img {
   /* Only the compact text layout differs. Colours, border and shadow always
      come from the card, so every tooltip shares the same surface. */
   .common-tooltip-text {
-    @apply px-3 py-2 text-center text-xs;
+    @apply px-3 py-2 text-center text-2xs;
   }
 
   /* Shared structure: positioned anchor (the click-burst overlay relies on it),
@@ -657,18 +676,18 @@ img {
   }
 
   .common-button-md {
-    @apply px-3 py-0.5 text-sm;
+    @apply px-3 py-0.5 text-xs;
   }
 
   .common-button-lg {
-    @apply px-5 py-1 text-base;
+    @apply px-5 py-1 text-sm;
   }
 
   /* CommonSlider layered defaults.
    *
    * The row, its title, the value readout and the track live in the `components`
    * cascade layer, which Tailwind emits BEFORE the `utilities` layer. Any utility a
-   * call site passes in `className` (width, gap, title size, …) therefore wins
+   * call site passes in `className` (width, gap, title size, â€¦) therefore wins
    * deterministically - a call site can turn the spread row into a compact group with
    * `w-fit gap-2` without needing the `!` important suffix. */
   .common-slider {
@@ -676,11 +695,11 @@ img {
   }
 
   .common-slider-title {
-    @apply text-white text-lg font-medium whitespace-nowrap;
+    @apply text-white text-base font-medium whitespace-nowrap;
   }
 
   .common-slider-value {
-    @apply font-custom text-sm text-white/80 tabular-nums whitespace-nowrap;
+    @apply font-custom text-xs text-white/80 tabular-nums whitespace-nowrap;
   }
 
   .common-slider-track {
@@ -708,6 +727,10 @@ img {
     }
 
     .common-popup-icon-music {
+      animation: none;
+    }
+
+    .common-popup-marquee-text {
       animation: none;
     }
 
@@ -762,7 +785,7 @@ img {
 
 .settings-label {
   color: rgb(255 255 255 / 0.8);
-  font-size: calc(1.1rem * var(--font-scale));
+  @apply text-lg;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -777,5 +800,5 @@ img {
 .setting-line p {
   margin-top: 0.35rem;
   color: rgb(255 255 255 / 0.45);
-  font-size: calc(0.85rem * var(--font-scale));
+  @apply text-sm;
 }

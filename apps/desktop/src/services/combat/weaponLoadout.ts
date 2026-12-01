@@ -39,13 +39,13 @@ export const UNARMED_STRIKE: WeaponDefinition = {
     damage_type: 'physical',
     target: 'any_one',
     range: 'short',
-    power: 6,
+    power: 10,
     accuracy: 100,
     hits: 1,
     stamina_cost: 2,
     damage_variance: [0.8, 1.2],
     display: {
-        summary: 'Bare hands. Weak, but always available.',
+        summary: 'Weak attack.',
     },
 };
 
@@ -81,6 +81,34 @@ export function cloneCarriedWeapon(weapon: CarriedWeapon): CarriedWeapon {
         state: cloneWeaponState(weapon.state),
         abilities: weapon.abilities.map((ability) => ({ ...ability })),
     };
+}
+
+/**
+ * Builds a fresh bare-hands weapon: the same attack every blueprint falls back to,
+ * projected onto runtime state the unit can hold while it is disarmed.
+ */
+export function createUnarmedWeapon(): CarriedWeapon {
+    const actions = createCombatActionFromWeapon(UNARMED_STRIKE);
+
+    return {
+        weaponId: UNARMED_STRIKE.id,
+        state: createWeaponRuntimeState(UNARMED_STRIKE, actions.map((action) => action.id)),
+        actions,
+        stats: null,
+        abilities: [],
+    };
+}
+
+/**
+ * Puts the weapon away and leaves the unit with its bare hands.
+ *
+ * The previous weapon stays in `carriedWeapons`, so it can be drawn again on a
+ * later turn. Nothing else about the unit changes: skills and movements survive.
+ */
+export function unequipCarriedWeapon(unit: CombatUnit): WeaponRuntimeState {
+    const bare = createUnarmedWeapon();
+    equipCarriedWeapon(unit, bare);
+    return bare.state;
 }
 
 function cloneWeaponState(state: WeaponRuntimeState): WeaponRuntimeState {
