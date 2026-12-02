@@ -73,6 +73,8 @@
 			"noStatus": "None",
 			"power": "Power",
 			"accuracy": "Accuracy",
+			"powerShort": "PW",
+			"accuracyShort": "ACC",
 			"ready": "Ready",
 			"selected": "Selected",
 			"critical": "Critical",

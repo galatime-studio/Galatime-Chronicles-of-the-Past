@@ -6,6 +6,7 @@ import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, RestIcon, WeaponIcon
 import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
+import DialogueFrame from '../../dialogue/DialogueFrame';
 import { useGame } from '../../../../context/GameContext';
 import type { CombatMovementWeapon } from './CombatHUD';
 
@@ -71,6 +72,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
 }) => {
     const { t } = useTranslation('combat');
     const IconComponent = ICON_MAP[iconKind] ?? DefendIcon;
+    const [isHovered, setIsHovered] = useState(false);
     const [isTooltipVisible, setIsTooltipVisible] = useState(false);
     const { gameState } = useGame();
     const tooltipAllowed = gameState.settings.fightingTooltipVisible;
@@ -78,6 +80,8 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         && !weapon.indestructible
         && weapon.durability != null
         && weapon.durability < BREAK_WARNING_DURABILITY;
+    /** Hover or aim light the card up: the frame, the colours and the keycap fill. */
+    const highlighted = isHovered || selected;
 
     const { refs, floatingStyles } = useFloating({
         open: isTooltipVisible,
@@ -88,11 +92,12 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     });
 
     // The weapon strike is the committed action of the row, and fleeing reads as
-    // dangerous; the other universal movements stay quiet.
+    // dangerous; the other universal movements stay quiet. Being aimed turns the
+    // card gold, the same accent the HUD's aimed-action chip wears.
     const toneClass = aboutToBreak && !disabled
         ? 'bg-galatime-error/10 text-galatime-error outline-galatime-error animate-pulse motion-reduce:animate-none'
         : selected
-            ? 'bg-white/10 text-white outline-white'
+            ? 'bg-galatime-goldDeep text-galatime-gold outline-galatime-gold'
             : disabled
                 ? 'bg-galatime-panelSunken text-galatime-inkFaint outline-galatime-line'
                 : iconKind === 'flee'
@@ -106,10 +111,12 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                 if (!disabled) onClick?.();
             }}
             onMouseEnter={() => {
+                setIsHovered(true);
                 onMouseEnter?.();
                 setIsTooltipVisible(true);
             }}
             onMouseLeave={() => {
+                setIsHovered(false);
                 onMouseLeave?.();
                 setIsTooltipVisible(false);
             }}
@@ -117,7 +124,14 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
             title={disabled ? disabledReason : undefined}
             className={`group relative flex w-full items-center transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
-            <div className={`flex h-8 w-full flex-row items-center justify-center gap-2 overflow-hidden px-2 outline-game transition-colors @5xl:h-10 @5xl:gap-2.5 @5xl:px-3 ${toneClass}`}>
+            <div className={`relative flex h-8 w-full flex-row items-center justify-center gap-2 overflow-hidden px-2 outline-game transition-colors @5xl:h-10 @5xl:gap-2.5 @5xl:px-3 ${toneClass}`}>
+                <DialogueFrame
+                    cornerSize="sm"
+                    inset="edge"
+                    tone={selected ? 'gold' : 'default'}
+                    className={`transition-opacity duration-300 ${highlighted ? 'opacity-100' : 'opacity-0'}`}
+                />
+
                 <div className="flex shrink-0 items-center justify-center">
                     <IconComponent className="h-3 w-3 @5xl:h-4 @5xl:w-4" />
                 </div>
@@ -126,9 +140,11 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                     {title}
                 </div>
 
-                {/* The key that presses the card, at the quiet right edge of the row. */}
+                {/* The key that presses the card, at the quiet right edge of the row.
+                    At rest it is an outline cap; hovering or aiming fills it with the
+                    cap's own colour, and a gold aim turns the whole cap gold. */}
                 {hotkey && (
-                    <CommonKeycap className="h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs">
+                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-gold text-galatime-dark' : highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}>
                         {hotkey}
                     </CommonKeycap>
                 )}

@@ -602,6 +602,13 @@ img {
     inset: calc(var(--dialogue-frame-inset) / 2);
   }
 
+  /* No inset at all: the frame is drawn straight over the surface's own outline,
+   * for callers whose frame belongs on the border rather than inside a margin —
+   * combat's attack cards sit their brackets on the card's edge. */
+  .dialogue-frame-edge {
+    inset: 0;
+  }
+
   /* A flat dialogue surface: the panel's lighter stop, without the wash. The options
    * use it so they read as pieces of the same panel. */
   .dialogue-surface {

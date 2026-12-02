@@ -27,29 +27,48 @@ const CORNER_SIZE_CLASS: Record<DialogueFrameCornerSize, string> = {
  *
  * `panel` is the dialogue box's own margin. `compact` halves it, so a surface a
  * fraction of the panel's height keeps the same proportion of empty edge
- * instead of looking like a frame lost in a mostly empty chip.
+ * instead of looking like a frame lost in a mostly empty chip. `edge` removes
+ * the inset entirely, so the frame is drawn straight over the surface's own
+ * outline — combat's attack cards sit their brackets on the card's border.
  */
-export type DialogueFrameInset = 'panel' | 'compact';
+export type DialogueFrameInset = 'panel' | 'compact' | 'edge';
+
+/** Line and bracket colour. `gold` marks an aimed state (combat's selected cards). */
+export type DialogueFrameTone = 'default' | 'gold';
+
+const TONE_CLASS: Record<DialogueFrameTone, { frame: string; corner: string }> = {
+    default: { frame: 'outline-white/60', corner: 'border-white/80' },
+    gold: { frame: 'outline-galatime-gold/60', corner: 'border-galatime-gold' },
+};
 
 export interface DialogueFrameProps {
     /** Position and visibility of the frame. */
     className?: string;
     cornerSize?: DialogueFrameCornerSize;
     inset?: DialogueFrameInset;
+    /** Line and bracket colour; `gold` marks an aimed state. */
+    tone?: DialogueFrameTone;
 }
 
 export function DialogueFrame({
     className = '',
     cornerSize = 'md',
     inset = 'panel',
+    tone = 'default',
 }: DialogueFrameProps) {
-    const corner = `absolute ${CORNER_SIZE_CLASS[cornerSize]} border-white/80`;
-    const frame = inset === 'compact' ? 'dialogue-frame dialogue-frame-compact' : 'dialogue-frame';
+    const toneClass = TONE_CLASS[tone];
+    const corner = `absolute ${CORNER_SIZE_CLASS[cornerSize]} ${toneClass.corner}`;
+    const frame =
+        inset === 'edge'
+            ? 'dialogue-frame dialogue-frame-edge'
+            : inset === 'compact'
+              ? 'dialogue-frame dialogue-frame-compact'
+              : 'dialogue-frame';
 
     return (
         <span
             aria-hidden="true"
-            className={`${frame} pointer-events-none absolute outline-1 outline-white/60 ${className}`}
+            className={`${frame} pointer-events-none absolute outline-1 ${toneClass.frame} ${className}`}
         >
             <span className={`${corner} left-0 top-0 border-l-game border-t-game`} />
             <span className={`${corner} right-0 top-0 border-r-game border-t-game`} />
