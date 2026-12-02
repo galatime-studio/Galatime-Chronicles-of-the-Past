@@ -1,8 +1,8 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: "mac's Minecraft.ttf";
-  src: url("/fonts/mac's Minecraft.ttf") format('truetype');
+  font-family: "PixelifySans.ttf";
+  src: url("/fonts/PixelifySans.ttf") format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -10,7 +10,7 @@
 
 @layer base {
   :root {
-    font-family: "mac's Minecraft.ttf", Arial, system-ui, sans-serif;
+    font-family: "PixelifySans.ttf", Arial, system-ui, sans-serif;
     font-size: 32px;
     line-height: 1.1;
     -webkit-font-smoothing: antialiased;

@@ -441,8 +441,8 @@
 }
 
 @font-face {
-  font-family: "mac's Minecraft.ttf";
-  src: url("/fonts/mac's Minecraft.ttf") format('truetype');
+  font-family: "PixelifySans.ttf";
+  src: url("/fonts/PixelifySans.ttf") format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -531,7 +531,7 @@ body,
 
 body {
   margin: 0;
-  font-family: "mac's Minecraft.ttf", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "PixelifySans.ttf", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   line-height: var(--font-leading, 1.15);
   overflow-y: auto;
   overflow-x: hidden;

@@ -4,7 +4,7 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                custom: ['"mac\'s Minecraft.ttf"', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
+                custom: ['"PixelifySans.ttf"', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
             },
             colors: {
                 galatime: {

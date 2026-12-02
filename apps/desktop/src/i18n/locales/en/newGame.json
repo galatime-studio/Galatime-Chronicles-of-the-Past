@@ -2,7 +2,6 @@
 	"newGame": {
 		"title": "New Game",
 		"openFolder": "Open the saves folder",
-		"slot": "Save {{slot}}",
 		"emptySlot": "Empty slot {{slot}}",
 		"create": "Create save in slot {{slot}}",
 		"openSave": "Open {{name}}",
