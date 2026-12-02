@@ -10,18 +10,18 @@ import ambientYamlRaw from '../data/audio/ambient.yaml?raw';
 // synchronous, and without it each entry would be a lazy `() => import(...)` loader instead of
 // the hashed URL string the players are built from. Vite hashes these URLs at build time, so the
 // built app references the emitted assets rather than a source-tree path.
-const audioModules = import.meta.glob<string>('../assets/**/*.{ogg,mp3,wav}', {
+const audioModules = import.meta.glob<string>('../assets/**/*.{ogg,opus,mp3,wav}', {
     eager: true,
     query: '?url',
     import: 'default',
 });
 
 /**
- * URL of every audio file, keyed by its path inside `src/assets/` (`music/<track>.ogg`,
+ * URL of every audio file, keyed by its path inside `src/assets/` (`music/<track>.opus`,
  * `sounds/<sfx>.ogg`).
  *
- * The YAML files spell tracks as `../assets/music/<track>.ogg`, while the glob keys them as
- * `../assets/music/<track>.ogg` too. Normalising both sides to the suffix after `assets/`
+ * The YAML files spell tracks as `../assets/music/<track>.opus`, while the glob keys them as
+ * `../assets/music/<track>.opus` too. Normalising both sides to the suffix after `assets/`
  * keeps the lookup from depending on the prefix each file happens to use.
  */
 const audioUrls = new Map<string, string>(
