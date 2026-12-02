@@ -4,15 +4,16 @@ import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { UnknownIcon } from '@/assets/GalatimeIcon';
 import {
     RARITY_BORDER,
     RARITY_CLASS,
     RARITY_SURFACE,
-    type SurvivalEntityDisplay,
+    type SurvivalRevealDisplay,
 } from './survivalPresentation';
 
 interface SurvivalPackRevealProps {
-    display: SurvivalEntityDisplay;
+    display: SurvivalRevealDisplay;
     onContinue: () => void;
 }
 
@@ -26,6 +27,9 @@ interface SurvivalPackRevealProps {
 export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealProps) {
     const { t } = useTranslation(['survival']);
     const reduceMotion = usePrefersReducedMotion();
+    const kicker = display.kind === 'item'
+        ? t('survival.reveal.kickerItem')
+        : t('survival.reveal.kicker');
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
@@ -69,7 +73,7 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
             animate="visible"
             role="dialog"
             aria-modal="true"
-            aria-label={t('survival.reveal.kicker')}
+            aria-label={kicker}
         >
             <motion.div
                 variants={card}
@@ -79,7 +83,7 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
             >
                 <motion.div variants={art} className="flex flex-col items-center">
                     <p className="text-xs uppercase tracking-[0.34em] text-white/40">
-                        {t('survival.reveal.kicker')}
+                        {kicker}
                     </p>
 
                     <div className={`mt-4 flex w-full max-w-sm items-center justify-center border-game ${RARITY_BORDER[display.rarity]} ${RARITY_SURFACE[display.rarity]} p-4`}>
@@ -92,18 +96,21 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
                             />
                         ) : (
                             <div className="flex h-48 w-48 items-center justify-center text-4xl text-white/20 sm:h-56 sm:w-56">
-                                ?
+                                <UnknownIcon className="h-24 w-24 text-white/20" />
                             </div>
                         )}
                     </div>
 
                     <p className={`mt-5 text-xs uppercase tracking-[0.24em] ${RARITY_CLASS[display.rarity]}`}>
                         {t(`survival.rarity.${display.rarity}`)}
-                        {' Â· '}
-                        {t(`survival.team.type.${display.entityType}`)}
+                        {' · '}
+                        {display.kind === 'item'
+                            ? t('survival.reveal.typeItem')
+                            : t(`survival.team.type.${display.entityType}`)}
                     </p>
                     <h2 className="mt-1 text-xl uppercase tracking-[0.08em] text-white sm:text-2xl">
                         {display.name}
+                        {(display.quantity ?? 1) > 1 ? ` ×${display.quantity}` : ''}
                     </h2>
                     <p className="mt-3 max-w-md text-xs leading-relaxed text-white/55">
                         {display.description}

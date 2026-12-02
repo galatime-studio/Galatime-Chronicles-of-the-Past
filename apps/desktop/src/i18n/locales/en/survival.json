@@ -16,25 +16,11 @@
 		"tabs": {
 			"label": "Market sections",
 			"shop": "Shop",
-			"packs": "Packs",
 			"team": "Team",
 			"inventory": "Inventory",
 			"character": "Character",
 			"skillTree": "Skill Tree",
 			"fountain": "Fountain of Life"
-		},
-		"packs": {
-			"title": "Recruit packs",
-			"kicker": "Unknown recruit",
-			"name": "Wanderer's pack",
-			"description": "One sealed pack. A character or a mob steps out; rarity decides how rare the find is.",
-			"collection_one": "{{count}} recruit owned",
-			"collection_other": "{{count}} recruits owned",
-			"buy": "Open pack",
-			"needCoins": "You need more coins.",
-			"empty": "There is nobody left to recruit.",
-			"odds": "Odds",
-			"oddsLabel": "Odds are weighted across the rarities present in the pool."
 		},
 		"team": {
 			"title": "Team",
@@ -43,7 +29,7 @@
 			"rosterCount_one": "{{count}} recruit",
 			"rosterCount_other": "{{count}} recruits",
 			"emptySlot": "Empty slot",
-			"noRecruits": "No recruits yet. Open a pack to find one.",
+			"noRecruits": "No recruits yet. Buy a pack in the shop to find one.",
 			"starter": "Starter",
 			"remove": "Remove",
 			"laneFull": "That lane is full.",
@@ -62,6 +48,8 @@
 		},
 		"reveal": {
 			"kicker": "A new recruit",
+			"kickerItem": "A pack prize",
+			"typeItem": "Item",
 			"continue": "Continue"
 		},
 		"characterPage": {
@@ -92,6 +80,8 @@
 		},
 		"shop": {
 			"title": "Supplies",
+			"pack": "Pack",
+			"contents": "Inside",
 			"select": "Select {{name}} for {{price}} coins",
 			"buy": "Buy",
 			"empty": "The shelves are empty tonight.",
@@ -118,7 +108,6 @@
 			"title": "Victory",
 			"subtitle": "The wave is broken. Spoils counted.",
 			"defeated": "Mobs defeated",
-			"roundReward": "Round reward",
 			"loot": "Loot collected",
 			"experience": "Experience",
 			"experienceProgress": "{{xp}} / {{next}} XP",

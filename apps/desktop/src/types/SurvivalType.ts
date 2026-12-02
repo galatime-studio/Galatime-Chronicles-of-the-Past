@@ -1,4 +1,4 @@
-import type { EntityInventoryState } from './InventoryType';
+import type { EntityInventoryState, ItemRarity } from './InventoryType';
 
 /** What kind of entity a recruit is. */
 export type SurvivalEntityType = 'character' | 'mob';
@@ -56,4 +56,61 @@ export interface SurvivalRun {
     bestRound: number;
     /** Whether a run has been started; a fresh save opens on its first camp. */
     active: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Marketplace catalogue
+// ---------------------------------------------------------------------------
+
+/**
+ * One rung of the market's importance ladder.
+ *
+ * Items and packs share it: `weight` is relative to the other eligible offers,
+ * and `minRound` keeps a rung out of the opening rounds.
+ */
+export interface SurvivalMarketImportance {
+    id: ItemRarity;
+    weight: number;
+    minRound: number;
+}
+
+/** One supply the market may put on a shelf; its price lives here, not on the item. */
+export interface SurvivalMarketItemEntry {
+    itemId: string;
+    importance: ItemRarity;
+    price: number;
+}
+
+/**
+ * One possible outcome of opening a pack.
+ *
+ * Every content is explicit: an item id with a quantity, or one named entity.
+ * `weight` is the content's relative chance inside its pack.
+ */
+export type SurvivalPackContent =
+    | { kind: 'item'; itemId: string; quantity: number; weight: number }
+    | {
+        kind: 'entity';
+        entityType: SurvivalEntityType;
+        entityId: string;
+        weight: number;
+    };
+
+/** A sealed pack sold in the market. */
+export interface SurvivalMarketPack {
+    id: string;
+    name: string;
+    description: string;
+    importance: ItemRarity;
+    price: number;
+    contents: SurvivalPackContent[];
+}
+
+/** The whole authored market, as loaded from `data/survival/market.yaml`. */
+export interface SurvivalMarketConfig {
+    shelfSize: number;
+    packsPerShelf: number;
+    importance: SurvivalMarketImportance[];
+    items: SurvivalMarketItemEntry[];
+    packs: SurvivalMarketPack[];
 }

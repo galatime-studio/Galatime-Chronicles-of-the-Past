@@ -8,11 +8,9 @@ export interface SurvivalVictorySummary {
     round: number;
     /** Enemies left defeated when the wave ended. */
     defeated: number;
-    /** Coins paid by the round-completion reward. */
-    roundReward: number;
     /** Coins found in the fight's loot log. */
     loot: number;
-    /** The purse after both gains. */
+    /** The purse after the loot gains. */
     coins: number;
     /** Experience earned from the enemies defeated in the wave. */
     xpGained: number;
@@ -138,15 +136,6 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                             {t('survival.victory.defeated')}
                         </p>
                         <p className="mt-1 text-2xl text-white">{summary.defeated}</p>
-                    </div>
-                    <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
-                            {t('survival.victory.roundReward')}
-                        </p>
-                        <p className="mt-1 flex items-center gap-2 text-2xl text-galatime-success">
-                            <CommonImage src="/images/ui/coin.png" alt="" className="size-6" />
-                            +{summary.roundReward}
-                        </p>
                     </div>
                     <div className="border-game border-white/10 bg-galatime-dark p-4">
                         <p className="text-xs uppercase tracking-[0.2em] text-white/40">

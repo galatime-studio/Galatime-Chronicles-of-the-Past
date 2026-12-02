@@ -9,17 +9,9 @@
 
 import {
     SURVIVAL_CHARACTER_ID,
-    SURVIVAL_COIN_PER_DEFEATED_MOB,
     SURVIVAL_HEAL_COST,
     SURVIVAL_HEAL_FRACTION,
-    SURVIVAL_PACK_PRICE,
-    SURVIVAL_PACK_RARITY_WEIGHTS,
-    SURVIVAL_RARITY_ORDER,
     SURVIVAL_ROUND_SCALING,
-    SURVIVAL_SELL_PRICES,
-    SURVIVAL_SHOP_RARITY_MIN_ROUND,
-    SURVIVAL_SHOP_RARITY_WEIGHTS,
-    SURVIVAL_SHOP_SIZE,
     SURVIVAL_TEAM_LINE_SIZE,
     SURVIVAL_WAVE_BUDGET_BASE,
     SURVIVAL_WAVE_BUDGET_GROWTH,
@@ -32,7 +24,14 @@ import { createSeededCombatRandom } from '../../../services/combat/ai/training/s
 import { addItem } from '../../../services/inventory/entityInventoryService';
 import type { CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
 import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
-import type { SurvivalEntityType, SurvivalLine, SurvivalRun } from '../../../types/SurvivalType';
+import type {
+    SurvivalEntityType,
+    SurvivalLine,
+    SurvivalMarketConfig,
+    SurvivalMarketPack,
+    SurvivalPackContent,
+    SurvivalRun,
+} from '../../../types/SurvivalType';
 import type {
     CombatEncounter,
     CombatEncounterMember,
@@ -115,89 +114,195 @@ export function healSurvivalRun(run: SurvivalRun, maxHp: number): SurvivalRun {
     };
 }
 
-/** How heavily a rarity is favoured on this round's shelves; `0` hides it. */
-function shopWeight(rarity: ItemDefinition['rarity'], round: number): number {
-    if ((SURVIVAL_SHOP_RARITY_MIN_ROUND[rarity] ?? 1) > round) return 0;
-    return SURVIVAL_SHOP_RARITY_WEIGHTS[rarity] ?? 0;
+/** One supply on a round's shelf. */
+export interface SurvivalItemOffer {
+    kind: 'item';
+    /** Shelf key (`item:<id>`), unique across item and pack offers. */
+    key: string;
+    item: ItemDefinition;
+    /** Price authored in the market, independent of the item's own price. */
+    price: number;
+    importance: ItemRarity;
 }
 
+/** One sealed pack on a round's shelf. */
+export interface SurvivalPackOffer {
+    kind: 'pack';
+    /** Shelf key (`pack:<id>`), unique across item and pack offers. */
+    key: string;
+    pack: SurvivalMarketPack;
+    price: number;
+    importance: ItemRarity;
+}
+
+/** Anything the shelf can sell: one supply or one sealed pack. */
+export type SurvivalMarketOffer = SurvivalItemOffer | SurvivalPackOffer;
+
 /**
- * The supplies a round's shelf offers.
+ * An importance's relative weight on this round; `0` means it is still gated.
  *
- * The catalogue is the only source of stock: every consumable usable in combat
- * may appear (ammunition and key items are excluded), gated by its rarity's
- * first round and weighted against the rest. The draw is seeded by the round
- * and, when the save has one, by its save seed, so the shelf is stable
- * while the player shops, differs between saves, and rolls over only when
- * the run advances. The first slot prefers a common supply, so a shelf is
- * never six luxury items the player cannot afford.
+ * Passing `round` applies the ladder's `minRound`; omitting it reads the raw
+ * weight.
  */
-export function survivalShopStock(
-    round: number,
-    catalogue: readonly ItemDefinition[],
-    seed?: number,
-): ItemDefinition[] {
-    const safeRound = Math.max(1, Math.round(round));
-    const pool = catalogue
-        .filter((item) => (
-            item.category === 'consumable'
-            && !item.item_type
-            && item.usable_in_combat
-            && item.price > 0
-            && shopWeight(item.rarity, safeRound) > 0
-        ))
-        .sort((a, b) => a.id.localeCompare(b.id));
+function importanceWeight(
+    market: SurvivalMarketConfig,
+    rarity: ItemRarity,
+    round?: number,
+): number {
+    const entry = market.importance.find((candidate) => candidate.id === rarity);
+    if (!entry) return 0;
+    if (round !== undefined && entry.minRound > round) return 0;
+    return Math.max(0, entry.weight);
+}
 
-    if (pool.length === 0) return [];
-
-    const random = createSeededCombatRandom(
-        seed === undefined ? `survival-shop:${safeRound}` : `survival-shop:${seed}:${safeRound}`,
-    );
+/** Draws up to `count` distinct entries, weighted and without replacement. */
+function drawWeighted<T>(
+    pool: readonly T[],
+    count: number,
+    weightOf: (value: T) => number,
+    random: () => number,
+    prefer?: (value: T) => boolean,
+): T[] {
     const remaining = [...pool];
-    const stock: ItemDefinition[] = [];
+    const picked: T[] = [];
 
-    while (stock.length < SURVIVAL_SHOP_SIZE && remaining.length > 0) {
-        const commons = remaining.filter((item) => item.rarity === 'common');
-        const candidates = stock.length === 0 && commons.length > 0 ? commons : remaining;
-
+    while (picked.length < count && remaining.length > 0) {
+        const preferred = picked.length === 0 && prefer ? remaining.filter(prefer) : [];
+        const candidates = preferred.length > 0 ? preferred : remaining;
         const totalWeight = candidates.reduce(
-            (total, item) => total + shopWeight(item.rarity, safeRound),
+            (total, value) => total + Math.max(0, weightOf(value)),
             0,
         );
+        if (totalWeight <= 0) break;
+
         let roll = random() * totalWeight;
         let chosen = candidates[candidates.length - 1];
-
-        for (const item of candidates) {
-            roll -= shopWeight(item.rarity, safeRound);
+        for (const value of candidates) {
+            roll -= Math.max(0, weightOf(value));
             if (roll < 0) {
-                chosen = item;
+                chosen = value;
                 break;
             }
         }
 
-        stock.push(chosen);
+        picked.push(chosen);
         remaining.splice(remaining.indexOf(chosen), 1);
     }
 
-    return stock;
+    return picked;
+}
+
+/** Whether a pack content can resolve with the current catalogue and pool. */
+function contentAvailable(
+    content: SurvivalPackContent,
+    catalogue: ReadonlyMap<string, ItemDefinition>,
+    pool: readonly SurvivalPackEntity[],
+): boolean {
+    if (content.kind === 'item') return catalogue.has(content.itemId);
+
+    return pool.some((entry) => (
+        entry.entityType === content.entityType
+        && entry.entityId === content.entityId
+    ));
+}
+
+/**
+ * The offers a round's shelf holds.
+ *
+ * The market catalogue is the only source of stock: eligible packs first, then
+ * supplies filling the rest of the shelf. Both are gated by their importance's
+ * `minRound` and weighted by its `weight`. The draw is seeded by the round and,
+ * when the save has one, by its save seed, so the shelf is stable while the
+ * player shops, differs between saves, and rolls over only when the run
+ * advances. The first supply slot prefers a common, so a shelf is never six
+ * luxury offers the player cannot afford.
+ */
+export function survivalShopStock(
+    round: number,
+    market: SurvivalMarketConfig,
+    catalogue: readonly ItemDefinition[],
+    packPool: readonly SurvivalPackEntity[],
+    seed?: number,
+): SurvivalMarketOffer[] {
+    const safeRound = Math.max(1, Math.round(round));
+    const random = createSeededCombatRandom(
+        seed === undefined ? `survival-shop:${safeRound}` : `survival-shop:${seed}:${safeRound}`,
+    );
+    const catalogueById = new Map(catalogue.map((item) => [item.id, item]));
+
+    const eligiblePacks = market.packs
+        .filter((pack) => (
+            importanceWeight(market, pack.importance, safeRound) > 0
+            && pack.contents.some((content) => contentAvailable(content, catalogueById, packPool))
+        ))
+        .sort((a, b) => a.id.localeCompare(b.id));
+
+    const packs = drawWeighted(
+        eligiblePacks,
+        Math.min(market.packsPerShelf, eligiblePacks.length),
+        (pack) => importanceWeight(market, pack.importance, safeRound),
+        random,
+    );
+
+    const eligibleItems = market.items
+        .flatMap((entry) => {
+            const item = catalogueById.get(entry.itemId);
+            return item && importanceWeight(market, entry.importance, safeRound) > 0
+                ? [{ entry, item }]
+                : [];
+        })
+        .sort((a, b) => a.entry.itemId.localeCompare(b.entry.itemId));
+
+    const items = drawWeighted(
+        eligibleItems,
+        Math.max(0, market.shelfSize - packs.length),
+        ({ entry }) => importanceWeight(market, entry.importance, safeRound),
+        random,
+        ({ entry }) => entry.importance === 'common',
+    );
+
+    return [
+        ...items.map(({ entry, item }): SurvivalMarketOffer => ({
+            kind: 'item',
+            key: `item:${item.id}`,
+            item,
+            price: entry.price,
+            importance: entry.importance,
+        })),
+        ...packs.map((pack): SurvivalMarketOffer => ({
+            kind: 'pack',
+            key: `pack:${pack.id}`,
+            pack,
+            price: pack.price,
+            importance: pack.importance,
+        })),
+    ];
 }
 
 /** Whether the run can pay for one more of an item and still carry it. */
-export function canBuySurvivalItem(run: SurvivalRun, item: ItemDefinition): boolean {
-    if (run.coins < item.price) return false;
+export function canBuySurvivalItem(
+    run: SurvivalRun,
+    item: ItemDefinition,
+    price = item.price,
+): boolean {
+    if (run.coins < price) return false;
     const owned = run.inventory[item.id] ?? 0;
     return item.max_stack === null || owned < item.max_stack;
 }
 
 /** Buys one item into the run's bag; returns the run unchanged when illegal. */
-export function buySurvivalItem(run: SurvivalRun, item: ItemDefinition): SurvivalRun {
-    if (!canBuySurvivalItem(run, item)) return run;
+export function buySurvivalItem(
+    run: SurvivalRun,
+    item: ItemDefinition,
+    price = item.price,
+): SurvivalRun {
+    if (!canBuySurvivalItem(run, item, price)) return run;
 
     const inventory = { ...run.inventory };
     const added = addItem(inventory, item.id, 1);
     if (!added.ok) return run;
 
-    return { ...run, coins: run.coins - item.price, inventory };
+    return { ...run, coins: run.coins - price, inventory };
 }
 
 /** Threat score of any entity, used when a character has no authored rarity. */
@@ -241,18 +346,32 @@ export interface SurvivalPackEntity {
     rarity: ItemRarity;
 }
 
-/** One rarity's share of a pack's odds. */
-export interface SurvivalPackOdd {
+/** An item drawn from an opened pack. */
+export interface SurvivalPackItemPrize {
+    kind: 'item';
+    itemId: string;
+    quantity: number;
     rarity: ItemRarity;
-    weight: number;
-    chance: number;
 }
+
+/** A recruit drawn from an opened pack. */
+export interface SurvivalPackEntityPrize {
+    kind: 'entity';
+    entityType: SurvivalEntityType;
+    entityId: string;
+    rarity: ItemRarity;
+}
+
+/** Anything a pack can yield. */
+export type SurvivalPackPrize = SurvivalPackItemPrize | SurvivalPackEntityPrize;
 
 /** The outcome of opening a pack. */
 export interface SurvivalPackResult {
     run: SurvivalRun;
-    pulled: SurvivalPackEntity;
-    uid: string;
+    pack: SurvivalMarketPack;
+    prize: SurvivalPackPrize;
+    /** Roster uid of an entity prize; `null` when the prize is an item. */
+    uid: string | null;
 }
 
 /**
@@ -290,62 +409,61 @@ export function survivalPackPool(
     ));
 }
 
-/** Odds of each rarity actually present in a pool, normalized to 100%. */
-export function survivalPackOdds(pool: readonly SurvivalPackEntity[]): SurvivalPackOdd[] {
-    const available = new Set(pool.map((entry) => entry.rarity));
-    const rarities = SURVIVAL_RARITY_ORDER.filter((rarity) => available.has(rarity));
-    const totalWeight = rarities.reduce(
-        (total, rarity) => total + SURVIVAL_PACK_RARITY_WEIGHTS[rarity],
-        0,
-    );
-
-    return rarities.map((rarity) => {
-        const weight = SURVIVAL_PACK_RARITY_WEIGHTS[rarity];
-        return { rarity, weight, chance: totalWeight > 0 ? weight / totalWeight : 0 };
-    });
-}
-
 /**
- * Opens one pack: pay, roll a rarity, then draw uniformly inside that rarity.
+ * Opens one pack: pay, draw one weighted content, then resolve it.
  *
- * The roll only considers rarities the pool can actually provide, so a pool
- * without legendaries never wastes a legendary roll. Duplicate entities are
- * allowed and become a new instance with a `#2`, `#3`, … uid.
+ * An item content lands in the run bag, an entity content joins the roster
+ * (duplicates get a `#2`, `#3`, … uid). Contents the current catalogue or pool
+ * cannot supply are dropped before the roll, so a pack never charges for a
+ * prize it cannot give.
  */
 export function openSurvivalPack(
     run: SurvivalRun,
+    pack: SurvivalMarketPack,
     pool: readonly SurvivalPackEntity[],
+    catalogue: readonly ItemDefinition[],
     random: () => number = Math.random,
 ): SurvivalPackResult | null {
-    if (run.coins < SURVIVAL_PACK_PRICE || pool.length === 0) return null;
+    if (run.coins < pack.price) return null;
 
-    const byRarity = new Map<ItemRarity, SurvivalPackEntity[]>();
-    for (const entry of pool) {
-        const bucket = byRarity.get(entry.rarity);
-        if (bucket) bucket.push(entry);
-        else byRarity.set(entry.rarity, [entry]);
+    const catalogueById = new Map(catalogue.map((item) => [item.id, item]));
+    const available = pack.contents.filter((content) => (
+        contentAvailable(content, catalogueById, pool)
+    ));
+    const [content] = drawWeighted(available, 1, (entry) => entry.weight, random);
+    if (!content) return null;
+
+    if (content.kind === 'item') {
+        const item = catalogueById.get(content.itemId);
+        if (!item) return null;
+
+        const inventory = { ...run.inventory };
+        const added = addItem(inventory, item.id, content.quantity);
+        if (!added.ok) return null;
+
+        return {
+            run: {
+                ...run,
+                coins: run.coins - pack.price,
+                inventory,
+                packPulls: run.packPulls + 1,
+            },
+            pack,
+            prize: {
+                kind: 'item',
+                itemId: item.id,
+                quantity: content.quantity,
+                rarity: item.rarity,
+            },
+            uid: null,
+        };
     }
 
-    const rarities = SURVIVAL_RARITY_ORDER.filter((rarity) => byRarity.has(rarity));
-    if (rarities.length === 0) return null;
-
-    const totalWeight = rarities.reduce(
-        (total, rarity) => total + SURVIVAL_PACK_RARITY_WEIGHTS[rarity],
-        0,
-    );
-    let roll = random() * totalWeight;
-    let rarity = rarities[rarities.length - 1];
-    for (const candidate of rarities) {
-        roll -= SURVIVAL_PACK_RARITY_WEIGHTS[candidate];
-        if (roll < 0) {
-            rarity = candidate;
-            break;
-        }
-    }
-
-    const candidates = byRarity.get(rarity) ?? [];
-    if (candidates.length === 0) return null;
-    const pulled = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+    const pulled = pool.find((entry) => (
+        entry.entityType === content.entityType
+        && entry.entityId === content.entityId
+    ));
+    if (!pulled) return null;
 
     const baseUid = `${pulled.entityType}:${pulled.entityId}`;
     const used = new Set(run.roster.map((entry) => entry.uid));
@@ -359,21 +477,33 @@ export function openSurvivalPack(
     return {
         run: {
             ...run,
-            coins: run.coins - SURVIVAL_PACK_PRICE,
+            coins: run.coins - pack.price,
             roster: [
                 ...run.roster,
                 { uid, entityType: pulled.entityType, entityId: pulled.entityId },
             ],
             packPulls: run.packPulls + 1,
         },
-        pulled,
+        pack,
+        prize: {
+            kind: 'entity',
+            entityType: pulled.entityType,
+            entityId: pulled.entityId,
+            rarity: pulled.rarity,
+        },
         uid,
     };
 }
 
-/** Coins paid for selling one recruit of this rarity. */
-export function survivalSellPrice(rarity: ItemRarity): number {
-    return SURVIVAL_SELL_PRICES[rarity];
+/** Gold coins the entity's own loot table carries. */
+export function survivalLootValue(entity: EntitiesData | null | undefined): number {
+    return (entity?.loot ?? []).reduce((total, entry) => {
+        const itemId = entry.item_id ?? entry.item;
+        if (itemId !== 'gold_coin') return total;
+
+        const quantity = Math.max(1, Math.round(entry.quantity ?? 1));
+        return total + quantity;
+    }, 0);
 }
 
 /** Whether a roster entry is Arthur, who is never removable or sellable. */
@@ -381,11 +511,11 @@ export function isSurvivalArthur(entityType: SurvivalEntityType, entityId: strin
     return entityType === 'character' && entityId === SURVIVAL_CHARACTER_ID;
 }
 
-/** Sells one owned recruit; Arthur, unknown uids and non-positive prices are refused. */
+/** Sells one owned recruit for its loot gold; Arthur, unknown uids and invalid amounts are refused. */
 export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
-    if (!Number.isFinite(price) || price <= 0) return run;
+    if (!Number.isFinite(price) || price < 0) return run;
 
     return {
         ...run,
@@ -484,17 +614,6 @@ export function countGoldCoins(state: CombatState): number {
             ? total + event.quantity
             : total
     ), 0);
-}
-
-/**
- * The round-completion purse: one coin for every enemy the wave placed.
- *
- * The authored roster is the unit of payment, not the final battlefield. A big
- * slime that splits leaves several slimes behind, but it was still one enemy
- * placed at the start; split units must never inflate the reward.
- */
-export function survivalRoundCoinReward(enemiesPlaced: number): number {
-    return Math.max(0, Math.floor(enemiesPlaced)) * SURVIVAL_COIN_PER_DEFEATED_MOB;
 }
 
 /** How many enemies stand on the battlefield this round. */
@@ -672,17 +791,13 @@ export function createSurvivalEncounter({
 
 /**
  * The run after clearing one wave: health, coins and whatever is left in the
- * bag carry; everything else resets. The purse gains the loot log plus the
- * round-completion reward for the enemies the wave placed.
- *
- * `enemiesPlaced` is the encounter's authored enemy roster, not the final field:
- * a split adds units mid-fight but does not add enemies to pay for.
+ * bag carry; everything else resets. The purse gains only the gold coins in the
+ * fight's loot log — the entities' own `loot:` tables are the sole payout.
  */
 export function resolveSurvivalVictory(
     run: SurvivalRun,
     state: CombatState,
     round: number,
-    enemiesPlaced: number,
     inventory: EntityInventoryState = run.inventory,
 ): SurvivalRun {
     const arthur = state.units.find((unit) => (
@@ -694,7 +809,7 @@ export function resolveSurvivalVictory(
         round: round + 1,
         hp: arthur ? Math.max(1, Math.round(arthur.currentHp)) : run.hp,
         maxHp: arthur ? Math.max(1, Math.round(arthur.stats.maxHp)) : run.maxHp,
-        coins: run.coins + countGoldCoins(state) + survivalRoundCoinReward(enemiesPlaced),
+        coins: run.coins + countGoldCoins(state),
         inventory: { ...inventory },
         bestRound: Math.max(run.bestRound, round),
         active: true,

@@ -1,8 +1,12 @@
+import { getItemDefinition } from '@/services/inventory/itemService';
 import { getEntityImages } from '@/services/entityImageService';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
 import type { ItemRarity } from '@/types/InventoryType';
-import type { SurvivalEntityType } from '@/types/SurvivalType';
-import { characterRarity, mobRarity } from './survivalModel';
+import type {
+    SurvivalEntityType,
+    SurvivalMarketPack,
+} from '@/types/SurvivalType';
+import { characterRarity, mobRarity, type SurvivalPackPrize } from './survivalModel';
 
 /** Everything a card or the reveal screen needs to show one recruited entity. */
 export interface SurvivalEntityDisplay {
@@ -99,4 +103,105 @@ export function survivalEntityDisplay(
             name: mob.name,
         })[0]?.url,
     };
+}
+
+/** Everything the reveal screen needs, whether the prize is a recruit or an item. */
+export interface SurvivalRevealDisplay {
+    kind: 'entity' | 'item';
+    name: string;
+    description: string;
+    rarity: ItemRarity;
+    imageUrl?: string;
+    entityType?: SurvivalEntityType;
+    quantity?: number;
+}
+
+/** Resolves an opened pack's prize into reveal data; `null` when stale. */
+export function survivalRevealDisplay(
+    prize: SurvivalPackPrize,
+    characters: readonly CharacterData[],
+    mobs: readonly MobData[],
+): SurvivalRevealDisplay | null {
+    if (prize.kind === 'entity') {
+        const entity = survivalEntityDisplay(
+            prize.entityType,
+            prize.entityId,
+            characters,
+            mobs,
+        );
+        if (!entity) return null;
+
+        return {
+            kind: 'entity',
+            name: entity.name,
+            description: entity.description,
+            rarity: entity.rarity,
+            imageUrl: entity.imageUrl,
+            entityType: entity.entityType,
+        };
+    }
+
+    const item = getItemDefinition(prize.itemId);
+    if (!item) return null;
+
+    return {
+        kind: 'item',
+        name: item.name,
+        description: item.description,
+        rarity: prize.rarity,
+        quantity: prize.quantity,
+    };
+}
+
+/** One line of a pack's contents, ready to render with its odds. */
+export interface SurvivalPackContentLine {
+    key: string;
+    /** Resolved item or entity name. */
+    label: string;
+    quantity: number;
+    /** Share of the pack, from 0 to 1. */
+    chance: number;
+}
+
+/**
+ * Flattens a pack's weighted contents into display lines.
+ *
+ * Chances are each content's share of the pack. Unavailable contents are
+ * dropped before the draw, so a displayed share is optimistic when the current
+ * pool cannot supply that line.
+ */
+export function survivalPackContentLines(
+    pack: SurvivalMarketPack,
+    characters: readonly CharacterData[],
+    mobs: readonly MobData[],
+): SurvivalPackContentLine[] {
+    const totalWeight = pack.contents.reduce((total, content) => total + content.weight, 0);
+    if (totalWeight <= 0) return [];
+
+    return pack.contents.map((content, index) => {
+        const chance = content.weight / totalWeight;
+
+        if (content.kind === 'item') {
+            return {
+                key: `${index}:item:${content.itemId}`,
+                label: getItemDefinition(content.itemId)?.name ?? content.itemId,
+                quantity: content.quantity,
+                chance,
+            };
+        }
+
+        const display = survivalEntityDisplay(
+            content.entityType,
+            content.entityId,
+            characters,
+            mobs,
+        );
+
+        return {
+            key: `${index}:entity:${content.entityType}:${content.entityId}`,
+            label: display?.name ?? content.entityId,
+            quantity: 1,
+            chance,
+        };
+    });
 }

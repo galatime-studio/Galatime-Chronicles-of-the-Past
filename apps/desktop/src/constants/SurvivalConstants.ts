@@ -10,27 +10,6 @@ export const SURVIVAL_ARTHUR_UID = `character:${SURVIVAL_CHARACTER_ID}`;
 /** How many recruits fit on each lane of the formation. */
 export const SURVIVAL_TEAM_LINE_SIZE = 3;
 
-/** Coins charged for one recruit pack. */
-export const SURVIVAL_PACK_PRICE = 20;
-
-/** Relative odds of each rarity coming out of a recruit pack. */
-export const SURVIVAL_PACK_RARITY_WEIGHTS: Record<ItemRarity, number> = {
-    common: 55,
-    uncommon: 25,
-    rare: 12,
-    epic: 6,
-    legendary: 2,
-};
-
-/** Coins paid for selling a recruit of each rarity. */
-export const SURVIVAL_SELL_PRICES: Record<ItemRarity, number> = {
-    common: 3,
-    uncommon: 6,
-    rare: 10,
-    epic: 14,
-    legendary: 18,
-};
-
 /** Rarities from weakest to strongest. */
 export const SURVIVAL_RARITY_ORDER: readonly ItemRarity[] = [
     'common',
@@ -62,40 +41,6 @@ export const SURVIVAL_WAVE_BUDGET_GROWTH = 3;
 
 /** Threat points that make up one wave difficulty point. */
 export const SURVIVAL_WAVE_COST_DIVISOR = 50;
-
-/** Coins paid for every enemy left defeated when a wave is cleared. */
-export const SURVIVAL_COIN_PER_DEFEATED_MOB = 1;
-
-/** How many distinct supplies a round's shelf holds. */
-export const SURVIVAL_SHOP_SIZE = 6;
-
-/**
- * Relative odds of each rarity being drawn onto a shelf.
- *
- * Common supplies dominate so the shelf is usually affordable; the best items
- * stay rare enough that finding one is a decision, not a routine.
- */
-export const SURVIVAL_SHOP_RARITY_WEIGHTS: Record<ItemRarity, number> = {
-    common: 60,
-    uncommon: 25,
-    rare: 10,
-    epic: 4,
-    legendary: 1,
-};
-
-/**
- * First round a rarity may appear on a shelf.
- *
- * The weight table alone would let a legendary slip into round 1; gating by
- * round turns the weights into a proper difficulty curve.
- */
-export const SURVIVAL_SHOP_RARITY_MIN_ROUND: Record<ItemRarity, number> = {
-    common: 1,
-    uncommon: 1,
-    rare: 2,
-    epic: 4,
-    legendary: 6,
-};
 
 /** A run that has not started yet. */
 export function createDefaultSurvivalRun(): SurvivalRun {

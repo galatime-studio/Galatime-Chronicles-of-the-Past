@@ -6,7 +6,7 @@ import CommonPopup from '@/components/common/CommonPopup';
 import { SURVIVAL_TEAM_LINE_SIZE } from '@/constants/SurvivalConstants';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
-import { isSurvivalArthur, survivalSellPrice } from './survivalModel';
+import { isSurvivalArthur, survivalLootValue } from './survivalModel';
 import {
     RARITY_BORDER,
     RARITY_CLASS,
@@ -28,6 +28,8 @@ interface RosterView {
     arthur: boolean;
     line: SurvivalLine | null;
     copy: string;
+    /** Gold coins the recruit's own loot table carries. */
+    sellPrice: number;
 }
 
 interface SellTarget {
@@ -44,7 +46,7 @@ const LINES: readonly SurvivalLine[] = ['front', 'rear'];
  * The board always has three places per lane, so an empty lane reads as space
  * to fill rather than a missing section. Arthur can be moved between lanes but
  * never removed or sold; every other recruit can be repositioned or sold for
- * the price its rarity commands.
+ * the gold coins its own `loot:` table carries.
  */
 export function SurvivalTeam({
     run,
@@ -62,6 +64,9 @@ export function SurvivalTeam({
 
         const copyIndex = entry.uid.indexOf('#');
         const slot = run.team.find((candidate) => candidate.uid === entry.uid);
+        const entity = entry.entityType === 'character'
+            ? characters.find((candidate) => candidate.id === entry.entityId)
+            : mobs.find((candidate) => candidate.id === entry.entityId);
 
         return [{
             uid: entry.uid,
@@ -69,6 +74,7 @@ export function SurvivalTeam({
             arthur: isSurvivalArthur(entry.entityType, entry.entityId),
             line: slot?.line ?? null,
             copy: copyIndex >= 0 ? entry.uid.slice(copyIndex) : '',
+            sellPrice: survivalLootValue(entity),
         }];
     }), [run.roster, run.team, characters, mobs]);
 
@@ -254,11 +260,11 @@ export function SurvivalTeam({
                                                 onPress={() => setSellTarget({
                                                     uid: view.uid,
                                                     name: `${view.display.name}${view.copy}`,
-                                                    price: survivalSellPrice(view.display.rarity),
+                                                    price: view.sellPrice,
                                                 })}
                                             >
                                                 {t('survival.team.sell', {
-                                                    price: survivalSellPrice(view.display.rarity),
+                                                    price: view.sellPrice,
                                                 })}
                                             </CommonButton>
                                         )}

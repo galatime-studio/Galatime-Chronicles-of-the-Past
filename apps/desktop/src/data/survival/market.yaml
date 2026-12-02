@@ -1,0 +1,151 @@
+
+shelf_size: 6
+packs_per_shelf: 1
+
+importance:
+  - id: common
+    weight: 60
+    min_round: 1
+  - id: uncommon
+    weight: 25
+    min_round: 1
+  - id: rare
+    weight: 10
+    min_round: 2
+  - id: epic
+    weight: 4
+    min_round: 4
+  - id: legendary
+    weight: 1
+    min_round: 6
+
+items:
+  - id: hp_potion
+    importance: common
+    price: 3
+  - id: hp_potion_plus
+    importance: uncommon
+    price: 6
+  - id: mega_hp_potion
+    importance: rare
+    price: 12
+  - id: team_hp_potion
+    importance: uncommon
+    price: 5
+  - id: mn_potion
+    importance: common
+    price: 3
+  - id: mn_potion_plus
+    importance: uncommon
+    price: 6
+  - id: mega_mn_potion
+    importance: rare
+    price: 12
+  - id: team_mn_potion
+    importance: uncommon
+    price: 5
+  - id: sn_potion
+    importance: common
+    price: 3
+  - id: sn_potion_plus
+    importance: uncommon
+    price: 6
+  - id: mega_sn_potion
+    importance: rare
+    price: 12
+  - id: elixir
+    importance: rare
+    price: 8
+  - id: mega_elixir
+    importance: legendary
+    price: 40
+  - id: team_elixir
+    importance: epic
+    price: 14
+
+packs:
+  - id: recruit
+    name: Wanderer's pack
+    description: A sealed pack. A named ally or a creature steps out; the odds are written on the seal.
+    importance: uncommon
+    price: 8
+    contents:
+      - kind: entity
+        entity_type: mob
+        id: slime
+        weight: 18
+      - kind: entity
+        entity_type: mob
+        id: small_slime
+        weight: 14
+      - kind: entity
+        entity_type: mob
+        id: cave_crab
+        weight: 12
+      - kind: entity
+        entity_type: mob
+        id: hopper
+        weight: 10
+      - kind: entity
+        entity_type: mob
+        id: rock_ant
+        weight: 10
+      - kind: entity
+        entity_type: mob
+        id: harpy
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: shade
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: shadow
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: crystal_mage
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: fire_cloak
+        weight: 3
+      - kind: entity
+        entity_type: mob
+        id: voltantu
+        weight: 2
+      - kind: entity
+        entity_type: character
+        id: alice
+        weight: 2
+      - kind: entity
+        entity_type: character
+        id: neven
+        weight: 1
+
+  - id: supply
+    name: Supply cache
+    description: A sealed crate of field supplies, packed around two doses of the same remedy.
+    importance: rare
+    price: 6
+    contents:
+      - kind: item
+        id: hp_potion
+        quantity: 2
+        weight: 6
+      - kind: item
+        id: mn_potion
+        quantity: 2
+        weight: 5
+      - kind: item
+        id: sn_potion
+        quantity: 2
+        weight: 4
+      - kind: item
+        id: team_hp_potion
+        quantity: 1
+        weight: 3
+      - kind: item
+        id: elixir
+        quantity: 1
+        weight: 2

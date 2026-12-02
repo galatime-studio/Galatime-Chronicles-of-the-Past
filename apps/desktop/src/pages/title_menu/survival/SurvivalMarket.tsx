@@ -11,11 +11,10 @@ import type { ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
-import { canBuySurvivalItem, type SurvivalPackEntity } from './survivalModel';
+import { canBuySurvivalItem, type SurvivalMarketOffer } from './survivalModel';
 import { SurvivalCharacter } from './SurvivalCharacter';
-import { SurvivalPacks } from './SurvivalPacks';
 import { SurvivalTeam } from './SurvivalTeam';
-import { RARITY_CLASS } from './survivalPresentation';
+import { RARITY_CLASS, survivalPackContentLines } from './survivalPresentation';
 
 interface SurvivalMarketProps {
     run: SurvivalRun;
@@ -24,21 +23,18 @@ interface SurvivalMarketProps {
     ready: boolean;
     canHeal: boolean;
     clearedRound: number | null;
-    /** The six supplies drawn for this round. */
-    stock: readonly ItemDefinition[];
+    /** The supplies and packs drawn for this round. */
+    stock: readonly SurvivalMarketOffer[];
     /** Experience and unspent skill points, shared with the character page. */
     progression: PlayerProgression;
     /** Arthur's authored stats, before bought increases. */
     baseStats: BaseStats | null;
-    /** Every authored character, used by the team board and pack pool. */
+    /** Every authored character, used by the team board and pack contents. */
     characters: readonly CharacterData[];
-    /** Every authored mob, used by the team board and pack pool. */
+    /** Every authored mob, used by the team board and pack contents. */
     mobs: readonly MobData[];
-    /** Entities this run's recruit pack may draw. */
-    packPool: readonly SurvivalPackEntity[];
     onHeal: () => void;
-    onBuy: (itemId: string) => void;
-    onBuyPack: () => void;
+    onBuy: (offer: SurvivalMarketOffer) => void;
     onSetTeamSlot: (uid: string, line: SurvivalLine | null) => void;
     onSell: (uid: string, price: number) => void;
     onImproveStat: (stat: PlayerStatKey) => void;
@@ -46,7 +42,7 @@ interface SurvivalMarketProps {
     onSettings: () => void;
 }
 
-type MarketTabId = 'shop' | 'packs' | 'team' | 'inventory' | 'character' | 'skillTree' | 'fountain';
+type MarketTabId = 'shop' | 'team' | 'inventory' | 'character' | 'skillTree' | 'fountain';
 
 interface MarketTab {
     id: MarketTabId;
@@ -123,6 +119,18 @@ function ShelfItemArt() {
     );
 }
 
+/** Pack art placeholder, tinted so a sealed pack reads apart from a supply. */
+function ShelfPackArt() {
+    return (
+        <div className="relative flex h-28 items-center justify-center" aria-hidden="true">
+            <div className="absolute inset-x-4 bottom-2 h-1.5 border-t-game border-white/15 bg-galatime-darkHover" />
+            <div className="relative z-10 mb-3 flex size-14 items-center justify-center border-game border-galatime-accent/40 bg-galatime-accent/10">
+                <UnknownIcon className="h-9 w-9 text-galatime-accent/50" />
+            </div>
+        </div>
+    );
+}
+
 /**
  * The Survival Mode marketplace, drawn as a game shop instead of a settings card.
  *
@@ -143,10 +151,8 @@ export function SurvivalMarket({
     baseStats,
     characters,
     mobs,
-    packPool,
     onHeal,
     onBuy,
-    onBuyPack,
     onSetTeamSlot,
     onSell,
     onImproveStat,
@@ -155,7 +161,7 @@ export function SurvivalMarket({
 }: SurvivalMarketProps) {
     const { t } = useTranslation(['survival', 'common', 'settings']);
     const [activeTab, setActiveTab] = useState<MarketTabId>('shop');
-    const [selectedId, setSelectedId] = useState('');
+    const [selectedKey, setSelectedKey] = useState('');
 
     const portrait = useMemo(
         () => getEntityImages({ type: 'character', id: 'arthur', name: 'Arthur' })[0]?.url,
@@ -172,14 +178,20 @@ export function SurvivalMarket({
     ), [run.inventory]);
 
     // A stale selection (the shelf rolled over) falls back to the first slot.
-    const selected = stock.find((item) => item.id === selectedId) ?? stock[0] ?? null;
-    const selectedOwned = selected ? run.inventory[selected.id] ?? 0 : 0;
-    const selectedCanBuy = selected !== null && ready && canBuySurvivalItem(run, selected);
+    const selected = stock.find((offer) => offer.key === selectedKey) ?? stock[0] ?? null;
+    const selectedOwned = selected?.kind === 'item' ? run.inventory[selected.item.id] ?? 0 : 0;
+    const selectedCanBuy = selected !== null && ready && (
+        selected.kind === 'item'
+            ? canBuySurvivalItem(run, selected.item, selected.price)
+            : run.coins >= selected.price
+    );
     const buyHint = !selected
         ? undefined
         : run.coins < selected.price
             ? t('survival.shop.needCoins')
-            : selected.max_stack !== null && selectedOwned >= selected.max_stack
+            : selected.kind === 'item'
+                && selected.item.max_stack !== null
+                && selectedOwned >= selected.item.max_stack
                 ? t('survival.shop.stackFull')
                 : undefined;
 
@@ -194,12 +206,6 @@ export function SurvivalMarket({
         {
             id: 'shop',
             labelKey: 'survival.tabs.shop',
-            disabled: false,
-        },
-        {
-            id: 'packs',
-            labelKey: 'survival.tabs.packs',
-            icon: <UnknownIcon className={TAB_ICON_CLASS} />,
             disabled: false,
         },
         {
@@ -334,9 +340,7 @@ export function SurvivalMarket({
                 </aside>
 
                 <section className="flex flex-col gap-3 lg:min-h-0">
-                    {activeTab === 'packs' ? (
-                        <SurvivalPacks run={run} pool={packPool} onBuy={onBuyPack} />
-                    ) : activeTab === 'team' ? (
+                    {activeTab === 'team' ? (
                         <SurvivalTeam
                             run={run}
                             characters={characters}
@@ -460,21 +464,22 @@ export function SurvivalMarket({
                                         </p>
                                     ) : (
                                         <div className="grid auto-rows-fr grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:h-full">
-                                            {stock.map((item) => {
-                                                const active = item.id === selected?.id;
+                                            {stock.map((offer) => {
+                                                const active = offer.key === selected?.key;
+                                                const name = offer.kind === 'item' ? offer.item.name : offer.pack.name;
                                                 return (
                                                     <button
-                                                        key={item.id}
+                                                        key={offer.key}
                                                         type="button"
                                                         aria-pressed={active}
                                                         aria-label={t('survival.shop.select', {
-                                                            name: item.name,
-                                                            price: item.price,
+                                                            name,
+                                                            price: offer.price,
                                                         })}
                                                         onMouseEnter={() => playSfx('hover')}
                                                         onClick={() => {
                                                             playSfx('click');
-                                                            setSelectedId(item.id);
+                                                            setSelectedKey(offer.key);
                                                         }}
                                                         className={`relative flex min-h-40 flex-col border-game bg-galatime-darkHover/70 p-2 text-left outline-offset-2 transition-colors duration-200 focus-visible:outline focus-visible:outline-game focus-visible:outline-galatime-primary ${active
                                                             ? 'border-galatime-warning outline outline-game outline-galatime-warning/40'
@@ -482,23 +487,25 @@ export function SurvivalMarket({
                                                     >
                                                         <span className="absolute right-2 top-2 z-10 flex items-center gap-1 border-game border-galatime-warning/50 bg-galatime-background px-1.5 py-0.5 text-xs text-galatime-warning">
                                                             <CommonImage src="/images/ui/coin.png" alt="" className="size-3" />
-                                                            {item.price}
+                                                            {offer.price}
                                                         </span>
 
-                                                        <ShelfItemArt />
+                                                        {offer.kind === 'item' ? <ShelfItemArt /> : <ShelfPackArt />}
 
                                                         <span className="mt-3 px-0.5 text-xs uppercase tracking-[0.1em] text-white">
-                                                            {item.name}
+                                                            {name}
                                                         </span>
-                                                        <span className="mt-1 px-0.5 text-xs uppercase tracking-[0.12em] text-galatime-stats-health">
-                                                            {itemEffectSummary(item)}
+                                                        <span className={`mt-1 px-0.5 text-xs uppercase tracking-[0.12em] ${offer.kind === 'item' ? 'text-galatime-stats-health' : 'text-galatime-accent'}`}>
+                                                            {offer.kind === 'item'
+                                                                ? itemEffectSummary(offer.item)
+                                                                : t('survival.shop.pack')}
                                                         </span>
                                                         <span className="mt-auto flex items-center justify-between gap-2 px-0.5 pt-3">
                                                             <span className="text-xs uppercase tracking-[0.2em] text-white/30">
-                                                                {item.category}
+                                                                {offer.kind === 'item' ? offer.item.category : t('survival.shop.contents')}
                                                             </span>
-                                                            <span className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[item.rarity]}`}>
-                                                                {t(`survival.rarity.${item.rarity}`)}
+                                                            <span className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[offer.importance]}`}>
+                                                                {t(`survival.rarity.${offer.importance}`)}
                                                             </span>
                                                         </span>
                                                     </button>
@@ -514,10 +521,10 @@ export function SurvivalMarket({
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                             <p className="text-xs uppercase tracking-[0.12em] text-white">
-                                                {selected.name}
+                                                {selected.kind === 'item' ? selected.item.name : selected.pack.name}
                                             </p>
-                                            <span className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[selected.rarity]}`}>
-                                                {t(`survival.rarity.${selected.rarity}`)}
+                                            <span className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[selected.importance]}`}>
+                                                {t(`survival.rarity.${selected.importance}`)}
                                             </span>
                                             {selectedOwned > 0 && (
                                                 <span className="text-xs uppercase tracking-[0.12em] text-white/40">
@@ -526,8 +533,26 @@ export function SurvivalMarket({
                                             )}
                                         </div>
                                         <p className="mt-1 text-xs leading-relaxed text-white/55">
-                                            {selected.description}
+                                            {selected.kind === 'item' ? selected.item.description : selected.pack.description}
                                         </p>
+                                        {selected.kind === 'pack' && (
+                                            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                                                {survivalPackContentLines(selected.pack, characters, mobs).map((line) => (
+                                                    <li
+                                                        key={line.key}
+                                                        className="flex items-baseline justify-between gap-2 text-xs"
+                                                    >
+                                                        <span className="truncate text-white/60">
+                                                            {line.label}
+                                                            {line.quantity > 1 ? ` ×${line.quantity}` : ''}
+                                                        </span>
+                                                        <span className="shrink-0 text-white/35">
+                                                            {Math.round(line.chance * 100)}%
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
                                     </div>
                                     <div className="flex items-center justify-between gap-3 sm:justify-end">
                                         <span className="flex items-center gap-1.5 text-base text-galatime-warning">
@@ -539,7 +564,7 @@ export function SurvivalMarket({
                                                 variant="outline"
                                                 disabled={!selectedCanBuy}
                                                 title={buyHint}
-                                                onPress={() => onBuy(selected.id)}
+                                                onPress={() => onBuy(selected)}
                                             >
                                                 {t('survival.shop.buy')}
                                             </CommonButton>

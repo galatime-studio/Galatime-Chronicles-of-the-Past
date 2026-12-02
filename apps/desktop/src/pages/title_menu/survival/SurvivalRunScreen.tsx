@@ -9,7 +9,8 @@ import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
 import { resolveUnitSprite } from '@/services/combatSpriteService';
 import { getEntityImages } from '@/services/entityImageService';
-import { getItemDefinition, loadItemCatalogue } from '@/services/inventory/itemService';
+import { loadItemCatalogue } from '@/services/inventory/itemService';
+import { loadSurvivalMarket } from '@/services/survival/marketService';
 import type { SaveData } from '@/services/saveService';
 import {
     combatStatBonuses,
@@ -46,13 +47,13 @@ import {
     survivalCurrentHp,
     survivalMaxHp,
     survivalPackPool,
-    survivalRoundCoinReward,
     survivalRoundHour,
     survivalShopStock,
+    type SurvivalMarketOffer,
 } from './survivalModel';
 import {
-    survivalEntityDisplay,
-    type SurvivalEntityDisplay,
+    survivalRevealDisplay,
+    type SurvivalRevealDisplay,
 } from './survivalPresentation';
 
 interface SurvivalRunScreenProps {
@@ -88,7 +89,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const [waveMobs, setWaveMobs] = useState<MobData[] | null>(null);
     const [characters, setCharacters] = useState<CharacterData[] | null>(null);
     const [arthurBaseStats, setArthurBaseStats] = useState<BaseStats | null>(null);
-    const [packReveal, setPackReveal] = useState<SurvivalEntityDisplay | null>(null);
+    const [packReveal, setPackReveal] = useState<SurvivalRevealDisplay | null>(null);
     // The first-round launch must happen once, even across the state updates it causes.
     const autoStarted = useRef(false);
     /** Guards the pack against a double click paying twice. */
@@ -138,11 +139,13 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         () => survivalPackPool(characters ?? [], waveMobs ?? []),
         [characters, waveMobs],
     );
+    const market = useMemo(() => loadSurvivalMarket(), []);
+    const catalogue = useMemo(() => [...loadItemCatalogue().values()], []);
     // The shelf is derived from the save seed and the round, so it changes
     // only when the run advances — never between two renders of the same visit.
     const shopStock = useMemo(
-        () => survivalShopStock(run.round, [...loadItemCatalogue().values()], record.seed),
-        [run.round, record.seed],
+        () => survivalShopStock(run.round, market, catalogue, packPool, record.seed),
+        [run.round, market, catalogue, packPool, record.seed],
     );
 
     // One stream per wave: reloading the same round restarts the same fight
@@ -154,37 +157,41 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         random: createSeededCombatRandom(`survival-combat:${record.seed}:${run.round}`),
     }), [record.difficulty, record.seed, run.round]);
 
-    const buyItem = useCallback((itemId: string) => {
-        const item = getItemDefinition(itemId);
-        if (!item) return;
+    const buyOffer = useCallback((offer: SurvivalMarketOffer) => {
+        if (offer.kind === 'item') {
+            const nextRun = buySurvivalItem(run, offer.item, offer.price);
+            if (nextRun === run) return;
+            void persist({ ...record, survival: nextRun });
+            return;
+        }
 
-        const nextRun = buySurvivalItem(run, item);
-        if (nextRun === run) return;
-        void persist({ ...record, survival: nextRun });
-    }, [run, record, persist]);
-
-    const buyPack = useCallback(() => {
         if (packOpening.current || packReveal || !characters || !waveMobs) return;
 
         const result = openSurvivalPack(
             run,
+            offer.pack,
             packPool,
-            createSeededCombatRandom(`survival-pack:${record.seed}:${run.packPulls}`),
+            catalogue,
+            createSeededCombatRandom(`survival-pack:${record.seed}:${offer.pack.id}:${run.packPulls}`),
         );
         if (!result) return;
 
-        const display = survivalEntityDisplay(
-            result.pulled.entityType,
-            result.pulled.entityId,
-            characters,
-            waveMobs,
-        );
+        const display = survivalRevealDisplay(result.prize, characters, waveMobs);
         if (!display) return;
 
         packOpening.current = true;
         setPackReveal(display);
         void persist({ ...record, survival: result.run });
-    }, [packReveal, characters, waveMobs, run, packPool, record, persist]);
+    }, [
+        run,
+        record,
+        packPool,
+        catalogue,
+        packReveal,
+        characters,
+        waveMobs,
+        persist,
+    ]);
 
     const closePackReveal = useCallback(() => {
         packOpening.current = false;
@@ -284,12 +291,11 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 )
                 : undefined;
 
-            const nextRun = resolveSurvivalVictory(run, state, run.round, enemiesPlaced, inventory);
+            const nextRun = resolveSurvivalVictory(run, state, run.round, inventory);
             const gain = gainExperience(record.progression, defeatedEnemyExperience(state));
             setVictory({
                 round: run.round,
                 defeated: enemiesPlaced,
-                roundReward: survivalRoundCoinReward(enemiesPlaced),
                 loot: countGoldCoins(state),
                 coins: nextRun.coins,
                 nextRound: nextRun.round,
@@ -460,10 +466,8 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 baseStats={arthurBaseStats}
                 characters={characters ?? []}
                 mobs={waveMobs ?? []}
-                packPool={packPool}
                 onHeal={heal}
-                onBuy={buyItem}
-                onBuyPack={buyPack}
+                onBuy={buyOffer}
                 onSetTeamSlot={setTeamSlot}
                 onSell={sellEntity}
                 onImproveStat={improveCharacterStat}
