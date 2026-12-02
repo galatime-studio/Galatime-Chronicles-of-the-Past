@@ -10,8 +10,8 @@
  * derives the step list from this table instead of hard-coding one per mode.
  *
  * `hasAllies` describes the mode at runtime; `configuresAllyControl` says whether
- * the setup still asks who controls them. Survival has no allies yet but keeps the
- * preference so a future update can start using it without migrating saves.
+ * the setup asks who controls them. Survival fields recruited allies, so its
+ * saved ally-control choice now governs who the player commands in a wave.
  */
 export const GAME_MODES = {
   story: {
@@ -41,7 +41,7 @@ export const GAME_MODES = {
     hasCombat: true,
     hasDialogue: false,
     hasExploration: false,
-    hasAllies: false,
+    hasAllies: true,
     configuresAllyControl: true,
   },
 } as const;

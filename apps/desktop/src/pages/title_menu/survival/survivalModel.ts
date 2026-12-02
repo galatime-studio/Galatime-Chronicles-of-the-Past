@@ -7,6 +7,7 @@
  * to the run.
  */
 
+import type { AllyControl } from '../../../constants/AllyControlConstants';
 import {
     SURVIVAL_CHARACTER_ID,
     SURVIVAL_HEAL_COST,
@@ -22,6 +23,7 @@ import {
 import { threatScore } from '../../../services/combat/threatScore';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
 import { addItem } from '../../../services/inventory/entityInventoryService';
+import { applyAllyControl } from '../../../utils/allyControlUtils';
 import type { CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
 import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
 import type {
@@ -50,6 +52,8 @@ export interface SurvivalWaveOptions {
     name: string;
     /** Bought stat increases applied to Arthur on top of his authored stats. */
     characterStats?: Partial<CombatStats>;
+    /** Who commands the team; defaults to the most hands-on option. */
+    allyControl?: AllyControl;
     /** Injectable randomness, so tests can pin a composition. */
     random?: () => number;
 }
@@ -562,14 +566,18 @@ export function setSurvivalTeamSlot(
 /**
  * The allies a wave starts with.
  *
- * Every recruit on the formation is player-controlled. Only Arthur carries the
- * run's inventory, bought stat increases and current health into the fight;
- * recruits always enter at full health. Arthur is unshifted if a malformed run
- * somehow lacks him.
+ * Every recruit on the formation is built, but who the player commands follows
+ * the save's ally-control preference: the protagonist plus every recruit under
+ * `alliesPlayer`, only Arthur under `player`, and Arthur alone — no recruits on
+ * the field — under `playerOnly`. Only Arthur carries the run's inventory,
+ * bought stat increases and current health into the fight; recruits always
+ * enter at full health. Arthur is unshifted if a malformed run somehow lacks
+ * him.
  */
 export function survivalAllies(
     run: SurvivalRun,
     characterStats?: Partial<CombatStats>,
+    allyControl: AllyControl = 'alliesPlayer',
 ): CombatEncounterMember[] {
     const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
     const allies: CombatEncounterMember[] = [];
@@ -604,7 +612,11 @@ export function survivalAllies(
         });
     }
 
-    return allies;
+    return applyAllyControl(
+        allies,
+        allyControl,
+        (member) => isSurvivalArthur(member.entityType, member.entityId),
+    );
 }
 
 /** Gold coins found in the fight's final log. */
@@ -730,13 +742,13 @@ function memberOf(mob: MobData, line: 'front' | 'rear', scale: number, hold?: nu
 /**
  * Builds the encounter for one round.
  *
- * The team fights under player control; only Arthur carries the run's health,
- * inventory and bought stat increases. The enemies are drawn from the mob
- * catalogue the caller passes until the round's difficulty budget runs out: a
- * growing field group plus, from the third round on, off-field waves that
- * deploy as the rear line empties. Each pick costs {@link mobWaveCost} points
- * and may cost at most half of the remaining budget, so stronger bodies only
- * appear on later rounds — and only alongside cheaper ones.
+ * The team fights under the save's ally-control preference; only Arthur carries
+ * the run's health, inventory and bought stat increases. The enemies are drawn
+ * from the mob catalogue the caller passes until the round's difficulty budget
+ * runs out: a growing field group plus, from the third round on, off-field
+ * waves that deploy as the rear line empties. Each pick costs {@link mobWaveCost}
+ * points and may cost at most half of the remaining budget, so stronger bodies
+ * only appear on later rounds — and only alongside cheaper ones.
  */
 export function createSurvivalEncounter({
     round,
@@ -744,6 +756,7 @@ export function createSurvivalEncounter({
     mobs,
     name,
     characterStats,
+    allyControl,
     random = Math.random,
 }: SurvivalWaveOptions): CombatEncounter {
     const scale = 1 + Math.max(0, round - 1) * SURVIVAL_ROUND_SCALING;
@@ -784,7 +797,7 @@ export function createSurvivalEncounter({
     return {
         id: `survival_round_${round}`,
         name,
-        allies: survivalAllies(run, characterStats),
+        allies: survivalAllies(run, characterStats, allyControl),
         enemies,
     };
 }

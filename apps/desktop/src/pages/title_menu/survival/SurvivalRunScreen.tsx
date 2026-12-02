@@ -246,6 +246,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             mobs: waveMobs,
             name: t('survival.arena'),
             characterStats,
+            allyControl: record.allyControl,
             random: createSeededCombatRandom(`survival-wave:${record.seed}:${nextRun.round}`),
         });
         waveEnemiesPlaced.current = nextEncounter.enemies.length;
