@@ -46,12 +46,13 @@ export function flipDialogueTextSpeed(msPerChar: number): number {
 }
 
 /**
- * Rows of text the box shows before a line is paginated.
+ * Rows used before the box has measured itself.
  *
- * The height of a row is not a constant here. The spoken line scales with the
- * window â€” `--dialogue-text-size` / `--dialogue-line-height` in `globals.css` â€”
- * because a fixed 32px row was the smallest thing on screen at a large
- * proportion. The box is still exactly `maxRows` of those rows tall, and the
+ * The box fits as many rows of the current line height as its own height allows
+ * (`GameDialogue` measures the prose area), so this is only the first-render
+ * placeholder; pagination corrects itself before the frame is painted. The height
+ * of a row is not a constant: the spoken line scales with the window through
+ * `--dialogue-text-size` / `--dialogue-line-height` in `globals.css`, and the
  * hidden measuring mirror reads the same two variables, so pagination stays in
  * step with the render.
  */
@@ -124,14 +125,12 @@ export const DIALOGUE_SPRITE_HEIGHT_TO_WIDTH = 6 / 5;
 /**
  * Room the dialogue box takes at the bottom of a dialogue surface, in layout px.
  *
- * The name plate (`text-xl`, compact under the root's small leading), two rows of
- * `--dialogue-text-size`
- * at the bottom of its clamp, the `>>` strip's `pb-6` and the wrapper's `pb-4` come
- * to roughly this. An allowance rather than a measurement: the box's real height
- * follows the window's typography, and this is only ever used to size a floor, so
- * being a few pixels generous costs a few pixels of scroll and nothing else.
+ * The frame is a fixed `--dialogue-box-height` (up to its 24rem ceiling), and the
+ * wrapper around it adds `pb-4`. An allowance rather than a measurement: it only
+ * sizes a floor for the playground surface, so being generous costs a little scroll
+ * and nothing else.
  */
-export const DIALOGUE_BOX_HEIGHT_ALLOWANCE_PX = 170;
+export const DIALOGUE_BOX_HEIGHT_ALLOWANCE_PX = 400;
 
 /**
  * Horizontal centre of each slot, as a percentage of the stage width, per cast size.

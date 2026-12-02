@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import CommonButton from '../../../../components/common/CommonButton';
@@ -57,7 +57,7 @@ interface CostEntry {
  * Trims a computed number to at most two decimals.
  *
  * The damage pipeline multiplies floats, so a raw `baseDamage` reads as
- * `2.4390243902439024` â€” precise, and useless on a log line.
+ * `2.4390243902439024` — precise, and useless on a log line.
  */
 function short(value: number): number {
     return Math.round(value * 100) / 100;
@@ -68,13 +68,13 @@ function short(value: number): number {
  *
  * Every block is a unit's turn: the header names the unit, and everything that
  * happened before the next turn belongs to it. The events that fire between
- * turns â€” idle regeneration, echoes, deferred damage, triggers â€” are buffered
+ * turns — idle regeneration, echoes, deferred damage, triggers — are buffered
  * and handed to the unit that is about to act, so a turn never looks emptier
  * than it was. Only combat start, combat end and loot stand on their own.
  *
- * Costs are part of the action that paid them: the log reports `MN âˆ’8` beside
+ * Costs are part of the action that paid them: the log reports `MN −8` beside
  * the skill, never as a floating resource mutation. Outside rest, mana and
- * stamina changes are dropped entirely â€” they are bookkeeping, not battle.
+ * stamina changes are dropped entirely — they are bookkeeping, not battle.
  */
 function formatEvents(
     events: readonly CombatEvent[],
@@ -101,7 +101,7 @@ function formatEvents(
 
     for (const [key, event] of events.entries()) {
         if (event.type === 'loot_gained') {
-            raw.push({ kind: 'loot', title: event.itemName, color: '#FFFFFF', events: [{ key, event }] });
+            raw.push({ kind: 'loot', title: event.itemName, color: '#EAE9F2', events: [{ key, event }] });
             continue;
         }
 
@@ -110,7 +110,7 @@ function formatEvents(
                 current = {
                     kind: 'system',
                     title: t('playground.combat.log.system'),
-                    color: '#FFFFFF',
+                    color: '#EAE9F2',
                     events: [{ key, event }],
                 };
                 raw.push(current);
@@ -122,7 +122,7 @@ function formatEvents(
                 raw.push({
                     kind: 'system',
                     title: t('playground.combat.log.system'),
-                    color: '#FFFFFF',
+                    color: '#EAE9F2',
                     events: [...carry, { key, event }],
                 });
                 current = null;
@@ -162,7 +162,7 @@ function formatEvents(
                 return lineOf(
                     key,
                     t('playground.combat.log.started'),
-                    t('playground.combat.log.order', { order: event.order.map(nameOf).join(' â†’ ') }),
+                    t('playground.combat.log.order', { order: event.order.map(nameOf).join(' → ') }),
                 );
 
             case 'combat_ended':
@@ -192,7 +192,7 @@ function formatEvents(
                     return lineOf(
                         key,
                         t('playground.combat.log.miss', { target: nameOf(hit.targetId) }),
-                        `${stats} Â· ${t('playground.combat.log.element', { value: hit.elementMultiplier })}`,
+                        `${stats} · ${t('playground.combat.log.element', { value: hit.elementMultiplier })}`,
                     );
                 }
 
@@ -219,7 +219,7 @@ function formatEvents(
                         target: nameOf(hit.targetId),
                         amount: short(hit.finalDamage),
                     }),
-                    `${chain} Â· ${stats} Â· ${t('playground.combat.log.hp', {
+                    `${chain} · ${stats} · ${t('playground.combat.log.hp', {
                         before: short(hit.targetHpBefore),
                         after: short(hit.targetHpAfter),
                     })}`,
@@ -330,7 +330,7 @@ function formatEvents(
                     [
                         t('playground.combat.log.from', { source: event.abilityName }),
                         t('playground.combat.log.hpAfter', { hp: short(event.targetHpAfter) }),
-                    ].join(' Â· '),
+                    ].join(' · '),
                 );
 
             case 'shield_absorbed':
@@ -381,7 +381,7 @@ function formatEvents(
                 return lineOf(
                     key,
                     t('playground.combat.log.rewind', { count: event.turns }),
-                    [pools, removed].filter(Boolean).join(' Â· '),
+                    [pools, removed].filter(Boolean).join(' · '),
                 );
             }
 
@@ -454,7 +454,7 @@ function formatEvents(
         const finalizeRest = () => {
             if (!restLine) return;
             restLine.detail = restRecovery.length > 0
-                ? t('playground.combat.log.restRecovered', { recovery: restRecovery.join(' Â· ') })
+                ? t('playground.combat.log.restRecovered', { recovery: restRecovery.join(' · ') })
                 : t('playground.combat.log.restNoRecovery');
             restLine = null;
             restRecovery = [];
@@ -527,7 +527,7 @@ function formatEvents(
                 const targets = event.targetIds.length > 0
                     ? t('playground.combat.log.on', { targets: event.targetIds.map(nameOf).join(', ') })
                     : '';
-                const detail = [targets, ...paid].filter(Boolean).join(' Â· ');
+                const detail = [targets, ...paid].filter(Boolean).join(' · ');
 
                 lines.push(lineOf(
                     key,
@@ -585,7 +585,7 @@ function formatEvents(
  *
  * The log is a panel that floats over the right edge of the battle, never a column
  * that steals width from it. It opens and closes from its own header, and every
- * block is one unit's turn â€” the name in its element colour, the action in white,
+ * block is one unit's turn — the name in its element colour, the action in white,
  * the maths in grey.
  */
 export function TestCombatLog({ events, units, onClear, className = '' }: TestCombatLogProps) {

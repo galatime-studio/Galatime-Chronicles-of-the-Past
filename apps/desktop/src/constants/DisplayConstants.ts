@@ -56,10 +56,10 @@ export const DEFAULT_RENDER_SCALE = 100;
  * divided by the zoom — and the game window cannot be smaller than 854x480 (see
  * `src-tauri/tauri.conf.json`).
  *
- * The dialogue surface is what sets the limit: its box alone (name plate, two rows
- * of `--dialogue-text-size` and the `>>` strip) is roughly 145px of layout height,
- * and it has to leave a stage behind it with room for a character. At 50% the
- * minimum window becomes a 427x240 layout surface and the box takes all of it; at
+ * The dialogue surface is what sets the limit: its box is a fixed
+ * `--dialogue-box-height` — 176px at its smallest, and `19vw` above that — and it
+ * has to leave a stage behind it with room for a character. At 50% the minimum
+ * window becomes a 427x240 layout surface and the box takes almost all of it; at
  * 75% it is 640x360, which is the smallest case that still works.
  *
  * Anything below this has to be refused rather than laid out, because there is no

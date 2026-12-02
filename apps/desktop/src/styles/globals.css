@@ -473,6 +473,19 @@
     calc(var(--text-base) * 1.6)
   );
   --dialogue-line-height: calc(var(--dialogue-text-size) * 1.15);
+  /* The box's own height: the same panel for a long line, a short one, a held beat
+     and the last page, so nothing below the stage ever moves between beats. Driven
+     by the window like the line it holds, bounded so a small window keeps its stage
+     and an ultrawide does not grow an empty panel. */
+  --dialogue-box-height: clamp(11rem, 19vw, 24rem);
+  /* Panel wash, top to bottom: the lighter stop on top, the darker one at the
+     bottom edge. Kept as variables so the two stops live next to the rest of the
+     dialogue palette instead of inside the TSX. */
+  --dialogue-panel-from: #11111C;
+  --dialogue-panel-to: #07070D;
+  /* Distance between the panel's edge and the hairline frame drawn inside it. The
+     key badge is offset by the same value so it straddles the frame's line. */
+  --dialogue-frame-inset: 14px;
 }
 
 /* Tailwind v4 exposes its font sizes as `--text-*` theme variables. Text size is governed
@@ -507,7 +520,9 @@ html,
 body,
 #root {
   height: 100%;
-  background-color: #000000;
+  /* The page behind the app, so a render scale below 100% leaves the game's own
+     background in the gaps instead of a black frame. */
+  background-color: #12121b;
 }
 
 @supports (zoom: 2) {
@@ -556,6 +571,43 @@ img {
  * callers never need the `!` important suffix.
  */
 @layer components {
+  /* The dialogue frame is a fixed height on purpose: `min-height` and `max-height` are
+   * the same value, so a page of text, a held beat with an empty speaker plate and a
+   * line that paginates can never resize it. The wash goes on the panel itself while
+   * the hairline and its brackets are drawn by an inset frame inside it, which is
+   * what leaves the margin between the line and the panel's edge. */
+  .dialogue-box {
+    height: var(--dialogue-box-height);
+    min-height: var(--dialogue-box-height);
+    max-height: var(--dialogue-box-height);
+    background-image: linear-gradient(
+      to bottom,
+      var(--dialogue-panel-from),
+      var(--dialogue-panel-to)
+    );
+  }
+
+  /* The hairline frame: inset from the panel's edge, so the wash shows around it and
+   * the bracket corners are drawn from this box's own corners. `DialogueFrame` draws
+   * it; the inset lives here so the box and the options share one distance. */
+  .dialogue-frame {
+    inset: var(--dialogue-frame-inset);
+  }
+
+  /* The same frame on something small. An option is a fraction of the panel's
+   * height, so its margin is the same fraction of the panel's distance: at the
+   * panel's 14px the line would sit a quarter of the way in and the chip would
+   * read as mostly empty space. */
+  .dialogue-frame-compact {
+    inset: calc(var(--dialogue-frame-inset) / 2);
+  }
+
+  /* A flat dialogue surface: the panel's lighter stop, without the wash. The options
+   * use it so they read as pieces of the same panel. */
+  .dialogue-surface {
+    background-color: var(--dialogue-panel-from);
+  }
+
   /* Selection outline for a combat sprite.
    *
    * A chained `drop-shadow` traces the alpha channel of the canvas, so the ring
@@ -573,14 +625,16 @@ img {
    * one on the other at DPR 1. Hover is 1px, a picked (pinned) unit 2px; the ring
    * carries the emphasis, the sprite never changes size.
    * The `-in`/`-out` modifiers fade the ring by interpolating between the white
-   * ring and its transparent twin, so the art stays fully opaque throughout. */
+   * ring and its transparent twin, so the art stays fully opaque throughout.
+   * The ring is the game's `white` token (#EAE9F2), not #FFFFFF: a literal here
+   * cannot resolve the Tailwind colour, so it is written out. */
   .sprite-outline {
     --sprite-outline-width: 1px;
     --sprite-outline-ring:
-      drop-shadow(var(--sprite-outline-width) 0 0 #fff)
-      drop-shadow(calc(-1 * var(--sprite-outline-width)) 0 0 #fff)
-      drop-shadow(0 var(--sprite-outline-width) 0 #fff)
-      drop-shadow(0 calc(-1 * var(--sprite-outline-width)) 0 #fff);
+      drop-shadow(var(--sprite-outline-width) 0 0 #EAE9F2)
+      drop-shadow(calc(-1 * var(--sprite-outline-width)) 0 0 #EAE9F2)
+      drop-shadow(0 var(--sprite-outline-width) 0 #EAE9F2)
+      drop-shadow(0 calc(-1 * var(--sprite-outline-width)) 0 #EAE9F2);
     --sprite-outline-ring-off:
       drop-shadow(var(--sprite-outline-width) 0 0 rgba(255, 255, 255, 0))
       drop-shadow(calc(-1 * var(--sprite-outline-width)) 0 0 rgba(255, 255, 255, 0))
@@ -632,6 +686,14 @@ img {
      come from the card, so every tooltip shares the same surface. */
   .common-tooltip-text {
     @apply px-3 py-2 text-center text-2xs;
+  }
+
+  /* CommonKeycap: the key a press belongs to, on every screen that teaches a
+   * binding. One filled lavender cap, so the dialogue's advance key and the
+   * combat hotkeys read as the same idea. Size, spacing and state colours are
+   * call-site utilities, which win over this layer. */
+  .common-keycap {
+    @apply inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-game border-galatime-background bg-galatime-accent px-2 font-custom text-sm text-galatime-dark;
   }
 
   /* Shared structure: positioned anchor (the click-burst overlay relies on it),

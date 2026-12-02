@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DialogueCastEvent, DialogueEndResult } from '../../../types/DialogueType';
 import type { StateChange, WorldStateInput } from '../../../types/WorldStateType';
 import { useControlListener, useGame } from '../../../context/GameContext';
 import { playSfx } from '../../../controllers/audioController';
+import { formatControlKey } from '../../../utils/controlUtils';
+import { getGamepadButtonLabel } from '../../../utils/gamepadUtils';
 import {
     useDialogueSession,
     type DialogueSessionSnapshot,
@@ -89,7 +91,7 @@ export function DialogueView({
     className = '',
     stageClassName = '',
 }: DialogueViewProps) {
-    const { registerModalLayer, gameState } = useGame();
+    const { registerModalLayer, gameState, controls, gamepad } = useGame();
 
     /**
      * What the line types at when the caller pinned no speed of its own: the
@@ -136,6 +138,25 @@ export function DialogueView({
     } = session;
 
     const node = response?.current_node ?? null;
+
+    /**
+     * The key that advances the conversation, as the cap names it.
+     *
+     * A connected gamepad names its own face button (`A`, `✕`, `B`), because that
+     * is what the player is holding. Otherwise the keyboard binding is spelled out,
+     * so the cap says `Space` instead of drawing a symbol the player has to decode.
+     */
+    const advanceKeyLabel = useMemo(() => {
+        const padButton = controls.advance?.gamepad?.[0];
+
+        if (gamepad && padButton) {
+            return getGamepadButtonLabel(padButton, gamepad.family);
+        }
+
+        const keyboardCode = controls.advance?.keyboard?.[0];
+
+        return keyboardCode ? formatControlKey(keyboardCode) : null;
+    }, [controls.advance, gamepad]);
 
     /**
      * A question the game asks has no line to type, so it takes the place of
@@ -345,11 +366,11 @@ export function DialogueView({
             <div ref={stageRef} className={`relative isolate z-0 min-h-0 flex-1 ${stageClassName}`}>
                 <div className="absolute inset-0 overflow-hidden">
                     {/*
-                      No background artwork exists yet, so the stage is a gradient.
-                      Backgrounds belong to the scene system; a conversation only draws
-                      the characters taking part in it.
+                      No background artwork exists yet, so the stage is the game's own
+                      background. Backgrounds belong to the scene system; a conversation
+                      only draws the characters taking part in it.
                     */}
-                    <div className="absolute inset-0 bg-linear-to-b from-galatime-dark to-galatime-background" />
+                    <div className="absolute inset-0 bg-galatime-background" />
 
                     <DialogueCastStage
                         characters={castCharacters}
@@ -383,8 +404,15 @@ export function DialogueView({
                 )}
             </div>
 
-            {/* The box, and the panels that replace it. */}
-            <div className="relative z-10 flex shrink-0 flex-col items-end px-4 pb-4">
+            {/*
+              The box, and the panels that replace it.
+
+              The right inset is wider than the left so the advance key badge —
+              which straddles the frame's right edge and hangs half of its width
+              past the panel — stays inside the bar instead of being cut off by
+              the surface's clip.
+            */}
+            <div className="relative z-10 flex shrink-0 flex-col items-end pl-4 pr-8 pb-4">
                 {inputRequest && (
                     <DialoguePlayerInput
                         request={inputRequest}
@@ -405,6 +433,7 @@ export function DialogueView({
                         textSpeed={baseTextSpeed}
                         // A choice node is answered by the list, not by the box.
                         showIndicator={node?.next_action === 'continue'}
+                        advanceKeyLabel={advanceKeyLabel}
                         // The line drives itself when the author said so; a choice
                         // node never does, which is why the backend reports false.
                         autoAdvance={node?.auto_advance ?? false}

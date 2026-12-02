@@ -7,13 +7,17 @@ export default {
                 custom: ['"PixelifySans.ttf"', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
             },
             colors: {
+                // The game's light ink. Overrides Tailwind's pure `white` for the
+                // whole app, so `text-white`, `border-white` and `white/60` all
+                // resolve to the mockup's off-white instead of #FFFFFF.
+                white: '#EAE9F2',
                 galatime: {
                     primary: '#6D72CA',
                     primaryHover: '#8F92D6',
                     accent: '#C5B4E9',
                     dark: '#09091A',
                     darkHover: '#14152E',
-                    background: '#04040C',
+                    background: '#06060A',
                     success: '#236050',
                     successHover: '#36967C',
                     warning: '#FFBB00',
@@ -64,4 +68,3 @@ export default {
     },
     plugins: [],
 };
-

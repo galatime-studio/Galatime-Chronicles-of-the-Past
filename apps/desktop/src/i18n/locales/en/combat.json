@@ -99,8 +99,8 @@
 		"weaponAboutToBreak": "About to break",
 		"weaponBroken": "Broken",
 		"inventory": {
-			"title": "Inventory",
-			"close": "Close inventory",
+			"title": "Bag",
+			"close": "Close bag",
 			"coins": "Coins",
 			"tabs": {
 				"all": "All items",

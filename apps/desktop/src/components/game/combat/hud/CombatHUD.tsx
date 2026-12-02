@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import CommonImage from '../../../common/CommonImage';
 import CommonButton from '../../../common/CommonButton';
+import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltip from '../../../common/CommonTooltip';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import type { CombatActionKind, CombatLine } from '../../../../types/CombatType';
@@ -298,9 +299,9 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 								className="h-[19px] min-h-0 px-1.5 py-0 text-2xs leading-none tracking-[0.12em] text-white/80 hover:text-white"
 								onPress={onCancelSelection}
 							>
-								<kbd className="border-game border-white/60 px-1 font-pixel text-2xs">
+								<CommonKeycap className="h-3.5 min-w-3.5 rounded px-1 text-2xs">
 									{t('combat.escKey')}
-								</kbd>
+								</CommonKeycap>
 								<span className="ml-1.5">{t('combat.cancelSelection')}</span>
 							</CommonButton>
 						)}

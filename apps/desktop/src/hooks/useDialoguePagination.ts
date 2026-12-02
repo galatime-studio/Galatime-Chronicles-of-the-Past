@@ -10,9 +10,10 @@ import {
 /**
  * Splits a line into the pages the box shows one at a time.
  *
- * The box has a fixed height of `maxRows` rows, so a longer line has to be
- * broken up. Doing that by counting characters would be wrong the moment a
- * segment is bold, or the font scale changes; instead the whole line is rendered
+ * The box shows `maxRows` rows at a time — a budget the dialogue box measures from
+ * its own panel — so a longer line has to be broken up. Doing that by counting
+ * characters would be wrong the moment a segment is bold, or the font scale
+ * changes; instead the whole line is rendered
  * once into a hidden mirror that shares the box's width, font and line height,
  * and the real rendered position of every token is measured. A page then holds
  * whole tokens until the next one would fall outside the row budget.

@@ -4,6 +4,7 @@ import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react
 import { createPortal } from 'react-dom';
 import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, RestIcon, WeaponIcon, ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../common/CommonImage';
+import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import { useGame } from '../../../../context/GameContext';
 import type { CombatMovementWeapon } from './CombatHUD';
@@ -127,9 +128,9 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
 
                 {/* The key that presses the card, at the quiet right edge of the row. */}
                 {hotkey && (
-                    <kbd className="shrink-0 border-game border-white/25 px-1 font-pixel text-2xs leading-none text-white/55 @5xl:text-xs">
+                    <CommonKeycap className="h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs">
                         {hotkey}
-                    </kbd>
+                    </CommonKeycap>
                 )}
 
                 {aboutToBreak && !disabled && (

@@ -7,6 +7,7 @@ import {
     DIALOGUE_CHOICE_ITEM_VARIANTS,
 } from '../../../constants/DialogueAnimationConstants';
 import { DIALOGUE_CHOICE_STACK_GAP_CLASS } from '../../../constants/DialogueConstants';
+import { DialogueFrame } from './DialogueFrame';
 
 /**
  * The options of a `choice` node.
@@ -65,76 +66,90 @@ export function DialogueChoiceList({
                 const showReason = isLocked && isSelected && Boolean(choice.disabled_reason);
 
                 return (
-                    <motion.button
+                    <motion.div
                         key={choice.choice_id}
-                        type="button"
                         variants={DIALOGUE_CHOICE_ITEM_VARIANTS}
-                        // Not `disabled`: a locked option must stay reachable so the
-                        // player can find out why it is locked, which is exactly what
-                        // a disabled button would hide from them.
-                        aria-disabled={isLocked || disabled}
-                        onMouseEnter={() => {
-                            if (disabled) {
-                                return;
-                            }
-
-                            if (!isLocked) {
-                                void playSfx('hover');
-                            }
-
-                            onHighlight(index);
-                        }}
-                        onFocus={() => {
-                            if (!disabled) {
-                                onHighlight(index);
-                            }
-                        }}
-                        onClick={(event) => {
-                            event.stopPropagation();
-
-                            if (disabled) {
-                                return;
-                            }
-
-                            if (isLocked) {
-                                void playSfx('denied');
-                                return;
-                            }
-
-                            void playSfx('click');
-                            onSelect(choice);
-                        }}
-                        // Options are the one thing here that is genuinely pressable,
-                        // so they carry the pointer cursor themselves â€” the dialogue
-                        // box deliberately does not hand it down to its prose.
-                        className={`flex items-center justify-end gap-2 border-r-game px-3 py-1.5 text-right transition-colors duration-300 ease-out ${
-                            isLocked
-                                ? 'cursor-not-allowed border-transparent text-white/25'
-                                : disabled
-                                    ? 'cursor-default border-transparent text-white/25'
-                                    : isSelected
-                                        ? 'cursor-pointer border-galatime-accent bg-galatime-dark text-white'
-                                        : 'cursor-pointer border-transparent text-white/60 hover:bg-galatime-dark/60 hover:text-white'
-                        }`}
+                        // The wrapper takes the entrance motion and keeps the chip on the
+                        // list's right edge; the selected shift lives on the button, so the
+                        // column never reflows and framer-motion never fights it.
+                        className="flex justify-end"
                     >
-                        <span className="flex flex-col items-end">
-                            <span className="text-xs font-custom">{choice.text}</span>
+                        <button
+                            type="button"
+                            // Not `disabled`: a locked option must stay reachable so the
+                            // player can find out why it is locked, which is exactly what
+                            // a disabled button would hide from them.
+                            aria-disabled={isLocked || disabled}
+                            onMouseEnter={() => {
+                                if (disabled) {
+                                    return;
+                                }
 
-                            {showReason && (
-                                <span className="text-xs text-white/40">
-                                    {choice.disabled_reason}
-                                </span>
-                            )}
-                        </span>
+                                if (!isLocked) {
+                                    void playSfx('hover');
+                                }
 
-                        {/* Fixed width so the label does not shift when the marker appears. */}
-                        <span
-                            aria-hidden="true"
-                            className="w-3 shrink-0 text-galatime-accent"
+                                onHighlight(index);
+                            }}
+                            onFocus={() => {
+                                if (!disabled) {
+                                    onHighlight(index);
+                                }
+                            }}
+                            onClick={(event) => {
+                                event.stopPropagation();
+
+                                if (disabled) {
+                                    return;
+                                }
+
+                                if (isLocked) {
+                                    void playSfx('denied');
+                                    return;
+                                }
+
+                                void playSfx('click');
+                                onSelect(choice);
+                            }}
+                            // Options are the one thing here that is genuinely pressable,
+                            // so they carry the pointer cursor themselves â€” the dialogue
+                            // box deliberately does not hand it down to its prose.
+                            //
+                            // The selected chip steps left, towards the stage: the frame
+                            // says which one the pointer is on, and the movement says it
+                            // again without the list changing size.
+                            className={`dialogue-surface relative flex items-center justify-end gap-2 px-6 py-4 text-right transition duration-300 ease-out ${
+                                isSelected ? '-translate-x-3' : ''
+                            } ${
+                                isLocked || disabled
+                                    ? 'cursor-not-allowed text-white/25'
+                                    : isSelected
+                                        ? 'cursor-pointer text-white'
+                                        : 'cursor-pointer text-white/60 hover:text-white'
+                            }`}
                         >
-                            {isSelected ? '>' : ''}
-                        </span>
-                    </motion.button>
+                            {/*
+                              The dialogue panel drawn small: the same hairline frame and
+                              corner brackets, at the compact inset, so an option reads as a
+                              piece of the same surface without the margin swallowing it.
+                            */}
+                            <DialogueFrame
+                                cornerSize="sm"
+                                inset="compact"
+                                className={`transition-opacity duration-300 ${isSelected ? 'opacity-100' : 'opacity-0'}`}
+                            />
+
+                            <span className="flex flex-col items-end">
+                                <span className="text-xs font-custom">{choice.text}</span>
+
+                                {showReason && (
+                                    <span className="text-xs text-white/40">
+                                        {choice.disabled_reason}
+                                    </span>
+                                )}
+                            </span>
+                        </button>
+                    </motion.div>
                 );
             })}
         </motion.div>

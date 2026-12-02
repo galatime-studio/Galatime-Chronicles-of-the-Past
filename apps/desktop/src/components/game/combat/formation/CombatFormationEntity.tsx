@@ -569,7 +569,7 @@ export function CombatFormationEntity({
                         : preview?.kind === 'damage' && isTargetable
                             ? depthBase + 100 + stackIndex
                             : depthBase + stackIndex + 1,
-                    outline: keyboardFocused ? 'var(--game-border-width, 2px) solid #fff' : 'none',
+                    outline: keyboardFocused ? 'var(--game-border-width, 2px) solid #EAE9F2' : 'none',
                     outlineOffset: keyboardFocused ? '2px' : '0',
                 }}
                 className="group absolute flex h-14 w-14 items-end justify-center outline-none sm:h-20 sm:w-20"
@@ -808,7 +808,7 @@ export function CombatFormationEntity({
                             // (a `x1` owns near-black, a `x0.65` near-white), so the number
                             // itself carries a dark outline: the stroke paints beneath the
                             // fill, keeping the digits crisp on every rung of the ladder.
-                            color: '#fff',
+                            color: '#EAE9F2',
                             WebkitTextStroke: '3px rgba(0,0,0,0.9)',
                             paintOrder: 'stroke fill',
                             textShadow: '0 2px 4px rgba(0,0,0,0.7)',

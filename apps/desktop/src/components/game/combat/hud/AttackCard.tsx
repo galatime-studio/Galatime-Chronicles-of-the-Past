@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import CommonHoverElement from '../../../common/CommonHoverElement';
 import CommonImage from '../../../common/CommonImage';
+import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import buffTypeUrl from '../../../../assets/images/combat/type/buff.svg';
@@ -159,9 +160,9 @@ const AttackCard: React.FC<AttackCardProps> = ({
                     />
                     {/* The key that presses the card, pinned to the art's corner. */}
                     {hotkey && (
-                        <kbd className="pointer-events-none absolute left-0 top-0 flex h-4 min-w-4 items-center justify-center border-game border-white/30 bg-galatime-background/90 px-0.5 font-pixel text-2xs leading-none text-white/80">
+                        <CommonKeycap className="pointer-events-none absolute left-0 top-0 h-4 min-w-4 rounded px-0.5 text-2xs">
                             {hotkey}
-                        </kbd>
+                        </CommonKeycap>
                     )}
                 </div>
 

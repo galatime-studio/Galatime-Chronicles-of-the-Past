@@ -1,5 +1,4 @@
-﻿import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+﻿import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { DialogueDelivery, DialogueSegment } from '../../../types/DialogueType';
 import {
     DIALOGUE_AUTO_ADVANCE_HOLD_MS,
@@ -9,20 +8,33 @@ import {
 import { sliceSegmentsByRange } from '../../../services/dialogueTextService';
 import { useDialoguePagination } from '../../../hooks/useDialoguePagination';
 import { useDialogueTyping } from '../../../hooks/useDialogueTyping';
+import { CommonKeycap } from '../../common/CommonKeycap';
+import { DialogueFrame } from './DialogueFrame';
 import { DialogueTextRenderer } from './DialogueTextRenderer';
 
 /**
- * The dialogue box: a name plate, a text area and the `>>` indicator.
+ * The dialogue box: a name plate, a text area indented under it, and the advance
+ * badge straddling the frame's right edge.
  *
  * It owns the two things that depend on its own geometry â€” how a line is split
  * into pages, and how fast a page types out â€” because both are measured against
  * the box it actually draws. Everything above it (which node is showing, what a
  * click means, where the sprites stand) belongs to `DialogueView`.
  *
- * It therefore does not read the controls. The advance key means different things
+ * It therefore does not read the controls: the advance key means different things
  * at different moments â€” finish the page, turn the page, confirm a choice â€” and
  * only the view knows which of them applies.
  */
+
+/**
+ * Gutter of the spoken line.
+ *
+ * The line is indented past the name plate, which is what puts the speaker's
+ * name to the left of everything they say. The hidden measuring mirror reuses the
+ * same classes: a different gutter would paginate the line against a width the
+ * box does not actually hold.
+ */
+const TEXT_GUTTER_CLASS = 'pl-20 pr-16';
 
 export interface GameDialogueHandle {
     /** Reveals the rest of the current page. Returns false when nothing was typing. */
@@ -44,9 +56,21 @@ export interface GameDialogueProps {
      */
     delivery?: DialogueDelivery;
     textSpeed?: number;
+    /**
+     * Pins the rows a page may hold. Omitted, the box fits as many rows of the
+     * current line height as its own height allows.
+     */
     maxRows?: number;
-    /** Hides the `>>` indicator while the player is choosing an option instead. */
+    /** Hides the advance key while the player is choosing an option instead. */
     showIndicator?: boolean;
+    /**
+     * The key the player presses to move on, as it should read on the cap.
+     *
+     * Resolved by the view, which is the only place that knows the controls: a
+     * connected gamepad names its own face button, otherwise the keyboard binding
+     * does. Without it the cap has nothing to say and is not drawn.
+     */
+    advanceKeyLabel?: string | null;
     /**
      * Turns the pages and advances the line on its own once a page has finished
      * appearing, instead of waiting for the player.
@@ -77,8 +101,9 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
     segments,
     delivery = 'spoken',
     textSpeed = DIALOGUE_DEFAULT_TEXT_SPEED,
-    maxRows = DIALOGUE_DEFAULT_MAX_ROWS,
+    maxRows,
     showIndicator = true,
+    advanceKeyLabel = null,
     autoAdvance = false,
     disabled = false,
     reduceMotion = false,
@@ -94,7 +119,63 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
     // is the only element that knows where every word of it lands.
     const measureRef = useRef<HTMLDivElement>(null);
 
-    const pages = useDialoguePagination(segments, { maxRows, mirrorRef: measureRef });
+    // The area the line may fill. Measured rather than derived from the box height:
+    // the plate, the gutters and the type size all move together with the window.
+    const proseRef = useRef<HTMLDivElement>(null);
+
+    /**
+     * How many rows the panel can actually show.
+     *
+     * The box has a fixed height, so a fixed row cap would either waste most of a
+     * large panel or split a line it could have shown whole. This is the number of
+     * whole line boxes that fit the measured prose area. The view never pins it;
+     * the prop stays for callers that need a page of an exact size.
+     */
+    const [fittedRows, setFittedRows] = useState<number | null>(null);
+    const rows = maxRows ?? fittedRows ?? DIALOGUE_DEFAULT_MAX_ROWS;
+
+    useLayoutEffect(() => {
+        if (maxRows !== undefined) {
+            return undefined;
+        }
+
+        const area = proseRef.current;
+        const mirror = measureRef.current;
+
+        if (!area || !mirror) {
+            return undefined;
+        }
+
+        const fit = () => {
+            const lineHeight = Number.parseFloat(window.getComputedStyle(mirror).lineHeight);
+
+            if (!Number.isFinite(lineHeight) || lineHeight <= 0) {
+                return;
+            }
+
+            // `getBoundingClientRect` is border-box, so the area's own padding has to
+            // come off before it is divided into rows.
+            const styles = window.getComputedStyle(area);
+            const available = area.getBoundingClientRect().height
+                - Number.parseFloat(styles.paddingTop || '0')
+                - Number.parseFloat(styles.paddingBottom || '0');
+
+            const next = Math.max(1, Math.floor(available / lineHeight));
+
+            setFittedRows((previous) => (previous === next ? previous : next));
+        };
+
+        fit();
+
+        // The area is sized by the panel, so a window or render-scale change is the
+        // only thing that can move this number.
+        const observer = new ResizeObserver(fit);
+        observer.observe(area);
+
+        return () => observer.disconnect();
+    }, [maxRows]);
+
+    const pages = useDialoguePagination(segments, { maxRows: rows, mirrorRef: measureRef });
 
     const [pageIndex, setPageIndex] = useState(0);
 
@@ -178,38 +259,44 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
         },
     }), [isTyping, skip]);
 
-    // A self-advancing line never shows the `>>`: there is nothing to press for.
-    const isIndicatorVisible = showIndicator && !isTyping && !disabled && !autoAdvance;
+    /**
+     * Whether the advance key is drawn.
+     *
+     * A self-advancing line has nothing to press for, and a choice node is answered
+     * by the options list instead. It stays mounted through the reveal — only its
+     * fill changes — so finishing a page never moves the key.
+     */
+    const isKeyBadgeVisible = showIndicator && !autoAdvance && Boolean(advanceKeyLabel);
 
     /*
       `cursor-default` on purpose: the box is one large click target, but a pointer
       over the prose promises a link that is not there. Only the things that really
-      are pressable â€” the phrases inside the line, and the options in
-      `DialogueChoiceList` â€” take the pointer cursor.
+      are pressable — the phrases inside the line, and the options in
+      `DialogueChoiceList` — take the pointer cursor.
     */
     return (
         <div
             onClick={handleActivate}
             className={`relative w-full cursor-default select-none ${className}`}
         >
+            {/*
+              The panel is the wash; the frame is drawn inside it, so the line keeps a
+              margin from the edge. `.dialogue-box` pins the height, so no page, beat
+              or empty plate can resize the panel.
+            */}
             <div
-                className={`relative flex w-full flex-col overflow-hidden bg-galatime-dark outline-game outline-white ${boxClassName}`}
+                className={`dialogue-box relative flex w-full flex-col overflow-hidden ${boxClassName}`}
             >
+                <DialogueFrame />
+
                 {/*
-                  No rule under the plate: the name and the line are one block. The
-                  name is deliberately dimmer than the line, so the eye separates
-                  who is talking from what they say without a divider to draw.
+                  The name plate sits at the top-left, further left than the line below
+                  it — the indent belongs to the prose, not to the box. It is larger
+                  than the line and leaves no rule behind: the eye separates who is
+                  talking from what they say by size alone.
                 */}
-                {/*
-                  The compact leading of the root keeps the plate to the glyphs'
-                  own height: with roomier leading the name would carry half a
-                  line of space above and below, most of the room that once sat
-                  between it and the line.
-                */}
-                <div className="w-full px-4 pt-1 pb-0">
-                    <span
-                        className={`text-xl font-bold uppercase tracking-widest text-white/60 ${nameClassName}`}
-                    >
+                <div className="w-full px-10 pt-5">
+                    <span className={`text-3xl text-white ${nameClassName}`}>
                         {/* The plate keeps its line box while the box is empty, so a
                             held beat cannot shrink the box and resize the cast. */}
                         {speakerName || '\u00A0'}
@@ -217,27 +304,27 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 </div>
 
                 {/*
-                  The gutter belongs to the line, not to the box. A glyph that
-                  leans past its own advance width â€” or the italic of a styled
-                  segment â€” starts flush against the text's left edge, so a
-                  gutter taken from this wrapper would put the clip edge exactly
-                  on top of the first character of every line. The clip stays
-                  here instead, where the padding gives the ink room to lean.
-
-                  The bottom padding is the `>>`'s own strip: the line area is
-                  exactly `maxRows` rows tall, so the indicator needs somewhere
-                  of its own to sit rather than lying across the last row.
+                  The line starts right under the plate: the gap between them is a short
+                  breath, not a blank row. The gutter belongs to the line, not to the
+                  box: a glyph that leans past its own advance width — or the italic of
+                  a styled segment — starts flush against the text's left edge, so a
+                  gutter taken from this wrapper would put the clip edge exactly on top
+                  of the first character of every line. The clip stays here instead,
+                  where the padding gives the ink room to lean.
                 */}
-                <div className="overflow-hidden pb-6">
+                <div
+                    ref={proseRef}
+                    className="flex min-h-0 w-full flex-1 flex-col overflow-hidden pt-3 pb-6"
+                >
                     <div
                         aria-live="polite"
-                        className={`px-4 font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
+                        className={`${TEXT_GUTTER_CLASS} font-custom text-sm text-white/90 whitespace-pre-wrap ${textClassName}`}
                         // The type size and the row height come from the same two variables,
-                        // so a full page always fills the box exactly instead of floating in
-                        // the top of a box taller than the text it holds.
+                        // so a full page always fills its area exactly instead of floating in
+                        // the top of one taller than the text it holds.
                         style={{
                             fontSize: 'var(--dialogue-text-size)',
-                            height: `calc(${Math.max(1, maxRows)} * var(--dialogue-line-height))`,
+                            height: `calc(${Math.max(1, rows)} * var(--dialogue-line-height))`,
                             lineHeight: 'var(--dialogue-line-height)',
                         }}
                     >
@@ -253,24 +340,33 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                         )}
                     </div>
                 </div>
-
-                {/*
-                  Mounted for as long as the line is, and only ever fading. It
-                  used to be added and removed, and to travel as it appeared,
-                  which is what made the row it sits on look like it shifted.
-                  Nothing about it moves now: the only thing that changes is how
-                  opaque it is, and it is never absent.
-                */}
-                <motion.div
-                    aria-hidden="true"
-                    initial={false}
-                    animate={{ opacity: isIndicatorVisible ? 1 : 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="pointer-events-none absolute bottom-2 right-4 text-base font-bold text-white"
-                >
-                    &gt;&gt;
-                </motion.div>
             </div>
+
+            {/*
+              The advance key straddles the frame's right edge — its offset is the
+              same `--dialogue-frame-inset` the frame uses — so half of it hangs
+              outside. It lives on the wrapper rather than inside the frame because
+              the panel clips its own children; it is decoration, never a click
+              target.
+
+              It names the key to press, so it can never go stale the way a fixed
+              glyph would. Its two states say whether that press does anything yet:
+              sunk into the panel's darkest stop while the line is still arriving,
+              filled with the accent once the page is complete. Only the colours
+              change, never the size, so the key does not shift as the line finishes.
+            */}
+            {isKeyBadgeVisible && (
+                <CommonKeycap
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute right-[var(--dialogue-frame-inset)] top-1/2 translate-x-1/2 -translate-y-1/2 transition-colors duration-300 ${
+                        isTyping
+                            ? 'bg-[var(--dialogue-panel-to)] border-galatime-accent/60 text-galatime-accent/70'
+                            : ''
+                    }`}
+                >
+                    {advanceKeyLabel}
+                </CommonKeycap>
+            )}
 
             <div
                 aria-hidden="true"
@@ -283,7 +379,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 */}
                 <div
                     ref={measureRef}
-                    className={`px-4 font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
+                    className={`${TEXT_GUTTER_CLASS} font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
                     // The same type size and row height as the visible copy, read from the
                     // same variables. The paginator measures this element, so anything that
                     // differs here breaks the line into pages the box cannot hold.

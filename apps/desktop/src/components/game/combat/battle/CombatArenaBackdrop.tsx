@@ -588,13 +588,14 @@ export const CombatArenaBackdrop: FC<CombatArenaBackdropProps> = ({ hour, timePh
 			</svg>
 
 			{/* The field dissolves into the command deck: the last strip fades to the
-			    HUD's own background, so the scene has a soft edge instead of a cut. */}
+			    HUD's own background (`galatime.background`), so the scene has a soft
+			    edge instead of a cut. */}
 			<div
 				className="absolute inset-x-0 bottom-0"
 				style={{
 					height: '12%',
 					backgroundImage:
-						'linear-gradient(180deg, rgba(4,4,12,0) 0%, rgba(4,4,12,0.28) 55%, rgba(4,4,12,0.72) 85%, #04040C 100%)',
+						'linear-gradient(180deg, rgba(18,18,27,0) 0%, rgba(18,18,27,0.28) 55%, rgba(18,18,27,0.72) 85%, #12121B 100%)',
 				}}
 			/>
 

@@ -17,7 +17,7 @@
 			"label": "Market sections",
 			"shop": "Shop",
 			"team": "Team",
-			"inventory": "Inventory",
+			"inventory": "Bag",
 			"character": "Character",
 			"skillTree": "Skill Tree",
 			"fountain": "Fountain of Life"
@@ -89,7 +89,7 @@
 			"stackFull": "You cannot carry more of this item."
 		},
 		"inventory": {
-			"title": "Inventory",
+			"title": "Bag",
 			"count_one": "{{count}} item",
 			"count_other": "{{count}} items",
 			"quantity": "×{{quantity}}",
