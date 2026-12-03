@@ -25,6 +25,7 @@
 			"fullscreen": "Toggle fullscreen",
 			"melee": "Melee attack",
 			"inventory": "Bag",
+			"useItem": "Use / equip bag item",
 			"defend": "Defend",
 			"rest": "Rest",
 			"switchLine": "Switch line",

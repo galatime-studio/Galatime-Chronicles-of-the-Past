@@ -65,6 +65,14 @@ export const CONTROL_DEFINITIONS = [
         defaultBinding: { keyboard: ['KeyE'], gamepad: [] },
     },
     {
+        // Uses, drinks, equips or unequips whatever is highlighted in the open bag.
+        // It lives on the bag surface rather than a HUD card, so it keeps no controller
+        // binding (the bag is read with the pointer, like the cards).
+        id: 'useItem',
+        label: 'settings.controls.useItem',
+        defaultBinding: { keyboard: ['KeyA'], gamepad: [] },
+    },
+    {
         id: 'defend',
         label: 'settings.controls.defend',
         defaultBinding: { keyboard: ['KeyF'], gamepad: [] },

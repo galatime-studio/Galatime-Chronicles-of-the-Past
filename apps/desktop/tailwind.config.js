@@ -32,7 +32,7 @@ export default {
                     panelRaised: '#14141E',
                     panelInset: '#1B1B27',
                     track: '#101019',
-                    line: '#2A2A3C',
+                    line: '#2B2A35',
                     lineMid: '#33334B',
                     lineSoft: '#23233A',
                     lineStrong: '#4A4A66',

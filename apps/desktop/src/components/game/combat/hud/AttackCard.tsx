@@ -9,6 +9,7 @@ import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON, MagicalTypeIcon, PhysicalTypeIcon, BuffTypeIcon, DebuffTypeIcon } from '../../../../assets/GalatimeIcon';
+import { useCursorTooltip } from '../../../../hooks/useCursorTooltip';
 
 import { useGame } from '../../../../context/GameContext';
 
@@ -102,18 +103,23 @@ const AttackCard: React.FC<AttackCardProps> = ({
     const { gameState } = useGame();
     const TooltipIsVisible = gameState.settings.fightingTooltipVisible;
 
-    const { refs: elementRefs, floatingStyles: elementFloatingStyles } = useFloating({
+    // One cursor-tracking reference per hover surface: the card's description and
+    // the element glyph are anchored independently, each trailing its own pointer.
+    const descCursor = useCursorTooltip();
+    const elemCursor = useCursorTooltip();
+
+    const { refs: elementRefs, floatingStyles: elementFloatingStyles, update: elementUpdate } = useFloating({
         open: isElementTooltipVisible,
         onOpenChange: setIsElementTooltipVisible,
-        placement: 'right-end',
+        placement: 'right-start',
         whileElementsMounted: autoUpdate,
         middleware: [offset(8), flip(), shift()],
     });
 
-    const { refs: descriptionRefs, floatingStyles: descriptionFloatingStyles } = useFloating({
+    const { refs: descriptionRefs, floatingStyles: descriptionFloatingStyles, update: descriptionUpdate } = useFloating({
         open: isDescriptionVisible,
         onOpenChange: setIsDescriptionVisible,
-        placement: 'top',
+        placement: 'right-start',
         whileElementsMounted: autoUpdate,
         middleware: [offset(8), flip(), shift({ padding: 12 })],
     });
@@ -143,16 +149,25 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
     return (
         <div
-            ref={descriptionRefs.setReference}
+            ref={(node) => {
+                descCursor.setAnchorElement(node);
+                descriptionRefs.setReference(descCursor.reference);
+            }}
             onClick={() => {
                 if (!disabled) onClick?.(attack);
             }}
-            onMouseEnter={() => {
+            onMouseEnter={(event) => {
                 setIsHovered(true);
+                descCursor.track(event);
                 if (description) setIsDescriptionVisible(true);
+            }}
+            onMouseMove={(event) => {
+                descCursor.track(event);
+                if (isDescriptionVisible) descriptionUpdate();
             }}
             onMouseLeave={() => {
                 setIsHovered(false);
+                descCursor.release();
                 setIsDescriptionVisible(false);
             }}
             aria-disabled={disabled || undefined}
@@ -187,11 +202,23 @@ const AttackCard: React.FC<AttackCardProps> = ({
                     {/* Element glyph and the action's name. */}
                     <div className="flex min-w-0 items-center gap-1.5">
                         <div
-                            ref={elementRefs.setReference}
-                            onMouseEnter={() => {
-                                if (!disabled) setIsElementTooltipVisible(true);
+                            ref={(node) => {
+                                elemCursor.setAnchorElement(node);
+                                elementRefs.setReference(elemCursor.reference);
                             }}
-                            onMouseLeave={() => setIsElementTooltipVisible(false)}
+                            onMouseEnter={(event) => {
+                                if (disabled) return;
+                                elemCursor.track(event);
+                                setIsElementTooltipVisible(true);
+                            }}
+                            onMouseMove={(event) => {
+                                elemCursor.track(event);
+                                if (isElementTooltipVisible) elementUpdate();
+                            }}
+                            onMouseLeave={() => {
+                                elemCursor.release();
+                                setIsElementTooltipVisible(false);
+                            }}
                             className="flex shrink-0 items-center justify-center"
                         >
                             <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />

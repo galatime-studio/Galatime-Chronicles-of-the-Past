@@ -1,14 +1,14 @@
 ﻿/**
- * The in-combat inventory: everything a unit carries, opened from the inventory
- * action card.
+ * The in-combat bag: everything a unit carries, opened from the inventory action.
  *
- * The popup is centred over the board so the carried grid and the item detail are
- * read together. The left column is deliberately narrow: only the weapon in hand
- * and the skills the unit can use, not a full character sheet. The tabs are the
- * same entries filtered by kind; the detail pane owns the action.
+ * The surface borrows the dialogue box's skin — a top-to-bottom wash, a hairline
+ * frame inset from the edge with heavier corner brackets, and white ink — and the
+ * tiles/tabs/actions borrow the extra-movement card's behaviour: hovering traces
+ * the bracket frame, and the active selection is a flat lavender block.
  *
  * The panel is presentation only. Using an item or swapping a weapon is handed
- * back to `CombatEncounter`, which owns the session and the target picker.
+ * back to `CombatEncounter`, which owns the session and the target picker. `Help`
+ * and `Drop` are drawn to complete the layout but are inert for now.
  */
 
 import { useMemo, useState } from 'react';
@@ -17,17 +17,23 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { CombatUnit } from '@/types/CombatType';
 import type { CombatInventoryEntry, CombatWeaponEntry } from '@/controllers/combatController';
-import type { ItemDefinition, ItemEffect, ItemRarity, ItemResourceId } from '@/types/InventoryType';
+import type { ItemDefinition, ItemEffect, ItemResourceId } from '@/types/InventoryType';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import {
     CloseIcon,
     InventoryIcon,
+    TrashIcon,
     UNKNOWN_ELEMENT_ICON,
+    UnknownIcon,
     WeaponIcon,
 } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
+import CommonTooltip from '@/components/common/CommonTooltip';
+import DialogueFrame from '@/components/common/DialogueFrame';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useControls, useControlListener } from '@/context/GameContext';
+import { controlKeyLabel } from '@/utils/combatHotkeys';
 
 /** Beads drawn by the durability meter. Display only: the meter is never dragged. */
 const DURABILITY_BEADS = 10;
@@ -88,9 +94,20 @@ function DurabilityMeter({
     );
 }
 
-type InventoryTab = 'all' | 'consumables' | 'weapons' | 'keyItems';
+type InventoryTab = 'potions' | 'items' | 'weapons' | 'keyItems';
 
-const INVENTORY_TABS: readonly InventoryTab[] = ['all', 'consumables', 'weapons', 'keyItems'];
+const INVENTORY_TABS: readonly InventoryTab[] = ['potions', 'items', 'weapons', 'keyItems'];
+
+/**
+ * The glyph for a page's tab. There is no dedicated flask or key asset, so those
+ * pages fall back to the unknown glyph; the bag and the weapon glyphs exist.
+ */
+const TAB_ICON: Record<InventoryTab, React.FC<{ className?: string }>> = {
+    potions: UnknownIcon,
+    items: InventoryIcon,
+    weapons: WeaponIcon,
+    keyItems: UnknownIcon,
+};
 
 type InventoryEntry =
     | {
@@ -113,21 +130,13 @@ interface DetailRow {
     tone: DetailTone;
 }
 
-const RARITY_CLASS: Record<ItemRarity, string> = {
-    common: 'text-galatime-inkMuted',
-    uncommon: 'text-galatime-success',
-    rare: 'text-galatime-primaryHover',
-    epic: 'text-galatime-accent',
-    legendary: 'text-galatime-warning',
-};
-
 const TONE_CLASS: Record<DetailTone, string> = {
-    positive: 'text-galatime-success',
-    negative: 'text-galatime-error',
-    neutral: 'text-galatime-ink',
+    positive: 'text-galatime-successHover',
+    negative: 'text-galatime-errorHover',
+    neutral: 'text-white',
 };
 
-/** Ammunition is a carried item, but it is neither a consumable nor a key item. */
+/** Ammunition is a carried item, but it is neither a potion nor a key item. */
 function isAmmo(definition: ItemDefinition | null): boolean {
     return definition?.item_type === 'arrow';
 }
@@ -162,7 +171,7 @@ function entryIconSrc(entry: InventoryEntry): string {
         : `/images/items/${entry.item.itemId}.png`;
 }
 
-/** Sort rank inside the bag and the weapons tab: the weapon in hand leads. */
+/** Sort rank inside the pages that mix kinds: the weapon in hand leads. */
 function entryRank(entry: InventoryEntry): number {
     if (entry.kind === 'weapon') return entry.weapon.equipped ? 0 : 1;
 
@@ -186,13 +195,21 @@ function entryRank(entry: InventoryEntry): number {
 
 function filterEntries(entries: readonly InventoryEntry[], tab: InventoryTab): InventoryEntry[] {
     switch (tab) {
-        case 'all':
-            return [...entries];
-        case 'consumables':
+        case 'potions':
             return entries.filter((entry) => (
                 entry.kind === 'item'
                 && entry.definition?.category === 'consumable'
                 && !isAmmo(entry.definition)
+            ));
+        case 'items':
+            // The catch-all page: carried supplies that are neither potions,
+            // weapons/ammunition, nor key items.
+            return entries.filter((entry) => (
+                entry.kind === 'item'
+                && !isAmmo(entry.definition)
+                && entry.definition?.category !== 'consumable'
+                && entry.definition?.category !== 'key_item'
+                && entry.definition?.usable_in_combat !== false
             ));
         case 'weapons':
             return entries.filter((entry) => (
@@ -213,9 +230,9 @@ function sortEntries(entries: readonly InventoryEntry[], tab: InventoryTab): Inv
     const sorted = [...entries];
 
     sorted.sort((left, right) => {
-        // The filtered tabs hold one kind, so their names are enough. The bag and
-        // the weapons tab mix weapons and ammunition, so the kind leads first.
-        if (tab === 'all' || tab === 'weapons') {
+        // The potions, items and key pages hold one kind, so their names are
+        // enough. The weapons page mixes weapons and ammunition, so kind leads.
+        if (tab === 'weapons') {
             const rank = entryRank(left) - entryRank(right);
             if (rank !== 0) return rank;
         }
@@ -311,6 +328,11 @@ export interface CombatInventoryPopupProps {
     onClose: () => void;
 }
 
+/** First two letters of a name, so "Arthur" reads "AR" in the plate. */
+function initials(name: string): string {
+    return name.replace(/\s+/g, '').slice(0, 2).toUpperCase();
+}
+
 export function CombatInventoryPopup({
     unit,
     items,
@@ -323,7 +345,7 @@ export function CombatInventoryPopup({
 }: CombatInventoryPopupProps) {
     const { t } = useTranslation('combat');
     const reduceMotion = usePrefersReducedMotion();
-    const [tab, setTab] = useState<InventoryTab>('all');
+    const [tab, setTab] = useState<InventoryTab>('potions');
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
     const allEntries = useMemo(() => buildEntries(items, weapons), [items, weapons]);
@@ -336,39 +358,6 @@ export function CombatInventoryPopup({
     const selectedEntry = useMemo(
         () => tabEntries.find((entry) => entry.key === selectedKey) ?? null,
         [tabEntries, selectedKey],
-    );
-
-    // The weapon list is the authoritative carried set, but a unit with a natural
-    // weapon can reach the popup with no carried entry at all. Fall back to the
-    // runtime weapon so the left column never claims the unit is unarmed.
-    const equippedWeapon = useMemo(() => {
-        const carried = weapons.find((weapon) => weapon.equipped);
-        if (carried) {
-            return {
-                weaponId: carried.weaponId,
-                name: carried.name,
-                type: unit.weapon?.type ?? null,
-                durability: carried.durability,
-                maxDurability: carried.maxDurability,
-                indestructible: carried.indestructible,
-            };
-        }
-
-        if (!unit.weapon) return null;
-
-        return {
-            weaponId: unit.weapon.id,
-            name: unit.weapon.name,
-            type: unit.weapon.type,
-            durability: unit.weapon.durability,
-            maxDurability: unit.weapon.maxDurability,
-            indestructible: unit.weapon.indestructible,
-        };
-    }, [unit.weapon, weapons]);
-
-    const equippedSkills = useMemo(
-        () => unit.actions.filter((action) => action.kind === 'skill'),
-        [unit.actions],
     );
 
     const detailRows = useMemo<DetailRow[]>(() => {
@@ -397,36 +386,70 @@ export function CombatInventoryPopup({
             value: String(selectedEntry.item.quantity),
             tone: 'neutral',
         });
+        if (selectedEntry.definition) {
+            rows.push({
+                label: t('combat.inventory.value'),
+                value: t('combat.inventory.valueCoins', { count: selectedEntry.definition.price }),
+                tone: 'neutral',
+            });
+        }
 
         return rows;
     }, [selectedEntry, t]);
 
-    const selectedSlot = selectedEntry ? tabEntries.indexOf(selectedEntry) + 1 : null;
-    const quantityLabel = selectedEntry?.kind === 'item'
-        ? `×${selectedEntry.item.quantity}`
-        : '';
     const selectedWeapon = selectedEntry?.kind === 'weapon' ? selectedEntry.weapon : null;
-
-    const categoryLabel = selectedEntry?.kind === 'weapon'
-        ? t('combat.inventory.category.weapon')
-        : selectedEntry?.kind === 'item'
-            ? selectedEntry.definition?.item_type === 'arrow'
-                ? t('combat.inventory.category.ammo')
-                : selectedEntry.definition?.category === 'key_item'
-                    ? t('combat.inventory.category.keyItem')
-                    : selectedEntry.definition
-                        ? t(`combat.inventory.category.${selectedEntry.definition.category}`)
-                        : t('combat.inventory.category.item')
-            : '';
 
     const description = selectedEntry?.kind === 'item'
         ? selectedEntry.item.description || selectedEntry.definition?.description || ''
         : '';
 
+    // The primary verb: potions are drunk, other items used, weapons drawn or put away.
+    const isPotion = selectedEntry?.kind === 'item'
+        && selectedEntry.definition?.category === 'consumable';
+    const primaryLabel = !selectedEntry
+        ? ''
+        : selectedEntry.kind === 'weapon'
+            ? selectedEntry.weapon.equipped
+                ? t('combat.inventory.unequip')
+                : t('combat.inventory.equip')
+            : isPotion
+                ? t('combat.inventory.drink')
+                : t('combat.inventory.use');
+    const primaryDisabled = !selectedEntry
+        || (selectedEntry.kind === 'item' && !selectedEntry.item.usable)
+        || (selectedEntry.kind === 'weapon' && !selectedEntry.weapon.usable);
+    // The primary verb is "Unequip" only for the weapon in hand. That button is held
+    // in its active (solid lavender) look so the equipped state reads without hovering.
+    const primaryIsUnequip = selectedWeapon?.equipped ?? false;
+
     const selectTab = (nextTab: InventoryTab) => {
         setTab(nextTab);
         setSelectedKey(null);
     };
+
+    const handlePrimary = () => {
+        if (!selectedEntry) return;
+        if (selectedEntry.kind === 'item') {
+            onUseItem(selectedEntry.item);
+            return;
+        }
+        if (selectedEntry.weapon.equipped) {
+            onUnequipWeapon();
+            return;
+        }
+        onEquipWeapon(selectedEntry.weapon);
+    };
+
+    // The action button prints the real, rebindable key from the control registry
+    // (never a hardcoded letter), and that key fires exactly what the click does.
+    // Only the primary action is bound; Drop stays inert until a discard path exists.
+    const { controls } = useControls();
+    const useHotkey = controlKeyLabel(controls, 'useItem');
+    useControlListener({
+        useItem: () => {
+            if (!primaryDisabled) handlePrimary();
+        },
+    });
 
     return (
         <motion.div
@@ -446,187 +469,107 @@ export function CombatInventoryPopup({
                 exit={reduceMotion ? undefined : { opacity: 0, scale: 0.98, y: 10 }}
                 transition={{ duration: reduceMotion ? 0 : 0.18 }}
                 onClick={(event) => event.stopPropagation()}
-                className="flex h-[min(90vh,44rem)] w-full max-w-[1180px] flex-col overflow-hidden border-game border-galatime-lineStrong bg-galatime-panelSunken font-custom text-galatime-ink shadow-2xl"
+                style={{
+                    backgroundImage:
+                        'linear-gradient(to bottom, var(--dialogue-panel-from), var(--dialogue-panel-to))',
+                }}
+                className="relative flex h-[min(92vh,48rem)] w-full max-w-[1180px] overflow-hidden font-custom text-white shadow-2xl"
             >
-                <header className="flex shrink-0 items-center gap-4 border-b border-galatime-line px-5 py-4 sm:px-6">
-                    <div className="min-w-0">
-                        <h2 className="truncate text-lg tracking-[0.2em] text-galatime-ink">
-                            {t('combat.inventory.title')}
-                        </h2>
-                        <p className="truncate text-xs tracking-[0.06em] text-galatime-inkMuted">
-                            {unit.name}
-                        </p>
-                    </div>
+                {/* The dialogue frame: a hairline inset from the card's own edge, so the
+                    wash shows as the margin between the line and the panel. */}
+                <DialogueFrame inset="panel" className="z-10 opacity-100" />
 
-                    <div className="ml-auto flex shrink-0 items-center gap-3">
-                        {coins !== undefined && (
-                            <div
-                                title={t('combat.inventory.coins')}
-                                className="flex h-10 items-center gap-2 border-game border-galatime-line bg-galatime-panel px-3"
-                            >
-                                <CommonImage
-                                    src="/images/ui/coin.png"
-                                    alt=""
-                                    className="h-5 w-5"
-                                />
-                                <span className="text-xs tabular-nums text-galatime-gold">
-                                    {coins}
-                                </span>
+                <div className="relative z-20 flex h-full w-full flex-col p-7 sm:p-8">
+                    <header className="flex shrink-0 items-center gap-4">
+                        <div className="flex min-w-0 items-center gap-4">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center border-game border-white/80 bg-galatime-accent text-lg tracking-[0.1em] text-galatime-dark">
+                                {initials(unit.name)}
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="truncate text-2xl tracking-[0.18em] text-white">
+                                    {t('combat.inventory.title')}
+                                </h2>
+                                <p className="truncate text-2xs uppercase tracking-[0.2em] text-white/50">
+                                    {unit.name} · {t(`combat.inventory.lane.${unit.line}`)}
+                                </p>
                             </div>
-                        )}
+                        </div>
 
-                        <CommonButton
-                            variant="ghost"
-                            autoFocus
-                            icon={<CloseIcon className="h-5 w-5" />}
-                            aria-label={t('combat.inventory.close')}
-                            onPress={onClose}
-                            className="shrink-0 p-1 opacity-60 hover:opacity-100"
-                        />
-                    </div>
-                </header>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-galatime-line px-5 py-3 sm:px-6">
-                    <div
-                        role="tablist"
-                        aria-label={t('combat.inventory.title')}
-                        className="flex flex-wrap items-center gap-1"
-                    >
-                        {INVENTORY_TABS.map((tabId) => {
-                            const active = tab === tabId;
-
-                            // Same selection language as the Settings sidebar: the
-                            // active tab keeps the white fill, the resting ones lean on
-                            // opacity so the ghost hover still applies.
-                            return (
-                                <CommonButton
-                                    key={tabId}
-                                    variant="ghost"
-                                    size="sm"
-                                    role="tab"
-                                    aria-selected={active}
-                                    onPress={() => selectTab(tabId)}
-                                    className={`border-0 px-3 py-1.5 tracking-[0.15em] ${
-                                        active
-                                            ? 'bg-white font-semibold text-galatime-dark'
-                                            : 'opacity-60 hover:opacity-100'
-                                    }`}
+                        <div className="ml-auto flex shrink-0 items-center gap-2.5">
+                            {coins !== undefined && (
+                                <div
+                                    title={t('combat.inventory.coins')}
+                                    className="flex h-9 items-center gap-2 border-game border-white/30 px-3"
                                 >
-                                    {t(`combat.inventory.tabs.${tabId}`)}
-                                </CommonButton>
-                            );
-                        })}
-                    </div>
-
-                    <span className="ml-auto text-2xs tabular-nums text-galatime-gold">
-                        {t('combat.inventory.itemCount', { count: allEntries.length })}
-                    </span>
-                </div>
-
-                <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 sm:p-6 lg:flex-row lg:overflow-hidden">
-                    <aside className="flex shrink-0 flex-col gap-4 lg:min-h-0 lg:w-72 lg:overflow-y-auto lg:pr-1">
-                        <section className="flex flex-col gap-2">
-                            <div className="flex items-center gap-3">
-                                <span className="text-2xs tracking-[0.08em] text-galatime-inkMuted">
-                                    {t('combat.inventory.equippedWeapon')}
-                                </span>
-                                <span className="h-px flex-1 bg-galatime-line" />
-                            </div>
-
-                            {equippedWeapon ? (
-                                <div className="flex items-center gap-3 border-game border-galatime-line bg-galatime-panel p-3">
                                     <CommonImage
-                                        src={`/images/weapons/${equippedWeapon.weaponId}.png`}
+                                        src="/images/ui/coin.png"
                                         alt=""
-                                        fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                                        className="h-10 w-10 shrink-0"
+                                        className="h-4 w-4"
                                     />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="truncate text-xs text-galatime-ink">
-                                            {equippedWeapon.name}
-                                        </div>
-                                        {equippedWeapon.type && (
-                                            <div className="mt-1 truncate text-2xs text-galatime-inkFaint">
-                                                {equippedWeapon.type}
-                                            </div>
-                                        )}
-                                        <div className="mt-1.5 flex items-center gap-2">
-                                            <span className="shrink-0 text-2xs tracking-[0.08em] text-galatime-inkFaint">
-                                                {t('combat.inventory.durability')}
-                                            </span>
-                                            <DurabilityMeter
-                                                durability={equippedWeapon.durability}
-                                                maxDurability={equippedWeapon.maxDurability}
-                                                indestructible={equippedWeapon.indestructible}
-                                                label={t('combat.inventory.durability')}
-                                                className="flex-1"
-                                            />
-                                        </div>
-                                    </div>
+                                    <span className="text-2xs tabular-nums tracking-[0.1em] text-galatime-gold">
+                                        {coins}
+                                    </span>
                                 </div>
-                            ) : (
-                                <p className="text-2xs text-galatime-inkFaint">
-                                    {t('combat.inventory.noWeapon')}
-                                </p>
                             )}
-                        </section>
 
-                        <section className="flex flex-col gap-2">
-                            <div className="flex items-center gap-3">
-                                <span className="text-2xs tracking-[0.08em] text-galatime-inkMuted">
-                                    {t('combat.inventory.equippedSkills')}
-                                </span>
-                                <span className="h-px flex-1 bg-galatime-line" />
+                            <div
+                                title={t('combat.inventory.help')}
+                                aria-hidden="true"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center border-game border-white/30 text-white/60"
+                            >
+                                <UnknownIcon className="h-4 w-4" />
                             </div>
 
-                            {equippedSkills.length === 0 ? (
-                                <p className="text-2xs text-galatime-inkFaint">
-                                    {t('combat.inventory.noSkills')}
-                                </p>
-                            ) : (
-                                <ul className="flex flex-col gap-2">
-                                    {equippedSkills.map((skill) => {
-                                        const costs: string[] = [];
-                                        if (skill.costs.mana > 0) {
-                                            costs.push(`${t('combat.inventory.resource.mana')} ${skill.costs.mana}`);
-                                        }
-                                        if (skill.costs.stamina > 0) {
-                                            costs.push(`${t('combat.inventory.resource.stamina')} ${skill.costs.stamina}`);
-                                        }
-                                        if (skill.costs.hp > 0) {
-                                            costs.push(`${t('combat.inventory.resource.hp')} ${skill.costs.hp}`);
-                                        }
+                            <CommonButton
+                                variant="ghost"
+                                autoFocus
+                                icon={<CloseIcon className="h-4 w-4" />}
+                                aria-label={t('combat.inventory.close')}
+                                onPress={onClose}
+                                className="h-9 w-9 shrink-0"
+                            />
+                        </div>
+                    </header>
 
-                                        return (
-                                            <li
-                                                key={skill.id}
-                                                className="border-game border-galatime-line bg-galatime-panel px-3 py-2"
-                                            >
-                                                <div className="truncate text-2xs text-galatime-ink">
-                                                    {skill.name}
-                                                </div>
-                                                <div className="mt-1 text-2xs text-galatime-inkFaint">
-                                                    {costs.length > 0
-                                                        ? costs.join(' · ')
-                                                        : t('combat.inventory.noCost')}
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
-                        </section>
-                    </aside>
+                    <div className="my-4 h-px shrink-0 bg-white/15" />
 
-                    <div className="grid min-w-0 flex-1 gap-5 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-1">
-                        <div className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-                            <div className="mb-3 flex items-center gap-3">
-                                <span className="text-2xs tracking-[0.08em] text-galatime-inkMuted">
-                                    {t('combat.inventory.carried')}
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto lg:grid-cols-[auto_minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:overflow-hidden">
+                        {/* Pages: an island of icon-only tabs down the left, as tall as the row. */}
+                        <nav
+                            role="tablist"
+                            aria-orientation="vertical"
+                            aria-label={t('combat.inventory.title')}
+                            className="flex flex-row gap-2 border-game border-white/20 p-2 lg:h-full lg:flex-col"
+                        >
+                            {INVENTORY_TABS.map((tabId) => {
+                                const active = tab === tabId;
+                                const IconComponent = TAB_ICON[tabId];
+
+                                return (
+                                    <CommonButton
+                                        key={tabId}
+                                        variant="ghost"
+                                        role="tab"
+                                        aria-selected={active}
+                                        aria-label={t(`combat.inventory.tabs.${tabId}`)}
+                                        selected={active}
+                                        onPress={() => selectTab(tabId)}
+                                        icon={<IconComponent className="h-5 w-5" />}
+                                        className="h-11 w-11 shrink-0"
+                                    />
+                                );
+                            })}
+                        </nav>
+
+                        {/* The carried list for the open page. */}
+                        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+                            <div className="flex shrink-0 items-center gap-3">
+                                <span className="text-2xs uppercase tracking-[0.2em] text-white/70">
+                                    {t(`combat.inventory.tabs.${tab}`)}
                                 </span>
-                                <span className="h-px flex-1 bg-galatime-line" />
-                                <span className="hidden text-2xs text-galatime-inkFaint sm:inline">
-                                    {t('combat.inventory.inspect')}
+                                <span className="h-px flex-1 bg-white/15" />
+                                <span className="shrink-0 text-2xs tabular-nums text-white/70">
+                                    {tabEntries.length}
                                 </span>
                             </div>
 
@@ -637,120 +580,101 @@ export function CombatInventoryPopup({
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
                                     transition={{ duration: reduceMotion ? 0 : 0.15 }}
+                                    className="grid grid-cols-4 gap-2 sm:grid-cols-5"
                                 >
-                                    <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-                                        {tabEntries.map((entry) => {
-                                            const selected = entry.key === selectedEntry?.key;
+                                    {tabEntries.map((entry) => {
+                                        const selected = entry.key === selectedEntry?.key;
+                                        const name = entryName(entry);
 
-                                            return (
-                                                <button
-                                                    key={entry.key}
-                                                    type="button"
+                                        return (
+                                            <CommonTooltip key={entry.key} content={name}>
+                                                <CommonButton
+                                                    variant="ghost"
                                                     aria-pressed={selected}
-                                                    aria-label={entryName(entry)}
-                                                    onClick={() =>
-                                                        setSelectedKey((current) =>
-                                                            current === entry.key ? null : entry.key,
-                                                        )
-                                                    }
-                                                    className={`relative flex aspect-square items-center justify-center border-game transition-colors ${
-                                                        selected
-                                                            ? 'border-galatime-gold bg-white text-galatime-dark'
-                                                            : 'border-galatime-line bg-galatime-panel hover:border-galatime-lineStrong'
-                                                    }`}
+                                                    aria-label={name}
+                                                    selected={selected}
+                                                    onPress={() => setSelectedKey((current) => (
+                                                        current === entry.key ? null : entry.key
+                                                    ))}
+                                                    className="aspect-square p-0"
                                                 >
-                                                    <CommonImage
-                                                        src={entryIconSrc(entry)}
-                                                        alt=""
-                                                        fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                                                        className="h-8 w-8"
-                                                    />
-                                                    {entry.kind === 'weapon' && entry.weapon.equipped ? (
-                                                        <span
-                                                            className={`absolute bottom-0 right-0 flex h-4 min-w-4 items-center justify-center px-0.5 text-2xs leading-none ${
-                                                                selected
-                                                                    ? 'bg-galatime-dark text-white'
-                                                                    : 'bg-white text-galatime-dark'
+                                                    <span className="relative inline-flex">
+                                                        <CommonImage
+                                                            src={entryIconSrc(entry)}
+                                                            alt=""
+                                                            fallbackSrc={UNKNOWN_ELEMENT_ICON}
+                                                            className="h-9 w-9"
+                                                        />
+                                                        {entry.kind === 'weapon' && entry.weapon.equipped ? (
+                                                            <span className={`absolute -bottom-1 -right-1 text-2xs leading-none ${
+                                                                selected ? 'text-galatime-dark' : 'text-white/85'
                                                             }`}
-                                                        >
-                                                            {t('combat.inventory.equippedShort')}
-                                                        </span>
-                                                    ) : entry.kind === 'item' ? (
-                                                        <span
-                                                            className={`absolute inset-x-0 bottom-0 pr-1.5 text-right text-2xs leading-5 tabular-nums ${
-                                                                selected ? 'text-galatime-dark' : 'text-galatime-ink'
+                                                            >
+                                                                {t('combat.inventory.equippedShort')}
+                                                            </span>
+                                                        ) : entry.kind === 'item' ? (
+                                                            <span className={`absolute -bottom-1 -right-1 text-2xs leading-none tabular-nums ${
+                                                                selected ? 'text-galatime-dark' : 'text-white/70'
                                                             }`}
-                                                        >
-                                                            {entry.item.quantity}
-                                                        </span>
-                                                    ) : null}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
+                                                            >
+                                                                ×{entry.item.quantity}
+                                                            </span>
+                                                        ) : null}
+                                                    </span>
+                                                </CommonButton>
+                                            </CommonTooltip>
+                                        );
+                                    })}
                                 </motion.div>
                             </AnimatePresence>
                         </div>
 
-                        <aside className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-                            {selectedEntry && (
+                        {/* Detail: the selected entry, its useful facts and its actions. */}
+                        <aside className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pl-1">
+                            {selectedEntry ? (
                                 <>
-                                    <div
-                                        className={`relative flex items-center justify-center border-game border-galatime-line bg-galatime-panel ${
-                                            selectedWeapon ? 'h-52' : 'h-[120px]'
-                                        }`}
-                                    >
+                                    <div className="relative flex h-56 shrink-0 items-center justify-center border-game border-white/20 bg-black/20">
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute h-40 w-40 rounded-full blur-2xl"
+                                            style={{
+                                                background:
+                                                    'radial-gradient(circle, rgba(245,194,74,0.28), transparent 70%)',
+                                            }}
+                                        />
                                         <CommonImage
                                             src={entryIconSrc(selectedEntry)}
                                             alt=""
                                             fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                                            className={selectedWeapon
-                                                ? 'h-full w-full object-contain p-4'
-                                                : 'h-14 w-14'}
+                                            className="relative h-28 w-28 object-contain"
                                         />
-                                        {selectedWeapon && (
-                                            <span className="absolute left-2 top-2 text-2xs tracking-[0.08em] text-galatime-inkFaint">
-                                                {categoryLabel}
-                                            </span>
-                                        )}
-                                        {!selectedWeapon && (
-                                            <span className="absolute bottom-2 left-2 text-2xs tracking-[0.08em] text-galatime-inkFaint">
-                                                {t('combat.inventory.pouchSlot', {
-                                                    slot: String(selectedSlot ?? 1).padStart(2, '0'),
-                                                })}
-                                            </span>
-                                        )}
                                     </div>
 
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <span className="min-w-0 flex-1 truncate text-xs text-galatime-ink">
+                                    <div className="flex min-w-0 items-baseline gap-3">
+                                        <h3 className="min-w-0 flex-1 truncate text-2xl tracking-[0.06em] text-white">
                                             {entryName(selectedEntry)}
-                                        </span>
-                                        {quantityLabel && (
+                                        </h3>
+                                        {selectedEntry.kind === 'item' && (
                                             <span className="shrink-0 text-sm tabular-nums text-galatime-gold">
-                                                {quantityLabel}
+                                                ×{selectedEntry.item.quantity}
                                             </span>
                                         )}
                                         {selectedWeapon?.equipped && (
-                                            <span className="shrink-0 bg-white px-1.5 py-0.5 text-2xs tracking-[0.08em] text-galatime-dark">
+                                            <span className="shrink-0 text-2xs uppercase tracking-[0.14em] text-galatime-accent">
                                                 {t('combat.inventory.equippedTag')}
                                             </span>
                                         )}
                                     </div>
 
-                                    {selectedEntry.kind === 'item' && selectedEntry.definition && (
-                                        <div className="truncate text-2xs tracking-[0.08em] text-galatime-inkFaint">
-                                            <span>{categoryLabel}</span>
-                                            <span className={RARITY_CLASS[selectedEntry.definition.rarity]}>
-                                                {' · '}
-                                                {t(`combat.inventory.rarity.${selectedEntry.definition.rarity}`)}
-                                            </span>
-                                        </div>
+                                    {description && (
+                                        <p className="text-xs leading-6 text-galatime-inkMuted">
+                                            {description}
+                                        </p>
                                     )}
 
                                     {selectedWeapon && (
-                                        <div className="flex items-center gap-2">
-                                            <span className="shrink-0 text-2xs tracking-[0.08em] text-galatime-inkFaint">
+                                        <div className="flex items-center gap-3">
+                                            <span className="shrink-0 text-2xs uppercase tracking-[0.14em] text-white/45">
                                                 {t('combat.inventory.durability')}
                                             </span>
                                             <DurabilityMeter
@@ -763,70 +687,55 @@ export function CombatInventoryPopup({
                                         </div>
                                     )}
 
-                                    {description && (
-                                        <p className="text-xs leading-6 text-galatime-inkMuted">
-                                            {description}
-                                        </p>
-                                    )}
-
-                                    <div className="h-px bg-galatime-line" />
+                                    <div className="h-px bg-white/15" />
 
                                     <div className="flex flex-col gap-1.5">
                                         {detailRows.map((row, index) => (
                                             <div
                                                 key={`${row.label}-${index}`}
-                                                className="flex min-h-6 items-center gap-3 text-2xs tracking-[0.06em] text-galatime-inkFaint"
+                                                className="flex items-baseline gap-2 text-2xs uppercase tracking-[0.14em]"
                                             >
-                                                <span className="shrink-0">{row.label}</span>
-                                                <span className="h-px flex-1 bg-galatime-line/60" />
-                                                <span className={`shrink-0 text-xs ${TONE_CLASS[row.tone]}`}>
+                                                <span className="shrink-0 text-white/45">{row.label}</span>
+                                                <span className="-translate-y-[3px] flex-1 border-b border-dotted border-white/20" />
+                                                <span className={`shrink-0 text-xs tracking-[0.08em] ${TONE_CLASS[row.tone]}`}>
                                                     {row.value}
                                                 </span>
                                             </div>
                                         ))}
                                     </div>
 
-                                    <div className="mt-auto flex pt-2">
-                                        {selectedEntry.kind === 'item' ? (
-                                            <CommonButton
-                                                variant="ghost"
-                                                icon={<InventoryIcon className="h-4 w-4" />}
-                                                disabled={!selectedEntry.item.usable}
-                                                onPress={() => onUseItem(selectedEntry.item)}
-                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
-                                            >
-                                                {t('combat.inventory.use')}
-                                            </CommonButton>
-                                        ) : selectedEntry.weapon.equipped ? (
-                                            <CommonButton
-                                                variant="ghost"
-                                                icon={<WeaponIcon className="h-4 w-4" />}
-                                                onPress={onUnequipWeapon}
-                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
-                                            >
-                                                {t('combat.inventory.unequip')}
-                                            </CommonButton>
-                                        ) : (
-                                            <CommonButton
-                                                variant="ghost"
-                                                icon={<WeaponIcon className="h-4 w-4" />}
-                                                disabled={!selectedEntry.weapon.usable}
-                                                onPress={() => onEquipWeapon(selectedEntry.weapon)}
-                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
-                                            >
-                                                {t('combat.inventory.equip')}
-                                            </CommonButton>
-                                        )}
+                                    <div className="mt-auto grid grid-cols-[1.6fr_1fr] gap-3 pt-2">
+                                        <CommonButton
+                                            variant="ghost"
+                                            size="lg"
+                                            disabled={primaryDisabled}
+                                            selected={primaryIsUnequip}
+                                            hotkey={useHotkey ?? undefined}
+                                            onPress={handlePrimary}
+                                            icon={selectedEntry.kind === 'item'
+                                                ? <InventoryIcon className="h-4 w-4" />
+                                                : <WeaponIcon className="h-4 w-4" />}
+                                            className="min-w-0"
+                                        >
+                                            {primaryLabel}
+                                        </CommonButton>
+                                        {/* Drop is drawn to complete the layout but stays inert: no
+                                            discard path exists yet, so it carries no keycap either. */}
+                                        <CommonButton
+                                            variant="ghost"
+                                            size="lg"
+                                            disabled
+                                            icon={<TrashIcon className="h-4 w-4" />}
+                                            className="min-w-0"
+                                        >
+                                            {t('combat.inventory.drop')}
+                                        </CommonButton>
                                     </div>
                                 </>
-                            )}
+                            ) : null}
                         </aside>
                     </div>
                 </div>
-
-                <footer className="flex shrink-0 items-center gap-3 border-t border-galatime-line px-5 py-3 text-2xs tracking-[0.06em] text-galatime-inkFaint sm:px-6">
-                    <span>{t('combat.inventory.hints')}</span>
-                </footer>
             </motion.div>
         </motion.div>
     );

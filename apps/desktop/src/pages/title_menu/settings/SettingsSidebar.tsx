@@ -25,9 +25,9 @@ export function SettingsSidebar({
             {tabs.map((tab) => {
                 const isActive = activeTab === tab;
 
-                // Active tab keeps the established look (white fill, dark text). Resting
-                // tabs express their tone through opacity so the standard ghost hover
-                // (white fill, dark text) applies, like every other button in the app.
+                // Active tab keeps the established look (white fill, dark text, a call-site
+                // override). Resting tabs sit at reduced opacity and pick up the framed
+                // ghost hover (corner brackets + a lighter fill), like every framed button.
                 return (
                     <CommonButton
                         key={tab}

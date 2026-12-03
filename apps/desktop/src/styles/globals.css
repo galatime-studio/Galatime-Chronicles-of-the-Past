@@ -720,8 +720,92 @@ img {
     @apply bg-galatime-primary border-galatime-primary text-white hover:bg-galatime-primaryHover hover:border-galatime-primaryHover;
   }
 
+  /* Framed chip variants (ghost, outline). Rest is an outline over a dark fill —
+   * like the bag's Help/Close chips. Hover and keyboard focus trace the dialogue
+   * bracket corners (the frame element) and lift the fill; an active press fills
+   * the block solid with a dark outline, the way combat's extra-movement cards
+   * mark the aimed lane. Colour lives here as layered defaults; a call site's own
+   * utilities (a selected tab's white fill, `border-0`, sizing) still win. */
   .common-button-outline {
-    @apply bg-transparent border-white/30 text-white/70 hover:bg-white hover:border-white hover:text-galatime-dark;
+    @apply border-game border-galatime-line bg-black/20 text-galatime-inkMuted;
+  }
+
+  .common-button-ghost {
+    @apply border-game border-galatime-line bg-black/20 text-galatime-inkMuted;
+  }
+
+  .common-button-outline:not(:disabled):hover,
+  .common-button-outline:not(:disabled):focus-visible,
+  .common-button-ghost:not(:disabled):hover,
+  .common-button-ghost:not(:disabled):focus-visible {
+    @apply border-galatime-lineStrong bg-[#1D1B2B] text-white;
+  }
+
+  .common-button-outline:not(:disabled):active,
+  .common-button-ghost:not(:disabled):active {
+    @apply border-galatime-dark bg-galatime-accent text-galatime-dark;
+  }
+
+  /* Held selection: the framed block stays solid, exactly its active state made
+   * persistent, so tabs, tiles and toggles read as chosen. It sits after the hover
+   * and active rules so it wins their equal-specificity tie on a hovered selection. */
+  .common-button-ghost.common-button-selected:not(:disabled),
+  .common-button-outline.common-button-selected:not(:disabled) {
+    @apply border-galatime-dark bg-galatime-accent text-galatime-dark;
+  }
+
+  /* The corner frame rides the framed variants' own pointer/keyboard states: it
+   * fades in when the button is hovered or focused and hides again the instant the
+   * block fills solid on press, so the two cues never overlap. */
+  .common-button-ghost .common-button-frame,
+  .common-button-outline .common-button-frame {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+
+  .common-button-ghost:not(:disabled):hover .common-button-frame,
+  .common-button-ghost:not(:disabled):focus-visible .common-button-frame,
+  .common-button-outline:not(:disabled):hover .common-button-frame,
+  .common-button-outline:not(:disabled):focus-visible .common-button-frame {
+    opacity: 1;
+  }
+
+  .common-button-ghost:not(:disabled):active .common-button-frame,
+  .common-button-outline:not(:disabled):active .common-button-frame {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .common-button-ghost .common-button-frame,
+    .common-button-outline .common-button-frame {
+      transition: none;
+    }
+  }
+
+  /* Right-edge key cap (the combat card language). The button stretches and spaces
+   * its parts apart so the cap sits at the far edge. The cap is a plain CommonKeycap;
+   * these rules retint it to the button's OWN states — an outline at rest, its
+   * lavender fill on hover/focus, and an inverted dark cap with a lavender glyph while
+   * held selected or pressed — so a call site never wires the cap's hover itself. They
+   * are scoped under .common-button-hotkey so they outrank the base .common-keycap. */
+  .common-button-hotkey {
+    @apply w-full justify-between;
+  }
+
+  .common-button-hotkey .common-button-keycap {
+    @apply relative z-10 h-5 min-w-5 shrink-0 rounded-md border-white/50 bg-transparent px-1 text-2xs text-white/80 transition-colors;
+  }
+
+  .common-button-hotkey:not(:disabled):hover .common-button-keycap,
+  .common-button-hotkey:not(:disabled):focus-visible .common-button-keycap {
+    @apply border-galatime-background bg-galatime-accent text-galatime-dark;
+  }
+
+  /* Selected wins over hover on the tie (same specificity, later in the sheet); the
+   * solid pressed block inverts the cap the same way. */
+  .common-button-hotkey.common-button-selected:not(:disabled) .common-button-keycap,
+  .common-button-hotkey:not(:disabled):active .common-button-keycap {
+    @apply border-transparent bg-galatime-dark text-galatime-accent;
   }
 
   .common-button-danger {
@@ -734,10 +818,6 @@ img {
 
   .common-button-warning {
     @apply bg-galatime-warning border-galatime-warning text-galatime-dark hover:bg-galatime-warningHover hover:border-galatime-warningHover;
-  }
-
-  .common-button-ghost {
-    @apply bg-transparent border-transparent text-white/60 hover:bg-white hover:border-transparent hover:text-galatime-dark;
   }
 
   /* Size only applies around a label; icon-only buttons are sized by the call site. */

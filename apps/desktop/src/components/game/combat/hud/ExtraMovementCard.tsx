@@ -7,6 +7,7 @@ import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
+import { useCursorTooltip } from '../../../../hooks/useCursorTooltip';
 
 import type { CombatMovementWeapon } from './CombatHUD';
 
@@ -81,10 +82,12 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     /** Hover traces the frame and fills the keycap; being aimed draws the row solid instead. */
     const highlighted = isHovered || selected;
 
-    const { refs, floatingStyles } = useFloating({
+    const { reference, track, release, setAnchorElement } = useCursorTooltip();
+
+    const { refs, floatingStyles, update } = useFloating({
         open: isTooltipVisible,
         onOpenChange: setIsTooltipVisible,
-        placement: 'top',
+        placement: 'right-start',
         whileElementsMounted: autoUpdate,
         middleware: [offset(8), flip(), shift({ padding: 12 })],
     });
@@ -101,22 +104,33 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                 ? 'bg-galatime-panelSunken text-galatime-inkFaint outline-galatime-line'
                 : iconKind === 'flee'
                     ? 'bg-galatime-panelRaised text-galatime-error outline-galatime-error/40 hover:bg-galatime-error/10 hover:outline-galatime-error/70'
-                    : 'bg-galatime-panelRaised text-galatime-inkMuted outline-galatime-lineMid hover:bg-galatime-panelInset hover:text-white hover:outline-white/70';
+                    : 'bg-galatime-panelRaised text-galatime-inkMuted outline-galatime-line hover:bg-galatime-panelInset hover:text-white hover:outline-galatime-lineStrong';
 
     return (
         <div
-            ref={refs.setReference}
+            ref={(node) => {
+                setAnchorElement(node);
+                // Anchor the bubble to the cursor (or the card, before the pointer moves).
+                refs.setReference(reference);
+            }}
             onClick={() => {
                 if (!disabled) onClick?.();
             }}
-            onMouseEnter={() => {
+            onMouseEnter={(event) => {
                 setIsHovered(true);
                 onMouseEnter?.();
+                track(event);
                 setIsTooltipVisible(true);
+            }}
+            // Trail the bubble under the pointer while it stays on the card.
+            onMouseMove={(event) => {
+                track(event);
+                if (isTooltipVisible) update();
             }}
             onMouseLeave={() => {
                 setIsHovered(false);
                 onMouseLeave?.();
+                release();
                 setIsTooltipVisible(false);
             }}
             aria-disabled={disabled || undefined}

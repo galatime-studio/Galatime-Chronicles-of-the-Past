@@ -2,14 +2,18 @@ import React, { cloneElement, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { autoUpdate, flip, offset, shift, useFloating, type Rect } from '@floating-ui/react';
 import CommonTooltipCard from './CommonTooltipCard';
+import { useCursorTooltip } from '@/hooks/useCursorTooltip';
 import type { TooltipVariant } from './commonTooltipStyles';
 
 /** Props the anchor element must accept so the tooltip can hook into it. */
 type CommonTooltipAnchorProps = React.HTMLAttributes<HTMLElement> & React.RefAttributes<HTMLElement>;
 
 /**
- * Only vertical sides are allowed. A tooltip placed beside the anchor (left/right) ends up
- * overlapping the element the pointer is hovering, so those placements are not supported.
+ * All four sides are allowed. As the bubble trails the pointer (not the whole anchor), a
+ * left/right placement sits beside the cursor rather than covering the hovered element, so
+ * the historic "vertical only" limit no longer applies. The default opens at the cursor's
+ * top-right (`right-start`); if that side is crowded against the viewport it mirrors across
+ * to the opposite side, keeping the caller's alignment suffix.
  */
 export type TooltipPlacement =
     | 'top'
@@ -17,7 +21,13 @@ export type TooltipPlacement =
     | 'top-end'
     | 'bottom'
     | 'bottom-start'
-    | 'bottom-end';
+    | 'bottom-end'
+    | 'left'
+    | 'left-start'
+    | 'left-end'
+    | 'right'
+    | 'right-start'
+    | 'right-end';
 
 interface CommonTooltipProps {
     /** Text (or node) rendered inside the floating bubble. When empty, the anchor is rendered untouched. */
@@ -25,9 +35,9 @@ interface CommonTooltipProps {
     /** Single element the tooltip is anchored to; it reacts to hover and focus. */
     children: React.ReactElement<CommonTooltipAnchorProps>;
     /**
-     * Preferred side of the anchor. Defaults to `top`; when there is not enough room above,
-     * the bubble flips to `bottom`. Horizontal placements (`left`/`right`) are not supported
-     * so the bubble never covers the pointer.
+     * Side of the pointer to open on. Defaults to `right-start` — the bubble sits to the
+     * cursor's right, top-aligned — and mirrors to `left-start` when that side has no room.
+     * The bubble trails the cursor (anchored to the element only on keyboard focus).
      */
     placement?: TooltipPlacement;
     /** Gap in pixels between the anchor and the bubble. Defaults to `10`. */
@@ -81,12 +91,24 @@ function getViewportRect(): Rect {
 /** Distance kept between the bubble and the viewport edges. */
 const VIEWPORT_PADDING = 8;
 
+/** The side a bubble mirrors to when its preferred side has no room. */
+const OPPOSITE_SIDE = {
+    top: 'bottom',
+    bottom: 'top',
+    left: 'right',
+    right: 'left',
+} as const;
+
 /**
  * Tooltip rendered in a portal on `document.body`.
  *
  * Because the bubble lives outside the component tree, it is never clipped by
  * scroll containers (`overflow-*`) or by narrow parents (e.g. a switch icon),
  * and it always floats above the rest of the interface.
+ *
+ * The bubble follows the pointer: it is placed against the cursor while it moves
+ * over the anchor (`useCursorTooltip`), and falls back to anchoring on the element
+ * itself for keyboard focus, where there is no pointer to track.
  *
  * The surface palette (background, border, text colour and shadow) comes from
  * `CommonTooltipCard`; this component only supplies placement and the compact
@@ -95,7 +117,7 @@ const VIEWPORT_PADDING = 8;
 const CommonTooltip: React.FC<CommonTooltipProps> = ({
     content,
     children,
-    placement = 'top',
+    placement = 'right-start',
     gap = 10,
     tooltipClassName = '',
     textClassName = '',
@@ -106,6 +128,10 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
     const [isOpen, setIsOpen] = useState(false);
     const tooltipId = useId();
 
+    // The bubble trails the pointer instead of sitting centred over the anchor; a
+    // keyboard-focused control (no pointer) falls back to anchoring on its element.
+    const { reference, track, release, setAnchorElement } = useCursorTooltip();
+
     const resolvedMaxWidthClassName = maxWidthClassName ?? (variant === 'text' ? 'max-w-xs' : '');
 
     const hasContent = content !== undefined && content !== null && content !== '';
@@ -114,12 +140,12 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
     /** Boundary kept for the overflow maths, in the same pixels as the element rects. */
     const viewportRect = getViewportRect();
 
-    // The only placement the bubble may flip to is the opposite vertical side, keeping the
-    // caller's alignment suffix (e.g. `top-start` flips to `bottom-start`).
-    const isOnTop = placement.startsWith('top');
-    const fallbackPlacement = `${isOnTop ? 'bottom' : 'top'}${placement.replace(/^(top|bottom)/, '')}` as TooltipPlacement;
+    // The bubble flips only to the opposite side, keeping the caller's alignment suffix
+    // (e.g. `right-start` mirrors to `left-start`, `top-end` to `bottom-end`).
+    const side = placement.replace(/-(start|end)$/, '') as 'top' | 'bottom' | 'left' | 'right';
+    const fallbackPlacement = `${OPPOSITE_SIDE[side]}${placement.slice(side.length)}` as TooltipPlacement;
 
-    const { refs, floatingStyles } = useFloating({
+    const { refs, floatingStyles, update } = useFloating({
         open: isOpen,
         onOpenChange: setIsOpen,
         placement,
@@ -129,15 +155,16 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
             flip({
                 padding: VIEWPORT_PADDING,
                 rootBoundary: viewportRect,
-                // Overrides the default fallback list, which would also try the left/right sides.
+                // Only ever mirror to the opposite side (never rotate around to the perpendicular
+                // sides), so a crowded right edge flips the bubble to the cursor's left.
                 fallbackPlacements: [fallbackPlacement],
                 flipAlignment: false,
             }),
-            // `shift` names the axes from the placement side: for `top`/`bottom` its `mainAxis`
-            // is the HORIZONTAL one. The defaults (`mainAxis: true`, `crossAxis: false`) are
-            // therefore exactly what is needed: slide the bubble left/right back inside the
-            // viewport, and never clamp it vertically (pulling it up/down to fit would lay it
-            // over the anchor and the pointer).
+            // `shift` names the axes from the placement side: for `right`/`left` its `mainAxis`
+            // is the VERTICAL one. The defaults (`mainAxis: true`, `crossAxis: false`) are
+            // therefore exactly what is needed: slide the bubble up/down back inside the
+            // viewport, and never clamp it horizontally (pushing it sideways would lay it over
+            // the pointer; the left/right fit is already decided by the flip above).
             shift({ padding: VIEWPORT_PADDING, rootBoundary: viewportRect }),
         ],
     });
@@ -153,23 +180,41 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
     const anchor = cloneElement(children, {
         ref: (node: HTMLElement | null) => {
             assignRef(anchorProps.ref, node);
-            refs.setReference(node);
+            setAnchorElement(node);
+            // Register the cursor as the floating reference. Its rect reads the live
+            // pointer (or the anchor before it moves), so `update` on pointermove
+            // re-places the bubble under the cursor.
+            refs.setReference(reference);
         },
         'aria-describedby': describedBy || undefined,
         onMouseEnter: (event: React.MouseEvent<HTMLElement>) => {
             anchorProps.onMouseEnter?.(event);
+            track(event);
             setIsOpen(true);
+        },
+        // Trail the cursor while it moves inside the anchor. `update` re-runs the
+        // placement against the (moved) virtual reference; guarded so a closed
+        // bubble never recomputes.
+        onMouseMove: (event: React.MouseEvent<HTMLElement>) => {
+            anchorProps.onMouseMove?.(event);
+            track(event);
+            if (isOpen) update();
         },
         onMouseLeave: (event: React.MouseEvent<HTMLElement>) => {
             anchorProps.onMouseLeave?.(event);
+            release();
             setIsOpen(false);
         },
+        // Keyboard focus has no pointer: release keeps the bubble anchored to the
+        // element rect instead of jumping to a stale cursor position.
         onFocus: (event: React.FocusEvent<HTMLElement>) => {
             anchorProps.onFocus?.(event);
+            release();
             setIsOpen(true);
         },
         onBlur: (event: React.FocusEvent<HTMLElement>) => {
             anchorProps.onBlur?.(event);
+            release();
             setIsOpen(false);
         },
     });

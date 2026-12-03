@@ -2,11 +2,27 @@ import React, { useEffect, useId, useMemo, useRef } from 'react';
 import { MoveDirection, OutMode, type Container, type ISourceOptions } from '@tsparticles/engine';
 import { createParticleLayer } from '../../utils/particlesEngine';
 import { playSfx } from '../../controllers/audioController';
-import { PARTICLE_COLORS, resolveButtonClasses, type ButtonIconPosition, type ButtonSize, type ButtonVariant } from './commonButtonStyles';
+import { resolveButtonClasses, PARTICLE_COLORS, BUTTON_FRAMED_VARIANTS, type ButtonIconPosition, type ButtonSize, type ButtonVariant } from './commonButtonStyles';
+import DialogueFrame from './DialogueFrame';
+import CommonKeycap from './CommonKeycap';
 
 interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: ButtonVariant;
     size?: ButtonSize;
+    /**
+     * Held selection state for the framed variants (`ghost`, `outline`): the button keeps the
+     * solid lavender block it would only flash on press, and drops its hover frame. Use it for
+     * tabs, tiles and toggles; `aria` for the selection is left to the caller so it can match
+     * the role (`aria-selected` on a tab, `aria-pressed` on a tile).
+     */
+    selected?: boolean;
+    /**
+     * The key that presses this button, drawn as a cap pinned to the right edge (combat card
+     * language). The button stretches to hold it, and the cap reacts to the button's own
+     * states — outline at rest, filled on hover, inverted while held `selected` or pressed —
+     * so it never needs its own hover handling. Pass the key already spelled (`Q`, `Enter`).
+     */
+    hotkey?: string;
     onPress?: () => void;
     className?: string;
     /** Optional icon rendered alongside the label. Renders icon-only when there is no label at all. */
@@ -44,6 +60,8 @@ const HOLD_REPEAT_INTERVAL = 80;
 const CommonButton: React.FC<CommonButtonProps> = ({
     variant = 'primary',
     size = 'md',
+    selected = false,
+    hotkey,
     type = 'button',
     onPress,
     className = '',
@@ -265,6 +283,11 @@ const CommonButton: React.FC<CommonButtonProps> = ({
     // A button that unmounts mid-hold must not keep repeating in the background.
     useEffect(() => clearHoldTimers, []);
 
+    // Framed variants (ghost, outline) trace the dialogue bracket corners on
+    // hover/focus and fill solid on press — the combat card language. The frame
+    // is a decorative overlay; CSS owns its visibility.
+    const framed = BUTTON_FRAMED_VARIANTS.includes(variant);
+
     return (
         <button
             type={type}
@@ -278,9 +301,12 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                 onMouseEnter?.(event);
             }}
             disabled={disabled}
-            className={resolveButtonClasses({ variant, size, className, icon, children })}
+            className={resolveButtonClasses({ variant, size, className, icon, children, selected, hotkey: Boolean(hotkey) })}
             {...props}
         >
+            {framed && !selected && (
+                <DialogueFrame cornerSize="sm" inset="edge" className="common-button-frame" />
+            )}
             {particles && (
                 <div
                     ref={particleLayer}
@@ -290,7 +316,7 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                     className="common-button-particles pointer-events-none absolute -inset-7 z-20"
                 />
             )}
-            <span className="relative z-10 inline-flex items-center gap-2">
+            <span className="relative z-10 inline-flex min-w-0 items-center gap-2">
                 {icon && iconPosition === 'left' && (
                     <span className="inline-flex shrink-0 items-center">{icon}</span>
                 )}
@@ -299,6 +325,11 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                     <span className="inline-flex shrink-0 items-center">{icon}</span>
                 )}
             </span>
+            {/* The key that presses the button, at the quiet right edge. Its look is
+                owned by CSS off the button's own hover/selected/active states. */}
+            {hotkey && (
+                <CommonKeycap aria-hidden className="common-button-keycap">{hotkey}</CommonKeycap>
+            )}
         </button>
     );
 };

@@ -15,6 +15,13 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 /** Where the icon is rendered relative to the label. */
 export type ButtonIconPosition = 'left' | 'right';
 
+/**
+ * Variants drawn as framed chips rather than filled blocks: they start as an
+ * outline over a dark fill, trace the dialogue bracket corners on hover/focus and
+ * fill solid on press. `CommonButton` only mounts the corner frame for these.
+ */
+export const BUTTON_FRAMED_VARIANTS: readonly ButtonVariant[] = ['ghost', 'outline'];
+
 interface ResolveButtonClassesProps {
     variant: ButtonVariant;
     size: ButtonSize;
@@ -22,13 +29,17 @@ interface ResolveButtonClassesProps {
     className?: string;
     icon?: unknown;
     children?: unknown;
+    /** A framed variant held in its solid (selected/aimed) state instead of only on press. */
+    selected?: boolean;
+    /** A key cap is drawn at the right edge (the combat card language). */
+    hotkey?: boolean;
 }
 
 /**
  * Burst colour per variant: the lighter tone of the button's own fill, so the squares
- * stay readable on top of it. `outline`/`ghost` have no fill and turn white on hover,
- * so they use the primary tone — the only choice that reads on both the dark page and
- * the white hover background.
+ * stay readable on top of it. `outline`/`ghost` sit on a dark fill at rest and fill
+ * lavender on press, so they use the primary tone — the choice that reads on both the
+ * dark chip and the lavender block.
  */
 export const PARTICLE_COLORS: Record<ButtonVariant, string> = {
     primary: '#C3C6F2',
@@ -47,7 +58,7 @@ export const PARTICLE_COLORS: Record<ButtonVariant, string> = {
  * are then omitted, so it stays a bare centred square sized by its own icon and the
  * call site's classes. Variant colours and every state class still apply.
  */
-export function resolveButtonClasses({ variant, size, className = '', icon, children }: ResolveButtonClassesProps): string {
+export function resolveButtonClasses({ variant, size, className = '', icon, children, selected, hotkey }: ResolveButtonClassesProps): string {
     // An icon with no label is a different control shape: a bare centred square whose
     // size comes from the icon itself plus whatever the call site supplies.
     const isIconOnly = Boolean(icon) && !children;
@@ -59,6 +70,10 @@ export function resolveButtonClasses({ variant, size, className = '', icon, chil
         isIconOnly ? '' : 'common-button-label',
         `common-button-${variant}`,
         isIconOnly ? '' : `common-button-${size}`,
+        // A right-edge key cap stretches the button and pushes the cap to the far side.
+        hotkey ? 'common-button-hotkey' : '',
+        // Held-open selection state, only meaningful for the framed variants.
+        selected ? 'common-button-selected' : '',
         className,
     ];
 
