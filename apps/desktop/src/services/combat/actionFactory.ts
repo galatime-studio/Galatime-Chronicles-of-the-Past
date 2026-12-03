@@ -653,6 +653,7 @@ export function createWeaponRuntimeState(
         id: readString(weapon.id, 'weapon'),
         name: readString(weapon.name, 'Attack'),
         summary: readString(weapon.display?.summary, '') || readString(weapon.description, ''),
+        description: readString(weapon.description, ''),
         type: weapon.type ?? 'sword',
         actionIds,
         durability: max,

@@ -113,7 +113,10 @@ const AttackCard: React.FC<AttackCardProps> = ({
         onOpenChange: setIsElementTooltipVisible,
         placement: 'right-start',
         whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift()],
+        // The gap clears the cursor glyph: at 8 px the arrow tip overlapped the
+        // bubble's left edge and hid the start of the info. 16 px keeps the whole
+        // bar visible to the right of the pointer.
+        middleware: [offset(16), flip(), shift()],
     });
 
     const { refs: descriptionRefs, floatingStyles: descriptionFloatingStyles, update: descriptionUpdate } = useFloating({
@@ -121,7 +124,8 @@ const AttackCard: React.FC<AttackCardProps> = ({
         onOpenChange: setIsDescriptionVisible,
         placement: 'right-start',
         whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift({ padding: 12 })],
+        // Same cursor-clearing gap as the element bubble above.
+        middleware: [offset(16), flip(), shift({ padding: 12 })],
     });
 
     // Hover and aim share one emphasis: the frame is traced and the keycap fills
@@ -140,7 +144,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
     const stat = (caption: string, value: React.ReactNode, valueClass: string) => (
         <span className="flex flex-col items-start gap-0.5">
-            <span className={`font-custom text-2xs uppercase leading-none tracking-[0.1em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'}`}>
+            <span className={`font-custom text-2xs uppercase leading-none tracking-[0.1em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-panelLabel'}`}>
                 {caption}
             </span>
             <span className={`font-custom text-xs leading-none tabular-nums ${valueClass}`}>{value}</span>
@@ -175,7 +179,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
             className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
             <div
-                className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${selected ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelRaised outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
+                className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${selected ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelCard outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
             >
                 {/*
                     The dialogue panel drawn small: the same hairline frame and corner
@@ -245,7 +249,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
                 </div>
 
                 {/* The kind of action on top, the key that presses the card underneath. */}
-                <div className={`flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3 ${selected ? 'text-galatime-dark' : 'text-galatime-inkMuted'}`}>
+                <div className={`flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3 ${selected ? 'text-galatime-dark' : 'text-galatime-panelLabel'}`}>
                     <div className="flex items-center gap-1 @5xl:gap-2">
                         <TypeIcon className="h-3 w-3" />
                         <span className="font-custom text-2xs leading-none tracking-[0.12em]">
@@ -255,7 +259,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
                     {hotkey && (
                         <CommonKeycap
-                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-inkMuted bg-transparent text-galatime-ink'}`}
+                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-line bg-transparent text-galatime-inkMuted'}`}
                         >
                             {hotkey}
                         </CommonKeycap>

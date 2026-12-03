@@ -222,6 +222,8 @@ export interface WeaponRuntimeState {
     name: string;
     /** Short tooltip line describing the weapon's special rule. */
     summary: string;
+    /** Flavour copy shown in the weapon's detail pane; empty when none is authored. */
+    description: string;
     type: WeaponTypeId;
     /** Action ids this weapon provides (the swing, and the throw when present). */
     actionIds: string[];

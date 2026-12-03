@@ -185,6 +185,8 @@ export interface CombatWeaponEntry {
     index: number;
     weaponId: string;
     name: string;
+    /** Flavour copy for the detail pane, falling back to the short rule line. */
+    description: string;
     /** Remaining durability, or `null` when the weapon has none. */
     durability: number | null;
     maxDurability: number | null;
@@ -1066,6 +1068,9 @@ export function getCombatWeapons(
             index,
             weaponId: carried.weaponId,
             name: carried.state.name,
+            // Prefer the authored description; weapons that only carry a short
+            // rule line still give the detail pane something to print.
+            description: carried.state.description || carried.state.summary,
             durability: carried.state.durability,
             maxDurability: carried.state.maxDurability,
             indestructible: carried.state.indestructible,

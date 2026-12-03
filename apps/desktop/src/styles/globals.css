@@ -793,7 +793,7 @@ img {
   }
 
   .common-button-hotkey .common-button-keycap {
-    @apply relative z-10 h-5 min-w-5 shrink-0 rounded-md border-galatime-inkMuted bg-transparent px-1 text-2xs text-galatime-ink transition-colors;
+    @apply relative z-10 h-5 min-w-5 shrink-0 rounded-md border-galatime-line bg-transparent px-1 text-2xs text-galatime-inkMuted transition-colors;
   }
 
   .common-button-hotkey:not(:disabled):hover .common-button-keycap,

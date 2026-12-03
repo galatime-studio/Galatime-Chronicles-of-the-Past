@@ -145,6 +145,7 @@
 				"drain": "Drain",
 				"mystery": "Mystery"
 			},
+			"inspectHint": "Inspect",
 			"resource": {
 				"hp": "HP",
 				"mana": "MN",

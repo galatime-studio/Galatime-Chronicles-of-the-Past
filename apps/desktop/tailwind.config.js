@@ -31,6 +31,11 @@ export default {
                     panelSunken: '#0C0C14',
                     panelRaised: '#14141E',
                     panelInset: '#1B1B27',
+                    // Card surface and quiet labels shared by the skill, movement
+                    // and entity hovers: the page tone behind the game, with the
+                    // stat/type captions sunk below the muted ink.
+                    panelCard: '#12121B',
+                    panelLabel: '#3D3D57',
                     track: '#101019',
                     line: '#2B2A35',
                     lineMid: '#33334B',

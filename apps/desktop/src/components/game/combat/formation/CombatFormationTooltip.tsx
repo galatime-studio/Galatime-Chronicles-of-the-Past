@@ -65,7 +65,7 @@ function formatDelta(delta: number): string {
 function TooltipSection({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="mt-2.5 border-t-game border-galatime-line pt-2 sm:mt-3 sm:pt-2.5">
-            <p className="mb-1.5 font-pixel text-2xs tracking-[0.18em] text-galatime-inkFaint">
+            <p className="mb-1.5 font-pixel text-2xs tracking-[0.18em] text-galatime-panelLabel">
                 {title}
             </p>
             {children}
@@ -168,7 +168,7 @@ function FormationEffects({ statuses, modifiers }: FormationEffectsProps) {
                             className={`flex items-center gap-1 whitespace-nowrap font-pixel text-2xs ${raised ? 'text-galatime-successHover' : 'text-galatime-errorHover'}`}
                         >
                             {raised ? <ArrowUp /> : <ArrowDown />}
-                            <span className="text-galatime-inkMuted">{STAT_LABELS[modifier.stat]}</span>
+                            <span className="text-galatime-panelLabel">{STAT_LABELS[modifier.stat]}</span>
                             <span className="font-bold tabular-nums">{formatDelta(modifier.delta)}</span>
                         </span>
                     );
@@ -273,7 +273,7 @@ export function CombatFormationTooltip({
             role="tooltip"
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
-            className="pointer-events-auto z-100 w-max max-w-[min(17rem,calc(100vw-2rem))] px-2.5 py-2 sm:max-w-[min(22rem,calc(100vw-1.5rem))] sm:px-3.5 sm:py-2.5"
+            className="pointer-events-auto z-100 w-max max-w-[min(17rem,calc(100vw-2rem))] bg-galatime-panelCard px-2.5 py-2 sm:max-w-[min(22rem,calc(100vw-1.5rem))] sm:px-3.5 sm:py-2.5"
         >
             {/* Identity first: the largest text on the card, so the eye lands on the name. */}
             <p className="font-pixel text-xs leading-tight tracking-[0.08em] text-white sm:text-base">

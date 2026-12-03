@@ -89,7 +89,9 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         onOpenChange: setIsTooltipVisible,
         placement: 'right-start',
         whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift({ padding: 12 })],
+        // The gap clears the cursor glyph (16 px) so the arrow never covers the
+        // start of the movement's info, matching the skill cards.
+        middleware: [offset(16), flip(), shift({ padding: 12 })],
     });
 
     // The weapon strike is the committed action of the row, and fleeing reads as
@@ -103,8 +105,8 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
             : disabled
                 ? 'bg-galatime-panelSunken text-galatime-inkFaint outline-galatime-line'
                 : iconKind === 'flee'
-                    ? 'bg-galatime-panelRaised text-galatime-error outline-galatime-error/40 hover:bg-galatime-error/10 hover:outline-galatime-error/70'
-                    : 'bg-galatime-panelRaised text-galatime-inkMuted outline-galatime-line hover:bg-galatime-panelInset hover:text-white hover:outline-galatime-lineStrong';
+                    ? 'bg-galatime-panelCard text-galatime-error outline-galatime-error/40 hover:bg-galatime-error/10 hover:outline-galatime-error/70'
+                    : 'bg-galatime-panelCard text-galatime-inkMuted outline-galatime-line hover:bg-galatime-panelInset hover:text-white hover:outline-galatime-lineStrong';
 
     return (
         <div
@@ -157,7 +159,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                     colour, and the solid aim turns it into a dark cap with a lavender
                     glyph. */}
                 {hotkey && (
-                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-inkMuted bg-transparent text-galatime-ink'}`}>
+                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-line bg-transparent text-galatime-inkMuted'}`}>
                         {hotkey}
                     </CommonKeycap>
                 )}

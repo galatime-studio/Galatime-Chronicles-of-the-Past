@@ -401,7 +401,7 @@ export function CombatInventoryPopup({
 
     const description = selectedEntry?.kind === 'item'
         ? selectedEntry.item.description || selectedEntry.definition?.description || ''
-        : '';
+        : selectedWeapon?.description || '';
 
     // The primary verb: potions are drunk, other items used, weapons drawn or put away.
     const isPotion = selectedEntry?.kind === 'item'
@@ -533,7 +533,7 @@ export function CombatInventoryPopup({
 
                     <div className="my-4 shrink-0 border-t-game border-galatime-line" />
 
-                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto lg:grid-cols-[auto_minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:overflow-hidden">
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.65fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:overflow-hidden">
                         {/* Pages: an island of icon-only tabs down the left, as tall as the row. */}
                         <nav
                             role="tablist"
@@ -587,7 +587,31 @@ export function CombatInventoryPopup({
                                         const name = entryName(entry);
 
                                         return (
-                                            <CommonTooltip key={entry.key} content={name}>
+                                            <CommonTooltip
+                                                key={entry.key}
+                                                variant="panel"
+                                                gap={16}
+                                                tooltipClassName="px-2.5 py-1.5"
+                                                content={(
+                                                    // The mockup's compact hover bar: name on the
+                                                    // left, a divider drawn with the game border
+                                                    // width, then the "Inspect" hint. The hint
+                                                    // lives only here — skill and movement
+                                                    // tooltips stay silent.
+                                                    <span className="flex items-center gap-2.5 whitespace-nowrap font-custom">
+                                                        <span className="text-xs leading-none tracking-[0.1em]">
+                                                            {name}
+                                                        </span>
+                                                        <span
+                                                            aria-hidden="true"
+                                                            className="h-3.5 shrink-0 border-l-game border-solid border-galatime-lineStrong"
+                                                        />
+                                                        <span className="text-2xs leading-none tracking-[0.15em] text-galatime-inkMuted">
+                                                            {t('combat.inventory.inspectHint')}
+                                                        </span>
+                                                    </span>
+                                                )}
+                                            >
                                                 <CommonButton
                                                     variant="ghost"
                                                     aria-pressed={selected}
@@ -633,7 +657,7 @@ export function CombatInventoryPopup({
                         <aside className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pl-1">
                             {selectedEntry ? (
                                 <>
-                                    <div className="relative flex h-56 shrink-0 items-center justify-center border-game border-galatime-line bg-black/20">
+                                    <div className="relative flex h-64 shrink-0 items-center justify-center border-game border-galatime-line bg-black/20">
                                         <span
                                             aria-hidden="true"
                                             className="absolute h-40 w-40 rounded-full blur-2xl"
@@ -667,7 +691,7 @@ export function CombatInventoryPopup({
                                     </div>
 
                                     {description && (
-                                        <p className="text-xs leading-6 text-galatime-inkMuted">
+                                        <p className="text-xs leading-6 text-white/90">
                                             {description}
                                         </p>
                                     )}
@@ -696,7 +720,7 @@ export function CombatInventoryPopup({
                                                 className="flex items-baseline gap-2 text-2xs uppercase tracking-[0.14em]"
                                             >
                                                 <span className="shrink-0 text-galatime-inkFaint">{row.label}</span>
-                                                <span className="-translate-y-[3px] flex-1 border-b-game border-solid border-galatime-line" />
+                                                <span className="-translate-y-[3px] flex-1 border-b-game border-solid border-galatime-lineSoft" />
                                                 <span className={`shrink-0 text-xs tracking-[0.08em] ${TONE_CLASS[row.tone]}`}>
                                                     {row.value}
                                                 </span>
@@ -704,7 +728,7 @@ export function CombatInventoryPopup({
                                         ))}
                                     </div>
 
-                                    <div className="mt-auto grid grid-cols-[1.6fr_1fr] gap-3 pt-2">
+                                    <div className="mt-auto grid grid-cols-2 gap-3 pt-2">
                                         <CommonButton
                                             variant="ghost"
                                             size="lg"
@@ -715,18 +739,20 @@ export function CombatInventoryPopup({
                                             icon={selectedEntry.kind === 'item'
                                                 ? <InventoryIcon className="h-4 w-4" />
                                                 : <WeaponIcon className="h-4 w-4" />}
-                                            className="min-w-0"
+                                            className="h-9 min-w-0"
                                         >
                                             {primaryLabel}
                                         </CommonButton>
                                         {/* Drop is drawn to complete the layout but stays inert: no
-                                            discard path exists yet, so it carries no keycap either. */}
+                                            discard path exists yet, so it carries no keycap either.
+                                            Its copy is pinned left to line up with the primary action
+                                            (the keycap on the primary occupies the right edge). */}
                                         <CommonButton
                                             variant="ghost"
                                             size="lg"
                                             disabled
                                             icon={<TrashIcon className="h-4 w-4" />}
-                                            className="min-w-0"
+                                            className="h-9 min-w-0 justify-start"
                                         >
                                             {t('combat.inventory.drop')}
                                         </CommonButton>
