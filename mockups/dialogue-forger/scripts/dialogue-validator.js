@@ -27,6 +27,7 @@
     var STATE_ROOTS = [
         'flags', 'inventory', 'relationship', 'objectives',
         'stats', 'time', 'dialogues', 'phrases', 'paths', 'input',
+        'element', 'elements', 'skill', 'name',
     ];
 
     /** Effect type → the string fields it must declare. */

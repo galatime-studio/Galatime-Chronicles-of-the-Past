@@ -1,0 +1,2946 @@
+# Gerado pelo Dialogue Forger. Comentários do ficheiro original não são preservados.
+
+start_node: entra
+nodes:
+  entra:
+    type: character_enter
+    character_id: arthur
+    position: right
+    animation_id: step_in
+    emotion: happy
+    next: entra_2
+
+  entra_2:
+    type: character_enter
+    character_id: duha
+    position: center_right
+    animation_id: step_in
+    emotion: neutral
+    next: entra_3
+
+  entra_3:
+    type: character_enter
+    character_id: barasturon
+    position: left
+    animation_id: step_in
+    emotion: neutral
+    next: entra_4
+
+  entra_4:
+    type: character_enter
+    character_id: nicima
+    position: center_left
+    animation_id: step_in
+    emotion: neutral
+    next: fala
+
+  fala:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: So this Raphael guy wants us to find the source of this "poisoned mana", right?
+    next: fala_2
+
+  fala_2:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: "*nods*"
+    next: fala_3
+
+  fala_3:
+    type: line
+    speaker_id: duha
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: "Then we should probably split in pairs to cover more ground. "
+    next: pergunta
+
+  pergunta:
+    type: player_input
+    question: What character do you want to go with?
+    variable: companion
+    input_type: choice
+    options:
+      - Duha
+      - Barasturon
+      - Nicima
+    next: ramificacao
+
+  ramificacao:
+    type: conditional
+    branches:
+      - branch_id: ramo
+        if:
+          all:
+            - condition: equals
+              left: element.companion
+              right: Duha
+        next: fala_rd
+      - branch_id: ramo_2
+        if:
+          all:
+            - condition: equals
+              left: element.companion
+              right: Barasturon
+        next: fala_rb
+      - branch_id: ramo_3
+        if:
+          all:
+            - condition: equals
+              left: element.companion
+              right: Nicima
+        next: fala_rn
+      - branch_id: ramo_4
+        next: fim_error
+
+  fala_rd:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Good idea. Duha, can I go with you?
+    next: fala_rd_2
+
+  fala_rd_2:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Actually I-
+    next: fala_rd_3
+
+  fala_rd_3:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Alwright, I'm with Nicima then!
+    next: fala_rd_4
+
+  fala_rd_4:
+    type: line
+    speaker_id: duha
+    emotion: unsure
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Actually I-
+    next: fala_rd_5
+
+  fala_rd_5:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: You two can go that way, me and Nicima can go that way.
+    next: fala_rd_6
+
+  fala_rd_6:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: S-should we get ba-ack here later?
+    next: fala_rd_7
+
+  fala_rd_7:
+    type: line
+    speaker_id: barasturon
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Hey, that's a great idea! This will be our meeting spot!
+    next: fala_rd_8
+
+  fala_rd_8:
+    type: line
+    speaker_id: duha
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Alright.
+    next: fala_rd_9
+
+  fala_rd_9:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Sure.
+    next: fala_rd_10
+
+  fala_rd_10:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: It's settled then. Me and Nicima will cover that side of the city while you two cover the other. Then we'll report what we found here.
+    next: fala_rd_11
+
+  fala_rd_11:
+    type: line
+    speaker_id: barasturon
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Good luck, guys!
+    next: fala_rd_12
+
+  fala_rd_12:
+    type: line
+    speaker_id: nicima
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: "*waves*"
+    next: sai
+
+  sai:
+    type: character_exit
+    character_id: barasturon
+    animation_id: step_out
+    direction: left
+    next: sai_2
+
+  sai_2:
+    type: character_exit
+    character_id: nicima
+    animation_id: step_out
+    direction: left
+    next: fala_rd_13
+
+  fala_rd_13:
+    type: line
+    speaker_id: duha
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rd_14
+
+  fala_rd_14:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Well, Arthur. Let's start our search.
+    next: fala_rd_15
+
+  fala_rd_15:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Ok.
+    next: acao
+
+  acao:
+    type: character_action
+    character_id: duha
+    position: left
+    emotion: neutral
+    animation_id: step_across
+    next: acao_2
+
+  acao_2:
+    type: character_action
+    character_id: arthur
+    position: center_left
+    emotion: neutral
+    animation_id: step_across
+    next: fala_rd_16
+
+  fala_rd_16:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rd_17
+
+  fala_rd_17:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rd_18
+
+  fala_rd_18:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: So... Duha. How long have you been adventuring?
+    next: fala_rd_19
+
+  fala_rd_19:
+    type: line
+    speaker_id: duha
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: About... 6 months.
+    next: fala_rd_20
+
+  fala_rd_20:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Oh, have you been to a lot of places?
+    next: fala_rd_21
+
+  fala_rd_21:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Not really.
+    next: fala_rd_22
+
+  fala_rd_22:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Do you... have any stories to tell?
+    next: fala_rd_23
+
+  fala_rd_23:
+    type: line
+    speaker_id: duha
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: I'm afraid not.
+    next: escolha
+
+  escolha:
+    type: choice
+    prompt:
+      speaker_id: arthur
+      emotion: nervous
+      text:
+        - type: text
+          value: He's not very chatty, huh?
+    choices:
+      - choice_id: leave_him_be
+        text: Leave him be
+        effects_before:
+          - type: add_relationship
+            character_id: duha
+            relationship_kind: friendship
+            direction: increase
+            value: 1
+        next: fala_rd_24
+      - choice_id: continue_the_conversation
+        text: Continue the conversation
+        effects_before:
+          - type: add_relationship
+            character_id: duha
+            relationship_kind: friendship
+            direction: decrease
+            value: 1
+        next: fala_rd_25
+
+  fala_rd_24:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: I guess I shouldn't force him to talk...
+    next: fala_rd_29
+
+  fala_rd_25:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: So. Duha, do you-
+    next: fala_rd_26
+
+  fala_rd_26:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: "Look, Arthur. I know you want to talk, but I'm trying to focus on the catalyst and see if there's a reaction from it. "
+    next: fala_rd_27
+
+  fala_rd_27:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Do you think you could stay quiet for just a moment?
+    next: fala_rd_28
+
+  fala_rd_28:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle_shake
+    text:
+      - type: text
+        value: Oh... Sure.
+    next: fala_rd_29
+
+  fala_rd_29:
+    type: line
+    speaker_id: duha
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rd_30
+
+  fala_rd_30:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: Why is he looking at the catalyst so hard?
+    next: fala_rd_31
+
+  fala_rd_31:
+    type: line
+    speaker_id: duha
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Hey, Arthur.
+    next: fala_rd_32
+
+  fala_rd_32:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah?
+    next: fala_rd_33
+
+  fala_rd_33:
+    type: line
+    speaker_id: duha
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Is it normal for the catalyst to feel... warm?
+    next: fala_rd_34
+
+  fala_rd_34:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: ... I don't think so?
+    next: fala_rd_35
+
+  fala_rd_35:
+    type: line
+    speaker_id: duha
+    emotion: thinking
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: There's a guarded tunnel over there...
+    next: fala_rd_36
+
+  fala_rd_36:
+    type: line
+    speaker_id: duha
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: Hey, Arthur. Let's check that tunnel over there?
+    next: fala_rd_37
+
+  fala_rd_37:
+    type: line
+    speaker_id: arthur
+    emotion: confused
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Sure.
+    next: sai_3
+
+  sai_3:
+    type: character_exit
+    character_id: duha
+    animation_id: step_out
+    direction: left
+    next: sai_4
+
+  sai_4:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: left
+    next: entra_5
+
+  entra_5:
+    type: character_enter
+    character_id: duha
+    position: center_right
+    animation_id: step_in_from_right
+    emotion: neutral
+    next: entra_6
+
+  entra_6:
+    type: character_enter
+    character_id: arthur
+    position: right
+    animation_id: step_in_from_right
+    emotion: neutral
+    next: fala_rd_38
+
+  fala_rd_38:
+    type: line
+    speaker_id: duha
+    emotion: serious
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: "It's getting hotter... wait... is it melting? "
+    next: fala_rd_39
+
+  fala_rd_39:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Is everything alright?
+    next: fala_rd_40
+
+  fala_rd_40:
+    type: line
+    speaker_id: duha
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: It looks like the poison is stronger here. Maybe the source is inside that tunnel?
+    next: fala_rd_41
+
+  fala_rd_41:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: Inside the tunnel? The one that's guarded?
+    next: escolha_2
+
+  escolha_2:
+    type: choice
+    prompt:
+      speaker_id: duha
+      emotion: thinking
+      text:
+        - type: text
+          value: Yeah. I wonder why is that tunnel being guarded?
+    choices:
+      - choice_id: return_to_the_group
+        text: Return to the group
+        next: fala_rd_42
+      - choice_id: ask_the_guards
+        text: Ask the guards
+        next: fala_rd_46
+
+  fala_rd_42:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Maybe we should get back and talk about this and tell the others what we found.
+    next: fala_rd_43
+
+  fala_rd_43:
+    type: line
+    speaker_id: duha
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Yeah. Maybe it's for the best.
+    next: acao_3
+
+  acao_3:
+    type: character_action
+    character_id: duha
+    position: center_left
+    emotion: neutral
+    animation_id: step_across
+    next: fala_rd_44
+
+  fala_rd_44:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Hopefully this Raphael guy will know what to do. I'd rather not move away from the city so soon.
+    next: fala_rd_45
+
+  fala_rd_45:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: Hopefully he'll know.
+    next: sai_5
+
+  fala_rd_46:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: I'll ask them what the tunnel is about?
+    next: fala_rd_47
+
+  fala_rd_47:
+    type: line
+    speaker_id: duha
+    emotion: surprised
+    animation_id: idle
+    text:
+      - type: text
+        value: Huh!? Wait, Arthur!
+    next: acao_4
+
+  acao_4:
+    type: character_action
+    character_id: arthur
+    position: left
+    emotion: neutral
+    animation_id: step_across
+    next: fala_rd_48
+
+  fala_rd_48:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Uhm, excuse me.
+    next: fala_rd_49
+
+  fala_rd_49:
+    type: line
+    speaker_id: soldier 1
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Yes. What do you want?
+    next: fala_rd_50
+
+  fala_rd_50:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: Well, I was just gonna ask where does that tunnel go.
+    next: fala_rd_51
+
+  fala_rd_51:
+    type: line
+    speaker_id: soldier 2
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Is he serious? Are you not from around, boy?
+    next: fala_rd_52
+
+  fala_rd_52:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: W-well, no.
+    next: fala_rd_53
+
+  fala_rd_53:
+    type: line
+    speaker_id: soldier 1
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Really? Where from?
+    next: fala_rd_54
+
+  fala_rd_54:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Well....
+    next: fala_rd_55
+
+  fala_rd_55:
+    type: line
+    speaker_id: soldier 2
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Wait, don't tell us! Let me guess.
+    next: fala_rd_56
+
+  fala_rd_56:
+    type: line
+    speaker_id: soldier 2
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: You are... from Atlaria, aren't you?
+    next: fala_rd_57
+
+  fala_rd_57:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Y-yeah! Yes, I... I'm from Atlaria.
+    next: fala_rd_58
+
+  fala_rd_58:
+    type: line
+    speaker_id: soldier 2
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Hah! I knew it! A fellow Atlarian, just like me! I should've placed a bet before guessing.
+    next: fala_rd_59
+
+  fala_rd_59:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: I have no idea what that place is...
+    next: fala_rd_60
+
+  fala_rd_60:
+    type: line
+    speaker_id: soldier 1
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Well, regardless from where you are, You can't go through the tunnels.
+    next: fala_rd_61
+
+  fala_rd_61:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Why's that?
+    next: fala_rd_62
+
+  fala_rd_62:
+    type: line
+    speaker_id: soldier 2
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: These tunnels take you the old crystals that formed the barrier that protected the city from monsters.
+    next: fala_rd_63
+
+  fala_rd_63:
+    type: line
+    speaker_id: soldier 1
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: text
+        value: Kelvin! You shouldn't say these things to outsiders!
+    next: fala_rd_64
+
+  fala_rd_64:
+    type: line
+    speaker_id: soldier 2
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: text
+        value: Oh, stop being such a sour puss, Cellisious! He's a fellow Atlarian! He won't cause trouble. Isn't that right lad?
+    next: fala_rd_65
+
+  fala_rd_65:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Y-yes, sir!
+    next: fala_rd_66
+
+  fala_rd_66:
+    type: line
+    speaker_id: soldier 1
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: thought
+        value: This guy is going to cost me my job one of these days.
+      - type: text
+        value: |-
+
+          Yeah, well, if that's all, move along. We need to stay vigilant, not chat.
+    next: fala_rd_67
+
+  fala_rd_67:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: R-right, thank you. Sorry to bother.
+    next: acao_5
+
+  acao_5:
+    type: character_action
+    character_id: arthur
+    emotion: stressed
+    animation_id: step_across
+    next: fala_rd_68
+
+  fala_rd_68:
+    type: line
+    speaker_id: arthur
+    emotion: stressed
+    animation_id: idle
+    text:
+      - type: text
+        value: Phew! That was stressful!
+    next: fala_rd_69
+
+  fala_rd_69:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: So, you found out anything useful?
+    next: fala_rd_70
+
+  fala_rd_70:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: I don't think so. The only thing that I found out was that that tunnel takes you to some old crystals that formed the barrier around the city.
+    next: fala_rd_71
+
+  fala_rd_71:
+    type: line
+    speaker_id: duha
+    emotion: thinking
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: I knew it that that place was important. The question is, if those crystals are the old and unused ones, why are they still being guarded? Wouldn't it be better to remove them or seal the exit?
+    next: fala_rd_72
+
+  fala_rd_72:
+    type: line
+    speaker_id: arthur
+    emotion: sad
+    animation_id: idle
+    text:
+      - type: text
+        value: Sorry I couldn't find out anything else.
+    next: fala_rd_73
+
+  fala_rd_73:
+    type: line
+    speaker_id: duha
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: Hey, don't worry about it. Thanks to you, we now know where that tunnel leads us and how important that place is.
+    next: fala_rd_74
+
+  fala_rd_74:
+    type: line
+    speaker_id: duha
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: You've done good.
+    next: fala_rd_75
+
+  fala_rd_75:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Really?
+    next: fala_rd_76
+
+  fala_rd_76:
+    type: line
+    speaker_id: duha
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah. now let's get back and tell everyone about this.
+    next: sai_5
+
+  sai_5:
+    type: character_exit
+    character_id: duha
+    animation_id: step_out
+    direction: right
+    next: sai_6
+
+  sai_6:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: right
+    next: fim_Duha
+
+  fim_Duha:
+    type: end
+    result: neutral
+
+  fala_rb:
+    type: line
+    speaker_id: barasturon
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: That's a great idea. Arthur, You're with me.
+    next: fala_rb_2
+
+  fala_rb_2:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Sure.
+    next: fala_rb_3
+
+  fala_rb_3:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: It's settled then. You two check out the north and east side of the city. Me and Nicima will check the south and west side of the city. After that, we'll all return here and share our findings. Any questions?
+    next: fala_rb_4
+
+  fala_rb_4:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Nah.
+    next: fala_rb_5
+
+  fala_rb_5:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Not really.
+    next: fala_rb_6
+
+  fala_rb_6:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: No.
+    next: fala_rb_7
+
+  fala_rb_7:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Alright then. Good luck, you two.
+    next: fala_rb_8
+
+  fala_rb_8:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: You too.
+    next: fala_rb_9
+
+  fala_rb_9:
+    type: line
+    speaker_id: nicima
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: "*waves*"
+    next: sai_7
+
+  sai_7:
+    type: character_exit
+    character_id: duha
+    animation_id: step_out
+    direction: right
+    next: sai_8
+
+  sai_8:
+    type: character_exit
+    character_id: nicima
+    animation_id: step_out
+    direction: right
+    next: acao_6
+
+  acao_6:
+    type: character_action
+    character_id: barasturon
+    position: center_right
+    emotion: smilling
+    animation_id: step_across
+    next: fala_rb_10
+
+  fala_rb_10:
+    type: line
+    speaker_id: barasturon
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: Alright, dude, it's just you and me. Two men, investigating a possible disaster. You ready?
+    next: fala_rb_11
+
+  fala_rb_11:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: |
+          Y-yeah...
+      - type: thought
+        value: He seems weirdly cheery about all of this.
+    next: fala_rb_12
+
+  fala_rb_12:
+    type: line
+    speaker_id: barasturon
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Great! Let's go find some evidence!
+    next: sai_9
+
+  sai_9:
+    type: character_exit
+    character_id: barasturon
+    animation_id: step_out
+    direction: right
+    next: fala_rb_13
+
+  fala_rb_13:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: That's the wrong way...
+    next: entra_7
+
+  entra_7:
+    type: character_enter
+    character_id: barasturon
+    position: center_left
+    animation_id: step_in_from_right
+    emotion: nervous
+    next: fala_rb_14
+
+  fala_rb_14:
+    type: line
+    speaker_id: barasturon
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Ahaha... Lead the way!
+    next: fala_rb_15
+
+  fala_rb_15:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: O-ok.
+    next: acao_7
+
+  acao_7:
+    type: character_action
+    character_id: arthur
+    position: left
+    emotion: neutral
+    animation_id: step_across
+    next: fala_rb_16
+
+  fala_rb_16:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rb_17
+
+  fala_rb_17:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rb_18
+
+  fala_rb_18:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: So Arthur. How long have you been living here?
+    next: fala_rb_19
+
+  fala_rb_19:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Not for long. I've been her for...
+    next: fala_rb_20
+
+  fala_rb_20:
+    type: line
+    speaker_id: barasturon
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: Let me guess, a year? Maybe a couple of months?
+    next: fala_rb_21
+
+  fala_rb_21:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: Actually, I think I've only been living here for a couple of days.
+    next: fala_rb_22
+
+  fala_rb_22:
+    type: line
+    speaker_id: barasturon
+    emotion: surprised
+    animation_id: idle
+    text:
+      - type: shout
+        value: A couple of days!? So you're new to this place too!?
+    next: fala_rb_23
+
+  fala_rb_23:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Y-yeah... I'm not exactly from around, I think.
+    next: fala_rb_24
+
+  fala_rb_24:
+    type: line
+    speaker_id: barasturon
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: You think? Whaddya mean by that?
+    next: fala_rb_25
+
+  fala_rb_25:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: Well... I actually don't remember anything before waking up at Pacci's house. The only thing I remember is my name, Arthur.
+    next: fala_rb_26
+
+  fala_rb_26:
+    type: line
+    speaker_id: barasturon
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: So... You have amnesia or somethin'?
+    next: fala_rb_27
+
+  fala_rb_27:
+    type: line
+    speaker_id: arthur
+    emotion: sad
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah...
+    next: fala_rb_28
+
+  fala_rb_28:
+    type: line
+    speaker_id: barasturon
+    emotion: sad
+    animation_id: idle
+    text:
+      - type: text
+        value: Jeez, dude. That sucks. I'm sorry to hear it.
+    next: fala_rb_29
+
+  fala_rb_29:
+    type: line
+    speaker_id: barasturon
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: Look, if you need help trying to find out who you were or if anyone knew you, tell me. I'll try and ask around for you.
+    next: fala_rb_30
+
+  fala_rb_30:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Really? Thanks, Barasturon.
+    next: fala_rb_31
+
+  fala_rb_31:
+    type: line
+    speaker_id: barasturon
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Nah, don't worry 'bout it. We gotta help each other with these things.
+    next: fala_rb_32
+
+  fala_rb_32:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: He's a bit aloof, but he's a really nice guy...
+    next: fala_rb_33
+
+  fala_rb_33:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Huh?
+    next: fala_rb_34
+
+  fala_rb_34:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Is something wrong, man?
+    next: fala_rb_35
+
+  fala_rb_35:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: I think that the catalyst is reacting... It's getting hot for some reason..
+    next: fala_rb_36
+
+  fala_rb_36:
+    type: line
+    speaker_id: barasturon
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Reacting? Does that mean that the source of the poison is close?
+    next: fala_rb_37
+
+  fala_rb_37:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah... But where could it be?
+    next: fala_rb_38
+
+  fala_rb_38:
+    type: line
+    speaker_id: barasturon
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: Let's see... There's that old house... Those barrels... That tunnel that's being guarded...
+    next: fala_rb_39
+
+  fala_rb_39:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: A tunnel... Maybe the source is there?
+    next: fala_rb_40
+
+  fala_rb_40:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Could be it... Hey, Arthur?
+    next: fala_rb_41
+
+  fala_rb_41:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah?
+    next: escolha_3
+
+  escolha_3:
+    type: choice
+    prompt:
+      speaker_id: barasturon
+      emotion: neutral
+      text:
+        - type: text
+          value: Gimme that catalyst. I'm gonna check that tunnel out.
+    choices:
+      - choice_id: question_him
+        text: Question him.
+        next: fala_rb_42
+      - choice_id: trust_him
+        text: Trust him.
+        effects_before:
+          - type: add_relationship
+            character_id: barasturon
+            relationship_kind: friendship
+            direction: increase
+            value: 1
+        next: fala_rb_44
+
+  fala_rb_42:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Are you sure about this?
+    next: fala_rb_43
+
+  fala_rb_43:
+    type: line
+    speaker_id: barasturon
+    emotion: smiling
+    animation_id: idle
+    text:
+      - type: text
+        value: Trust me, bro. I've got this.
+    next: fala_rb_44
+
+  fala_rb_44:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Alright. Here you go.
+    next: fala_rb_45
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_45:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Thanks. Now, wait here.
+    next: sai_10
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  sai_10:
+    type: character_exit
+    character_id: barasturon
+    animation_id: step_out
+    direction: left
+    next: fala_rb_46
+
+  fala_rb_46:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rb_47
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_47:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: Ok, he's talking to the guards...
+    next: fala_rb_48
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_48:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: He looks like he's befriending one of them.
+    next: fala_rb_49
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_49:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: The other one seems annoyed with him though...
+    next: fala_rb_50
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_50:
+    type: line
+    speaker_id: arthur
+    emotion: stressed
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: I hope it doesn't turn into a fight. I don't want to cause Pacci any trouble.
+    next: fala_rb_51
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_51:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rb_52
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_52:
+    type: line
+    speaker_id: arthur
+    emotion: sad
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: He looks disappointed. Did he not get any info?
+    next: entra_8
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  entra_8:
+    type: character_enter
+    character_id: barasturon
+    position: center_left
+    animation_id: step_in
+    emotion: neutral
+    next: fala_rb_53
+
+  fala_rb_53:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: So? How did it go?
+    next: fala_rb_54
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_54:
+    type: line
+    speaker_id: barasturon
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: text
+        value: They wouldn't let me in. Something about "only authorized personnel being allowed to enter them" or whatever. Also something about old crystals.
+    next: fala_rb_55
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_55:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Oh, so this wasn't it?
+    next: fala_rb_56
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_56:
+    type: line
+    speaker_id: barasturon
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: No. While I was walking towards the tunnel, the catalyst started the get hotter and hotter. Those tunnels are definitively the right place.
+    next: fala_rb_57
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_57:
+    type: line
+    speaker_id: barasturon
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: If only we could distract the guards...
+    next: fala_rb_58
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_58:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: We should probably get back to the others before we do anything.
+    next: fala_rb_59
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_59:
+    type: line
+    speaker_id: barasturon
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: "... Yeah... Yeah, you're probably right. "
+    next: fala_rb_60
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_60:
+    type: line
+    speaker_id: barasturon
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Duha will probably figure something out 'bout this. Let's report what we found to him.
+    next: fala_rb_61
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  fala_rb_61:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: "*nods*"
+    next: sai_11
+    effects_after:
+      - type: add_item
+        item_id: catalyst
+        quantity: 1
+
+  sai_11:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: right
+    next: sai_12
+
+  sai_12:
+    type: character_exit
+    character_id: barasturon
+    animation_id: step_out
+    direction: right
+    next: fim_Barasturon
+
+  fim_Barasturon:
+    type: end
+    result: neutral
+
+  fala_rn:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Good idea. Nicima, do you want to go with me?
+    next: fala_rn_2
+
+  fala_rn_2:
+    type: line
+    speaker_id: nicima
+    emotion: surprised
+    animation_id: idle
+    text:
+      - type: text
+        value: Huh!?
+    next: fala_rn_3
+
+  fala_rn_3:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Oh, s-sure.
+    next: fala_rn_4
+
+  fala_rn_4:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: Going with Nicima, huh? I see you.
+    next: fala_rn_5
+
+  fala_rn_5:
+    type: line
+    speaker_id: barasturon
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: I guess that means that you're stuck with me. Eh, Duha?
+    next: fala_rn_6
+
+  fala_rn_6:
+    type: line
+    speaker_id: duha
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah...
+    next: fala_rn_7
+
+  fala_rn_7:
+    type: line
+    speaker_id: nicima
+    emotion: surprised
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Oh, did you w-wanted to-
+    next: fala_rn_8
+
+  fala_rn_8:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: No, no. Don't worry. I'll go with Barasturon.
+    next: fala_rn_9
+
+  fala_rn_9:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Oh, o-ok...
+    next: fala_rn_10
+
+  fala_rn_10:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: "?"
+    next: fala_rn_11
+
+  fala_rn_11:
+    type: line
+    speaker_id: barasturon
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Anyways, we'll be going now.
+    next: fala_rn_12
+
+  fala_rn_12:
+    type: line
+    speaker_id: barasturon
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Let's met here after our search, 'kay?
+    next: fala_rn_13
+
+  fala_rn_13:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Right.
+    next: fala_rn_14
+
+  fala_rn_14:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Okay.
+    next: fala_rn_15
+
+  fala_rn_15:
+    type: line
+    speaker_id: barasturon
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: Awright! See ya later, guys!
+    next: fala_rn_16
+
+  fala_rn_16:
+    type: line
+    speaker_id: duha
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Good luck, you two.
+    next: fala_rn_17
+
+  fala_rn_17:
+    type: line
+    speaker_id: nicima
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: Bye.
+    next: fala_rn_18
+
+  fala_rn_18:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Bye.
+    next: sai_13
+
+  sai_13:
+    type: character_exit
+    character_id: duha
+    animation_id: step_out
+    direction: right
+    next: sai_14
+
+  sai_14:
+    type: character_exit
+    character_id: barasturon
+    animation_id: step_out
+    direction: right
+    next: acao_8
+
+  acao_8:
+    type: character_action
+    character_id: nicima
+    position: center_right
+    animation_id: step_across
+    next: fala_rn_19
+
+  fala_rn_19:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_20
+
+  fala_rn_20:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_21
+
+  fala_rn_21:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: So... Let's get going?
+    next: fala_rn_22
+
+  fala_rn_22:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: L-let's.
+    next: acao_9
+
+  acao_9:
+    type: character_action
+    character_id: arthur
+    position: left
+    animation_id: step_across
+    next: acao_10
+
+  acao_10:
+    type: character_action
+    character_id: nicima
+    position: center_left
+    animation_id: step_across
+    next: fala_rn_23
+
+  fala_rn_23:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_24
+
+  fala_rn_24:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_25
+
+  fala_rn_25:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_26
+
+  fala_rn_26:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: I should probably start a conversation. But, what should I ask her?
+    next: fala_rn_27
+
+  fala_rn_27:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_28
+
+  fala_rn_28:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    delivery: thought
+    text:
+      - type: text
+        value: Come to think of it. I don't know anything about her...
+    next: fala_rn_29
+
+  fala_rn_29:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Hey-
+    next: fala_rn_30
+
+  fala_rn_30:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: So-
+    next: fala_rn_31
+
+  fala_rn_31:
+    type: line
+    speaker_id: nicima
+    emotion: surprised
+    animation_id: idle
+    text:
+      - type: text
+        value: "!"
+    next: fala_rn_32
+
+  fala_rn_32:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: Oh, sorry. You were going to say something?
+    next: fala_rn_33
+
+  fala_rn_33:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: No, no. Please, You f-first.
+    next: fala_rn_34
+
+  fala_rn_34:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: R-right.
+    next: fala_rn_35
+
+  fala_rn_35:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: I was just going to ask why are you adventuring.
+    next: fala_rn_36
+
+  fala_rn_36:
+    type: line
+    speaker_id: nicima
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Why am I a-adventuring?
+    next: fala_rn_37
+
+  fala_rn_37:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: W-well. I'm adventuring because Duha wanted me to go adventuring with me.
+    next: fala_rn_38
+
+  fala_rn_38:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Really?
+    next: escolha_4
+
+  escolha_4:
+    type: choice
+    prompt:
+      speaker_id: nicima
+      emotion: nervous
+      text:
+        - type: text
+          value: I mean, look-ok at me. D-do I look like the adven-venturing type?
+    choices:
+      - choice_id: agree_with_her
+        text: Agree with her
+        next: fala_rn_39
+      - choice_id: disagree_with_her
+        text: Disagree with her
+        effects_before:
+          - type: add_relationship
+            character_id: nicima
+            relationship_kind: friendship
+            direction: increase
+            value: 1
+        next: fala_rn_43
+
+  fala_rn_39:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: I guess you're right. You always look nervous and hesitant.
+    next: fala_rn_40
+
+  fala_rn_40:
+    type: line
+    speaker_id: nicima
+    emotion: nervous
+    animation_id: idle
+    text:
+      - type: text
+        value: E-exactly. Someone like me...
+    next: fala_rn_41
+
+  fala_rn_41:
+    type: line
+    speaker_id: nicima
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: Someone like me could ne-never be a good adventu-turer...
+    next: fala_rn_42
+
+  fala_rn_42:
+    type: line
+    speaker_id: arthur
+    emotion: sad
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_53
+
+  fala_rn_43:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Really? Because you sure look like you know what you're doing sometimes.
+    next: fala_rn_44
+
+  fala_rn_44:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: H-huh?
+    next: fala_rn_45
+
+  fala_rn_45:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: I mean... Yeah, you look nervous a lot. But whenever we fight, You always looked so composed and ready.
+    next: fala_rn_46
+
+  fala_rn_46:
+    type: line
+    speaker_id: arthur
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: I'm going to be honest. I still don't know how to fight properly. I mostly just try to attack the enemy before they attack me.
+    next: fala_rn_47
+
+  fala_rn_47:
+    type: line
+    speaker_id: nicima
+    emotion: sad
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_48
+
+  fala_rn_48:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: But you 3 look so confident and ready. Like you actually know what to do. Especially you.
+    next: fala_rn_49
+
+  fala_rn_49:
+    type: line
+    speaker_id: nicima
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: You actually th-think so?
+    next: fala_rn_50
+
+  fala_rn_50:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah!
+    next: fala_rn_51
+
+  fala_rn_51:
+    type: line
+    speaker_id: nicima
+    emotion: embaraced
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Thanks Arthur.
+    next: fala_rn_52
+
+  fala_rn_52:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: You're welcome.
+    next: fala_rn_53
+
+  fala_rn_53:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_54
+
+  fala_rn_54:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Hm. This is weird.
+    next: fala_rn_55
+
+  fala_rn_55:
+    type: line
+    speaker_id: nicima
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: What's wrong?
+    next: fala_rn_56
+
+  fala_rn_56:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: The catalyst... It's warm...
+    next: fala_rn_57
+
+  fala_rn_57:
+    type: line
+    speaker_id: nicima
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Is it... reacti-ing?
+    next: fala_rn_58
+
+  fala_rn_58:
+    type: line
+    speaker_id: arthur
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Could be it...
+    next: fala_rn_59
+
+  fala_rn_59:
+    type: line
+    speaker_id: nicima
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_60
+
+  fala_rn_60:
+    type: line
+    speaker_id: nicima
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: Hey, Arthur. Why are there guards over there?
+    next: fala_rn_61
+
+  fala_rn_61:
+    type: line
+    speaker_id: arthur
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: I don't know... I think they're guarding a tunnel...
+    next: fala_rn_62
+
+  fala_rn_62:
+    type: line
+    speaker_id: nicima
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: Maybe the source of the poison is there. Should we check it out?
+    next: fala_rn_63
+
+  fala_rn_63:
+    type: line
+    speaker_id: arthur
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: text
+        value: I don't think they'll let us in there.
+    next: fala_rn_64
+
+  fala_rn_64:
+    type: line
+    speaker_id: nicima
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: You're right... But if t-the catalyst gets hotter, we'll know that the source of the poisoned-ed mana is there.
+    next: fala_rn_65
+
+  fala_rn_65:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Hey, good thinking, Nicima.
+    next: fala_rn_66
+
+  fala_rn_66:
+    type: line
+    speaker_id: nicima
+    emotion: embarassed
+    animation_id: idle
+    text:
+      - type: text
+        value: O-oh, it's no-nothing...
+    next: sai_15
+
+  sai_15:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: left
+    next: sai_16
+
+  sai_16:
+    type: character_exit
+    character_id: nicima
+    animation_id: step_out
+    direction: left
+    next: entra_9
+
+  entra_9:
+    type: character_enter
+    character_id: arthur
+    position: center_left
+    animation_id: step_in_from_left
+    emotion: neutral
+    next: entra_10
+
+  entra_10:
+    type: character_enter
+    character_id: nicima
+    position: left
+    animation_id: step_in_from_left
+    emotion: neutral
+    next: fala_rn_67
+
+  fala_rn_67:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: thought
+        value: The catalyst is getting hot. This must be it!
+      - type: text
+        value: |-
+
+          Uhm, excuse me.
+    next: fala_rn_68
+
+  fala_rn_68:
+    type: line
+    speaker_id: soldier 1
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Yes. What do you want?
+    next: fala_rn_69
+
+  fala_rn_69:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: I was just wondering if me and my friend could pass through.
+    next: fala_rn_70
+
+  fala_rn_70:
+    type: line
+    speaker_id: soldier 2
+    emotion: suspicious
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Is he serious?
+    next: fala_rn_71
+
+  fala_rn_71:
+    type: line
+    speaker_id: arthur
+    emotion: nervous
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: W-well, I-
+    next: fala_rn_72
+
+  fala_rn_72:
+    type: line
+    speaker_id: soldier 1
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: No one passes through unless they're authorized personnel. We know that that's not you two.
+    next: fala_rn_73
+
+  fala_rn_73:
+    type: line
+    speaker_id: soldier 2
+    emotion: suspicious
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Yeah. Besides, why you two kids want to-
+    next: fala_rn_74
+
+  fala_rn_74:
+    type: line
+    speaker_id: soldier 2
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: ... Oh.
+    next: fala_rn_75
+
+  fala_rn_75:
+    type: line
+    speaker_id: soldier 1
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: What?
+    next: fala_rn_76
+
+  fala_rn_76:
+    type: line
+    speaker_id: soldier 2
+    emotion: naughty
+    animation_id: idle
+    text:
+      - type: whisper
+        value: I think these two want to get in the tunnels for some... alone time.
+    next: fala_rn_77
+
+  fala_rn_77:
+    type: line
+    speaker_id: soldier 1
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: whisper
+        value: Oh my gods...
+    next: fala_rn_78
+
+  fala_rn_78:
+    type: line
+    speaker_id: nicima
+    emotion: concerned
+    animation_id: idle
+    text:
+      - type: text
+        value: Is everyth-th-thing alright?
+    next: fala_rn_79
+
+  fala_rn_79:
+    type: line
+    speaker_id: soldier 2
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Ah, don't worry miss. It's not about you.
+    next: fala_rn_80
+
+  fala_rn_80:
+    type: line
+    speaker_id: soldier 2
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: But it's like my colleague said, no one enters unless they have permission from SISO.
+    next: fala_rn_81
+
+  fala_rn_81:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: You need permission from SISO to enter?
+    next: fala_rn_82
+
+  fala_rn_82:
+    type: line
+    speaker_id: soldier 1
+    emotion: angry
+    animation_id: idle
+    text:
+      - type: text
+        value: Of course you need permission from SISO to enter the tunnels that connect to the old protective crystals! These tunnels are no place for you kids to fool around!
+    next: fala_rn_83
+
+  fala_rn_83:
+    type: line
+    speaker_id: soldier 1
+    emotion: annoyed
+    animation_id: idle
+    text:
+      - type: whisper
+        value: Honestly, kids these days...
+    next: fala_rn_84
+
+  fala_rn_84:
+    type: line
+    speaker_id: nicima
+    emotion: unsure
+    animation_id: idle
+    text:
+      - type: text
+        value: Fool around?
+    next: fala_rn_85
+
+  fala_rn_85:
+    type: line
+    speaker_id: soldier 2
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Yes. I'm sorry, but you have to go somewhere else.
+    next: fala_rn_86
+
+  fala_rn_86:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Alright. We'll be going now.
+    next: fala_rn_87
+
+  fala_rn_87:
+    type: line
+    speaker_id: nicima
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Thank you.
+    next: fala_rn_88
+
+  fala_rn_88:
+    type: line
+    speaker_id: soldier 2
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: |
+          My pleasure.
+      - type: thought
+        value: She's a nice girl. Reminds me of my daughter.
+    next: fala_rn_89
+
+  fala_rn_89:
+    type: line
+    speaker_id: soldier 1
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: text
+        value: Yes, yes. Now, scram!
+    next: sai_17
+
+  sai_17:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: left
+    next: sai_18
+
+  sai_18:
+    type: character_exit
+    character_id: nicima
+    animation_id: step_out
+    direction: left
+    next: entra_11
+
+  entra_11:
+    type: character_enter
+    character_id: arthur
+    position: center_right
+    animation_id: step_in_from_right
+    emotion: neutral
+    next: entra_12
+
+  entra_12:
+    type: character_enter
+    character_id: nicima
+    position: right
+    animation_id: step_in_from_right
+    emotion: neutral
+    next: fala_rn_90
+
+  fala_rn_90:
+    type: line
+    speaker_id: soldier 1
+    emotion: serious
+    animation_id: idle
+    text:
+      - type: whisper
+        value: I swear, kids these days have no respect.
+    next: fala_rn_91
+
+  fala_rn_91:
+    type: line
+    speaker_id: soldier 2
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: whisper
+        value: You say that like you weren't that young once!
+    next: fala_rn_92
+
+  fala_rn_92:
+    type: line
+    speaker_id: nicima
+    emotion: sad
+    animation_id: idle
+    text:
+      - type: text
+        value: In the end, we c-couldn't go through the tu-tunnel...
+    next: fala_rn_93
+
+  fala_rn_93:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: It's alright. You were right about the source being there.
+    next: fala_rn_94
+
+  fala_rn_94:
+    type: line
+    speaker_id: nicima
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Really?
+    next: fala_rn_95
+
+  fala_rn_95:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Yeah. The catalyst got really hot when we were close to the entrance. That means there must be something in there.
+    next: fala_rn_96
+
+  fala_rn_96:
+    type: line
+    speaker_id: nicima
+    emotion: smilling
+    animation_id: idle
+    text:
+      - type: text
+        value: ...
+    next: fala_rn_97
+
+  fala_rn_97:
+    type: line
+    speaker_id: nicima
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Let's tell the others about this.
+    next: fala_rn_98
+
+  fala_rn_98:
+    type: line
+    speaker_id: arthur
+    emotion: happy
+    animation_id: idle
+    text:
+      - type: text
+        value: Sure.
+    next: sai_19
+
+  sai_19:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: left
+    next: sai_20
+
+  sai_20:
+    type: character_exit
+    character_id: nicima
+    animation_id: step_out
+    direction: left
+    next: fim_Nicima
+
+  fim_Nicima:
+    type: end
+    result: neutral
+
+  fim_error:
+    type: end
+    result: bad
