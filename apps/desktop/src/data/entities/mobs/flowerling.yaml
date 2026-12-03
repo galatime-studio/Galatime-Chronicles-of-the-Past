@@ -58,7 +58,7 @@ weapon:
 loot:
   - item_id: gold_coin
     quantity: 1
-    chance: 0.9
+    chance: 0.5
   - item_id: sweet_pollen
     quantity: 1
     chance: 0.8

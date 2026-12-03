@@ -31,11 +31,10 @@ weapon:
 loot:
   - item_id: gold_coin
     quantity: 1
-    chance: 0.9
+    chance: 0.5
 
 ai:
   style: balanced
-  # Cornered imps bolt instead of dying for a lost fight.
   flee:
     below_hp: 0.35
   targeting:

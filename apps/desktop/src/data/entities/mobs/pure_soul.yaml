@@ -68,7 +68,7 @@ skills:
 
 loot:
   - item_id: gold_coin
-    quantity: 1
+    quantity: 8
     chance: 0.9
 
 abilities:

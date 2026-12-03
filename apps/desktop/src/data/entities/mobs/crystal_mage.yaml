@@ -59,7 +59,7 @@ weapon:
 
 loot:
   - item_id: gold_coin
-    quantity: 1
+    quantity: 3
     chance: 0.9
   - item_id: crystal_shard
     quantity: 1
