@@ -720,7 +720,7 @@ export function CombatFormationEntity({
                             {showDetails && !isDefeated && (isFocused || isActive || revealHealth || arenaReveal) && Number.isFinite(entity.currentHp) && entity.currentHp! >= 0 && Number.isFinite(entity.maxHp) && entity.maxHp! > 0 && (
                                 <div className="pointer-events-none absolute left-1/2 top-full z-40 -translate-x-1/2 pt-1">
                                     <div className="flex flex-col items-center gap-0.5 border-game border-white/40 bg-black/75 px-1 py-0.5">
-                                        <span className="text-2xs uppercase leading-none tracking-[0.12em] text-white/80">
+                                        <span className="text-2xs leading-none tracking-[0.12em] text-white/80">
                                             {entity.name}
                                         </span>
                                         <CombatFormationHealthMeter

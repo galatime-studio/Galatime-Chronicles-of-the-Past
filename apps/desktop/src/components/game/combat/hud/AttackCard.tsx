@@ -197,14 +197,14 @@ const AttackCard: React.FC<AttackCardProps> = ({
                             <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />
                         </div>
 
-                        <span className={`min-w-0 truncate font-custom text-sm uppercase leading-none tracking-[0.15em] ${selected ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
+                        <span className={`min-w-0 truncate font-custom text-sm leading-none tracking-[0.15em] ${selected ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
                             {title}
                         </span>
                     </div>
 
                     {/* The action's own description, one truncated line. */}
                     {description && (
-                        <span className={`min-w-0 truncate font-custom text-2xs uppercase leading-none tracking-[0.08em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
+                        <span className={`min-w-0 truncate font-custom text-2xs leading-none tracking-[0.08em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
                             {description}
                         </span>
                     )}
@@ -221,7 +221,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
                 <div className={`flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3 ${selected ? 'text-galatime-dark' : 'text-galatime-inkMuted'}`}>
                     <div className="flex items-center gap-1 @5xl:gap-2">
                         <TypeIcon className="h-3 w-3" />
-                        <span className="font-custom text-2xs uppercase leading-none tracking-[0.12em]">
+                        <span className="font-custom text-2xs leading-none tracking-[0.12em]">
                             {t(ATTACK_TYPE_KEYS[type])}
                         </span>
                     </div>
@@ -260,7 +260,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
                     className="pointer-events-none z-50"
                 >
                     <CommonTooltipCard className="flex max-w-[min(22rem,calc(100vw-2rem))] flex-col gap-1 px-3 py-2">
-                        <span className="font-custom text-2xs uppercase tracking-[0.08em] sm:text-xs">
+                        <span className="font-custom text-2xs tracking-[0.08em] sm:text-xs">
                             {title}
                         </span>
                         <span className="font-custom text-xs leading-snug text-white/70">

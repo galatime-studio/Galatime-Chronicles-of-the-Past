@@ -99,10 +99,10 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 			<div aria-hidden="true" className="hidden min-w-0 sm:col-start-1 sm:row-start-1 sm:block" />
 
 			<div className="flex min-w-0 flex-col items-center gap-0.5 text-center sm:col-start-2 sm:row-start-1 sm:self-start">
-				<h2 className="max-w-[84vw] truncate font-custom text-base uppercase leading-none tracking-[0.28em] text-white/90 sm:max-w-[42vw]">
+				<h2 className="max-w-[84vw] truncate font-custom text-base leading-none tracking-[0.28em] text-white/90 sm:max-w-[42vw]">
 					{state.encounterName}
 				</h2>
-				<span className="font-custom text-2xs uppercase leading-none tracking-[0.24em] text-white/45">
+				<span className="font-custom text-2xs leading-none tracking-[0.24em] text-white/45">
 					{t('combat.turnBar.turn')} {String(state.round).padStart(2, '0')}
 				</span>
 
@@ -113,7 +113,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 						<span className="h-1 w-1 shrink-0 bg-galatime-warning" />
 						<p
 							aria-live="polite"
-							className="min-w-0 truncate font-custom text-2xs uppercase leading-none tracking-[0.14em] text-galatime-warning"
+							className="min-w-0 truncate font-custom text-2xs leading-none tracking-[0.14em] text-galatime-warning"
 						>
 							{hint}
 						</p>
@@ -122,7 +122,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 			</div>
 
 			<div className="flex min-w-0 flex-col items-end gap-1 sm:col-start-3 sm:row-start-1">
-				<span className="font-custom text-2xs uppercase leading-none tracking-[0.22em] text-white/35">
+				<span className="font-custom text-2xs leading-none tracking-[0.22em] text-white/35">
 					{t('combat.turnBar.order')}
 				</span>
 
@@ -154,7 +154,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 
 							<span
 								title={token.name}
-								className={`w-full truncate text-center font-custom text-2xs uppercase leading-[0.8] tracking-[0.04em] ${
+								className={`w-full truncate text-center font-custom text-2xs leading-[0.8] tracking-[0.04em] ${
 									token.active
 										? 'text-galatime-warning'
 										: token.unknown

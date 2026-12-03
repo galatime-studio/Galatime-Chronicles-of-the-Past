@@ -450,7 +450,7 @@ export function CombatInventoryPopup({
             >
                 <header className="flex shrink-0 items-center gap-4 border-b border-galatime-line px-5 py-4 sm:px-6">
                     <div className="min-w-0">
-                        <h2 className="truncate text-lg uppercase tracking-[0.2em] text-galatime-ink">
+                        <h2 className="truncate text-lg tracking-[0.2em] text-galatime-ink">
                             {t('combat.inventory.title')}
                         </h2>
                         <p className="truncate text-xs tracking-[0.06em] text-galatime-inkMuted">
@@ -527,7 +527,7 @@ export function CombatInventoryPopup({
                     <aside className="flex shrink-0 flex-col gap-4 lg:min-h-0 lg:w-72 lg:overflow-y-auto lg:pr-1">
                         <section className="flex flex-col gap-2">
                             <div className="flex items-center gap-3">
-                                <span className="text-2xs uppercase tracking-[0.08em] text-galatime-inkMuted">
+                                <span className="text-2xs tracking-[0.08em] text-galatime-inkMuted">
                                     {t('combat.inventory.equippedWeapon')}
                                 </span>
                                 <span className="h-px flex-1 bg-galatime-line" />
@@ -546,12 +546,12 @@ export function CombatInventoryPopup({
                                             {equippedWeapon.name}
                                         </div>
                                         {equippedWeapon.type && (
-                                            <div className="mt-1 truncate text-2xs uppercase text-galatime-inkFaint">
+                                            <div className="mt-1 truncate text-2xs text-galatime-inkFaint">
                                                 {equippedWeapon.type}
                                             </div>
                                         )}
                                         <div className="mt-1.5 flex items-center gap-2">
-                                            <span className="shrink-0 text-2xs uppercase tracking-[0.08em] text-galatime-inkFaint">
+                                            <span className="shrink-0 text-2xs tracking-[0.08em] text-galatime-inkFaint">
                                                 {t('combat.inventory.durability')}
                                             </span>
                                             <DurabilityMeter
@@ -573,7 +573,7 @@ export function CombatInventoryPopup({
 
                         <section className="flex flex-col gap-2">
                             <div className="flex items-center gap-3">
-                                <span className="text-2xs uppercase tracking-[0.08em] text-galatime-inkMuted">
+                                <span className="text-2xs tracking-[0.08em] text-galatime-inkMuted">
                                     {t('combat.inventory.equippedSkills')}
                                 </span>
                                 <span className="h-px flex-1 bg-galatime-line" />
@@ -621,7 +621,7 @@ export function CombatInventoryPopup({
                     <div className="grid min-w-0 flex-1 gap-5 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-1">
                         <div className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
                             <div className="mb-3 flex items-center gap-3">
-                                <span className="text-2xs uppercase tracking-[0.08em] text-galatime-inkMuted">
+                                <span className="text-2xs tracking-[0.08em] text-galatime-inkMuted">
                                     {t('combat.inventory.carried')}
                                 </span>
                                 <span className="h-px flex-1 bg-galatime-line" />
@@ -709,12 +709,12 @@ export function CombatInventoryPopup({
                                                 : 'h-14 w-14'}
                                         />
                                         {selectedWeapon && (
-                                            <span className="absolute left-2 top-2 text-2xs uppercase tracking-[0.08em] text-galatime-inkFaint">
+                                            <span className="absolute left-2 top-2 text-2xs tracking-[0.08em] text-galatime-inkFaint">
                                                 {categoryLabel}
                                             </span>
                                         )}
                                         {!selectedWeapon && (
-                                            <span className="absolute bottom-2 left-2 text-2xs uppercase tracking-[0.08em] text-galatime-inkFaint">
+                                            <span className="absolute bottom-2 left-2 text-2xs tracking-[0.08em] text-galatime-inkFaint">
                                                 {t('combat.inventory.pouchSlot', {
                                                     slot: String(selectedSlot ?? 1).padStart(2, '0'),
                                                 })}
@@ -732,14 +732,14 @@ export function CombatInventoryPopup({
                                             </span>
                                         )}
                                         {selectedWeapon?.equipped && (
-                                            <span className="shrink-0 bg-white px-1.5 py-0.5 text-2xs uppercase tracking-[0.08em] text-galatime-dark">
+                                            <span className="shrink-0 bg-white px-1.5 py-0.5 text-2xs tracking-[0.08em] text-galatime-dark">
                                                 {t('combat.inventory.equippedTag')}
                                             </span>
                                         )}
                                     </div>
 
                                     {selectedEntry.kind === 'item' && selectedEntry.definition && (
-                                        <div className="truncate text-2xs uppercase tracking-[0.08em] text-galatime-inkFaint">
+                                        <div className="truncate text-2xs tracking-[0.08em] text-galatime-inkFaint">
                                             <span>{categoryLabel}</span>
                                             <span className={RARITY_CLASS[selectedEntry.definition.rarity]}>
                                                 {' · '}
@@ -750,7 +750,7 @@ export function CombatInventoryPopup({
 
                                     {selectedWeapon && (
                                         <div className="flex items-center gap-2">
-                                            <span className="shrink-0 text-2xs uppercase tracking-[0.08em] text-galatime-inkFaint">
+                                            <span className="shrink-0 text-2xs tracking-[0.08em] text-galatime-inkFaint">
                                                 {t('combat.inventory.durability')}
                                             </span>
                                             <DurabilityMeter
@@ -775,7 +775,7 @@ export function CombatInventoryPopup({
                                         {detailRows.map((row, index) => (
                                             <div
                                                 key={`${row.label}-${index}`}
-                                                className="flex min-h-6 items-center gap-3 text-2xs uppercase tracking-[0.06em] text-galatime-inkFaint"
+                                                className="flex min-h-6 items-center gap-3 text-2xs tracking-[0.06em] text-galatime-inkFaint"
                                             >
                                                 <span className="shrink-0">{row.label}</span>
                                                 <span className="h-px flex-1 bg-galatime-line/60" />
@@ -793,7 +793,7 @@ export function CombatInventoryPopup({
                                                 icon={<InventoryIcon className="h-4 w-4" />}
                                                 disabled={!selectedEntry.item.usable}
                                                 onPress={() => onUseItem(selectedEntry.item)}
-                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs uppercase tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
+                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
                                             >
                                                 {t('combat.inventory.use')}
                                             </CommonButton>
@@ -802,7 +802,7 @@ export function CombatInventoryPopup({
                                                 variant="ghost"
                                                 icon={<WeaponIcon className="h-4 w-4" />}
                                                 onPress={onUnequipWeapon}
-                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs uppercase tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
+                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
                                             >
                                                 {t('combat.inventory.unequip')}
                                             </CommonButton>
@@ -812,7 +812,7 @@ export function CombatInventoryPopup({
                                                 icon={<WeaponIcon className="h-4 w-4" />}
                                                 disabled={!selectedEntry.weapon.usable}
                                                 onPress={() => onEquipWeapon(selectedEntry.weapon)}
-                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs uppercase tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
+                                                className="h-10 flex-1 border-game border-galatime-gold bg-galatime-success/15 text-xs tracking-[0.1em] text-galatime-gold hover:bg-galatime-success/25 disabled:opacity-40"
                                             >
                                                 {t('combat.inventory.equip')}
                                             </CommonButton>
@@ -824,7 +824,7 @@ export function CombatInventoryPopup({
                     </div>
                 </div>
 
-                <footer className="flex shrink-0 items-center gap-3 border-t border-galatime-line px-5 py-3 text-2xs uppercase tracking-[0.06em] text-galatime-inkFaint sm:px-6">
+                <footer className="flex shrink-0 items-center gap-3 border-t border-galatime-line px-5 py-3 text-2xs tracking-[0.06em] text-galatime-inkFaint sm:px-6">
                     <span>{t('combat.inventory.hints')}</span>
                 </footer>
             </motion.div>

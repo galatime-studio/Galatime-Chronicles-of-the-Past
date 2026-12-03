@@ -65,7 +65,7 @@ function formatDelta(delta: number): string {
 function TooltipSection({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="mt-2.5 border-t-game border-white/15 pt-2 sm:mt-3 sm:pt-2.5">
-            <p className="mb-1.5 font-pixel text-2xs uppercase tracking-[0.18em] text-white/40">
+            <p className="mb-1.5 font-pixel text-2xs tracking-[0.18em] text-white/40">
                 {title}
             </p>
             {children}
@@ -276,7 +276,7 @@ export function CombatFormationTooltip({
             className="pointer-events-auto z-100 w-max max-w-[min(17rem,calc(100vw-2rem))] px-2.5 py-2 sm:max-w-[min(22rem,calc(100vw-1.5rem))] sm:px-3.5 sm:py-2.5"
         >
             {/* Identity first: the largest text on the card, so the eye lands on the name. */}
-            <p className="font-pixel text-xs uppercase leading-tight tracking-[0.08em] text-white sm:text-base">
+            <p className="font-pixel text-xs leading-tight tracking-[0.08em] text-white sm:text-base">
                 {entity.name}
             </p>
 
@@ -333,7 +333,7 @@ export function CombatFormationTooltip({
                     <div className="flex flex-col gap-y-0.5">
                         <span className="flex items-baseline gap-1.5 font-pixel text-2xs text-white/90">
                             {weapon.name}
-                            <span className="text-2xs uppercase tracking-[0.08em] text-white/40">
+                            <span className="text-2xs tracking-[0.08em] text-white/40">
                                 {weapon.type}
                             </span>
                         </span>

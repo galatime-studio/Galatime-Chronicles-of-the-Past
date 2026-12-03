@@ -264,12 +264,12 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 				<div className="flex min-w-0 items-center gap-2.5">
 					<span className={`flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 outline-game @5xl:px-2 @5xl:py-1 ${waiting ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-goldDeep outline-galatime-gold/70'}`}>
 						<span className={`h-1 w-1 @5xl:h-1.5 @5xl:w-1.5 ${waiting ? 'bg-white/40' : 'bg-galatime-gold'}`} />
-						<span className={`truncate font-custom text-2xs uppercase leading-none tracking-[0.16em] ${waiting ? 'text-white/60' : 'text-galatime-gold'}`}>
+						<span className={`truncate font-custom text-2xs leading-none tracking-[0.16em] ${waiting ? 'text-white/60' : 'text-galatime-gold'}`}>
 							{headerChip}
 						</span>
 					</span>
 					<span aria-hidden="true" className="h-3 w-px shrink-0 bg-galatime-line @5xl:h-4" />
-					<span className="truncate font-custom text-2xs uppercase leading-none tracking-[0.1em] text-galatime-inkMuted">
+					<span className="truncate font-custom text-2xs leading-none tracking-[0.1em] text-galatime-inkMuted">
 						{headerPrompt}
 					</span>
 				</div>
@@ -323,16 +323,16 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 							/>
 						</div>
 						<div className="flex min-w-0 flex-1 flex-col gap-0.5 @5xl:gap-1">
-							<span className="truncate font-custom text-lg uppercase leading-none tracking-[0.12em] text-galatime-ink">
+							<span className="truncate font-custom text-lg leading-none tracking-[0.12em] text-galatime-ink">
 								{unitName ?? '—'}
 							</span>
 							{unitSubtitle && (
-								<span className="truncate font-custom text-2xs uppercase leading-none tracking-[0.16em] text-galatime-inkMuted">
+								<span className="truncate font-custom text-2xs leading-none tracking-[0.16em] text-galatime-inkMuted">
 									{unitSubtitle}
 								</span>
 							)}
 							{laneLabel && (
-								<span className="truncate font-custom text-2xs uppercase leading-none tracking-[0.16em] text-galatime-gold">
+								<span className="truncate font-custom text-2xs leading-none tracking-[0.16em] text-galatime-gold">
 									{laneLabel}
 								</span>
 							)}
@@ -353,7 +353,7 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 											{vital.label}
 										</span>
 										{inlineBadges.length > 0 && (
-											<span className="flex min-w-0 items-center gap-1 overflow-hidden font-custom text-2xs uppercase leading-none tracking-[0.08em]">
+											<span className="flex min-w-0 items-center gap-1 overflow-hidden font-custom text-2xs leading-none tracking-[0.08em]">
 												{inlineBadges.map((badge, index) => (
 													<span key={badge.id} className="flex shrink-0 items-baseline gap-0.5 text-galatime-error">
 														{index > 0 && <span aria-hidden="true" className="text-galatime-error/40">·</span>}
@@ -397,7 +397,7 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 					</div>
 
 					<div className="mt-auto flex h-4 items-center gap-1.5 @5xl:h-[18px]">
-						<span className="shrink-0 font-custom text-2xs uppercase leading-none tracking-[0.14em] text-galatime-inkMuted">
+						<span className="shrink-0 font-custom text-2xs leading-none tracking-[0.14em] text-galatime-inkMuted">
 							{t('combat.hud.status')}
 						</span>
 						<div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -418,7 +418,7 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 												<span className={`h-1 w-1 shrink-0 @5xl:h-1.5 @5xl:w-1.5 ${BADGE_TONE_DOT[badge.tone]}`} />
 											)}
 											{badge.named && (
-												<span className="font-custom text-2xs uppercase leading-none tracking-[0.08em]">
+												<span className="font-custom text-2xs leading-none tracking-[0.08em]">
 													{badge.label}
 												</span>
 											)}
@@ -431,7 +431,7 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 									</CommonTooltip>
 								))
 							) : (
-								<span className="flex h-4 shrink-0 items-center border-game border-white/25 px-1.5 font-custom text-2xs uppercase leading-none tracking-[0.12em] text-galatime-inkFaint @5xl:h-[18px]">
+								<span className="flex h-4 shrink-0 items-center border-game border-white/25 px-1.5 font-custom text-2xs leading-none tracking-[0.12em] text-galatime-inkFaint @5xl:h-[18px]">
 									{t('combat.hud.noStatus')}
 								</span>
 							)}
