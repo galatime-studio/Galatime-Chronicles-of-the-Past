@@ -9,12 +9,13 @@
  *
  * It owns no surface of its own: the panel behind it supplies the background, and
  * the caller decides whether the frame is always drawn (the dialogue box) or only
- * once a pointer or keyboard lands on it (the options). Utilities passed through
- * `className` win over `.dialogue-frame`, so a smaller panel can pull the frame
- * closer to its edge.
+ * once a pointer or keyboard lands on it (the options, the combat cards). Every
+ * tooltip draws it too, through the shared `CommonTooltipCard` shell. Utilities
+ * passed through `className` win over `.dialogue-frame`, so a smaller panel can
+ * pull the frame closer to its edge.
  */
 
-/** The bracket length. `sm` is for options, which are only a couple of rows tall. */
+/** The bracket length. `sm` is for options and tooltips, which are only a couple of rows tall. */
 export type DialogueFrameCornerSize = 'md' | 'sm';
 
 const CORNER_SIZE_CLASS: Record<DialogueFrameCornerSize, string> = {
@@ -29,35 +30,24 @@ const CORNER_SIZE_CLASS: Record<DialogueFrameCornerSize, string> = {
  * fraction of the panel's height keeps the same proportion of empty edge
  * instead of looking like a frame lost in a mostly empty chip. `edge` removes
  * the inset entirely, so the frame is drawn straight over the surface's own
- * outline — combat's attack cards sit their brackets on the card's border.
+ * outline — combat's attack cards and the tooltip shell sit their brackets on
+ * the border.
  */
 export type DialogueFrameInset = 'panel' | 'compact' | 'edge';
-
-/** Line and bracket colour. `gold` marks an aimed state (combat's selected cards). */
-export type DialogueFrameTone = 'default' | 'gold';
-
-const TONE_CLASS: Record<DialogueFrameTone, { frame: string; corner: string }> = {
-    default: { frame: 'outline-white/60', corner: 'border-white/80' },
-    gold: { frame: 'outline-galatime-gold/60', corner: 'border-galatime-gold' },
-};
 
 export interface DialogueFrameProps {
     /** Position and visibility of the frame. */
     className?: string;
     cornerSize?: DialogueFrameCornerSize;
     inset?: DialogueFrameInset;
-    /** Line and bracket colour; `gold` marks an aimed state. */
-    tone?: DialogueFrameTone;
 }
 
 export function DialogueFrame({
     className = '',
     cornerSize = 'md',
     inset = 'panel',
-    tone = 'default',
 }: DialogueFrameProps) {
-    const toneClass = TONE_CLASS[tone];
-    const corner = `absolute ${CORNER_SIZE_CLASS[cornerSize]} ${toneClass.corner}`;
+    const corner = `absolute ${CORNER_SIZE_CLASS[cornerSize]} border-white/80`;
     const frame =
         inset === 'edge'
             ? 'dialogue-frame dialogue-frame-edge'
@@ -68,7 +58,7 @@ export function DialogueFrame({
     return (
         <span
             aria-hidden="true"
-            className={`${frame} pointer-events-none absolute outline-1 ${toneClass.frame} ${className}`}
+            className={`${frame} pointer-events-none absolute outline-1 outline-white/60 ${className}`}
         >
             <span className={`${corner} left-0 top-0 border-l-game border-t-game`} />
             <span className={`${corner} right-0 top-0 border-r-game border-t-game`} />

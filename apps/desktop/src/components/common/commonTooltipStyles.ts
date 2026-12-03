@@ -36,6 +36,9 @@ export function resolveTooltipClasses({
 }: ResolveTooltipClassesProps = {}): string {
     return [
         'common-tooltip-card',
+        // The card anchors the dialogue frame drawn by `CommonTooltipCard`, which
+        // positions it straight on the card's border.
+        'relative',
         // The panel shares the card defaults outright; only the compact text
         // bubble adds a layout rule.
         variant === 'text' ? 'common-tooltip-text' : '',

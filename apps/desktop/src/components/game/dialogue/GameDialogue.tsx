@@ -9,7 +9,7 @@ import { sliceSegmentsByRange } from '../../../services/dialogueTextService';
 import { useDialoguePagination } from '../../../hooks/useDialoguePagination';
 import { useDialogueTyping } from '../../../hooks/useDialogueTyping';
 import { CommonKeycap } from '../../common/CommonKeycap';
-import { DialogueFrame } from './DialogueFrame';
+import { DialogueFrame } from '../../common/DialogueFrame';
 import { DialogueTextRenderer } from './DialogueTextRenderer';
 
 /**

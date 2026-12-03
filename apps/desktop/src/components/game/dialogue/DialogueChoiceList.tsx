@@ -7,7 +7,7 @@ import {
     DIALOGUE_CHOICE_ITEM_VARIANTS,
 } from '../../../constants/DialogueAnimationConstants';
 import { DIALOGUE_CHOICE_STACK_GAP_CLASS } from '../../../constants/DialogueConstants';
-import { DialogueFrame } from './DialogueFrame';
+import { DialogueFrame } from '../../common/DialogueFrame';
 
 /**
  * The options of a `choice` node.

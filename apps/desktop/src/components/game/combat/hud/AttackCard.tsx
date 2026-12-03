@@ -7,12 +7,8 @@ import CommonHoverElement from '../../../common/CommonHoverElement';
 import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
-import DialogueFrame from '../../dialogue/DialogueFrame';
-import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
-import buffTypeUrl from '../../../../assets/images/combat/type/buff.svg';
-import debuffTypeUrl from '../../../../assets/images/combat/type/debuff.svg';
-import magicalTypeUrl from '../../../../assets/images/combat/type/magical.svg';
-import physicalTypeUrl from '../../../../assets/images/combat/type/physical.svg';
+import DialogueFrame from '../../../common/DialogueFrame';
+import { ElementIcon, UNKNOWN_ELEMENT_ICON, MagicalTypeIcon, PhysicalTypeIcon, BuffTypeIcon, DebuffTypeIcon } from '../../../../assets/GalatimeIcon';
 
 import { useGame } from '../../../../context/GameContext';
 
@@ -48,7 +44,7 @@ export interface Attack {
 interface AttackCardProps {
     attack: Attack;
     onClick?: (attack: Attack) => void;
-    /** Drawn as the action being aimed. */
+    /** Drawn as the action being aimed: the card is drawn solid. */
     selected?: boolean;
     /** Another action is being aimed, so this card recedes behind it. */
     dimmed?: boolean;
@@ -67,11 +63,12 @@ interface AttackCardProps {
     className?: string;
 }
 
-const ATTACK_TYPE_ICONS: Record<Attack['type'], string> = {
-    magical: magicalTypeUrl,
-    physical: physicalTypeUrl,
-    buff: buffTypeUrl,
-    debuff: debuffTypeUrl,
+/** The traced type glyph follows the label's colour, so the pair reads as one. */
+const ATTACK_TYPE_ICONS: Record<Attack['type'], React.FC<{ className?: string }>> = {
+    magical: MagicalTypeIcon,
+    physical: PhysicalTypeIcon,
+    buff: BuffTypeIcon,
+    debuff: DebuffTypeIcon,
 };
 
 const ATTACK_TYPE_KEYS: Record<Attack['type'], string> = {
@@ -97,7 +94,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
     const [isElementTooltipVisible, setIsElementTooltipVisible] = useState(false);
     const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
 
-    const typeIconPath = ATTACK_TYPE_ICONS[type];
+    const TypeIcon = ATTACK_TYPE_ICONS[type];
     // Skill sprites live under `public/images/skills/<element>/<skill>.png`, the same
     // convention the skill tree uses. A skill without a sprite shows the unknown glyph.
     const mainIconPath = `/images/skills/${elementId}/${attack.id}.png`;
@@ -122,7 +119,9 @@ const AttackCard: React.FC<AttackCardProps> = ({
     });
 
     // Hover and aim share one emphasis: the frame is traced and the keycap fills
-    // whenever the pointer rests on the card or the action is being aimed.
+    // whenever the pointer rests on the card or the action is being aimed. The
+    // aimed card itself is drawn solid instead: one flat lavender block, dark
+    // copy, the keycap inverted — no hover shade, no extra outline, no frame.
     const highlighted = isHovered || selected;
 
     // The card's own description yields to the element bubble so the two hover
@@ -135,7 +134,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
     const stat = (caption: string, value: React.ReactNode, valueClass: string) => (
         <span className="flex flex-col items-start gap-0.5">
-            <span className="font-custom text-2xs uppercase leading-none tracking-[0.1em] text-galatime-inkMuted">
+            <span className={`font-custom text-2xs uppercase leading-none tracking-[0.1em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'}`}>
                 {caption}
             </span>
             <span className={`font-custom text-xs leading-none tabular-nums ${valueClass}`}>{value}</span>
@@ -161,17 +160,17 @@ const AttackCard: React.FC<AttackCardProps> = ({
             className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
             <div
-                className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${selected ? 'bg-white/10 outline-white' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelRaised outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
+                className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${selected ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelRaised outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
             >
                 {/*
                     The dialogue panel drawn small: the same hairline frame and corner
-                    brackets, at the compact inset, traced whenever the pointer rests on
-                    the card or the action is being aimed.
+                    brackets, traced whenever the pointer rests on the card. The solid
+                    card is its own emphasis, so the aimed card carries no frame.
                 */}
                 <DialogueFrame
                     cornerSize="sm"
                     inset="edge"
-                    className={`transition-opacity duration-300 ${highlighted ? 'opacity-100' : 'opacity-0'}`}
+                    className={`transition-opacity duration-300 ${highlighted && !selected ? 'opacity-100' : 'opacity-0'}`}
                 />
 
                 {/* The skill's own art, bare: no slot frame around it. */}
@@ -198,44 +197,38 @@ const AttackCard: React.FC<AttackCardProps> = ({
                             <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />
                         </div>
 
-                        <span className="min-w-0 truncate font-custom text-sm uppercase leading-none tracking-[0.15em] text-galatime-ink">
+                        <span className={`min-w-0 truncate font-custom text-sm uppercase leading-none tracking-[0.15em] ${selected ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
                             {title}
                         </span>
                     </div>
 
                     {/* The action's own description, one truncated line. */}
                     {description && (
-                        <span className="min-w-0 truncate font-custom text-2xs uppercase leading-none tracking-[0.08em] text-galatime-inkMuted @5xl:text-xs">
+                        <span className={`min-w-0 truncate font-custom text-2xs uppercase leading-none tracking-[0.08em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
                             {description}
                         </span>
                     )}
 
                     <div className="grid grid-cols-[repeat(4,max-content)] items-end gap-x-4 gap-y-1.5 @5xl:gap-x-6">
-                        {stat(t('combat.hud.powerShort'), statValue(power), 'text-white')}
-                        {stat(t('combat.hud.accuracyShort'), statValue(accuracy, '%'), 'text-white')}
-                        {stat(t('combat.hud.manaShort'), statValue(mana_cost), 'text-galatime-stats-manaTo')}
-                        {stat(t('combat.hud.staminaShort'), statValue(stamina_cost), 'text-galatime-stats-stamina')}
+                        {stat(t('combat.hud.powerShort'), statValue(power), selected ? 'text-galatime-dark' : 'text-white')}
+                        {stat(t('combat.hud.accuracyShort'), statValue(accuracy, '%'), selected ? 'text-galatime-dark' : 'text-white')}
+                        {stat(t('combat.hud.manaShort'), statValue(mana_cost), selected ? 'text-galatime-dark' : 'text-galatime-stats-manaTo')}
+                        {stat(t('combat.hud.staminaShort'), statValue(stamina_cost), selected ? 'text-galatime-dark' : 'text-galatime-stats-stamina')}
                     </div>
                 </div>
 
                 {/* The kind of action on top, the key that presses the card underneath. */}
-                <div className="flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3">
+                <div className={`flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3 ${selected ? 'text-galatime-dark' : 'text-galatime-inkMuted'}`}>
                     <div className="flex items-center gap-1 @5xl:gap-2">
-                        <div className="flex items-center justify-center">
-                            <CommonImage
-                                src={typeIconPath}
-                                alt={type}
-                                className="h-3 w-3 object-contain"
-                            />
-                        </div>
-                        <span className="font-custom text-2xs uppercase leading-none tracking-[0.12em] text-galatime-inkMuted">
+                        <TypeIcon className="h-3 w-3" />
+                        <span className="font-custom text-2xs uppercase leading-none tracking-[0.12em]">
                             {t(ATTACK_TYPE_KEYS[type])}
                         </span>
                     </div>
 
                     {hotkey && (
                         <CommonKeycap
-                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}
+                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}
                         >
                             {hotkey}
                         </CommonKeycap>

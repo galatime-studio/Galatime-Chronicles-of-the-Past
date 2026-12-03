@@ -25,6 +25,10 @@ import restUrl from './images/combat/extra/rest.svg';
 import weaponUrl from './images/combat/extra/weapon.svg';
 import inventoryUrl from './images/combat/extra/inventory.svg';
 import changeUrl from './images/combat/extra/change.svg';
+import buffTypeUrl from './images/combat/type/buff.svg';
+import debuffTypeUrl from './images/combat/type/debuff.svg';
+import magicalTypeUrl from './images/combat/type/magical.svg';
+import physicalTypeUrl from './images/combat/type/physical.svg';
 
 // Element orbs, from `src/assets/images/combat/elements/` â€” the vector set that replaced the
 // old `public/images/elements/*.png` sprites (now deleted), so combat renders vectors everywhere.
@@ -280,6 +284,15 @@ export const RestIcon: React.FC<CombatIconProps> = ({ className = '' }) => <Mask
 export const WeaponIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={weaponUrl} className={className} />;
 export const InventoryIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={inventoryUrl} className={className} />;
 export const ChangeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={changeUrl} className={className} />;
+
+// --- Combat Attack Type Icons ---
+// The traced type glyphs (`src/assets/images/combat/type/*.svg`) applied as CSS
+// masks, so they follow `currentColor` and sit in the same colour as the label
+// beside them (`magical`, `buff`…). Size is a call-site class.
+export const MagicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={magicalTypeUrl} className={className} />;
+export const PhysicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={physicalTypeUrl} className={className} />;
+export const BuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={buffTypeUrl} className={className} />;
+export const DebuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={debuffTypeUrl} className={className} />;
 
 // --- Loading Component ---
 interface LoadingProps {

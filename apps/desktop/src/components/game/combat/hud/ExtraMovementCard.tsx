@@ -6,7 +6,7 @@ import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, RestIcon, WeaponIcon
 import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
-import DialogueFrame from '../../dialogue/DialogueFrame';
+import DialogueFrame from '../../../common/DialogueFrame';
 import { useGame } from '../../../../context/GameContext';
 import type { CombatMovementWeapon } from './CombatHUD';
 
@@ -38,7 +38,7 @@ interface ExtraMovementCardProps {
     onClick?: () => void;
     onMouseEnter?: () => void;
     onMouseLeave?: () => void;
-    /** Drawn as the action being aimed. */
+    /** Drawn as the action being aimed: the row is drawn solid. */
     selected?: boolean;
     /** Another action is being aimed, so this card recedes behind it. */
     dimmed?: boolean;
@@ -80,7 +80,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         && !weapon.indestructible
         && weapon.durability != null
         && weapon.durability < BREAK_WARNING_DURABILITY;
-    /** Hover or aim light the card up: the frame, the colours and the keycap fill. */
+    /** Hover traces the frame and fills the keycap; being aimed draws the row solid instead. */
     const highlighted = isHovered || selected;
 
     const { refs, floatingStyles } = useFloating({
@@ -92,12 +92,13 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     });
 
     // The weapon strike is the committed action of the row, and fleeing reads as
-    // dangerous; the other universal movements stay quiet. Being aimed turns the
-    // card gold, the same accent the HUD's aimed-action chip wears.
+    // dangerous; the other universal movements stay quiet. Being aimed draws the
+    // card solid — one flat lavender block with dark copy and the keycap
+    // inverted — the same treatment the skill cards take when aimed.
     const toneClass = aboutToBreak && !disabled
         ? 'bg-galatime-error/10 text-galatime-error outline-galatime-error animate-pulse motion-reduce:animate-none'
         : selected
-            ? 'bg-galatime-goldDeep text-galatime-gold outline-galatime-gold'
+            ? 'bg-galatime-accent text-galatime-dark outline-galatime-accent'
             : disabled
                 ? 'bg-galatime-panelSunken text-galatime-inkFaint outline-galatime-line'
                 : iconKind === 'flee'
@@ -128,8 +129,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                 <DialogueFrame
                     cornerSize="sm"
                     inset="edge"
-                    tone={selected ? 'gold' : 'default'}
-                    className={`transition-opacity duration-300 ${highlighted ? 'opacity-100' : 'opacity-0'}`}
+                    className={`transition-opacity duration-300 ${highlighted && !selected ? 'opacity-100' : 'opacity-0'}`}
                 />
 
                 <div className="flex shrink-0 items-center justify-center">
@@ -141,10 +141,11 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                 </div>
 
                 {/* The key that presses the card, at the quiet right edge of the row.
-                    At rest it is an outline cap; hovering or aiming fills it with the
-                    cap's own colour, and a gold aim turns the whole cap gold. */}
+                    At rest it is an outline cap; hovering fills it with the cap's own
+                    colour, and the solid aim turns it into a dark cap with a lavender
+                    glyph. */}
                 {hotkey && (
-                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-gold text-galatime-dark' : highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}>
+                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}>
                         {hotkey}
                     </CommonKeycap>
                 )}
