@@ -24,6 +24,24 @@ const CORNER_SIZE_CLASS: Record<DialogueFrameCornerSize, string> = {
 };
 
 /**
+ * The single line weight of the frame. The global `--game-border-width` token —
+ * surfaced through the `-game` utilities — is the source of truth, so the hairline
+ * and the corner brackets are always drawn with the same stroke.
+ */
+const FRAME_LINE_CLASS = 'outline-game';
+
+/**
+ * Corner bracket sides. Each bracket draws only its two outer edges, at the same
+ * `--game-border-width` line weight as the hairline.
+ */
+const CORNER_SIDE_CLASS = {
+    topLeft: 'border-l-game border-t-game',
+    topRight: 'border-r-game border-t-game',
+    bottomLeft: 'border-b-game border-l-game',
+    bottomRight: 'border-b-game border-r-game',
+} as const;
+
+/**
  * How far the line sits from the edge.
  *
  * `panel` is the dialogue box's own margin. `compact` halves it, so a surface a
@@ -58,12 +76,12 @@ export function DialogueFrame({
     return (
         <span
             aria-hidden="true"
-            className={`${frame} pointer-events-none absolute outline-1 outline-galatime-inkMuted ${className}`}
+            className={`${frame} pointer-events-none absolute ${FRAME_LINE_CLASS} outline-galatime-inkMuted ${className}`}
         >
-            <span className={`${corner} left-0 top-0 border-l-game border-t-game`} />
-            <span className={`${corner} right-0 top-0 border-r-game border-t-game`} />
-            <span className={`${corner} bottom-0 left-0 border-b-game border-l-game`} />
-            <span className={`${corner} bottom-0 right-0 border-b-game border-r-game`} />
+            <span className={`${corner} left-0 top-0 ${CORNER_SIDE_CLASS.topLeft}`} />
+            <span className={`${corner} right-0 top-0 ${CORNER_SIDE_CLASS.topRight}`} />
+            <span className={`${corner} bottom-0 left-0 ${CORNER_SIDE_CLASS.bottomLeft}`} />
+            <span className={`${corner} bottom-0 right-0 ${CORNER_SIDE_CLASS.bottomRight}`} />
         </span>
     );
 }

@@ -482,7 +482,7 @@ export function CombatInventoryPopup({
                 <div className="relative z-20 flex h-full w-full flex-col p-7 sm:p-8">
                     <header className="flex shrink-0 items-center gap-4">
                         <div className="flex min-w-0 items-center gap-4">
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center border-game border-galatime-ink bg-galatime-accent text-lg tracking-[0.1em] text-galatime-dark">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center bg-galatime-accent text-lg tracking-[0.1em] text-galatime-dark">
                                 {initials(unit.name)}
                             </span>
                             <div className="min-w-0">
@@ -499,7 +499,7 @@ export function CombatInventoryPopup({
                             {coins !== undefined && (
                                 <div
                                     title={t('combat.inventory.coins')}
-                                    className="flex h-9 items-center gap-2 border-game border-galatime-lineStrong px-3"
+                                    className="flex h-9 items-center gap-2 border-game border-galatime-line px-3"
                                 >
                                     <CommonImage
                                         src="/images/ui/coin.png"
@@ -515,7 +515,7 @@ export function CombatInventoryPopup({
                             <div
                                 title={t('combat.inventory.help')}
                                 aria-hidden="true"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center border-game border-galatime-lineStrong text-galatime-inkMuted"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center border-game border-galatime-line text-galatime-inkMuted"
                             >
                                 <UnknownIcon className="h-4 w-4" />
                             </div>
@@ -531,7 +531,7 @@ export function CombatInventoryPopup({
                         </div>
                     </header>
 
-                    <div className="my-4 h-px shrink-0 bg-galatime-line" />
+                    <div className="my-4 shrink-0 border-t-game border-galatime-line" />
 
                     <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto lg:grid-cols-[auto_minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:overflow-hidden">
                         {/* Pages: an island of icon-only tabs down the left, as tall as the row. */}
@@ -539,7 +539,7 @@ export function CombatInventoryPopup({
                             role="tablist"
                             aria-orientation="vertical"
                             aria-label={t('combat.inventory.title')}
-                            className="flex flex-row gap-2 border-game border-galatime-lineMid p-2 lg:h-full lg:flex-col"
+                            className="flex flex-row gap-2 border-game border-galatime-line p-2 lg:h-full lg:flex-col"
                         >
                             {INVENTORY_TABS.map((tabId) => {
                                 const active = tab === tabId;
@@ -564,11 +564,11 @@ export function CombatInventoryPopup({
                         {/* The carried list for the open page. */}
                         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
                             <div className="flex shrink-0 items-center gap-3">
-                                <span className="text-2xs uppercase tracking-[0.2em] text-galatime-inkMuted">
+                                <span className="text-2xs uppercase tracking-[0.2em] text-white">
                                     {t(`combat.inventory.tabs.${tab}`)}
                                 </span>
-                                <span className="h-px flex-1 bg-galatime-line" />
-                                <span className="shrink-0 text-2xs tabular-nums text-galatime-inkMuted">
+                                <span className="flex-1 border-t-game border-galatime-line" />
+                                <span className="shrink-0 text-2xs tabular-nums text-white">
                                     {tabEntries.length}
                                 </span>
                             </div>
@@ -633,7 +633,7 @@ export function CombatInventoryPopup({
                         <aside className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pl-1">
                             {selectedEntry ? (
                                 <>
-                                    <div className="relative flex h-56 shrink-0 items-center justify-center border-game border-galatime-lineMid bg-black/20">
+                                    <div className="relative flex h-56 shrink-0 items-center justify-center border-game border-galatime-line bg-black/20">
                                         <span
                                             aria-hidden="true"
                                             className="absolute h-40 w-40 rounded-full blur-2xl"
@@ -687,7 +687,7 @@ export function CombatInventoryPopup({
                                         </div>
                                     )}
 
-                                    <div className="h-px bg-galatime-line" />
+                                    <div className="border-t-game border-galatime-line" />
 
                                     <div className="flex flex-col gap-1.5">
                                         {detailRows.map((row, index) => (
@@ -696,7 +696,7 @@ export function CombatInventoryPopup({
                                                 className="flex items-baseline gap-2 text-2xs uppercase tracking-[0.14em]"
                                             >
                                                 <span className="shrink-0 text-galatime-inkFaint">{row.label}</span>
-                                                <span className="-translate-y-[3px] flex-1 border-b border-dotted border-galatime-lineMid" />
+                                                <span className="-translate-y-[3px] flex-1 border-b-game border-solid border-galatime-line" />
                                                 <span className={`shrink-0 text-xs tracking-[0.08em] ${TONE_CLASS[row.tone]}`}>
                                                     {row.value}
                                                 </span>
