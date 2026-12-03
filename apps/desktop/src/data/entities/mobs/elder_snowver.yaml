@@ -29,6 +29,9 @@ skills:
 weapon:
 
 loot:
+  - item_id: gold_coin
+    quantity: 1
+    chance: 0.9
   - item_id: magical_ice
     quantity: 1
     chance: 0.5

@@ -24,6 +24,6 @@ skills:
 weapon:
 
 loot:
-- item_id: gold_coin
-  quantity: 1
-  chance: 0.4
+  - item_id: gold_coin
+    quantity: 1
+    chance: 0.9

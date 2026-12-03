@@ -4,7 +4,7 @@ height: "?? cm"
 weight: "?? kg"
 description: >
   Voltantu blood is so hot it releases steam when they are cut. They're seen as a delicacy by the locals, but killing them is hard due to their shell and how much they roll around.
-  
+
 elements:
 - ignis
 - lapis
@@ -24,9 +24,9 @@ skills:
 weapon:
 
 loot:
-- item_id: gold_coin
-  quantity: 1
-  chance: 0.4
-- item_id: shell_shard
-  quantity: 1
-  chance: 0.6
+  - item_id: gold_coin
+    quantity: 1
+    chance: 0.9
+  - item_id: shell_shard
+    quantity: 1
+    chance: 0.6

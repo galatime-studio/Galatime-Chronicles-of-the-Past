@@ -66,8 +66,8 @@ skills:
 
 loot:
   - item_id: gold_coin
-    quantity: 2
-    chance: 0.55
+    quantity: 1
+    chance: 0.9
 
 abilities:
   - id: soul_inversion
