@@ -228,7 +228,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
                             <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />
                         </div>
 
-                        <span className={`min-w-0 truncate font-custom text-sm leading-none tracking-[0.15em] ${selected ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
+                        <span className={`min-w-0 truncate font-custom text-sm leading-none tracking-[0.06em] ${selected ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
                             {title}
                         </span>
                     </div>

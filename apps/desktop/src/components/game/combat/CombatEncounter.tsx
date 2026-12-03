@@ -25,6 +25,8 @@ import {
     fetchCombatWeapons,
     startCombatEncounter,
     takeCombatAction,
+    takeCombatItemDrop,
+    takeCombatWeaponDrop,
     takeCombatWeaponSwitch,
     takeCombatWeaponUnequip,
     type CombatInventoryEntry,
@@ -36,6 +38,7 @@ import { elementSfxId } from '../../../utils/elementSfx';
 import { DAMAGE_SFX_ID, LANE_CHANGE_SFX_ID } from '../../../constants/CombatSoundConstants';
 import { chooseCombatAction } from '../../../services/combat/combatAi';
 import CommonButton from '../../common/CommonButton';
+import CommonPopup from '../../common/CommonPopup';
 import type {
     CombatAction,
     CombatActionImpact,
@@ -181,6 +184,8 @@ export function CombatEncounter({
     const [inventoryChoices, setInventoryChoices] = useState<CombatInventoryEntry[] | null>(null);
     /** The weapons the active unit carries, read when the inventory popup opens. */
     const [weaponChoices, setWeaponChoices] = useState<CombatWeaponEntry[]>([]);
+    /** The bag's help guide is layered over it; owning the flag here keeps Escape ordered. */
+    const [helpOpen, setHelpOpen] = useState(false);
     /** An item chosen from the inventory that still needs a target on the board. */
     const [pendingItem, setPendingItem] = useState<{ itemId: string; name: string; targetIds: string[] } | null>(null);
     const [pendingFate, setPendingFate] = useState<{ actionId: string; name: string } | null>(null);
@@ -587,6 +592,53 @@ export function CombatEncounter({
     }, [state, sequence, pending, pendingItem, turnUnit, refreshInventoryChoices]);
 
     /**
+     * One unit of the selected item is discarded. It costs no turn, so the popup
+     * stays open and its grid/detail refresh from the service's live inventory.
+     */
+    const handleItemDrop = useCallback((entry: CombatInventoryEntry) => {
+        if (!state || !turnUnit || sequence || pendingItem || pending) return;
+
+        const result = takeCombatItemDrop(state.sessionId, entry.itemId);
+        if (!result.ok) {
+            setNotice(result.error.message);
+            return;
+        }
+
+        const next = snapshot(result.data.state);
+        setNotice(null);
+        setState(next);
+        onEventsRef.current?.(result.data.events, next);
+        refreshInventoryChoices(next.sessionId, turnUnit.id);
+    }, [state, sequence, pending, pendingItem, turnUnit, refreshInventoryChoices]);
+
+    /**
+     * The selected weapon leaves the carried list for the rest of the fight. If it
+     * was in hand, the service has already fallen back to bare hands. No turn is
+     * spent, so the bag stays open on the refreshed loadout.
+     */
+    const handleWeaponDrop = useCallback((entry: CombatWeaponEntry) => {
+        if (!state || !turnUnit || sequence || pendingItem || pending) return;
+
+        const result = takeCombatWeaponDrop(state.sessionId, entry.index);
+        if (!result.ok) {
+            setNotice(result.error.message);
+            return;
+        }
+
+        const next = snapshot(result.data.state);
+        setNotice(null);
+        setState(next);
+        onEventsRef.current?.(result.data.events, next);
+        refreshInventoryChoices(next.sessionId, turnUnit.id);
+    }, [state, sequence, pending, pendingItem, turnUnit, refreshInventoryChoices]);
+
+    /** Closing the bag also drops any help layer still stacked over it. */
+    const closeInventory = useCallback(() => {
+        setHelpOpen(false);
+        setInventoryChoices(null);
+    }, []);
+
+    /**
      * Backs out of the current choice: a pending target goes first, then the
      * inventory itself. Cancelling an item target brings the inventory back.
      */
@@ -608,7 +660,7 @@ export function CombatEncounter({
      * only gets Escape once nothing here is left to cancel.
      */
     useEffect(() => {
-        if (!pending && !pendingItem && !pendingFate && !inventoryChoices) return undefined;
+        if (helpOpen || (!pending && !pendingItem && !pendingFate && !inventoryChoices)) return undefined;
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
@@ -619,7 +671,7 @@ export function CombatEncounter({
 
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
-    }, [pending, pendingItem, pendingFate, inventoryChoices, cancelSelection]);
+    }, [helpOpen, pending, pendingItem, pendingFate, inventoryChoices, cancelSelection]);
 
     /** A sprite was clicked: it is a target only while one is being chosen. */
     const handleEntitySelect = useCallback((unitId: string) => {
@@ -721,10 +773,64 @@ export function CombatEncounter({
                         onUseItem={handleInventoryChoice}
                         onEquipWeapon={handleWeaponChoice}
                         onUnequipWeapon={handleWeaponUnequip}
-                        onClose={() => setInventoryChoices(null)}
+                        onDropItem={handleItemDrop}
+                        onDropWeapon={handleWeaponDrop}
+                        onOpenHelp={() => setHelpOpen(true)}
+                        onClose={closeInventory}
                     />
                 )}
             </AnimatePresence>
+            {/* The bag's own guide, layered above it. The capture listener that
+                normally backs out of the bag stands down while this is open, so
+                Escape closes only the guide and leaves the bag underneath. */}
+            <CommonPopup
+                open={helpOpen && inventoryChoices !== null}
+                title={t('combat.inventory.helpTitle')}
+                message={t('combat.inventory.helpIntro')}
+                size="sm"
+                glow={false}
+                zClassName="z-[60]"
+                className="font-custom"
+                titleClassName="text-lg tracking-[0.12em]"
+                messageClassName="text-xs leading-relaxed tracking-[0.06em]"
+                confirmAction={{ label: t('combat.inventory.helpClose') }}
+                onDismiss={() => setHelpOpen(false)}
+            >
+                <dl className="flex flex-col gap-3">
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3">
+                        <dt className="text-2xs uppercase tracking-[0.14em] text-galatime-accent">
+                            {t('combat.inventory.helpUse')}
+                        </dt>
+                        <dd className="text-xs leading-relaxed tracking-[0.04em] text-galatime-ink">
+                            {t('combat.inventory.helpUseCopy')}
+                        </dd>
+                    </div>
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3">
+                        <dt className="text-2xs uppercase tracking-[0.14em] text-galatime-accent">
+                            {t('combat.inventory.helpEquip')}
+                        </dt>
+                        <dd className="text-xs leading-relaxed tracking-[0.04em] text-galatime-ink">
+                            {t('combat.inventory.helpEquipCopy')}
+                        </dd>
+                    </div>
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3">
+                        <dt className="text-2xs uppercase tracking-[0.14em] text-galatime-accent">
+                            {t('combat.inventory.helpDrop')}
+                        </dt>
+                        <dd className="text-xs leading-relaxed tracking-[0.04em] text-galatime-ink">
+                            {t('combat.inventory.helpDropCopy')}
+                        </dd>
+                    </div>
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3">
+                        <dt className="text-2xs uppercase tracking-[0.14em] text-galatime-accent">
+                            {t('combat.inventory.helpKeys')}
+                        </dt>
+                        <dd className="text-xs leading-relaxed tracking-[0.04em] text-galatime-ink">
+                            {t('combat.inventory.helpKeysCopy')}
+                        </dd>
+                    </div>
+                </dl>
+            </CommonPopup>
         </section>
     );
 }

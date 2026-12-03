@@ -6,9 +6,9 @@
  * tiles/tabs/actions borrow the extra-movement card's behaviour: hovering traces
  * the bracket frame, and the active selection is a flat lavender block.
  *
- * The panel is presentation only. Using an item or swapping a weapon is handed
- * back to `CombatEncounter`, which owns the session and the target picker. `Help`
- * and `Drop` are drawn to complete the layout but are inert for now.
+ * The panel is presentation only. Using an item, swapping a weapon or dropping
+ * something is handed back to `CombatEncounter`, which owns the session, the
+ * target picker and the help surface.
  */
 
 import { useMemo, useState } from 'react';
@@ -325,6 +325,12 @@ export interface CombatInventoryPopupProps {
     onEquipWeapon: (entry: CombatWeaponEntry) => void;
     /** The weapon in hand is put away; the caller leaves the unit bare-handed. */
     onUnequipWeapon: () => void;
+    /** One unit of the selected item is discarded. */
+    onDropItem: (entry: CombatInventoryEntry) => void;
+    /** The selected weapon is removed from the carried list for this fight. */
+    onDropWeapon: (entry: CombatWeaponEntry) => void;
+    /** The help guide is opened; the caller owns the layer so Escape closes it first. */
+    onOpenHelp: () => void;
     onClose: () => void;
 }
 
@@ -341,6 +347,9 @@ export function CombatInventoryPopup({
     onUseItem,
     onEquipWeapon,
     onUnequipWeapon,
+    onDropItem,
+    onDropWeapon,
+    onOpenHelp,
     onClose,
 }: CombatInventoryPopupProps) {
     const { t } = useTranslation('combat');
@@ -440,16 +449,27 @@ export function CombatInventoryPopup({
         onEquipWeapon(selectedEntry.weapon);
     };
 
+    /** Drops one item, or the whole selected weapon, then clears the detail pane. */
+    const handleDrop = () => {
+        if (!selectedEntry) return;
+        if (selectedEntry.kind === 'item') {
+            onDropItem(selectedEntry.item);
+        } else {
+            onDropWeapon(selectedEntry.weapon);
+        }
+        setSelectedKey(null);
+    };
+
     // The action button prints the real, rebindable key from the control registry
     // (never a hardcoded letter), and that key fires exactly what the click does.
-    // Only the primary action is bound; Drop stays inert until a discard path exists.
+    // Only the primary action is bound; Drop has no key of its own.
     const { controls } = useControls();
     const useHotkey = controlKeyLabel(controls, 'useItem');
     useControlListener({
         useItem: () => {
             if (!primaryDisabled) handlePrimary();
         },
-    });
+    }, { mutedByModal: true });
 
     return (
         <motion.div
@@ -512,13 +532,13 @@ export function CombatInventoryPopup({
                                 </div>
                             )}
 
-                            <div
-                                title={t('combat.inventory.help')}
-                                aria-hidden="true"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center border-game border-galatime-line text-galatime-inkMuted"
-                            >
-                                <UnknownIcon className="h-4 w-4" />
-                            </div>
+                            <CommonButton
+                                variant="ghost"
+                                icon={<UnknownIcon className="h-4 w-4" />}
+                                aria-label={t('combat.inventory.help')}
+                                onPress={onOpenHelp}
+                                className="h-9 w-9 shrink-0"
+                            />
 
                             <CommonButton
                                 variant="ghost"
@@ -593,22 +613,11 @@ export function CombatInventoryPopup({
                                                 gap={16}
                                                 tooltipClassName="px-2.5 py-1.5"
                                                 content={(
-                                                    // The mockup's compact hover bar: name on the
-                                                    // left, a divider drawn with the game border
-                                                    // width, then the "Inspect" hint. The hint
-                                                    // lives only here — skill and movement
-                                                    // tooltips stay silent.
-                                                    <span className="flex items-center gap-2.5 whitespace-nowrap font-custom">
-                                                        <span className="text-xs leading-none tracking-[0.1em]">
-                                                            {name}
-                                                        </span>
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="h-3.5 shrink-0 border-l-game border-solid border-galatime-lineStrong"
-                                                        />
-                                                        <span className="text-2xs leading-none tracking-[0.15em] text-galatime-inkMuted">
-                                                            {t('combat.inventory.inspectHint')}
-                                                        </span>
+                                                    // The compact hover bar carries the entry's
+                                                    // name only; it is informational, so the
+                                                    // tiles need no action hint.
+                                                    <span className="whitespace-nowrap font-custom text-xs leading-none tracking-[0.1em]">
+                                                        {name}
                                                     </span>
                                                 )}
                                             >
@@ -743,15 +752,15 @@ export function CombatInventoryPopup({
                                         >
                                             {primaryLabel}
                                         </CommonButton>
-                                        {/* Drop is drawn to complete the layout but stays inert: no
-                                            discard path exists yet, so it carries no keycap either.
-                                            Its copy is pinned left to line up with the primary action
-                                            (the keycap on the primary occupies the right edge). */}
+                                        {/* Drop carries no keycap: it is a destructive
+                                            extra, not part of the turn's main verb. Its
+                                            copy is pinned left to line up with the primary
+                                            action (whose keycap occupies the right edge). */}
                                         <CommonButton
                                             variant="ghost"
                                             size="lg"
-                                            disabled
                                             icon={<TrashIcon className="h-4 w-4" />}
+                                            onPress={handleDrop}
                                             className="h-9 min-w-0 justify-start"
                                         >
                                             {t('combat.inventory.drop')}

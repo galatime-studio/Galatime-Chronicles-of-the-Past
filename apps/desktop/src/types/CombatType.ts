@@ -1320,6 +1320,25 @@ export type CombatEvent =
         weaponName: string;
         previousWeaponId: string | null;
     }
+    /** A unit discarded one unit of a carried item. Costs no turn. */
+    | {
+        type: 'item_dropped';
+        unitId: string;
+        itemId: string;
+        itemName: string;
+        quantity: number;
+        /** How many of that item the unit still carries. */
+        remaining: number;
+    }
+    /** A unit removed a carried weapon for the rest of the fight. Costs no turn. */
+    | {
+        type: 'weapon_dropped';
+        unitId: string;
+        weaponId: string;
+        weaponName: string;
+        /** Whether the dropped weapon was the one in hand. */
+        equipped: boolean;
+    }
     /** A ranged weapon spent (or kept) a unit of ammunition. */
     | {
         type: 'weapon_ammo_changed';

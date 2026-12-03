@@ -104,6 +104,17 @@
 			"title": "Bag",
 			"close": "Close bag",
 			"help": "Help",
+			"helpTitle": "Bag help",
+			"helpIntro": "Everything this unit carries, ready to spend, wield or leave behind.",
+			"helpUse": "Use / Drink",
+			"helpUseCopy": "Spends one item. Some items ask you to pick a target on the board first.",
+			"helpEquip": "Equip / Unequip",
+			"helpEquipCopy": "Changes the weapon in hand. Neither action spends a turn.",
+			"helpDrop": "Drop",
+			"helpDropCopy": "Discards one unit of an item, or removes the selected weapon for the rest of the fight.",
+			"helpKeys": "Shortcuts",
+			"helpKeysCopy": "The bag key opens and closes this panel. Esc backs out one layer at a time.",
+			"helpClose": "Got it",
 			"coins": "Coins",
 			"tabs": {
 				"potions": "Potions",
@@ -145,7 +156,6 @@
 				"drain": "Drain",
 				"mystery": "Mystery"
 			},
-			"inspectHint": "Inspect",
 			"resource": {
 				"hp": "HP",
 				"mana": "MN",

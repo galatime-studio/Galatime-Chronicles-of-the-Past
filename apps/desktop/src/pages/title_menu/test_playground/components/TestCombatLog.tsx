@@ -409,6 +409,21 @@ function formatEvents(
             case 'weapon_equipped':
                 return lineOf(key, t('playground.combat.log.weaponEquipped', { weapon: event.weaponName }));
 
+            case 'item_dropped':
+                return lineOf(
+                    key,
+                    t('playground.combat.log.itemDropped', {
+                        item: event.itemName,
+                        quantity: event.quantity,
+                    }),
+                    event.remaining > 0
+                        ? t('playground.combat.log.itemDroppedLeft', { remaining: event.remaining })
+                        : undefined,
+                );
+
+            case 'weapon_dropped':
+                return lineOf(key, t('playground.combat.log.weaponDropped', { weapon: event.weaponName }));
+
             case 'weapon_ammo_changed':
                 return lineOf(
                     key,

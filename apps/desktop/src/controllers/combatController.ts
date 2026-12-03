@@ -23,6 +23,8 @@ import {
     readEncounter,
     startCombat,
     submitCombatAction,
+    submitItemDrop,
+    submitWeaponDrop,
     submitWeaponSwitch,
     submitWeaponUnequip,
     type CombatInventoryEntry,
@@ -111,6 +113,22 @@ export function takeCombatWeaponUnequip(
     sessionId: string,
 ): CombatResult<CombatTurnResult> {
     return submitWeaponUnequip(sessionId);
+}
+
+/** Discards one unit of a carried item. Costs no turn. */
+export function takeCombatItemDrop(
+    sessionId: string,
+    itemId: string,
+): CombatResult<CombatTurnResult> {
+    return submitItemDrop(sessionId, itemId);
+}
+
+/** Removes a carried weapon for the rest of the fight. Costs no turn. */
+export function takeCombatWeaponDrop(
+    sessionId: string,
+    index: number,
+): CombatResult<CombatTurnResult> {
+    return submitWeaponDrop(sessionId, index);
 }
 
 /** Submits the active unit's action and advances the fight. */

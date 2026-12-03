@@ -105,6 +105,7 @@ import {
 import { getAllElementsDataService } from './elementService';
 import { getCharacterData, getMobData } from './entityService';
 import { getInventory } from './inventory/entityInventoryStore';
+import { removeItem } from './inventory/entityInventoryService';
 import { countAmmoUnits } from './inventory/ammoService';
 import { canUseInCombat, useItemInCombat } from './inventory/inventoryCombatService';
 import { getItemDefinition } from './inventory/itemService';
@@ -1200,6 +1201,127 @@ export function submitWeaponUnequip(
         weaponId: bare.id,
         weaponName: bare.name,
         previousWeaponId,
+    }];
+
+    appendCombatLog(state, events);
+
+    return combatOk({ state, events, outcome: state.outcome });
+}
+
+/**
+ * Discards one unit of a carried item.
+ *
+ * Like a weapon swap, it costs no turn and stays on the same unit. The item is
+ * removed from the session's live inventory, so at the end of the fight the
+ * save is flushed without it. Only player-controlled units can do it, on their
+ * own turn.
+ */
+export function submitItemDrop(
+    sessionId: string,
+    itemId: string,
+): CombatResult<CombatTurnResult> {
+    const session = sessions.get(sessionId);
+    if (!session) {
+        return combatFail(createCombatError('session_not_found', `Session "${sessionId}" was not found.`, { sessionId }));
+    }
+
+    const { state } = session;
+    if (state.phase === 'finished') {
+        return combatFail(createCombatError('session_finished', 'This fight is already over.', { sessionId }));
+    }
+
+    const actor = currentUnit(state);
+    if (!actor) {
+        return combatFail(createCombatError('unit_not_found', 'The fight has no active unit.', { sessionId }));
+    }
+
+    if (!actor.isPlayerControlled) {
+        return combatFail(createCombatError('not_your_turn', 'Only the player can drop an item on this turn.', {
+            actorId: actor.id,
+        }));
+    }
+
+    const item = getItemDefinition(itemId);
+    if (!item) {
+        return combatFail(createCombatError('item_not_found', `Item "${itemId}" does not exist.`, {
+            itemId,
+            actorId: actor.id,
+        }));
+    }
+
+    const removal = removeItem(getUnitInventory(session, actor), itemId, 1);
+    if (!removal.ok) {
+        return combatFail(createCombatError(
+            ITEM_ERROR_TO_COMBAT_ERROR[removal.error.code],
+            removal.error.message,
+            { itemId, actorId: actor.id, reason: removal.error.code },
+        ));
+    }
+
+    const events: CombatEvent[] = [{
+        type: 'item_dropped',
+        unitId: actor.id,
+        itemId,
+        itemName: item.name,
+        quantity: 1,
+        remaining: removal.data.next,
+    }];
+
+    appendCombatLog(state, events);
+
+    return combatOk({ state, events, outcome: state.outcome });
+}
+
+/**
+ * Removes a carried weapon for the rest of the fight.
+ *
+ * If the weapon was in hand, the unit falls back to its bare hands before the
+ * weapon leaves its carried list. Costs no turn, so the fight stays on the same
+ * unit. Only player-controlled units can do it, on their own turn.
+ */
+export function submitWeaponDrop(
+    sessionId: string,
+    index: number,
+): CombatResult<CombatTurnResult> {
+    const session = sessions.get(sessionId);
+    if (!session) {
+        return combatFail(createCombatError('session_not_found', `Session "${sessionId}" was not found.`, { sessionId }));
+    }
+
+    const { state } = session;
+    if (state.phase === 'finished') {
+        return combatFail(createCombatError('session_finished', 'This fight is already over.', { sessionId }));
+    }
+
+    const actor = currentUnit(state);
+    if (!actor) {
+        return combatFail(createCombatError('unit_not_found', 'The fight has no active unit.', { sessionId }));
+    }
+
+    if (!actor.isPlayerControlled) {
+        return combatFail(createCombatError('not_your_turn', 'Only the player can drop a weapon on this turn.', {
+            actorId: actor.id,
+        }));
+    }
+
+    const carried = actor.carriedWeapons[index];
+    if (!carried) {
+        return combatFail(createCombatError('weapon_not_found', `No weapon at position ${index} is carried by this unit.`, {
+            index,
+            actorId: actor.id,
+        }));
+    }
+
+    const equipped = carried.state === actor.weapon;
+    if (equipped) unequipCarriedWeapon(actor);
+    actor.carriedWeapons.splice(index, 1);
+
+    const events: CombatEvent[] = [{
+        type: 'weapon_dropped',
+        unitId: actor.id,
+        weaponId: carried.weaponId,
+        weaponName: carried.state.name,
+        equipped,
     }];
 
     appendCombatLog(state, events);
