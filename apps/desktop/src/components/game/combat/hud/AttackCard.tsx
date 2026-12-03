@@ -149,7 +149,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
             }}
             onMouseEnter={() => {
                 setIsHovered(true);
-                if (description && TooltipIsVisible) setIsDescriptionVisible(true);
+                if (description) setIsDescriptionVisible(true);
             }}
             onMouseLeave={() => {
                 setIsHovered(false);
@@ -235,7 +235,9 @@ const AttackCard: React.FC<AttackCardProps> = ({
                     )}
                 </div>
 
-                {isElementTooltipVisible && createPortal(
+                {/* The element bubble is fighting-tooltip content: with the setting off
+                    the hover stays silent instead of opening a bare name card. */}
+                {isElementTooltipVisible && TooltipIsVisible && createPortal(
                     <div
                         ref={elementRefs.setFloating}
                         style={elementFloatingStyles}

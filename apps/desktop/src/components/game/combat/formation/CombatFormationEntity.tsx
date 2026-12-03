@@ -43,13 +43,6 @@ type ArenaLayerStyle = CSSProperties & {
 /** Status chips drawn on a sprite before the rest are dropped; the tooltip lists them all. */
 const MAX_STATUS_BADGES = 4;
 
-/** Chip fill per effect tone, matching the success/error palette. */
-const STATUS_TONE_COLORS: Record<'buff' | 'debuff' | 'neutral', string> = {
-    buff: '#236050',
-    debuff: '#A42132',
-    neutral: 'rgba(255,255,255,0.55)',
-};
-
 
 /**
  * How long a corpse stays on the board: the sink's `delay-1000` plus its `duration-700`.
@@ -695,24 +688,6 @@ export function CombatFormationEntity({
                                     ))}
                                 </span>
                             )}
-                            {/* Live status effects, at the sprite's top-left corner: the
-                                effectiveness chip owns the top-right one. The chip is
-                                colour-only - the tooltip spells each effect out - and its
-                                outline carries the element the effect came from. */}
-                            {entity.statusBadges.length > 0 && (
-                                <span className="pointer-events-none absolute -left-1.5 top-0 z-40 flex flex-col gap-0.5">
-                                    {entity.statusBadges.slice(0, MAX_STATUS_BADGES).map((badge) => (
-                                        <span
-                                            key={badge.id}
-                                            className="h-1.5 w-1.5 rounded-[1px] border-game border-black/50 sm:h-2 sm:w-2"
-                                            style={{
-                                                backgroundColor: STATUS_TONE_COLORS[badge.tone],
-                                                borderColor: badge.elementId ? elementTint(badge.elementId) : undefined,
-                                            }}
-                                        />
-                                    ))}
-                                </span>
-                            )}
                             {/* Out of the flow so revealing or hiding it never nudges the
                                 sprite: the ground line must not move when the pointer does. A
                                 defeated unit is not drawn at all: its health no longer decides
@@ -799,8 +774,10 @@ export function CombatFormationEntity({
                 </div>
 
                 {/* While an action has been picked, the unit carries how well its element
-                    lands. How much health that costs plays out on the bar below. */}
-                {isTargetable && preview?.kind === 'damage' && (
+                    lands. How much health that costs plays out on the bar below. Both are
+                    fighting-tooltip readings: with the setting off, a target is chosen
+                    without the damage maths being spelled out. */}
+                {showDetails && isTargetable && preview?.kind === 'damage' && (
                     <span
                         className={`pointer-events-none absolute -right-1 -top-1 z-40 rounded-sm px-1.5 font-pixel text-2xs font-bold ${effectivenessChip(preview.elementMultiplier)}`}
                         style={{

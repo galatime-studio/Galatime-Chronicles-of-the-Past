@@ -7,7 +7,7 @@ import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
-import { useGame } from '../../../../context/GameContext';
+
 import type { CombatMovementWeapon } from './CombatHUD';
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
@@ -74,8 +74,6 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     const IconComponent = ICON_MAP[iconKind] ?? DefendIcon;
     const [isHovered, setIsHovered] = useState(false);
     const [isTooltipVisible, setIsTooltipVisible] = useState(false);
-    const { gameState } = useGame();
-    const tooltipAllowed = gameState.settings.fightingTooltipVisible;
     const aboutToBreak = weapon != null
         && !weapon.indestructible
         && weapon.durability != null
@@ -161,7 +159,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                 weapon's sprite on the left (the path is derived from the id, never
                 authored) with name, element and description to its right; the
                 universal movements spell out what picking them does. */}
-            {tooltipAllowed && isTooltipVisible && (description || weapon) && createPortal(
+            {isTooltipVisible && (description || weapon) && createPortal(
                 <div
                     ref={refs.setFloating}
                     style={floatingStyles}
