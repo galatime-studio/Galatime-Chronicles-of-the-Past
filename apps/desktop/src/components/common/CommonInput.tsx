@@ -196,7 +196,7 @@ const CommonInput: React.FC<CommonInputProps> = ({
                     <h2
                         className={`${isTitleLeft
                             ? 'text-base text-white'
-                            : 'text-white/70 text-xl text-center'
+                            : 'text-galatime-inkMuted text-xl text-center'
                             } ${titleClassName}`}
                     >
                         {title}
@@ -265,7 +265,7 @@ const CommonInput: React.FC<CommonInputProps> = ({
 
                         {showCounter && (
                             <div
-                                className={`mt-1 text-right text-xs text-white/60 ${counterClassName}`}
+                                className={`mt-1 text-right text-xs text-galatime-inkMuted ${counterClassName}`}
                                 aria-live="polite"
                             >
                                 {characterCount} / {maxCharacters}

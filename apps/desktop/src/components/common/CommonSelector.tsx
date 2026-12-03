@@ -91,7 +91,7 @@ const CommonSelector: React.FC<CommonSelectorProps> = ({
         >
             {/* Title */}
             <h2
-                className={`${isHorizontal ? 'text-base text-white' : 'text-xl text-white/70'
+                className={`${isHorizontal ? 'text-base text-white' : 'text-xl text-galatime-inkMuted'
                     } ${titleClassName}`}
             >
                 {title}
@@ -115,8 +115,8 @@ const CommonSelector: React.FC<CommonSelectorProps> = ({
                             onMouseEnter={() => playSfx(BUTTON_SFX_ID)}
                             disabled={isAtStart}
                             className={`mr-2 transition-colors duration-200 ${isAtStart
-                                    ? 'text-white/15 cursor-not-allowed'
-                                    : 'text-white/70 cursor-pointer hover:text-white'
+                                    ? 'text-galatime-line cursor-not-allowed'
+                                    : 'text-galatime-inkMuted cursor-pointer hover:text-white'
                                 }`}
                             aria-label={t('selector.previous')}
                         >
@@ -134,8 +134,8 @@ const CommonSelector: React.FC<CommonSelectorProps> = ({
                             onMouseEnter={() => playSfx(BUTTON_SFX_ID)}
                             disabled={isAtEnd}
                             className={`ml-2 transition-colors duration-200 ${isAtEnd
-                                    ? 'text-white/15 cursor-not-allowed'
-                                    : 'text-white/70 cursor-pointer hover:text-white'
+                                    ? 'text-galatime-line cursor-not-allowed'
+                                    : 'text-galatime-inkMuted cursor-pointer hover:text-white'
                                 }`}
                             aria-label={t('selector.next')}
                         >

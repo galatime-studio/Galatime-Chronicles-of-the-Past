@@ -86,7 +86,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
 
                 <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
                     <div className="mx-auto w-full max-w-3xl py-8">
-                        <div className="border-b-game border-white/10 pb-4">
+                        <div className="border-b-game border-galatime-line pb-4">
                             <CommonInput
                                 title={t('newGame.wizard.name.label')}
                                 value={draft.saveName}
@@ -100,18 +100,18 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                             />
                         </div>
 
-                        <div className="setting-line border-b-game border-white/10 py-4">
+                        <div className="setting-line border-b-game border-galatime-line py-4">
                             <div>
                                 <span className="text-base text-white">{t('newGame.labels.mode')}</span>
                             </div>
-                            <span className="shrink-0 text-white/75">{t(GAME_MODES[save.gameMode].title)}</span>
+                            <span className="shrink-0 text-galatime-inkMuted">{t(GAME_MODES[save.gameMode].title)}</span>
                         </div>
 
-                        <div className="setting-line border-b-game border-white/10 py-4">
+                        <div className="setting-line border-b-game border-galatime-line py-4">
                             <div>
                                 <span className="text-base text-white">{t('newGame.labels.seed')}</span>
                             </div>
-                            <span className="shrink-0 text-white/75">{save.seed}</span>
+                            <span className="shrink-0 text-galatime-inkMuted">{save.seed}</span>
                         </div>
 
                         <div className="space-y-2">
@@ -126,7 +126,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                                     orientation="vertical"
                                     showDescription
                                     ns="game"
-                                    containerClassName="border-b-game border-white/10 py-4"
+                                    containerClassName="border-b-game border-galatime-line py-4"
                                 />
                             )}
 
@@ -141,14 +141,14 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                                     orientation="vertical"
                                     showDescription
                                     ns="game"
-                                    containerClassName="border-b-game border-white/10 py-4"
+                                    containerClassName="border-b-game border-galatime-line py-4"
                                 />
                             )}
                         </div>
                     </div>
                 </div>
 
-                <footer className="flex shrink-0 items-center justify-end gap-2 border-t-game border-white/10 pt-4">
+                <footer className="flex shrink-0 items-center justify-end gap-2 border-t-game border-galatime-line pt-4">
                     <CommonButton variant="ghost" disabled={saving} onPress={cancel}>
                         {t('cancel')}
                     </CommonButton>

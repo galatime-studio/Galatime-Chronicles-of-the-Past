@@ -108,7 +108,7 @@ export function TestCombatSetup({
 
         return (
             <div key={line}>
-                <p className="mb-1 text-xs uppercase tracking-[0.15em] text-white/40">
+                <p className="mb-1 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                     {label}
                 </p>
 
@@ -155,13 +155,13 @@ export function TestCombatSetup({
                         <section
                             key={side}
                             aria-label={t(`playground.combat.${side}`)}
-                            className="flex flex-col gap-3 border-game border-white/10 bg-white/5 p-3"
+                            className="flex flex-col gap-3 border-game border-galatime-line bg-galatime-panelRaised p-3"
                         >
                             <div className="flex items-baseline justify-between gap-2">
-                                <h3 className="text-xs uppercase tracking-[0.15em] text-white/80">
+                                <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-ink">
                                     {t(`playground.combat.${side}`)}
                                 </h3>
-                                <span className="font-pixel text-lg text-white/75">
+                                <span className="font-pixel text-lg text-galatime-inkMuted">
                                     {countSide(setup, side)}
                                 </span>
                             </div>
@@ -175,7 +175,7 @@ export function TestCombatSetup({
                                 return renderRow(side, line, t(`playground.combat.${line}`));
                             })}
 
-                            <div className="flex flex-col gap-1 border-t-game border-white/10 pt-2">
+                            <div className="flex flex-col gap-1 border-t-game border-galatime-line pt-2">
                                 {setup[side].hold.map((_, index) => (
                                     <div key={index} className="flex items-end gap-1">
                                         <div className="min-w-0 flex-1">
@@ -210,7 +210,7 @@ export function TestCombatSetup({
                 </div>
             </div>
 
-            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-game border-white/10 pt-3">
+            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-game border-galatime-line pt-3">
                 <div className="flex flex-wrap items-center gap-8">
                     {/* The hour of the day: a solar skill bites harder by day and a
                         lunar one at night, so the fight is worth setting up in
@@ -218,7 +218,7 @@ export function TestCombatSetup({
                     <div className="flex items-center gap-2">
                         <CommonSlider
                             title={t('playground.combat.hour')}
-                            titleClassName="text-xs uppercase tracking-[0.15em] text-white/50"
+                            titleClassName="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint"
                             variant="uniform"
                             min={0}
                             max={23}
@@ -233,7 +233,7 @@ export function TestCombatSetup({
                             formatValue={(next) => `${String(next).padStart(2, '0')}:00`}
                             className="w-fit gap-2"
                         />
-                        <span className="text-xs uppercase tracking-[0.15em] text-white/40">
+                        <span className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                             {t(`playground.combat.${timePhaseForHour(hour)}`)}
                         </span>
                     </div>
@@ -246,7 +246,7 @@ export function TestCombatSetup({
                         aria-label={t('playground.combat.difficulty')}
                         className="flex items-center gap-2"
                     >
-                        <span className="text-xs uppercase tracking-[0.15em] text-white/50">
+                        <span className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                             {t('playground.combat.difficulty')}
                         </span>
                         <div className="flex gap-1">

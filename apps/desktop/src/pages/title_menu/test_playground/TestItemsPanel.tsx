@@ -65,7 +65,7 @@ export function TestItemsPanel() {
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="flex flex-wrap items-end gap-3">
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-galatime-inkFaint">
                     {t('playground.items.catalogueCount', { total: catalogue.length })}
                 </p>
 
@@ -84,9 +84,9 @@ export function TestItemsPanel() {
             </div>
 
             <div className="flex min-h-0 flex-1 gap-3">
-                <div className="min-h-0 flex-1 overflow-y-auto border-game border-white/10">
+                <div className="min-h-0 flex-1 overflow-y-auto border-game border-galatime-line">
                     <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-black/70 text-white/45">
+                        <thead className="sticky top-0 bg-black/70 text-galatime-inkFaint">
                             <tr>
                                 <th className="px-2 py-1.5 font-normal uppercase tracking-[0.15em]">ID</th>
                                 <th className="px-2 py-1.5 font-normal uppercase tracking-[0.15em]">Name</th>
@@ -101,18 +101,18 @@ export function TestItemsPanel() {
                                         playSfx('click');
                                         setSelectedId(item.id);
                                     }}
-                                    className={`cursor-pointer border-t-game border-white/5 transition-colors ${
-                                        selectedId === item.id ? 'bg-white/15' : 'hover:bg-white/5'
+                                    className={`cursor-pointer border-t-game border-galatime-lineSoft transition-colors ${
+                                        selectedId === item.id ? 'bg-galatime-line' : 'hover:bg-galatime-panelRaised'
                                     }`}
                                 >
-                                    <td className="px-2 py-1.5 text-white/60">{item.id}</td>
-                                    <td className="px-2 py-1.5 text-white/80">{item.name}</td>
-                                    <td className="px-2 py-1.5 text-white/60">{item.category}</td>
+                                    <td className="px-2 py-1.5 text-galatime-inkMuted">{item.id}</td>
+                                    <td className="px-2 py-1.5 text-galatime-ink">{item.name}</td>
+                                    <td className="px-2 py-1.5 text-galatime-inkMuted">{item.category}</td>
                                 </tr>
                             ))}
                             {filtered.length === 0 ? (
                                 <tr>
-                                    <td colSpan={3} className="px-2 py-3 text-center text-white/50">
+                                    <td colSpan={3} className="px-2 py-3 text-center text-galatime-inkFaint">
                                         {t('playground.items.noResults')}
                                     </td>
                                 </tr>
@@ -121,13 +121,13 @@ export function TestItemsPanel() {
                     </table>
                 </div>
 
-                <div className="min-h-0 w-72 shrink-0 overflow-y-auto border-game border-white/10 p-2">
-                    <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-white/45">
+                <div className="min-h-0 w-72 shrink-0 overflow-y-auto border-game border-galatime-line p-2">
+                    <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                         {t('playground.items.detailsTitle')}
                     </h3>
 
                     {!selected ? (
-                        <p className="text-xs text-white/50">{t('playground.items.selectPrompt')}</p>
+                        <p className="text-xs text-galatime-inkFaint">{t('playground.items.selectPrompt')}</p>
                     ) : (
                         <ItemDetails key={selected.id} item={selected} />
                     )}
@@ -142,46 +142,46 @@ function ItemDetails({ item }: { item: ItemDefinition }) {
     const { t } = useTranslation('playground');
 
     return (
-        <div className="flex flex-col gap-2 text-xs text-white/75">
+        <div className="flex flex-col gap-2 text-xs text-galatime-inkMuted">
             <p className="text-xs font-semibold text-white">{item.name}</p>
-            <p className="text-white/50">{item.id}</p>
-            <p className="text-white/70">{item.description}</p>
+            <p className="text-galatime-inkFaint">{item.id}</p>
+            <p className="text-galatime-inkMuted">{item.description}</p>
 
-            <dl className="flex flex-col gap-1 border-t-game border-white/10 pt-2">
+            <dl className="flex flex-col gap-1 border-t-game border-galatime-line pt-2">
                 <div className="flex justify-between gap-2">
-                    <dt className="text-white/45">{t('playground.items.category')}</dt>
+                    <dt className="text-galatime-inkFaint">{t('playground.items.category')}</dt>
                     <dd>{item.category}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                    <dt className="text-white/45">{t('playground.items.target')}</dt>
+                    <dt className="text-galatime-inkFaint">{t('playground.items.target')}</dt>
                     <dd>{item.target}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                    <dt className="text-white/45">{t('playground.items.maxStack')}</dt>
+                    <dt className="text-galatime-inkFaint">{t('playground.items.maxStack')}</dt>
                     <dd>{item.max_stack ?? t('playground.items.maxStackUnlimited')}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                    <dt className="text-white/45">{t('playground.items.usableInCombat')}</dt>
+                    <dt className="text-galatime-inkFaint">{t('playground.items.usableInCombat')}</dt>
                     <dd>{item.usable_in_combat ? 'âœ“' : 'â€”'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                    <dt className="text-white/45">{t('playground.items.usableOutsideCombat')}</dt>
+                    <dt className="text-galatime-inkFaint">{t('playground.items.usableOutsideCombat')}</dt>
                     <dd>{item.usable_outside_combat ? 'âœ“' : 'â€”'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                    <dt className="text-white/45">{t('playground.items.consumedOnUse')}</dt>
+                    <dt className="text-galatime-inkFaint">{t('playground.items.consumedOnUse')}</dt>
                     <dd>{item.consumed_on_use ? 'âœ“' : 'â€”'}</dd>
                 </div>
             </dl>
 
-            <div className="border-t-game border-white/10 pt-2">
-                <p className="mb-1 text-white/45">{t('playground.items.effects')}</p>
+            <div className="border-t-game border-galatime-line pt-2">
+                <p className="mb-1 text-galatime-inkFaint">{t('playground.items.effects')}</p>
                 {item.effects.length === 0 ? (
-                    <p className="text-white/50">{t('playground.items.noEffects')}</p>
+                    <p className="text-galatime-inkFaint">{t('playground.items.noEffects')}</p>
                 ) : (
                     <ul className="flex flex-col gap-1">
                         {item.effects.map((effect, index) => (
-                            <li key={index} className="text-white/75">
+                            <li key={index} className="text-galatime-inkMuted">
                                 {describeEffect(effect)}
                             </li>
                         ))}

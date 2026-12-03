@@ -437,7 +437,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 exit={{ opacity: 0 }}
                 transition={PAGE_FADE_TRANSITION}
             >
-                <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                <p className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
                     {t('survival.loading')}
                 </p>
             </motion.div>

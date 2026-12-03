@@ -21,7 +21,7 @@ export function SettingsSidebar({
     const tabs: SettingsTab[] = ['game', 'controls', 'display', 'sound', 'language'];
 
     return (
-        <nav aria-label="Settings" className="grid shrink-0 grid-cols-2 gap-1 border-b-game border-white/10 pb-2 sm:flex sm:flex-row md:flex-col md:gap-2 md:overflow-y-auto md:border-b-0 md:pb-0 md:pr-2">
+        <nav aria-label="Settings" className="grid shrink-0 grid-cols-2 gap-1 border-b-game border-galatime-line pb-2 sm:flex sm:flex-row md:flex-col md:gap-2 md:overflow-y-auto md:border-b-0 md:pb-0 md:pr-2">
             {tabs.map((tab) => {
                 const isActive = activeTab === tab;
 
@@ -46,7 +46,7 @@ export function SettingsSidebar({
             })}
 
             {onExitGame && exitLabel && (
-                <div className="col-span-2 mt-2 border-t-game border-white/10 pt-2 sm:ml-auto md:col-span-1 md:ml-0 md:mt-auto">
+                <div className="col-span-2 mt-2 border-t-game border-galatime-line pt-2 sm:ml-auto md:col-span-1 md:ml-0 md:mt-auto">
                     <CommonButton
                         variant="ghost"
                         size="sm"

@@ -32,6 +32,14 @@ export const STATE_PATH_ROOTS = [
     'phrases',
     'paths',
     'input',
+    // Protagonist info the save carries (`element` = the element the player
+    // chose; `elements`, `skill`, `name` = the player's own data). These read
+    // the `input` slice, where the game seeds that information — the same
+    // slice `variableService` resolves `{name}` and `{elements}` from.
+    'element',
+    'elements',
+    'skill',
+    'name',
 ] as const;
 
 /** A root segment of a state path. */
@@ -290,8 +298,14 @@ export function readStatePath(state: WorldState, path: string): StatePathValue {
         case 'paths':
             return parts.key === 'unlocked' ? [...state.paths.unlocked] : null;
         case 'input':
-            // An answer the player gave during the conversation. Absent until
-            // the question that collects it is answered.
+        case 'element':
+        case 'elements':
+        case 'skill':
+        case 'name':
+            // An answer the player gave during the conversation — either the
+            // question a node asked, or the protagonist info the save carries
+            // (`element`, `elements`, `skill`, `name` are read-only aliases of
+            // this slice). Absent until something fills it in.
             return state.input[parts.key] ?? null;
         default:
             return null;

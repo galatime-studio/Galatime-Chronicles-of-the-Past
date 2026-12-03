@@ -185,7 +185,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     defaultChecked={gameState.settings.fightingTooltipVisible}
                     onChange={(fightingTooltipVisible) => updateSettings({ fightingTooltipVisible })}
                     showDescription
-                    containerClassName="setting-line border-b-game border-white/10 py-4"
+                    containerClassName="setting-line border-b-game border-galatime-line py-4"
                 />
             )}
             {capabilities.hasExploration && (
@@ -196,7 +196,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     defaultChecked={gameState.settings.actionsTooltipVisible}
                     onChange={(actionsTooltipVisible) => updateSettings({ actionsTooltipVisible })}
                     showDescription
-                    containerClassName="setting-line border-b-game border-white/10 py-4"
+                    containerClassName="setting-line border-b-game border-galatime-line py-4"
                 />
             )}
             {capabilities.hasDialogue && (
@@ -207,7 +207,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     defaultChecked={gameState.settings.dialogueTooltipVisible}
                     onChange={(dialogueTooltipVisible) => updateSettings({ dialogueTooltipVisible })}
                     showDescription
-                    containerClassName="setting-line border-b-game border-white/10 py-4"
+                    containerClassName="setting-line border-b-game border-galatime-line py-4"
                 />
             )}
         </div>
@@ -238,11 +238,11 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     defaultChecked={gameState.settings.combatAnimations}
                     onChange={(combatAnimations) => updateSettings({ combatAnimations })}
                     showDescription
-                    containerClassName="setting-line border-b-game border-white/10 py-4"
+                    containerClassName="setting-line border-b-game border-galatime-line py-4"
                 />
             )}
             {capabilities.hasDialogue && (
-                <div className="border-b-game border-white/10 py-4">
+                <div className="border-b-game border-galatime-line py-4">
                     <CommonSlider
                         title={t('game.settings.textSpeed.title')}
                         min={DIALOGUE_TEXT_SPEED_MIN}
@@ -262,7 +262,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 defaultChecked={gameState.settings.showNowPlayingMusic}
                 onChange={(showNowPlayingMusic) => updateSettings({ showNowPlayingMusic })}
                 showDescription
-                containerClassName="setting-line border-b-game border-white/10 py-4"
+                containerClassName="setting-line border-b-game border-galatime-line py-4"
             />
         </div>
     );
@@ -280,7 +280,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 containerClassName="w-full"
                 inputClassName="text-xl"
             />
-            <div className="mt-6 w-full border-t-game border-white/10 pt-6">
+            <div className="mt-6 w-full border-t-game border-galatime-line pt-6">
                 <CommonInput
                     title={t('newGame.wizard.seed.label')}
                     value={draft.seedInput}
@@ -319,7 +319,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 </header>
 
                 <div
-                    className="mt-4 h-0.5 w-full shrink-0 overflow-hidden bg-white/10"
+                    className="mt-4 h-0.5 w-full shrink-0 overflow-hidden bg-galatime-panelInset"
                     role="progressbar"
                     aria-valuemin={1}
                     aria-valuemax={steps.length}
@@ -356,7 +356,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     </div>
                 </div>
 
-                <footer className="flex shrink-0 items-center justify-end gap-2 border-t-game border-white/10 pt-4">
+                <footer className="flex shrink-0 items-center justify-end gap-2 border-t-game border-galatime-line pt-4">
                     <CommonButton
                         variant="ghost"
                         disabled={activeIndex === 0 || saving}

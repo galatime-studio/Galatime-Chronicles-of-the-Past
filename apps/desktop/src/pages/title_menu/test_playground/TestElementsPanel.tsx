@@ -32,7 +32,7 @@ const SKILL_TREE_FRAME = 'h-[30rem]';
  * size instead of the micro size: at the pixel font's scale, anything smaller
  * stops being read and starts being decoration.
  */
-const SECTION_TITLE = 'text-xs uppercase tracking-[0.2em] text-white/50';
+const SECTION_TITLE = 'text-xs uppercase tracking-[0.2em] text-galatime-inkFaint';
 
 /**
  * The element page of the playground: every element of the catalogue, one at a time, and the
@@ -119,7 +119,7 @@ export function TestElementsPanel() {
     }
 
     if (loading) {
-        return <div className="flex h-full items-center justify-center text-sm text-white/50">{t('playground.elements.loading')}</div>;
+        return <div className="flex h-full items-center justify-center text-sm text-galatime-inkFaint">{t('playground.elements.loading')}</div>;
     }
 
     if (loadFailed) {
@@ -127,7 +127,7 @@ export function TestElementsPanel() {
     }
 
     if (!selectedElement) {
-        return <div className="flex h-full items-center justify-center text-sm text-white/45">{t('playground.elements.empty')}</div>;
+        return <div className="flex h-full items-center justify-center text-sm text-galatime-inkFaint">{t('playground.elements.empty')}</div>;
     }
 
     return (
@@ -153,7 +153,7 @@ export function TestElementsPanel() {
 
                 <div className="min-w-0 flex-1 overflow-x-auto pb-2 pl-1">
                     {groups.length === 0 ? (
-                        <p className="text-xs text-white/45">{t('playground.elements.searchEmpty')}</p>
+                        <p className="text-xs text-galatime-inkFaint">{t('playground.elements.searchEmpty')}</p>
                     ) : (
                         <div className="flex items-center gap-4">
                             {groups.map((group) => (
@@ -161,10 +161,10 @@ export function TestElementsPanel() {
                                     {/* The band names its own elements: the header stands at the
                                         head of the band and scrolls with it. */}
                                     <span className="flex shrink-0 items-center gap-1.5 pr-1">
-                                        <span className="text-xs uppercase tracking-[0.15em] text-white/50">
+                                        <span className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                                             {group.label}
                                         </span>
-                                        <span className="text-xs text-white/30">{group.elements.length}</span>
+                                        <span className="text-xs text-galatime-lineStrong">{group.elements.length}</span>
                                     </span>
                                     <div className="flex shrink-0 items-center gap-1.5">
                                         {group.elements.map((element) => {
@@ -178,8 +178,8 @@ export function TestElementsPanel() {
                                                     aria-pressed={isSelected}
                                                     onPress={() => selectElement(element)}
                                                     className={`normal-case tracking-normal gap-2 px-3 py-1.5 ${isSelected
-                                                        ? 'border-game border-white/70 bg-white text-galatime-dark'
-                                                        : 'border-game border-white/10 opacity-60 hover:opacity-100'
+                                                        ? 'border-game border-galatime-inkMuted bg-white text-galatime-dark'
+                                                        : 'border-game border-galatime-line opacity-60 hover:opacity-100'
                                                         }`}
                                                 >
                                                     <ElementIcon id={element.id} className="h-6 w-6" />
@@ -214,10 +214,10 @@ export function TestElementsPanel() {
 
                 <section className="flex flex-col gap-2">
                     <h3 className={SECTION_TITLE}>{t('playground.elements.sections.skillTree')}</h3>
-                    <div className={`relative ${SKILL_TREE_FRAME} overflow-hidden border-game border-white/10 bg-galatime-background`}>
+                    <div className={`relative ${SKILL_TREE_FRAME} overflow-hidden border-game border-galatime-line bg-galatime-background`}>
                         <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
                         {visibleAttacks.length === 0 ? (
-                            <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-white/45">
+                            <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkFaint">
                                 {t('playground.elements.skillTree.empty')}
                             </div>
                         ) : (
@@ -230,7 +230,7 @@ export function TestElementsPanel() {
                         {trees.length > 0 && (
                             <nav
                                 aria-label={t('playground.elements.skillTree.pages')}
-                                className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 border-game border-white/10 bg-black/50 p-1"
+                                className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 border-game border-galatime-line bg-black/50 p-1"
                                 onPointerDown={(event) => event.stopPropagation()}
                             >
                                 {trees.map((treeId) => {

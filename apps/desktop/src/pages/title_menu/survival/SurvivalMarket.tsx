@@ -87,11 +87,11 @@ function HealthMeter({ value, max, compact = false }: { value: number; max: numb
 
     return (
         <div className={compact ? 'w-28 sm:w-52' : 'w-full max-w-md'}>
-            <p className="mb-1 text-xs uppercase tracking-[0.2em] text-white/40">
+            <p className="mb-1 text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                 {t('survival.hp')}
             </p>
             <div
-                className="relative h-2.5 border-game border-white/15 bg-galatime-background p-0.5"
+                className="relative h-2.5 border-game border-galatime-line bg-galatime-background p-0.5"
                 role="progressbar"
                 aria-label={t('survival.hp')}
                 aria-valuemin={0}
@@ -102,7 +102,7 @@ function HealthMeter({ value, max, compact = false }: { value: number; max: numb
                     className="relative h-full bg-galatime-stats-health transition-[width] duration-300"
                     style={{ width: `${percentage}%` }}
                 >
-                    <span className="absolute left-full top-1/2 h-2.5 w-1 -translate-y-1/2 bg-white/90" />
+                    <span className="absolute left-full top-1/2 h-2.5 w-1 -translate-y-1/2 bg-galatime-ink" />
                 </div>
             </div>
         </div>
@@ -113,8 +113,8 @@ function HealthMeter({ value, max, compact = false }: { value: number; max: numb
 function ShelfItemArt() {
     return (
         <div className="relative flex h-28 items-center justify-center" aria-hidden="true">
-            <div className="absolute inset-x-4 bottom-2 h-1.5 border-t-game border-white/15 bg-galatime-darkHover" />
-            <UnknownIcon className="relative z-10 mb-3 h-12 w-12 text-white/20" />
+            <div className="absolute inset-x-4 bottom-2 h-1.5 border-t-game border-galatime-line bg-galatime-darkHover" />
+            <UnknownIcon className="relative z-10 mb-3 h-12 w-12 text-galatime-line" />
         </div>
     );
 }
@@ -123,7 +123,7 @@ function ShelfItemArt() {
 function ShelfPackArt() {
     return (
         <div className="relative flex h-28 items-center justify-center" aria-hidden="true">
-            <div className="absolute inset-x-4 bottom-2 h-1.5 border-t-game border-white/15 bg-galatime-darkHover" />
+            <div className="absolute inset-x-4 bottom-2 h-1.5 border-t-game border-galatime-line bg-galatime-darkHover" />
             <div className="relative z-10 mb-3 flex size-14 items-center justify-center border-game border-galatime-accent/40 bg-galatime-accent/10">
                 <UnknownIcon className="h-9 w-9 text-galatime-accent/50" />
             </div>
@@ -241,9 +241,9 @@ export function SurvivalMarket({
 
     return (
         <div className="flex h-full flex-col overflow-hidden bg-galatime-background text-white">
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b-game border-white/10 bg-galatime-dark px-3 py-2 sm:px-5">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line bg-galatime-dark px-3 py-2 sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
-                    <div className="size-10 shrink-0 border-game border-white/15 bg-galatime-darkHover p-0.5 sm:size-11">
+                    <div className="size-10 shrink-0 border-game border-galatime-line bg-galatime-darkHover p-0.5 sm:size-11">
                         {portrait && (
                             <CommonImage
                                 src={portrait}
@@ -252,7 +252,7 @@ export function SurvivalMarket({
                             />
                         )}
                     </div>
-                    <p className="truncate text-xs uppercase tracking-[0.22em] text-white/55">
+                    <p className="truncate text-xs uppercase tracking-[0.22em] text-galatime-inkMuted">
                         {t('survival.character')}
                     </p>
                 </div>
@@ -297,13 +297,13 @@ export function SurvivalMarket({
                     <div className="mt-auto border-game border-galatime-primary/40 bg-galatime-dark p-3">
                         <div className="flex items-end justify-between gap-3">
                             <div>
-                                <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                                <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                                     {t('survival.bestRound')}
                                 </p>
                                 <p className="text-base leading-none text-white">{run.bestRound}</p>
                             </div>
                             <div className="text-right">
-                                <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                                <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                                     {t('survival.nextRound')}
                                 </p>
                                 <p className="text-base leading-none text-galatime-warning">{run.round}</p>
@@ -357,9 +357,9 @@ export function SurvivalMarket({
                             onImproveStat={onImproveStat}
                         />
                     ) : activeTab === 'fountain' ? (
-                        <div className="flex flex-col border-game border-white/10 bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                            <div className="flex shrink-0 items-center justify-between border-b-game border-white/10 px-3 py-2">
-                                <h2 className="text-xs uppercase tracking-[0.3em] text-white/45">
+                        <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                            <div className="flex shrink-0 items-center justify-between border-b-game border-galatime-line px-3 py-2">
+                                <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
                                     {t('survival.fountain.title')}
                                 </h2>
                             </div>
@@ -367,7 +367,7 @@ export function SurvivalMarket({
                             <div className="p-4 sm:p-6">
                                 <div className="max-w-xl">
                                     <HealthMeter value={currentHp} max={maxHp} />
-                                    <p className="mt-4 min-h-8 text-xs leading-relaxed text-white/50">
+                                    <p className="mt-4 min-h-8 text-xs leading-relaxed text-galatime-inkFaint">
                                         {healHint}
                                     </p>
                                     <CommonButton
@@ -389,19 +389,19 @@ export function SurvivalMarket({
                             </div>
                         </div>
                     ) : activeTab === 'inventory' ? (
-                        <div className="flex flex-col border-game border-white/10 bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                            <div className="flex shrink-0 items-center justify-between border-b-game border-white/10 px-3 py-2">
-                                <h2 className="text-xs uppercase tracking-[0.3em] text-white/45">
+                        <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                            <div className="flex shrink-0 items-center justify-between border-b-game border-galatime-line px-3 py-2">
+                                <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
                                     {t('survival.inventory.title')}
                                 </h2>
-                                <p className="text-xs uppercase tracking-[0.12em] text-white/35">
+                                <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
                                     {t('survival.inventory.count', { count: owned.length })}
                                 </p>
                             </div>
 
                             <div className="p-3 sm:p-4">
                                 {owned.length === 0 ? (
-                                    <p className="max-w-md text-xs leading-relaxed text-white/50">
+                                    <p className="max-w-md text-xs leading-relaxed text-galatime-inkFaint">
                                         {t('survival.inventory.empty')}
                                     </p>
                                 ) : (
@@ -409,17 +409,17 @@ export function SurvivalMarket({
                                         {owned.map(({ item, quantity }) => (
                                             <li
                                                 key={item.id}
-                                                className="flex gap-3 border-game border-white/15 bg-galatime-darkHover/70 p-2.5"
+                                                className="flex gap-3 border-game border-galatime-line bg-galatime-darkHover/70 p-2.5"
                                             >
-                                                <div className="flex size-14 shrink-0 items-center justify-center border-game border-white/10 bg-galatime-background">
-                                                    <UnknownIcon className="h-7 w-7 text-white/20" />
+                                                <div className="flex size-14 shrink-0 items-center justify-center border-game border-galatime-line bg-galatime-background">
+                                                    <UnknownIcon className="h-7 w-7 text-galatime-line" />
                                                 </div>
                                                 <div className="flex min-w-0 flex-1 flex-col">
                                                     <div className="flex items-start justify-between gap-2">
                                                         <p className="truncate text-xs uppercase tracking-[0.08em] text-white">
                                                             {item.name}
                                                         </p>
-                                                        <span className="shrink-0 text-xs leading-none text-white/70">
+                                                        <span className="shrink-0 text-xs leading-none text-galatime-inkMuted">
                                                             {t('survival.inventory.quantity', { quantity })}
                                                         </span>
                                                     </div>
@@ -429,7 +429,7 @@ export function SurvivalMarket({
                                                     <p className="mt-1 text-xs uppercase tracking-[0.12em] text-galatime-stats-health">
                                                         {itemEffectSummary(item)}
                                                     </p>
-                                                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/45">
+                                                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-galatime-inkFaint">
                                                         {item.description}
                                                     </p>
                                                 </div>
@@ -438,16 +438,16 @@ export function SurvivalMarket({
                                     </ul>
                                 )}
 
-                                <p className="mt-3 text-xs uppercase tracking-[0.12em] text-white/30">
+                                <p className="mt-3 text-xs uppercase tracking-[0.12em] text-galatime-lineStrong">
                                     {t('survival.inventory.combatHint')}
                                 </p>
                             </div>
                         </div>
                     ) : (
                         <>
-                            <div className="flex flex-col border-game border-white/10 bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-                                <div className="flex shrink-0 items-center justify-between border-b-game border-white/10 px-3 py-2">
-                                    <h2 className="text-xs uppercase tracking-[0.3em] text-white/45">
+                            <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+                                <div className="flex shrink-0 items-center justify-between border-b-game border-galatime-line px-3 py-2">
+                                    <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
                                         {t('survival.shop.title')}
                                     </h2>
                                     {clearedRound !== null && (
@@ -459,7 +459,7 @@ export function SurvivalMarket({
 
                                 <div className="p-3 sm:p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                                     {stock.length === 0 ? (
-                                        <p className="max-w-md text-xs leading-relaxed text-white/50">
+                                        <p className="max-w-md text-xs leading-relaxed text-galatime-inkFaint">
                                             {t('survival.shop.empty')}
                                         </p>
                                     ) : (
@@ -483,7 +483,7 @@ export function SurvivalMarket({
                                                         }}
                                                         className={`relative flex min-h-40 flex-col border-game bg-galatime-darkHover/70 p-2 text-left outline-offset-2 transition-colors duration-200 focus-visible:outline focus-visible:outline-game focus-visible:outline-galatime-primary ${active
                                                             ? 'border-galatime-warning outline outline-game outline-galatime-warning/40'
-                                                            : 'border-white/15 hover:border-galatime-primary/70'}`}
+                                                            : 'border-galatime-line hover:border-galatime-primary/70'}`}
                                                     >
                                                         <span className="absolute right-2 top-2 z-10 flex items-center gap-1 border-game border-galatime-warning/50 bg-galatime-background px-1.5 py-0.5 text-xs text-galatime-warning">
                                                             <CommonImage src="/images/ui/coin.png" alt="" className="size-3" />
@@ -501,7 +501,7 @@ export function SurvivalMarket({
                                                                 : t('survival.shop.pack')}
                                                         </span>
                                                         <span className="mt-auto flex items-center justify-between gap-2 px-0.5 pt-3">
-                                                            <span className="text-xs uppercase tracking-[0.2em] text-white/30">
+                                                            <span className="text-xs uppercase tracking-[0.2em] text-galatime-lineStrong">
                                                                 {offer.kind === 'item' ? offer.item.category : t('survival.shop.contents')}
                                                             </span>
                                                             <span className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[offer.importance]}`}>
@@ -517,7 +517,7 @@ export function SurvivalMarket({
                             </div>
 
                             {selected && (
-                                <div className="grid shrink-0 gap-3 border-game border-white/10 bg-galatime-dark p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                                <div className="grid shrink-0 gap-3 border-game border-galatime-line bg-galatime-dark p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                             <p className="text-xs uppercase tracking-[0.12em] text-white">
@@ -527,12 +527,12 @@ export function SurvivalMarket({
                                                 {t(`survival.rarity.${selected.importance}`)}
                                             </span>
                                             {selectedOwned > 0 && (
-                                                <span className="text-xs uppercase tracking-[0.12em] text-white/40">
+                                                <span className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
                                                     {t('survival.inventory.quantity', { quantity: selectedOwned })}
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="mt-1 text-xs leading-relaxed text-white/55">
+                                        <p className="mt-1 text-xs leading-relaxed text-galatime-inkMuted">
                                             {selected.kind === 'item' ? selected.item.description : selected.pack.description}
                                         </p>
                                         {selected.kind === 'pack' && (
@@ -542,11 +542,11 @@ export function SurvivalMarket({
                                                         key={line.key}
                                                         className="flex items-baseline justify-between gap-2 text-xs"
                                                     >
-                                                        <span className="truncate text-white/60">
+                                                        <span className="truncate text-galatime-inkMuted">
                                                             {line.label}
                                                             {line.quantity > 1 ? ` ×${line.quantity}` : ''}
                                                         </span>
-                                                        <span className="shrink-0 text-white/35">
+                                                        <span className="shrink-0 text-galatime-inkFaint">
                                                             {Math.round(line.chance * 100)}%
                                                         </span>
                                                     </li>
@@ -569,7 +569,7 @@ export function SurvivalMarket({
                                                 {t('survival.shop.buy')}
                                             </CommonButton>
                                             {buyHint && (
-                                                <span className="text-xs uppercase tracking-[0.12em] text-white/35">
+                                                <span className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
                                                     {buyHint}
                                                 </span>
                                             )}

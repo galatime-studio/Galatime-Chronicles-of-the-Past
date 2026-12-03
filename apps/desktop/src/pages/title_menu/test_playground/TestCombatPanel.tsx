@@ -103,7 +103,7 @@ export function TestCombatPanel() {
     };
 
     if (catalogue === null) {
-        return <p className="text-xs text-white/60">{t('playground.combat.loading')}</p>;
+        return <p className="text-xs text-galatime-inkMuted">{t('playground.combat.loading')}</p>;
     }
 
     if (encounter) {
@@ -113,10 +113,10 @@ export function TestCombatPanel() {
                     {/* What the opponents are playing at, so the log is read in
                         the right light: an easy CPU and a hardcore one explain
                         very different decisions. */}
-                    <span className="mr-auto text-xs uppercase tracking-[0.15em] text-white/40">
+                    <span className="mr-auto text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                         {t('playground.combat.difficulty')}
                         {': '}
-                        <span className="text-white/70">{t(`game.settings.difficulty.${difficulty}.label`)}</span>
+                        <span className="text-galatime-inkMuted">{t(`game.settings.difficulty.${difficulty}.label`)}</span>
                     </span>
                     <CommonButton
                         variant="ghost"

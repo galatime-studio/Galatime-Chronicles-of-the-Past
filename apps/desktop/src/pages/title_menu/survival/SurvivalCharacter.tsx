@@ -56,9 +56,9 @@ export function SurvivalCharacter({
     };
 
     return (
-        <div className="flex flex-col border-game border-white/10 bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b-game border-white/10 px-3 py-2">
-                <h2 className="text-xs uppercase tracking-[0.3em] text-white/45">
+        <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line px-3 py-2">
+                <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
                     {t('survival.characterPage.title')}
                 </h2>
                 <p className="text-xs text-galatime-accent">
@@ -67,12 +67,12 @@ export function SurvivalCharacter({
             </div>
 
             <div className="p-3 sm:p-4">
-                <div className="border-game border-white/10 bg-galatime-darkHover/40 p-3">
+                <div className="border-game border-galatime-line bg-galatime-darkHover/40 p-3">
                     <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.characterPage.experience')}
                         </p>
-                        <p className="text-xs leading-none text-white/70">
+                        <p className="text-xs leading-none text-galatime-inkMuted">
                             {t('survival.characterPage.experienceProgress', {
                                 xp: progression.xp,
                                 next: progression.xpToNext,
@@ -80,7 +80,7 @@ export function SurvivalCharacter({
                         </p>
                     </div>
                     <div
-                        className="relative mt-2 h-2.5 border-game border-white/15 bg-galatime-background p-0.5"
+                        className="relative mt-2 h-2.5 border-game border-galatime-line bg-galatime-background p-0.5"
                         role="progressbar"
                         aria-label={t('survival.characterPage.experience')}
                         aria-valuemin={0}
@@ -91,12 +91,12 @@ export function SurvivalCharacter({
                             className="relative h-full bg-galatime-primary transition-[width] duration-300"
                             style={{ width: `${xpProgress}%` }}
                         >
-                            <span className="absolute left-full top-1/2 h-2.5 w-1 -translate-y-1/2 bg-white/90" />
+                            <span className="absolute left-full top-1/2 h-2.5 w-1 -translate-y-1/2 bg-galatime-ink" />
                         </div>
                     </div>
                 </div>
 
-                <p className="mt-3 text-xs uppercase tracking-[0.12em] text-white/35">
+                <p className="mt-3 text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
                     {canImprove
                         ? t('survival.characterPage.hint', { cost: PLAYER_STAT_COST })
                         : t('survival.characterPage.noPoints')}
@@ -108,11 +108,11 @@ export function SurvivalCharacter({
                         return (
                             <li
                                 key={stat}
-                                className="flex flex-col gap-2 border-game border-white/10 bg-galatime-darkHover/40 p-2.5"
+                                className="flex flex-col gap-2 border-game border-galatime-line bg-galatime-darkHover/40 p-2.5"
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <p className="truncate text-xs uppercase tracking-[0.16em] text-white/40">
+                                        <p className="truncate text-xs uppercase tracking-[0.16em] text-galatime-inkFaint">
                                             {label}
                                         </p>
                                         <p className="mt-1 text-base leading-none text-white">

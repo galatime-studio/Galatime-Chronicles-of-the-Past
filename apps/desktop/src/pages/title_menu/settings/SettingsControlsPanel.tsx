@@ -20,7 +20,7 @@ function KeyCap({ variant = 'default', children }: { variant?: 'default' | 'list
     const variantStyles = {
         default: 'border-game border-galatime-primary/50 text-galatime-accent',
         listening: 'animate-pulse border-game border-galatime-accent bg-galatime-primary/20 text-galatime-accent',
-        empty: 'border-game border-dashed border-white/30 text-white/40',
+        empty: 'border-game border-dashed border-galatime-lineStrong text-galatime-inkFaint',
         conflict: 'border-game border-galatime-error/70 text-galatime-error',
     } as const;
 
@@ -103,7 +103,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                     setRebinding(isListening(device) ? null : { id: definition.id, device });
 
                 return (
-                    <div key={definition.id} className="setting-line border-b-game border-white/10 py-3">
+                    <div key={definition.id} className="setting-line border-b-game border-galatime-line py-3">
                         <span className="text-base text-white">{t(definition.label)}</span>
 
                         <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">

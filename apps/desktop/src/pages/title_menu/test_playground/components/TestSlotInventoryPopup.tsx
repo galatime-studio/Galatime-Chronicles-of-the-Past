@@ -52,13 +52,13 @@ function StockRow({
 }) {
     return (
         <li
-            className={`flex items-center gap-3 border-b-game border-white/5 px-2 py-1.5 ${
-                quantity > 0 ? 'bg-white/10' : ''
+            className={`flex items-center gap-3 border-b-game border-galatime-lineSoft px-2 py-1.5 ${
+                quantity > 0 ? 'bg-galatime-panelInset' : ''
             }`}
         >
             <div className="min-w-0 flex-1">
-                <p className="truncate text-xs text-white/85">{name}</p>
-                <p className="font-mono text-xs text-white/35">{id}</p>
+                <p className="truncate text-xs text-galatime-ink">{name}</p>
+                <p className="font-mono text-xs text-galatime-inkFaint">{id}</p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
@@ -72,7 +72,7 @@ function StockRow({
                     onPress={onRemove}
                 />
 
-                <span className="w-8 text-center text-xs tabular-nums text-white/90">
+                <span className="w-8 text-center text-xs tabular-nums text-galatime-ink">
                     {quantity}
                 </span>
 
@@ -236,7 +236,7 @@ export function TestSlotInventoryPopup({
             }}
             cancelAction={{ label: t('playground.combat.cancel'), variant: 'ghost' }}
         >
-            <div role="tablist" className="flex gap-1 border-b-game border-white/10 pb-2">
+            <div role="tablist" className="flex gap-1 border-b-game border-galatime-line pb-2">
                 <CommonButton
                     variant="ghost"
                     size="sm"
@@ -277,11 +277,11 @@ export function TestSlotInventoryPopup({
                         />
                     </div>
 
-                    <p className="mt-4 text-xs uppercase tracking-[0.15em] text-white/40">
+                    <p className="mt-4 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                         {t('playground.combat.inventoryCount', { count: carriedKinds })}
                     </p>
 
-                    <ul className="mt-2 max-h-72 overflow-y-auto border-t-game border-white/10">
+                    <ul className="mt-2 max-h-72 overflow-y-auto border-t-game border-galatime-line">
                         {visibleItems.map((item) => {
                             const quantity = draft[item.id] ?? 0;
 
@@ -302,7 +302,7 @@ export function TestSlotInventoryPopup({
                         })}
 
                         {visibleItems.length === 0 && (
-                            <li className="px-2 py-3 text-xs text-white/45">
+                            <li className="px-2 py-3 text-xs text-galatime-inkFaint">
                                 {t('playground.combat.inventoryNoResults')}
                             </li>
                         )}
@@ -322,13 +322,13 @@ export function TestSlotInventoryPopup({
                         />
                     </div>
 
-                    <p className="mt-4 text-xs uppercase tracking-[0.15em] text-white/40">
+                    <p className="mt-4 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                         {weaponDraft.length === 0
                             ? t('playground.combat.weaponNone')
                             : t('playground.combat.weaponCount', { count: weaponDraft.length, max: MAX_CARRIED_WEAPONS })}
                     </p>
 
-                    <ul className="mt-2 max-h-72 overflow-y-auto border-t-game border-white/10">
+                    <ul className="mt-2 max-h-72 overflow-y-auto border-t-game border-galatime-line">
                         {visibleWeapons.map((weapon) => {
                             const quantity = weaponCounts.get(weapon.id) ?? 0;
 
@@ -349,7 +349,7 @@ export function TestSlotInventoryPopup({
                         })}
 
                         {visibleWeapons.length === 0 && (
-                            <li className="px-2 py-3 text-xs text-white/45">
+                            <li className="px-2 py-3 text-xs text-galatime-inkFaint">
                                 {t('playground.combat.inventoryNoResults')}
                             </li>
                         )}

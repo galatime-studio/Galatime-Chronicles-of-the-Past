@@ -86,7 +86,7 @@ const CommonHoverElement: React.FC<CommonHoverElementProps> = ({
     return (
         <CommonTooltipCard className={`flex min-w-[10rem] flex-col z-50 ${className}`}>
             {/* Header: Name(s) and Icon(s) */}
-            <div className="flex items-center justify-center gap-2 border-b border-white/15 px-3 pb-1.5 pt-2">
+            <div className="flex items-center justify-center gap-2 border-b border-galatime-line px-3 pb-1.5 pt-2">
                 <h2 className="text-xs font-bold text-white uppercase tracking-wider">
                     {displayName}
                 </h2>

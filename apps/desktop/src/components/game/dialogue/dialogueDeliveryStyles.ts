@@ -17,7 +17,7 @@ export type VocalDelivery = Exclude<DialogueDelivery, 'spoken'>;
  * shout is bold and bright.
  */
 export const DELIVERY_CLASSES: Record<VocalDelivery, string> = {
-    thought: 'italic text-white/55',
+    thought: 'italic text-galatime-inkMuted',
     whisper: 'italic text-sm text-white',
     shout: 'font-bold text-white',
 };

@@ -279,7 +279,7 @@ const CommonPopupCard: React.FC<CommonPopupCardProps> = ({
                             ) : (
                                 <span className={`${messageClassName} text-base ${styles.text}`}>{message}</span>
                             )}
-                            {subtitle && <span className="text-xs text-white/60">{subtitle}</span>}
+                            {subtitle && <span className="text-xs text-galatime-inkMuted">{subtitle}</span>}
                         </div>
                     </div>
                 </motion.div>

@@ -64,11 +64,11 @@ export function TestCombatPickerPopup({ open, catalogue, onDismiss, onPick }: Te
                 />
             </div>
 
-            <p className="mt-4 text-xs uppercase tracking-[0.15em] text-white/40">
+            <p className="mt-4 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                 {t('playground.combat.pickerSuggestions')}
             </p>
 
-            <ul className="mt-2 max-h-64 overflow-y-auto border-t-game border-white/10">
+            <ul className="mt-2 max-h-64 overflow-y-auto border-t-game border-galatime-line">
                 {suggestions.map((entry) => (
                     <li key={`${entry.entityType}:${entry.entityId}`}>
                         <CommonButton
@@ -84,7 +84,7 @@ export function TestCombatPickerPopup({ open, catalogue, onDismiss, onPick }: Te
                             />
                             <span className="min-w-0 flex-1 truncate normal-case text-xs">{entry.name}</span>
                             <span className="shrink-0 font-pixel text-xs normal-case">{entry.entityId}</span>
-                            <span className="shrink-0 border-game border-white/15 px-1.5 py-0.5 text-xs uppercase tracking-[0.12em]">
+                            <span className="shrink-0 border-game border-galatime-line px-1.5 py-0.5 text-xs uppercase tracking-[0.12em]">
                                 {entry.entityType}
                             </span>
                         </CommonButton>
@@ -92,7 +92,7 @@ export function TestCombatPickerPopup({ open, catalogue, onDismiss, onPick }: Te
                 ))}
 
                 {suggestions.length === 0 && (
-                    <li className="px-2 py-3 text-xs text-white/45">{t('playground.combat.pickerNoResults')}</li>
+                    <li className="px-2 py-3 text-xs text-galatime-inkFaint">{t('playground.combat.pickerNoResults')}</li>
                 )}
             </ul>
         </CommonPopup>

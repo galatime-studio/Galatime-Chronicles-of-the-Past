@@ -608,15 +608,15 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
             {open ? (
                 <section
                     aria-label={t('playground.combat.log.title')}
-                    className="pointer-events-auto flex min-h-0 w-[min(22rem,calc(100vw-2rem))] flex-1 flex-col border-game border-white/70 bg-galatime-dark/95 shadow-[0_0_24px_rgba(0,0,0,0.65)] backdrop-blur-sm sm:w-[24rem]"
+                    className="pointer-events-auto flex min-h-0 w-[min(22rem,calc(100vw-2rem))] flex-1 flex-col border-game border-galatime-inkMuted bg-galatime-dark/95 shadow-[0_0_24px_rgba(0,0,0,0.65)] backdrop-blur-sm sm:w-[24rem]"
                 >
-                    <header className="flex shrink-0 items-center gap-2 border-b-game border-white/15 px-3 py-2">
+                    <header className="flex shrink-0 items-center gap-2 border-b-game border-galatime-line px-3 py-2">
                         <h3 className="mr-auto text-sm uppercase leading-none tracking-[0.12em] text-white">
                             {t('playground.combat.log.title')}
                         </h3>
 
                         {events.length > 0 && (
-                            <span className="text-xs tabular-nums text-white/40">
+                            <span className="text-xs tabular-nums text-galatime-inkFaint">
                                 {t('playground.combat.log.events', { count: events.length })}
                             </span>
                         )}
@@ -644,7 +644,7 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
 
                     <div ref={boxRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
                         {groups.length === 0 ? (
-                            <p className="text-xs text-white/40">{t('playground.combat.log.empty')}</p>
+                            <p className="text-xs text-galatime-inkFaint">{t('playground.combat.log.empty')}</p>
                         ) : (
                             <ol className="flex flex-col gap-5">
                                 {groups.map((group) => (
@@ -667,7 +667,7 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
                                                         {line.text}
                                                     </span>
                                                     {line.detail && (
-                                                        <span className="text-xs leading-snug text-white/40">
+                                                        <span className="text-xs leading-snug text-galatime-inkFaint">
                                                             {line.detail}
                                                         </span>
                                                     )}

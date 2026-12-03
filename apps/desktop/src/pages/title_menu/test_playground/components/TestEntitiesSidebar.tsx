@@ -51,7 +51,7 @@ export function TestEntitiesSidebar({ characters, mobs, selected, onSelect }: Te
                 inputClassName="text-left"
             />
             <div>
-                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-white/40">{t('playground.entities.characters')}</h3>
+                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">{t('playground.entities.characters')}</h3>
                 <div className="flex flex-col gap-1">
                     {filteredCharacters.map((c) => (
                         <CommonButton
@@ -70,7 +70,7 @@ export function TestEntitiesSidebar({ characters, mobs, selected, onSelect }: Te
                 </div>
             </div>
             <div>
-                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-white/40">{t('playground.entities.mobs')}</h3>
+                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">{t('playground.entities.mobs')}</h3>
                 <div className="flex flex-col gap-1">
                     {filteredMobs.map((m) => (
                         <CommonButton
@@ -89,7 +89,7 @@ export function TestEntitiesSidebar({ characters, mobs, selected, onSelect }: Te
                 </div>
             </div>
             {filteredCharacters.length === 0 && filteredMobs.length === 0 && (
-                <p className="px-2 py-3 text-xs text-white/45">{t('playground.entities.noResults')}</p>
+                <p className="px-2 py-3 text-xs text-galatime-inkFaint">{t('playground.entities.noResults')}</p>
             )}
         </div>
     );

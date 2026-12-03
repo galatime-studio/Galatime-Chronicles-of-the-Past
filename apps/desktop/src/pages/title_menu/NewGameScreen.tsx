@@ -36,7 +36,7 @@ const FOLDER_HIDE_TRANSITION = { ...FOLDER_REVEAL_TRANSITION, delay: FOLDER_HIDE
 const EMPTY_SLOTS: Record<SaveSlot, SaveData | null> = { 1: null, 2: null, 3: null, 4: null, 5: null };
 
 const Diamond = () => (
-    <span className="size-1 shrink-0 rotate-45 bg-white/40" aria-hidden="true" />
+    <span className="size-1 shrink-0 rotate-45 bg-galatime-inkFaint" aria-hidden="true" />
 );
 
 interface FlowState {
@@ -195,7 +195,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                             initial={false}
                                             animate={revealed ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: -30, scale: 0.7 }}
                                             transition={revealed ? FOLDER_REVEAL_TRANSITION : FOLDER_HIDE_TRANSITION}
-                                            className="flex items-center justify-center p-1 text-white/60 transition-colors duration-300 ease-out hover:text-white"
+                                            className="flex items-center justify-center p-1 text-galatime-inkMuted transition-colors duration-300 ease-out hover:text-white"
                                             style={{ pointerEvents: revealed ? 'auto' : 'none' }}
                                         >
                                             <FolderIcon />
@@ -228,13 +228,13 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                         openRun(slot, save);
                                                     }
                                                 } : undefined}
-                                                className={`flex w-full flex-col border-game border-white/15 bg-galatime-dark/60 py-2.5 px-4 transition-colors duration-300 hover:border-galatime-primary/70 sm:flex-row sm:items-center sm:gap-3 ${save?.gameMode === 'survival' ? 'cursor-pointer' : ''}`}
+                                                className={`flex w-full flex-col border-game border-galatime-line bg-galatime-dark/60 py-2.5 px-4 transition-colors duration-300 hover:border-galatime-primary/70 sm:flex-row sm:items-center sm:gap-3 ${save?.gameMode === 'survival' ? 'cursor-pointer' : ''}`}
                                             >
                                                 {save && capabilities ? (
                                                     <>
                                                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                                             <h2 className="text-base font-semibold tracking-wide text-white sm:text-lg">{save.name}</h2>
-                                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-md text-white/50">
+                                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-md text-galatime-inkFaint">
                                                                 {([
                                                                     [t(GAME_MODES[save.gameMode].title), t('newGame.labels.mode')],
                                                                     [
@@ -245,13 +245,13 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                                     <Fragment key={label}>
                                                                         {idx > 0 && <Diamond />}
                                                                         <span className="whitespace-nowrap">
-                                                                            {label}: <span className="text-white/75">{info}</span>
+                                                                            {label}: <span className="text-galatime-inkMuted">{info}</span>
                                                                         </span>
                                                                     </Fragment>
                                                                 ))}
                                                             </div>
                                                         </div>
-                                                        <div className="flex shrink-0 flex-row justify-end gap-2 border-t-game border-white/10 pt-2 sm:ml-5 sm:w-8 sm:flex-col sm:justify-center sm:border-l-game sm:border-t-0 sm:border-white/10 sm:pt-0 sm:pl-3">
+                                                        <div className="flex shrink-0 flex-row justify-end gap-2 border-t-game border-galatime-line pt-2 sm:ml-5 sm:w-8 sm:flex-col sm:justify-center sm:border-l-game sm:border-t-0 sm:border-galatime-line sm:pt-0 sm:pl-3">
                                                             <CommonButton
                                                                 variant="ghost"
                                                                 size="sm"

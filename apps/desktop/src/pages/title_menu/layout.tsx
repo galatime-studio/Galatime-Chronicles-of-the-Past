@@ -98,7 +98,7 @@ export function TitleMenuLayout({ children }: TitleMenuLayoutProps) {
             {/* Build stamp â€” pinned to the shell's bottom-left corner (rather than the page's), so it
                 survives the page transitions untouched. Kept faint and non-interactive on purpose: it
                 is a signature, not a control, so it must never steal a click from the page above. */}
-            <p className="pointer-events-none absolute bottom-2 left-3 z-20 select-none text-2xs uppercase tracking-[0.2em] text-white/25">
+            <p className="pointer-events-none absolute bottom-2 left-3 z-20 select-none text-2xs uppercase tracking-[0.2em] text-galatime-lineStrong">
                 {t('buildInfo.version', { version: __APP_VERSION__ })}
                 <span aria-hidden="true"> · </span>
                 {t('buildInfo.developedBy')}

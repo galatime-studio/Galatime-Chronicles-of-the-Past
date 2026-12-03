@@ -25,7 +25,7 @@ export function TestEntitiesPanel() {
     }, []);
 
     if (loading) {
-        return <p className="text-xs text-white/60">{t('playground.comingSoon')}</p>;
+        return <p className="text-xs text-galatime-inkMuted">{t('playground.comingSoon')}</p>;
     }
 
     return (

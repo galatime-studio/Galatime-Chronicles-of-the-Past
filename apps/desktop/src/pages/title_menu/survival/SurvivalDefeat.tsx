@@ -28,7 +28,7 @@ export function SurvivalDefeat({ summary, onExit }: SurvivalDefeatProps) {
                     <h1 className="mt-2 text-3xl uppercase tracking-wide text-white sm:text-5xl">
                         {t('survival.defeat.title')}
                     </h1>
-                    <p className="mt-3 max-w-2xl text-xs text-white/55">
+                    <p className="mt-3 max-w-2xl text-xs text-galatime-inkMuted">
                         {summary.retreated
                             ? t('survival.defeat.retreated', { round: summary.round })
                             : t('survival.defeat.reached', { round: summary.round })}
@@ -36,20 +36,20 @@ export function SurvivalDefeat({ summary, onExit }: SurvivalDefeatProps) {
                 </div>
 
                 <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                    <div className="border-game border-galatime-line bg-galatime-dark p-4">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.defeat.reachedLabel')}
                         </p>
                         <p className="mt-1 text-2xl text-white">{summary.round}</p>
                     </div>
-                    <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                    <div className="border-game border-galatime-line bg-galatime-dark p-4">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.defeat.bestLabel')}
                         </p>
                         <p className="mt-1 text-2xl text-galatime-accent">{summary.bestRound}</p>
                     </div>
                     <div
-                        className="flex items-center justify-between gap-4 border-game border-white/10 bg-galatime-dark p-4"
+                        className="flex items-center justify-between gap-4 border-game border-galatime-line bg-galatime-dark p-4"
                         aria-label={t('survival.coinsAria', { coins: summary.coins })}
                     >
                         <CommonImage src="/images/ui/coin.png" alt="" className="size-8" />

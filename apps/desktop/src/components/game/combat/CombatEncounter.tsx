@@ -637,11 +637,11 @@ export function CombatEncounter({
     }, [sequence, pending, pendingItem, submit]);
 
     if (failed) {
-        return <p className={`text-2xs text-white/60 ${className}`}>{t('combat.startFailed')}</p>;
+        return <p className={`text-2xs text-galatime-inkMuted ${className}`}>{t('combat.startFailed')}</p>;
     }
 
     if (!state) {
-        return <p className={`text-2xs text-white/60 ${className}`}>{t('combat.loading')}</p>;
+        return <p className={`text-2xs text-galatime-inkMuted ${className}`}>{t('combat.loading')}</p>;
     }
 
     // Whose turn it is is no longer announced here: the board marks the acting

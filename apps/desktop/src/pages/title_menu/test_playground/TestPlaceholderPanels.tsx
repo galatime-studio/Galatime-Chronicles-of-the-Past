@@ -5,7 +5,7 @@ export function TestObjectivesPanel() {
 
     return (
         <div className="space-y-4">
-            <p className="text-xs text-white/60">{t('playground.comingSoon')}</p>
+            <p className="text-xs text-galatime-inkMuted">{t('playground.comingSoon')}</p>
         </div>
     );
 }
@@ -15,7 +15,7 @@ export function TestMovementPanel() {
 
     return (
         <div className="space-y-4">
-            <p className="text-xs text-white/60">{t('playground.comingSoon')}</p>
+            <p className="text-xs text-galatime-inkMuted">{t('playground.comingSoon')}</p>
         </div>
     );
 }

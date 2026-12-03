@@ -75,13 +75,13 @@ interface CombatHUDProps {
 const BADGE_TONE_CLASS: Record<CombatStatusBadge['tone'], string> = {
 	buff: 'border-galatime-success/70 text-galatime-success',
 	debuff: 'border-galatime-error/70 text-galatime-error',
-	neutral: 'border-white/40 text-white/60',
+	neutral: 'border-galatime-lineStrong text-galatime-inkMuted',
 };
 
 const BADGE_TONE_DOT: Record<CombatStatusBadge['tone'], string> = {
 	buff: 'bg-galatime-success',
 	debuff: 'bg-galatime-error',
-	neutral: 'bg-white/50',
+	neutral: 'bg-galatime-inkMuted',
 };
 
 interface VitalRow {
@@ -263,8 +263,8 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 			<div className="flex items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-2.5">
 					<span className={`flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 outline-game @5xl:px-2 @5xl:py-1 ${waiting ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-goldDeep outline-galatime-gold/70'}`}>
-						<span className={`h-1 w-1 @5xl:h-1.5 @5xl:w-1.5 ${waiting ? 'bg-white/40' : 'bg-galatime-gold'}`} />
-						<span className={`truncate font-custom text-2xs leading-none tracking-[0.16em] ${waiting ? 'text-white/60' : 'text-galatime-gold'}`}>
+						<span className={`h-1 w-1 @5xl:h-1.5 @5xl:w-1.5 ${waiting ? 'bg-galatime-inkFaint' : 'bg-galatime-gold'}`} />
+						<span className={`truncate font-custom text-2xs leading-none tracking-[0.16em] ${waiting ? 'text-galatime-inkMuted' : 'text-galatime-gold'}`}>
 							{headerChip}
 						</span>
 					</span>
@@ -296,7 +296,7 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 							<CommonButton
 								variant="outline"
 								size="sm"
-								className="h-[19px] min-h-0 px-1.5 py-0 text-2xs leading-none tracking-[0.12em] text-white/80 hover:text-white"
+								className="h-[19px] min-h-0 px-1.5 py-0 text-2xs leading-none tracking-[0.12em] text-galatime-ink hover:text-white"
 								onPress={onCancelSelection}
 							>
 								<CommonKeycap className="h-3.5 min-w-3.5 rounded px-1 text-2xs">
@@ -365,7 +365,7 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 												))}
 											</span>
 										)}
-										<span aria-hidden="true" className="min-w-2 flex-1 border-b border-dotted border-white/20" />
+										<span aria-hidden="true" className="min-w-2 flex-1 border-b border-dotted border-galatime-lineMid" />
 								</div>
 
 									<div className={`relative min-w-0 bg-galatime-track outline-game outline-galatime-line ${vital.frameClass}`}>
@@ -431,12 +431,12 @@ export const CombatHUD: React.FC<CombatHUDProps> = ({
 									</CommonTooltip>
 								))
 							) : (
-								<span className="flex h-4 shrink-0 items-center border-game border-white/25 px-1.5 font-custom text-2xs leading-none tracking-[0.12em] text-galatime-inkFaint @5xl:h-[18px]">
+								<span className="flex h-4 shrink-0 items-center border-game border-galatime-lineMid px-1.5 font-custom text-2xs leading-none tracking-[0.12em] text-galatime-inkFaint @5xl:h-[18px]">
 									{t('combat.hud.noStatus')}
 								</span>
 							)}
 						</div>
-						<span aria-hidden="true" className="min-w-2 flex-1 border-b border-dotted border-white/20" />
+						<span aria-hidden="true" className="min-w-2 flex-1 border-b border-dotted border-galatime-lineMid" />
 					</div>
 				</div>
 

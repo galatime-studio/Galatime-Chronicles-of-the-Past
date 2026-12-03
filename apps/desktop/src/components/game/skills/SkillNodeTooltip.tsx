@@ -34,7 +34,7 @@ export function SkillNodeTooltip({ skill, open, floatingRef, floatingStyles }: S
             </div>
 
             {skill.description?.trim() ? (
-                <p className="px-3 pb-2 text-xs text-white/70">{skill.description.trim()}</p>
+                <p className="px-3 pb-2 text-xs text-galatime-inkMuted">{skill.description.trim()}</p>
             ) : null}
 
             <dl className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 pb-2.5 text-sm">
@@ -52,7 +52,7 @@ export function SkillNodeTooltip({ skill, open, floatingRef, floatingStyles }: S
 function SkillStat({ label, value }: { label: string; value: number }) {
     return (
         <div className="flex items-baseline gap-1">
-            <dt className="text-white/50">{label}:</dt>
+            <dt className="text-galatime-inkFaint">{label}:</dt>
             <dd className="font-bold text-white">{value}</dd>
         </div>
     );

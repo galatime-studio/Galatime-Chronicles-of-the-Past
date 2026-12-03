@@ -21,7 +21,7 @@ export function DialogueLoadingPanel() {
 
     return (
         <div className={PANEL_FRAME}>
-            <p className="text-xs text-white/60">{t('dialogue.loading')}</p>
+            <p className="text-xs text-galatime-inkMuted">{t('dialogue.loading')}</p>
         </div>
     );
 }
@@ -53,7 +53,7 @@ export function DialogueErrorPanel({ error, onDismiss }: DialogueErrorPanelProps
 
             <p className="mt-2 text-xs text-white">{message}</p>
 
-            <p className="mt-1 text-xs text-white/40">{error.code}</p>
+            <p className="mt-1 text-xs text-galatime-inkFaint">{error.code}</p>
 
             <div className="mt-3 flex justify-end">
                 <CommonButton variant="ghost" size="sm" onPress={onDismiss}>
@@ -102,7 +102,7 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
 
     return (
         <div className={`${PANEL_FRAME} border-l-game border-l-galatime-accent`}>
-            <p className="text-xs uppercase tracking-[0.15em] text-white/60">
+            <p className="text-xs uppercase tracking-[0.15em] text-galatime-inkMuted">
                 {t('dialogue.result.title')}
             </p>
 
@@ -112,7 +112,7 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
 
             {changes.length > 0 && (
                 <>
-                    <p className="mt-3 text-xs uppercase tracking-[0.15em] text-white/40">
+                    <p className="mt-3 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                         {t('dialogue.changes.title')}
                     </p>
 
@@ -122,7 +122,7 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
                                 key={`${change.kind}-${change.target}-${index}`}
                                 className="flex items-baseline justify-between gap-4 text-xs"
                             >
-                                <span className="text-white/60">{lastSegment(change.target)}</span>
+                                <span className="text-galatime-inkMuted">{lastSegment(change.target)}</span>
                                 <span className="text-galatime-accent">{formatValue(change)}</span>
                             </li>
                         ))}

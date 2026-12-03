@@ -157,7 +157,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                     colour, and the solid aim turns it into a dark cap with a lavender
                     glyph. */}
                 {hotkey && (
-                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}>
+                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-inkMuted bg-transparent text-galatime-ink'}`}>
                         {hotkey}
                     </CommonKeycap>
                 )}
@@ -198,13 +198,13 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                                 </span>
                             )}
                             {weapon && (
-                                <span className="flex items-center gap-1 font-custom text-2xs text-white/75">
+                                <span className="flex items-center gap-1 font-custom text-2xs text-galatime-inkMuted">
                                     <ElementIcon id={weapon.elementId} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                     {displayElementName(weapon.elementId)}
                                 </span>
                             )}
                             {description && (
-                                <span className="font-custom text-xs text-white/55 sm:text-2xs">
+                                <span className="font-custom text-xs text-galatime-inkMuted sm:text-2xs">
                                     {description}
                                 </span>
                             )}

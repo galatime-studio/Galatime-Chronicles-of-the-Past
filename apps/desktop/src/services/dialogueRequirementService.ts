@@ -9,6 +9,7 @@ import { DEFAULT_ITEM_QUANTITY } from './state/inventoryService';
 import type {
     FlagState,
     FlagValue,
+    InputState,
     InventoryEntry,
     InventoryState,
     ObjectiveStateInput,
@@ -48,7 +49,11 @@ export type RequirementSlice =
     | 'relationship'
     | 'objectives'
     | 'stats'
-    | 'time';
+    | 'time'
+    | 'element'
+    | 'elements'
+    | 'skill'
+    | 'name';
 
 /** Slices in the order they are presented. */
 const SLICES: RequirementSlice[] = [
@@ -58,6 +63,10 @@ const SLICES: RequirementSlice[] = [
     'objectives',
     'stats',
     'time',
+    'element',
+    'elements',
+    'skill',
+    'name',
 ];
 
 /** The editor a requirement needs. */
@@ -524,6 +533,7 @@ export function buildWorldStateInput(
     const relationship: RelationshipState = {};
     const objectives: Record<string, ObjectiveStateInput> = {};
     const stats: StatState = {};
+    const input: InputState = {};
 
     let hour: number | undefined;
     let day: number | undefined;
@@ -568,6 +578,16 @@ export function buildWorldStateInput(
                     hour = Number(raw);
                 }
                 break;
+
+            case 'element':
+            case 'elements':
+            case 'skill':
+            case 'name':
+                // Protagonist info the tester supplies directly: these roots
+                // read the `input` slice, so the answer lands there. The slice
+                // holds the player's own words, so the value stays text.
+                input[requirement.key] = String(raw);
+                break;
         }
     }
 
@@ -575,5 +595,13 @@ export function buildWorldStateInput(
         ? undefined
         : { hour: hour ?? 0, ...(day === undefined ? {} : { day }) };
 
-    return { flags, inventory, relationship, objectives, stats, ...(time ? { time } : {}) };
+    return {
+        flags,
+        inventory,
+        relationship,
+        objectives,
+        stats,
+        ...(time ? { time } : {}),
+        ...(Object.keys(input).length ? { input } : {}),
+    };
 }

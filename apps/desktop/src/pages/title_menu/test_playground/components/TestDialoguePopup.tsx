@@ -87,9 +87,9 @@ export function TestDialoguePopup({
         <div className="pointer-events-none absolute inset-y-2 right-2 z-30 flex flex-col items-end">
             <section
                 aria-label={t('playground.dialogue.panelTitle')}
-                className="pointer-events-auto flex min-h-0 w-[22rem] max-w-[calc(100%_-_1rem)] flex-1 flex-col border-game border-white/70 bg-galatime-dark/95 shadow-[0_0_24px_rgba(0,0,0,0.65)] backdrop-blur-sm"
+                className="pointer-events-auto flex min-h-0 w-[22rem] max-w-[calc(100%_-_1rem)] flex-1 flex-col border-game border-galatime-inkMuted bg-galatime-dark/95 shadow-[0_0_24px_rgba(0,0,0,0.65)] backdrop-blur-sm"
             >
-                <header className="flex shrink-0 items-center gap-1 border-b-game border-white/15 px-2 py-1.5">
+                <header className="flex shrink-0 items-center gap-1 border-b-game border-galatime-line px-2 py-1.5">
                     <div className="mr-auto flex items-center gap-1">
                         {TABS.map((id) => {
                             const isActive = tab === id;

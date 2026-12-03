@@ -68,7 +68,7 @@ function RequirementEditor({
     // Where the dialogue reads it. Worth showing: it is the answer to "why is this
     // variable here at all".
     const usage = requirement.usage.join(', ');
-    const frame = 'border-b-game border-white/10 py-3';
+    const frame = 'border-b-game border-galatime-line py-3';
 
     if (requirement.kind === 'boolean') {
         return (
@@ -109,7 +109,7 @@ function RequirementEditor({
                     ))}
                 </div>
 
-                <p className="mt-1 text-xs text-white/40">{usage}</p>
+                <p className="mt-1 text-xs text-galatime-inkFaint">{usage}</p>
             </div>
         );
     }
@@ -129,8 +129,8 @@ function RequirementEditor({
 function DebugRow({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex gap-2">
-            <dt className="w-28 shrink-0 text-white/40">{label}</dt>
-            <dd className="min-w-0 wrap-break-word text-white/70">{value}</dd>
+            <dt className="w-28 shrink-0 text-galatime-inkFaint">{label}</dt>
+            <dd className="min-w-0 wrap-break-word text-galatime-inkMuted">{value}</dd>
         </div>
     );
 }
@@ -522,7 +522,7 @@ export function TestDialoguePanel() {
                 /* Step two: the stage, with the values it gates on and what the
                    backend answered floating over its right edge. */
                 <>
-                    <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-game border-white/10 pb-3">
+                    <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-game border-galatime-line pb-3">
                         <div className="min-w-0">
                             <p className="settings-label">{t('playground.dialogue.inputTitle')}</p>
                             <p className="truncate font-mono text-xs text-white">{loaded.id}</p>
@@ -580,7 +580,7 @@ export function TestDialoguePanel() {
                                 stageClassName="min-h-0"
                                 idleContent={(
                                     <div className="absolute inset-0 flex items-center justify-center px-6">
-                                        <p className="text-center text-xs text-white/40">
+                                        <p className="text-center text-xs text-galatime-inkFaint">
                                             {t('playground.dialogue.idle')}
                                         </p>
                                     </div>
@@ -602,7 +602,7 @@ export function TestDialoguePanel() {
                             variables={(
                                 <>
                                     {loaded.requirements.length === 0 ? (
-                                        <p className="mt-3 text-xs text-white/40">
+                                        <p className="mt-3 text-xs text-galatime-inkFaint">
                                             {t('playground.dialogue.noVariables')}
                                         </p>
                                     ) : (
@@ -631,7 +631,7 @@ export function TestDialoguePanel() {
                                       over and which outcome it produced.
                                     */}
                                     {snapshot?.status === 'completed' && (
-                                        <p className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-l-game border-galatime-accent bg-white/5 px-2 py-1.5 text-xs uppercase tracking-widest text-white">
+                                        <p className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-l-game border-galatime-accent bg-galatime-panelRaised px-2 py-1.5 text-xs uppercase tracking-widest text-white">
                                             <span>{t('dialogue.result.title')}</span>
                                             <span className="text-galatime-accent">
                                                 {t(resolveResultLabelKey(response?.result ?? null))}
@@ -661,7 +661,7 @@ export function TestDialoguePanel() {
                                       list is a face the stage could not draw.
                                     */}
                                     {missingExpressions.length > 0 && (
-                                        <div className="mt-3 border-t-game border-white/10 pt-2">
+                                        <div className="mt-3 border-t-game border-galatime-line pt-2">
                                             <p className="text-xs uppercase tracking-widest text-galatime-error">
                                                 {t('playground.dialogue.missingExpressions')}
                                             </p>

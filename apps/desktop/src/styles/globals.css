@@ -793,7 +793,7 @@ img {
   }
 
   .common-button-hotkey .common-button-keycap {
-    @apply relative z-10 h-5 min-w-5 shrink-0 rounded-md border-white/50 bg-transparent px-1 text-2xs text-white/80 transition-colors;
+    @apply relative z-10 h-5 min-w-5 shrink-0 rounded-md border-galatime-inkMuted bg-transparent px-1 text-2xs text-galatime-ink transition-colors;
   }
 
   .common-button-hotkey:not(:disabled):hover .common-button-keycap,
@@ -849,7 +849,7 @@ img {
   }
 
   .common-slider-value {
-    @apply font-custom text-xs text-white/80 tabular-nums whitespace-nowrap;
+    @apply font-custom text-xs text-galatime-ink tabular-nums whitespace-nowrap;
   }
 
   .common-slider-track {

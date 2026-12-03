@@ -50,7 +50,7 @@ export function TestEntitiesTab({ item }: TestEntitiesTabProps) {
                 // Keyed by entity so the gallery page and the element tooltip reset with it.
                 <EntityDetail key={`${item.type}-${item.id}`} item={item} />
             ) : (
-                <p className="text-xs text-white/40">Select an entity to view details.</p>
+                <p className="text-xs text-galatime-inkFaint">Select an entity to view details.</p>
             )}
         </div>
     );
@@ -132,7 +132,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                     {/* Header */}
                     <div>
                         <h2 className="text-xl font-bold text-white">{item.name}</h2>
-                        <p className="text-xs text-white/50">{toText(data.description, '')}</p>
+                        <p className="text-xs text-galatime-inkFaint">{toText(data.description, '')}</p>
                     </div>
 
                     {/* Elements.
@@ -146,12 +146,12 @@ function EntityDetail({ item }: { item: EntityItem }) {
                         onMouseLeave={() => setIsElementTooltipVisible(false)}
                         className="w-fit"
                     >
-                        <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-white/40">Elements</h3>
+                        <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Elements</h3>
                         <div className="flex gap-2">
                             {elements.length > 0 ? (
                                 elements.map((el) => <ElementIcon key={el} id={el} className="h-8 w-8" />)
                             ) : (
-                                <span className="text-xs text-white/40">None</span>
+                                <span className="text-xs text-galatime-inkFaint">None</span>
                             )}
                         </div>
 
@@ -183,7 +183,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
             {/* Character-specific */}
             {charData && (
                 <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-white/40">Character Info</h3>
+                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Character Info</h3>
                     <InfoRow label="Gender" value={toText(charData.gender)} />
                     <InfoRow label="Age" value={toText(charData.age)} />
                     <InfoRow label="Birthday" value={toText(charData.birthday, 'Unknown')} />
@@ -203,7 +203,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
             {/* Mob-specific */}
             {mobData && (
                 <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-white/40">Mob Info</h3>
+                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Mob Info</h3>
                     <InfoRow label="Rarity" value={toText(mobData.rarity)} />
                     <InfoRow label="Basic Attack" value={weaponLabel} />
                 </div>
@@ -212,7 +212,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
             {/* Abilities (mobs): each entry is an object, not a string. */}
             {abilities.length > 0 && (
                 <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-white/40">Abilities</h3>
+                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Abilities</h3>
                     <div className="flex flex-col gap-1">
                         {abilities.map((ability, i) => (
                             <div key={i} className="flex justify-between text-xs">
@@ -226,7 +226,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
             {/* Skills */}
             {skills.length > 0 && (
                 <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-white/40">Skills</h3>
+                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Skills</h3>
                     <div className="flex flex-col gap-1">
                         {skills.map((skill, index) => {
                             const id = typeof skill === 'string' ? skill : skill.id;
@@ -236,7 +236,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                             return (
                                 <div key={`${id}-${index}`} className="flex justify-between text-xs">
                                     <span className="text-white">{name}</span>
-                                    <span className="text-white/40">
+                                    <span className="text-galatime-inkFaint">
                                         {attack ? id : 'not in catalogue'}
                                     </span>
                                 </div>
@@ -248,7 +248,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
 
             {/* Base Stats */}
             <div>
-                <h3 className="mb-3 text-xs uppercase tracking-[0.15em] text-white/40">Base Stats</h3>
+                <h3 className="mb-3 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Base Stats</h3>
                 <div className="space-y-3">
                     {Object.entries(baseStats).map(([key, value]) => {
                         const isHp = key.toLowerCase() === 'hp';
@@ -267,18 +267,18 @@ function EntityDetail({ item }: { item: EntityItem }) {
 
             {/* Loot */}
             <div>
-                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-white/40">Loot</h3>
+                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Loot</h3>
                 {loot.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                         {loot.map((l, i) => (
-                            <span key={i} className="rounded bg-white/10 px-2 py-1 text-xs text-white/70">
+                            <span key={i} className="rounded bg-galatime-panelInset px-2 py-1 text-xs text-galatime-inkMuted">
                                 {toText(l.item ?? l.item_id, 'Unknown')} (
                                 {(Math.max(0, Math.min(1, Number(l.chance) || 0)) * 100).toFixed(0)}%)
                             </span>
                         ))}
                     </div>
                 ) : (
-                    <p className="text-xs text-white/40">No loot defined.</p>
+                    <p className="text-xs text-galatime-inkFaint">No loot defined.</p>
                 )}
             </div>
         </div>
@@ -288,7 +288,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
 function InfoRow({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex justify-between text-xs">
-            <span className="text-white/50">{label}</span>
+            <span className="text-galatime-inkFaint">{label}</span>
             <span className="text-white">{value}</span>
         </div>
     );
@@ -334,7 +334,7 @@ function EntityImageGallery({ images }: { images: EntityImage[] }) {
                             className="h-full w-full"
                         />
                     ) : (
-                        <UnknownIcon className="h-24 w-24 text-white/25" />
+                        <UnknownIcon className="h-24 w-24 text-galatime-lineStrong" />
                     )}
                 </div>
 
@@ -348,7 +348,7 @@ function EntityImageGallery({ images }: { images: EntityImage[] }) {
             </div>
 
             {current && (
-                <span className="w-full truncate text-center text-xs text-white/60" title={current.name}>
+                <span className="w-full truncate text-center text-xs text-galatime-inkMuted" title={current.name}>
                     {current.name}
                 </span>
             )}
@@ -374,7 +374,7 @@ function GalleryChevron({ direction, disabled, onClick }: {
             disabled={disabled}
             aria-label={direction === 'left' ? 'Previous image' : 'Next image'}
             className={`shrink-0 ${disabled
-                ? 'cursor-not-allowed disabled:bg-transparent disabled:text-white/40'
+                ? 'cursor-not-allowed disabled:bg-transparent disabled:text-galatime-inkFaint'
                 : 'opacity-70 hover:opacity-100'
                 }`}
             onPress={onClick}

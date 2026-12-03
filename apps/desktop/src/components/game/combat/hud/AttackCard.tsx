@@ -255,7 +255,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
                     {hotkey && (
                         <CommonKeycap
-                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-white/50 bg-transparent text-white/80'}`}
+                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-inkMuted bg-transparent text-galatime-ink'}`}
                         >
                             {hotkey}
                         </CommonKeycap>
@@ -292,7 +292,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
                         <span className="font-custom text-2xs tracking-[0.08em] sm:text-xs">
                             {title}
                         </span>
-                        <span className="font-custom text-xs leading-snug text-white/70">
+                        <span className="font-custom text-xs leading-snug text-galatime-inkMuted">
                             {description}
                         </span>
                     </CommonTooltipCard>

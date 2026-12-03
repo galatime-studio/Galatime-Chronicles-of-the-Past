@@ -44,7 +44,7 @@ export function TestCombatSlot({
             <CommonButton
                 variant="ghost"
                 icon={<AddIcon className="h-4 w-4" />}
-                className="h-20 w-20 shrink-0 border-game border-dashed border-white/15"
+                className="h-20 w-20 shrink-0 border-game border-dashed border-galatime-line"
                 title={t('playground.combat.slotEmpty')}
                 aria-label={`${label}: ${t('playground.combat.slotEmpty')}`}
                 onPress={onAdd}
@@ -60,7 +60,7 @@ export function TestCombatSlot({
         <div
             className={`group relative flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 border-game px-1.5 py-1 transition-colors duration-300 ease-out ${slot.controlled
                 ? 'border-galatime-primary bg-galatime-primary/15'
-                : 'border-white/20 bg-white/5'
+                : 'border-galatime-lineMid bg-galatime-panelRaised'
                 }`}
         >
             <CommonButton
@@ -78,7 +78,7 @@ export function TestCombatSlot({
                 className="h-7 w-7 shrink-0"
             />
 
-            <p className="w-full truncate text-center text-xs text-white/85" title={name}>
+            <p className="w-full truncate text-center text-xs text-galatime-ink" title={name}>
                 {name}
             </p>
 

@@ -39,13 +39,13 @@ export function TestMusicPanel() {
     return (
         <div className="space-y-2">
             {/* Now Playing */}
-            <div className="border-b-game border-white/10 py-4">
+            <div className="border-b-game border-galatime-line py-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <MusicNote className="text-galatime-accent" />
                         <div>
                             <h2 className="text-base text-white">{t('playground.music.nowPlaying')}</h2>
-                            <p className="text-xs text-white/60">
+                            <p className="text-xs text-galatime-inkMuted">
                                 {currentTrackId
                                     ? MUSIC_TRACKS.find((track) => track.id === currentTrackId)?.title ?? currentTrackId
                                     : t('playground.music.nothingPlaying')}
@@ -81,11 +81,11 @@ export function TestMusicPanel() {
                     return (
                         <div
                             key={track.id}
-                            className={`flex items-center justify-between border-b-game border-white/10 py-3 ${isPlaying ? 'text-galatime-accent' : 'text-white'}`}
+                            className={`flex items-center justify-between border-b-game border-galatime-line py-3 ${isPlaying ? 'text-galatime-accent' : 'text-white'}`}
                         >
                             <div className="flex-1">
                                 <p className="text-xs font-medium">{track.title}</p>
-                                <p className="text-xs text-white/40">{track.id}</p>
+                                <p className="text-xs text-galatime-inkFaint">{track.id}</p>
                             </div>
                             <CommonButton
                                 variant={isPlaying ? 'primary' : 'ghost'}
@@ -99,7 +99,7 @@ export function TestMusicPanel() {
                 })}
 
                 {visibleTracks.length === 0 && (
-                    <p className="px-2 py-3 text-xs text-white/45">{t('playground.music.noResults')}</p>
+                    <p className="px-2 py-3 text-xs text-galatime-inkFaint">{t('playground.music.noResults')}</p>
                 )}
             </div>
         </div>

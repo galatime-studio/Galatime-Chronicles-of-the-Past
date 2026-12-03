@@ -122,7 +122,7 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                     <h1 className="mt-2 text-3xl uppercase tracking-wide text-white sm:text-5xl">
                         {t('survival.victory.title')}
                     </h1>
-                    <p className="mt-3 max-w-2xl text-xs text-white/55">
+                    <p className="mt-3 max-w-2xl text-xs text-galatime-inkMuted">
                         {t('survival.victory.subtitle')}
                     </p>
                 </motion.div>
@@ -131,14 +131,14 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                     variants={item}
                     className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 >
-                    <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                    <div className="border-game border-galatime-line bg-galatime-dark p-4">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.defeated')}
                         </p>
                         <p className="mt-1 text-2xl text-white">{summary.defeated}</p>
                     </div>
-                    <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                    <div className="border-game border-galatime-line bg-galatime-dark p-4">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.loot')}
                         </p>
                         <p className="mt-1 flex items-center gap-2 text-2xl text-galatime-accent">
@@ -146,12 +146,12 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                             +{summary.loot}
                         </p>
                     </div>
-                    <div className="border-game border-white/10 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                    <div className="border-game border-galatime-line bg-galatime-dark p-4">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.experience')}
                         </p>
                         <p className="mt-1 text-2xl text-galatime-primary">+{summary.xpGained}</p>
-                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-white/40">
+                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.experienceProgress', {
                                 xp: summary.xp,
                                 next: summary.xpToNext,
@@ -159,13 +159,13 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                         </p>
                     </div>
                     <div className="border-game border-galatime-accent/30 bg-galatime-dark p-4">
-                        <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.skillPoints')}
                         </p>
                         <p className="mt-1 text-2xl text-galatime-accent">
                             +{summary.skillPointsGained}
                         </p>
-                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-white/40">
+                        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.skillPointsOwned', { total: summary.skillPoints })}
                         </p>
                     </div>
@@ -174,7 +174,7 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                         aria-label={t('survival.coinsAria', { coins: summary.coins })}
                     >
                         <div>
-                            <p className="text-xs uppercase tracking-[0.2em] text-white/40">
+                            <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                                 {t('survival.victory.purse')}
                             </p>
                             <p className="mt-1 text-2xl text-galatime-warning">{summary.coins}</p>

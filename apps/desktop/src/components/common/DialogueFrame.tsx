@@ -47,7 +47,7 @@ export function DialogueFrame({
     cornerSize = 'md',
     inset = 'panel',
 }: DialogueFrameProps) {
-    const corner = `absolute ${CORNER_SIZE_CLASS[cornerSize]} border-white/80`;
+    const corner = `absolute ${CORNER_SIZE_CLASS[cornerSize]} border-galatime-ink`;
     const frame =
         inset === 'edge'
             ? 'dialogue-frame dialogue-frame-edge'
@@ -58,7 +58,7 @@ export function DialogueFrame({
     return (
         <span
             aria-hidden="true"
-            className={`${frame} pointer-events-none absolute outline-1 outline-white/60 ${className}`}
+            className={`${frame} pointer-events-none absolute outline-1 outline-galatime-inkMuted ${className}`}
         >
             <span className={`${corner} left-0 top-0 border-l-game border-t-game`} />
             <span className={`${corner} right-0 top-0 border-r-game border-t-game`} />

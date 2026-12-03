@@ -20,7 +20,7 @@ export interface SurvivalEntityDisplay {
 
 /** Rarity is a colour cue everywhere it is printed. */
 export const RARITY_CLASS: Record<ItemRarity, string> = {
-    common: 'text-white/50',
+    common: 'text-galatime-inkFaint',
     uncommon: 'text-galatime-success',
     rare: 'text-galatime-primaryHover',
     epic: 'text-galatime-accent',
@@ -29,7 +29,7 @@ export const RARITY_CLASS: Record<ItemRarity, string> = {
 
 /** Framed surfaces tinted by rarity. */
 export const RARITY_BORDER: Record<ItemRarity, string> = {
-    common: 'border-white/25',
+    common: 'border-galatime-lineMid',
     uncommon: 'border-galatime-success/60',
     rare: 'border-galatime-primaryHover/60',
     epic: 'border-galatime-accent/60',
@@ -38,7 +38,7 @@ export const RARITY_BORDER: Record<ItemRarity, string> = {
 
 /** Subtle fills behind rarity-tinted art. */
 export const RARITY_SURFACE: Record<ItemRarity, string> = {
-    common: 'bg-white/5',
+    common: 'bg-galatime-panelRaised',
     uncommon: 'bg-galatime-success/10',
     rare: 'bg-galatime-primaryHover/10',
     epic: 'bg-galatime-accent/10',
@@ -47,7 +47,7 @@ export const RARITY_SURFACE: Record<ItemRarity, string> = {
 
 /** Solid rarity bars for the odds panel. */
 export const RARITY_BAR: Record<ItemRarity, string> = {
-    common: 'bg-white/30',
+    common: 'bg-galatime-lineStrong',
     uncommon: 'bg-galatime-success',
     rare: 'bg-galatime-primaryHover',
     epic: 'bg-galatime-accent',

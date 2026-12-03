@@ -167,8 +167,8 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
                                 key={i}
                                 style={{ height: `${h}px`, width: `${barWidth}px` }}
                                 className={`shrink-0 transition-colors duration-150 ${isActive
-                                    ? 'bg-white/70 group-hover:bg-white'
-                                    : 'bg-white/15'
+                                    ? 'bg-galatime-ink group-hover:bg-white'
+                                    : 'bg-galatime-line'
                                     }`}
                             />
                         );

@@ -94,15 +94,15 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 	return (
 		<div
 			aria-label={t('combat.turnBar.order')}
-			className={`pointer-events-none grid grid-cols-1 items-start justify-items-center gap-1.5 border-b border-white/10 bg-gradient-to-b from-black/80 via-black/45 to-transparent px-4 pb-2 pt-1.5 backdrop-blur-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start sm:justify-items-stretch sm:gap-4 ${className}`}
+			className={`pointer-events-none grid grid-cols-1 items-start justify-items-center gap-1.5 border-b border-galatime-line bg-gradient-to-b from-black/80 via-black/45 to-transparent px-4 pb-2 pt-1.5 backdrop-blur-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start sm:justify-items-stretch sm:gap-4 ${className}`}
 		>
 			<div aria-hidden="true" className="hidden min-w-0 sm:col-start-1 sm:row-start-1 sm:block" />
 
 			<div className="flex min-w-0 flex-col items-center gap-0.5 text-center sm:col-start-2 sm:row-start-1 sm:self-start">
-				<h2 className="max-w-[84vw] truncate font-custom text-base leading-none tracking-[0.28em] text-white/90 sm:max-w-[42vw]">
+				<h2 className="max-w-[84vw] truncate font-custom text-base leading-none tracking-[0.28em] text-galatime-ink sm:max-w-[42vw]">
 					{state.encounterName}
 				</h2>
-				<span className="font-custom text-2xs leading-none tracking-[0.24em] text-white/45">
+				<span className="font-custom text-2xs leading-none tracking-[0.24em] text-galatime-inkFaint">
 					{t('combat.turnBar.turn')} {String(state.round).padStart(2, '0')}
 				</span>
 
@@ -122,7 +122,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 			</div>
 
 			<div className="flex min-w-0 flex-col items-end gap-1 sm:col-start-3 sm:row-start-1">
-				<span className="font-custom text-2xs leading-none tracking-[0.22em] text-white/35">
+				<span className="font-custom text-2xs leading-none tracking-[0.22em] text-galatime-inkFaint">
 					{t('combat.turnBar.order')}
 				</span>
 
@@ -141,7 +141,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 								title={token.name}
 								className={`flex h-9 w-9 items-center justify-center border-game font-custom text-sm uppercase leading-none ${
 									token.unknown
-										? 'border-white/20 bg-black/30 text-white/40'
+										? 'border-galatime-lineMid bg-black/30 text-galatime-inkFaint'
 										: token.active
 											? 'border-galatime-warning bg-galatime-warning/15 text-galatime-warning'
 											: token.left
@@ -158,8 +158,8 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 									token.active
 										? 'text-galatime-warning'
 										: token.unknown
-											? 'text-white/30'
-											: 'text-white/55'
+											? 'text-galatime-lineStrong'
+											: 'text-galatime-inkMuted'
 								}`}
 							>
 								{token.name}

@@ -74,7 +74,7 @@ const CombatStatsBar = ({
     restoreClass = 'bg-galatime-stats-gain-health',
     previewDepleteClass = 'bg-galatime-stats-damage/60',
     previewRestoreClass = 'bg-galatime-stats-gain-health/60',
-    trackClass = 'bg-white/10',
+    trackClass = 'bg-galatime-panelInset',
     trackHeightClass = 'h-1.5',
     titleClass = '',
 }: CombatStatsBarProps) => {
@@ -268,7 +268,7 @@ const CombatStatsBar = ({
         <div className={`w-full ${className} ${isVertical ? 'h-full' : ''}`}>
             <div className={`flex ${outerFlexClass} ${isVertical ? 'flex-col h-full' : 'flex-row'} justify-center items-center`}>
                 {showTitle && (
-                    <div className={`text-white/40 text-2xs whitespace-nowrap ${titleClass}`}>
+                    <div className={`text-galatime-inkFaint text-2xs whitespace-nowrap ${titleClass}`}>
                         {title}
                     </div>
                 )}

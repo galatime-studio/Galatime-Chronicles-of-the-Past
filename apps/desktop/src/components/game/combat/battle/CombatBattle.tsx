@@ -174,7 +174,7 @@ export function CombatBattle({
                 the player's reserve unit with every action inert. */}
             <div
                 aria-label="Combat actions"
-                className={`shrink-0 border-t border-white/10 bg-galatime-background px-2 pb-2 pt-1 ${playerTurn ? '' : 'pointer-events-none'}`}
+                className={`shrink-0 border-t border-galatime-line bg-galatime-background px-2 pb-2 pt-1 ${playerTurn ? '' : 'pointer-events-none'}`}
             >
                 {hudUnit && (
                     <CombatHUD

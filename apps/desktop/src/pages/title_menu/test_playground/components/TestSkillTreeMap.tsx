@@ -241,7 +241,7 @@ export function TestSkillTreeMap({ layout }: { layout: SkillTreeLayout }) {
             </div>
 
             <div
-                className="absolute bottom-3 right-3 z-10 flex items-center gap-1 border-game border-white/10 bg-black/50 p-1"
+                className="absolute bottom-3 right-3 z-10 flex items-center gap-1 border-game border-galatime-line bg-black/50 p-1"
                 onPointerDown={(event) => event.stopPropagation()}
             >
                 <CommonButton
@@ -307,7 +307,7 @@ function SkillTreeNode({
                 onMouseLeave={() => setIsTooltipOpen(false)}
                 onFocus={() => setIsTooltipOpen(true)}
                 onBlur={() => setIsTooltipOpen(false)}
-                className="absolute z-1 flex items-center justify-center border-0 bg-transparent p-0 outline-game outline-offset-2 outline-transparent transition-[outline-color] duration-150 hover:outline-white/60 focus-visible:outline-white"
+                className="absolute z-1 flex items-center justify-center border-0 bg-transparent p-0 outline-game outline-offset-2 outline-transparent transition-[outline-color] duration-150 hover:outline-galatime-inkMuted focus-visible:outline-white"
                 style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
             >
                 <CommonImage

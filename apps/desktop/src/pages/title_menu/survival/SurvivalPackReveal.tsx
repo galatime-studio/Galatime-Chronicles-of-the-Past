@@ -82,7 +82,7 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
                 className={`flex w-full max-w-xl flex-col items-center border-game ${RARITY_BORDER[display.rarity]} bg-galatime-dark p-5 text-center sm:p-8`}
             >
                 <motion.div variants={art} className="flex flex-col items-center">
-                    <p className="text-xs uppercase tracking-[0.34em] text-white/40">
+                    <p className="text-xs uppercase tracking-[0.34em] text-galatime-inkFaint">
                         {kicker}
                     </p>
 
@@ -95,8 +95,8 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
                                 style={{ imageRendering: 'pixelated' }}
                             />
                         ) : (
-                            <div className="flex h-48 w-48 items-center justify-center text-4xl text-white/20 sm:h-56 sm:w-56">
-                                <UnknownIcon className="h-24 w-24 text-white/20" />
+                            <div className="flex h-48 w-48 items-center justify-center text-4xl text-galatime-line sm:h-56 sm:w-56">
+                                <UnknownIcon className="h-24 w-24 text-galatime-line" />
                             </div>
                         )}
                     </div>
@@ -112,7 +112,7 @@ export function SurvivalPackReveal({ display, onContinue }: SurvivalPackRevealPr
                         {display.name}
                         {(display.quantity ?? 1) > 1 ? ` ×${display.quantity}` : ''}
                     </h2>
-                    <p className="mt-3 max-w-md text-xs leading-relaxed text-white/55">
+                    <p className="mt-3 max-w-md text-xs leading-relaxed text-galatime-inkMuted">
                         {display.description}
                     </p>
                 </motion.div>

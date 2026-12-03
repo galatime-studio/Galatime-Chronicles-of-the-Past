@@ -66,7 +66,7 @@ export function SettingsHeaderTitle() {
                     initial={false}
                     animate={revealed ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: -30, scale: 0.7 }}
                     transition={revealed ? FOLDER_REVEAL_TRANSITION : FOLDER_HIDE_TRANSITION}
-                    className="flex items-center justify-center p-1 text-white/60 transition-colors duration-300 ease-out hover:text-white"
+                    className="flex items-center justify-center p-1 text-galatime-inkMuted transition-colors duration-300 ease-out hover:text-white"
                     // Hidden means non-interactive too, otherwise an invisible button would
                     // swallow clicks aimed at the header.
                     style={{ pointerEvents: revealed ? 'auto' : 'none' }}

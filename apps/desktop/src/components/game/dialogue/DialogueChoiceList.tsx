@@ -122,10 +122,10 @@ export function DialogueChoiceList({
                                 isSelected ? '-translate-x-3' : ''
                             } ${
                                 isLocked || disabled
-                                    ? 'cursor-not-allowed text-white/25'
+                                    ? 'cursor-not-allowed text-galatime-lineStrong'
                                     : isSelected
                                         ? 'cursor-pointer text-white'
-                                        : 'cursor-pointer text-white/60 hover:text-white'
+                                        : 'cursor-pointer text-galatime-inkMuted hover:text-white'
                             }`}
                         >
                             {/*
@@ -143,7 +143,7 @@ export function DialogueChoiceList({
                                 <span className="text-xs font-custom">{choice.text}</span>
 
                                 {showReason && (
-                                    <span className="text-xs text-white/40">
+                                    <span className="text-xs text-galatime-inkFaint">
                                         {choice.disabled_reason}
                                     </span>
                                 )}

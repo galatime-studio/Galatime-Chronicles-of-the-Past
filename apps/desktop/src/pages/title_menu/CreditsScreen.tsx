@@ -34,8 +34,8 @@ function CreditSection({ group, className = '' }: { group: CreditGroup; classNam
             <ul className="space-y-3 text-center">
                 {group.entries.map((entry) => (
                     <li key={entry.role ?? entry.names.join(', ')} className="flex flex-col items-center gap-0.5">
-                        {entry.role && <span className="text-xs tracking-wide text-white/40">{entry.role}</span>}
-                        <span className="flex flex-wrap items-center justify-center gap-x-2.5 text-base text-white/90 sm:text-sm">
+                        {entry.role && <span className="text-xs tracking-wide text-galatime-inkFaint">{entry.role}</span>}
+                        <span className="flex flex-wrap items-center justify-center gap-x-2.5 text-base text-galatime-ink sm:text-sm">
                             {entry.names.map((name, i) => (
                                 <Fragment key={name}>
                                     {i > 0 && (
@@ -128,7 +128,7 @@ export function CreditsScreen({ onBack }: CreditsScreenProps) {
                             <CreditSection
                                 key={group.key}
                                 group={group}
-                                className="lg:border-l-game lg:border-white/10 lg:px-4 lg:first:border-l-0"
+                                className="lg:border-l-game lg:border-galatime-line lg:px-4 lg:first:border-l-0"
                             />
                         ))}
                     </div>
@@ -138,13 +138,13 @@ export function CreditsScreen({ onBack }: CreditsScreenProps) {
                     ))}
                 </div>
 
-                <footer className="shrink-0 border-t-game border-white/10 pt-4 text-center">
+                <footer className="shrink-0 border-t-game border-galatime-line pt-4 text-center">
                     <CommonImage
                         src={gtStudioLogoUrl}
                         alt={t('splash.teamAlt')}
                         className="mx-auto h-14 w-auto max-w-[70vw] sm:h-16"
                     />
-                    <p className="mt-3 text-xs uppercase tracking-[0.25em] text-white/45">
+                    <p className="mt-3 text-xs uppercase tracking-[0.25em] text-galatime-inkFaint">
                         {t('credits.madeWith')}
                     </p>
                 </footer>

@@ -74,7 +74,7 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
         >
             {/* Title Section */}
             <h2
-                className={`text-center ${isHorizontal ? 'text-base text-white' : 'text-white/70 text-xl'
+                className={`text-center ${isHorizontal ? 'text-base text-white' : 'text-galatime-inkMuted text-xl'
                     } ${titleClassName}`}
             >
                 {title}
@@ -95,8 +95,8 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
                             onMouseEnter={handleMouseEnter}
                             disabled={disabled}
                             className={`text-xl focus:outline-none transition-colors duration-150 ${disabled
-                                ? 'text-white/15 cursor-not-allowed'
-                                : 'text-white/70 cursor-pointer hover:text-white'
+                                ? 'text-galatime-line cursor-not-allowed'
+                                : 'text-galatime-inkMuted cursor-pointer hover:text-white'
                                 } ${switchClassName}`}
                             aria-label={`${t('switch.toggle')} ${title} ${isChecked ? t('switch.off') : t('switch.on')}`}
                         >

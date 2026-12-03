@@ -55,7 +55,7 @@ export function TestElementInfo({ element, elements, typeLabel }: TestElementInf
                 <div className="flex flex-col gap-1">
                     <h2 className="text-xl uppercase tracking-[0.15em] text-white">{element.name}</h2>
                     <span
-                        className={`w-fit border-game px-2 py-0.5 text-xs uppercase tracking-[0.15em] ${TYPE_BADGES[element.type] ?? 'border-white/30 text-white/60'}`}
+                        className={`w-fit border-game px-2 py-0.5 text-xs uppercase tracking-[0.15em] ${TYPE_BADGES[element.type] ?? 'border-galatime-lineStrong text-galatime-inkMuted'}`}
                     >
                         {typeLabel}
                     </span>
@@ -63,24 +63,24 @@ export function TestElementInfo({ element, elements, typeLabel }: TestElementInf
             </header>
 
             <section className="flex flex-col gap-1">
-                <h3 className="text-xs uppercase tracking-[0.15em] text-white/50">
+                <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                     {t('playground.elements.info.description')}
                 </h3>
-                <p className="text-sm text-white/80">{element.description}</p>
+                <p className="text-sm text-galatime-ink">{element.description}</p>
             </section>
 
             <section className="flex flex-col gap-1">
-                <h3 className="text-xs uppercase tracking-[0.15em] text-white/50">
+                <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                     {t('playground.elements.info.skillTrees')}
                 </h3>
                 {trees.length === 0 ? (
-                    <p className="text-sm text-white/40">{t('playground.elements.info.noSkillTrees')}</p>
+                    <p className="text-sm text-galatime-inkFaint">{t('playground.elements.info.noSkillTrees')}</p>
                 ) : (
                     <ul className="flex flex-wrap gap-2">
                         {trees.map((tree) => (
                             <li
                                 key={tree.id}
-                                className="flex items-center gap-2 border-game border-white/10 px-3 py-1.5 text-sm text-white/80"
+                                className="flex items-center gap-2 border-game border-galatime-line px-3 py-1.5 text-sm text-galatime-ink"
                             >
                                 <ElementIcon id={tree.id} className="h-5 w-5" />
                                 {tree.name}
@@ -91,11 +91,11 @@ export function TestElementInfo({ element, elements, typeLabel }: TestElementInf
             </section>
 
             <section className="flex flex-col gap-2">
-                <h3 className="text-xs uppercase tracking-[0.15em] text-white/50">
+                <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                     {t('playground.elements.info.relations')}
                 </h3>
                 {RELATIONS.every((relation) => (element.relations[relation.key] ?? []).length === 0) ? (
-                    <p className="text-sm text-white/40">{t('playground.elements.info.noRelations')}</p>
+                    <p className="text-sm text-galatime-inkFaint">{t('playground.elements.info.noRelations')}</p>
                 ) : (
                     RELATIONS.map((relation) => {
                         const targets = element.relations[relation.key] ?? [];
@@ -103,7 +103,7 @@ export function TestElementInfo({ element, elements, typeLabel }: TestElementInf
 
                         return (
                             <div key={relation.key} className="flex flex-col gap-1">
-                                <span className="text-xs uppercase tracking-[0.15em] text-white/50">
+                                <span className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                                     {t(`playground.elements.info.${relation.labelKey}`)}
                                 </span>
                                 <ul className="flex flex-wrap gap-2">
@@ -113,7 +113,7 @@ export function TestElementInfo({ element, elements, typeLabel }: TestElementInf
                                         return (
                                             <li
                                                 key={targetId}
-                                                className="flex items-center gap-2 border-game border-white/10 px-3 py-1.5 text-sm text-white/80"
+                                                className="flex items-center gap-2 border-game border-galatime-line px-3 py-1.5 text-sm text-galatime-ink"
                                             >
                                                 <ElementIcon id={targetId} className="h-5 w-5" />
                                                 {target?.name ?? targetId}

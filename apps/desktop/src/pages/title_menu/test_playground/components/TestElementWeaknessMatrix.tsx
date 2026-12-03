@@ -48,7 +48,7 @@ function bandChip(band: string): string {
         case 'super_weak':
             return 'bg-galatime-element-superWeak text-white';
         default:
-            return 'bg-black/80 text-white/70';
+            return 'bg-black/80 text-galatime-inkMuted';
     }
 }
 
@@ -88,17 +88,17 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
 
     return (
         <div className="flex flex-col gap-2">
-            <p className="shrink-0 text-xs text-white/40">
+            <p className="shrink-0 text-xs text-galatime-inkFaint">
                 {t('playground.elements.weaknesses.hint')}
             </p>
 
-            <div className="max-h-[26rem] overflow-auto border-game border-white/10">
+            <div className="max-h-[26rem] overflow-auto border-game border-galatime-line">
                 <table className="w-max border-separate border-spacing-0 text-xs">
                     <thead>
                         <tr>
                             <th
                                 scope="col"
-                                className="sticky left-0 top-0 z-20 border-b border-r border-white/10 bg-galatime-background px-3 py-2 text-left text-xs uppercase tracking-[0.15em] text-white/50"
+                                className="sticky left-0 top-0 z-20 border-b border-r border-galatime-line bg-galatime-background px-3 py-2 text-left text-xs uppercase tracking-[0.15em] text-galatime-inkFaint"
                             >
                                 {t('playground.elements.weaknesses.attacker')}
                             </th>
@@ -106,12 +106,12 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
                                 <th
                                     key={column.key}
                                     scope="col"
-                                    className="sticky top-0 z-10 border-b border-r border-white/10 bg-galatime-background px-2 py-2 text-center font-normal"
+                                    className="sticky top-0 z-10 border-b border-r border-galatime-line bg-galatime-background px-2 py-2 text-center font-normal"
                                 >
                                     <CommonTooltip content={columnLabel(column)}>
                                         <span className="flex items-center justify-center gap-1">
                                             {columnIndex > 0 && (
-                                                <span className="text-xs text-white/30">+</span>
+                                                <span className="text-xs text-galatime-lineStrong">+</span>
                                             )}
                                             <ElementIcon
                                                 id={column.partner ? column.partner.id : element.id}
@@ -128,7 +128,7 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
                             <tr key={attacker.id}>
                                 <th
                                     scope="row"
-                                    className="sticky left-0 z-10 border-b border-r border-white/10 bg-galatime-background px-3 py-1 text-left font-normal text-white/70"
+                                    className="sticky left-0 z-10 border-b border-r border-galatime-line bg-galatime-background px-3 py-1 text-left font-normal text-galatime-inkMuted"
                                 >
                                     <span className="flex items-center gap-2 whitespace-nowrap">
                                         <ElementIcon id={attacker.id} className="h-5 w-5" />
@@ -144,7 +144,7 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
                                     return (
                                         <td
                                             key={column.key}
-                                            className="border-b border-r border-white/5 p-0 text-center"
+                                            className="border-b border-r border-galatime-lineSoft p-0 text-center"
                                             title={t('playground.elements.weaknesses.cell', {
                                                 defender: defenders,
                                                 attacker: attacker.name,

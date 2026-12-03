@@ -96,7 +96,7 @@ function damageNumberTone(multiplier: number): string {
 const STATUS_TONE_TEXT: Record<'buff' | 'debuff' | 'neutral', string> = {
     buff: 'text-galatime-successHover',
     debuff: 'text-galatime-errorHover',
-    neutral: 'text-white/80',
+    neutral: 'text-galatime-ink',
 };
 
 /** The animation a floating number plays, and the delay before it starts. */
@@ -592,7 +592,7 @@ export function CombatFormationEntity({
                             {/* Whose turn it is, pinned over the acting unit's head. The
                                 icon is sized by font-size: `MiscIcon` draws at `1em`. */}
                             {isActive && (
-                                <SelectorIcon className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 text-xs text-white/80 sm:text-sm" />
+                                <SelectorIcon className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 text-xs text-galatime-ink sm:text-sm" />
                             )}
                             {/*
                              * The ground line: the sprite is clipped at its own base - the
@@ -694,8 +694,8 @@ export function CombatFormationEntity({
                                 anything, and an empty bar over an empty slot is just noise. */}
                             {showDetails && !isDefeated && (isFocused || isActive || revealHealth || arenaReveal) && Number.isFinite(entity.currentHp) && entity.currentHp! >= 0 && Number.isFinite(entity.maxHp) && entity.maxHp! > 0 && (
                                 <div className="pointer-events-none absolute left-1/2 top-full z-40 -translate-x-1/2 pt-1">
-                                    <div className="flex flex-col items-center gap-0.5 border-game border-white/40 bg-black/75 px-1 py-0.5">
-                                        <span className="text-2xs leading-none tracking-[0.12em] text-white/80">
+                                    <div className="flex flex-col items-center gap-0.5 border-game border-galatime-lineStrong bg-black/75 px-1 py-0.5">
+                                        <span className="text-2xs leading-none tracking-[0.12em] text-galatime-ink">
                                             {entity.name}
                                         </span>
                                         <CombatFormationHealthMeter
@@ -748,7 +748,7 @@ export function CombatFormationEntity({
                                                 <span
                                                     className={`block whitespace-nowrap font-pixel font-bold leading-none tabular-nums ${beat.ambient ? 'text-2xs' : 'text-2xs sm:text-sm'} ${
                                                         !beat.isHit || beat.blocked || beat.immune
-                                                            ? 'text-white/85'
+                                                            ? 'text-galatime-ink'
                                                             : beat.kind === 'heal'
                                                                 ? 'text-galatime-stats-gain-health'
                                                                 : beat.ambient

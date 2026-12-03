@@ -520,7 +520,7 @@ export function CommonPopup({
                             )}
 
                             {message && (
-                                <div id={messageId} className={`mt-4 text-sm text-white/65 ${messageClassName}`}>{message}</div>
+                                <div id={messageId} className={`mt-4 text-sm text-galatime-inkMuted ${messageClassName}`}>{message}</div>
                             )}
 
                             {children && <div className="mt-4">{children}</div>}
