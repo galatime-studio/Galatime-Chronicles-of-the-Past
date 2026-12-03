@@ -125,7 +125,7 @@ export const DIALOGUE_SPRITE_HEIGHT_TO_WIDTH = 6 / 5;
 /**
  * Room the dialogue box takes at the bottom of a dialogue surface, in layout px.
  *
- * The frame is a fixed `--dialogue-box-height` (up to its 24rem ceiling), and the
+ * The frame is a fixed `--dialogue-box-height` (up to its 18rem ceiling), and the
  * wrapper around it adds `pb-4`. An allowance rather than a measurement: it only
  * sizes a floor for the playground surface, so being generous costs a little scroll
  * and nothing else.

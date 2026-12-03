@@ -57,7 +57,7 @@ export const DEFAULT_RENDER_SCALE = 100;
  * `src-tauri/tauri.conf.json`).
  *
  * The dialogue surface is what sets the limit: its box is a fixed
- * `--dialogue-box-height` — 176px at its smallest, and `19vw` above that — and it
+ * `--dialogue-box-height` — 144px at its smallest, and `15vw` above that — and it
  * has to leave a stage behind it with room for a character. At 50% the minimum
  * window becomes a 427x240 layout surface and the box takes almost all of it; at
  * 75% it is 640x360, which is the smallest case that still works.

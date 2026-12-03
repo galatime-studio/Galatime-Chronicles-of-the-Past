@@ -476,8 +476,9 @@
   /* The box's own height: the same panel for a long line, a short one, a held beat
      and the last page, so nothing below the stage ever moves between beats. Driven
      by the window like the line it holds, bounded so a small window keeps its stage
-     and an ultrawide does not grow an empty panel. */
-  --dialogue-box-height: clamp(11rem, 19vw, 24rem);
+     and an ultrawide does not grow an empty panel. 15vw yields ~5.6:1 box width to
+     height at the default 1280-wide window. */
+  --dialogue-box-height: clamp(9rem, 15vw, 18rem);
   /* Panel wash, top to bottom: the lighter stop on top, the darker one at the
      bottom edge. Kept as variables so the two stops live next to the rest of the
      dialogue palette instead of inside the TSX. */
