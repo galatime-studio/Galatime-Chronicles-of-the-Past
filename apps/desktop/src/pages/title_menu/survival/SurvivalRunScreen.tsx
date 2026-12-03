@@ -360,8 +360,6 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                     encounter={encounter}
                     resolveSpriteUrl={resolveUnitSprite}
                     leftSide="enemies"
-                    animationsEnabled={record.combatAnimations}
-                    tooltipVisible={record.tooltips.fighting}
                     startOptions={combatStartOptions}
                     inventoryPicker
                     coins={run.coins}

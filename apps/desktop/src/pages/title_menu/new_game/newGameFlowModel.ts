@@ -1,14 +1,14 @@
 import type { GameSettings } from '../../../context/GameContext';
 import type { SaveData } from '../../../services/saveService';
 import type { AllyControl } from '../../../constants/AllyControlConstants';
-import { DIALOGUE_DEFAULT_TEXT_SPEED, flipDialogueTextSpeed } from '../../../constants/DialogueConstants';
+import { flipDialogueTextSpeed } from '../../../constants/DialogueConstants';
 import { createDefaultProgression } from '../../../constants/ProgressionConstants';
 import { createDefaultSurvivalRun } from '../../../constants/SurvivalConstants';
 import type { Difficulty } from '../../../constants/DifficultyConstants';
 import { GAME_MODES, type GameMode } from '../../../constants/GameModeConstants';
 import { resolveSeed } from '../../../utils/seedUtils';
 
-/** The answers the New Game wizard collects. */
+/** The answers the New Game wizard collects for the save itself. */
 export interface NewGameDraft {
   saveName: string;
   /** The seed exactly as typed; `toSaveData` resolves it to the stored number. */
@@ -16,25 +16,12 @@ export interface NewGameDraft {
   gameMode: GameMode;
   difficulty: Difficulty;
   allyControl: AllyControl;
-  fightingTooltipVisible: boolean;
-  actionsTooltipVisible: boolean;
-  dialogueTooltipVisible: boolean;
-  combatAnimations: boolean;
-  dialogueTextSpeed: number;
-  showNowPlayingMusic: boolean;
 }
 
 /** The parts of the current settings a new save starts from. */
 export type NewGameDefaults = Pick<
   GameSettings,
-  | 'difficulty'
-  | 'allyControl'
-  | 'fightingTooltipVisible'
-  | 'actionsTooltipVisible'
-  | 'dialogueTooltipVisible'
-  | 'combatAnimations'
-  | 'dialogueTextSpeed'
-  | 'showNowPlayingMusic'
+  'difficulty' | 'allyControl'
 >;
 
 export type NewGameStepId =
@@ -49,10 +36,11 @@ export type NewGameStepId =
  * The steps a mode actually needs.
  *
  * The mode is always asked first, then only the questions its capabilities make
- * meaningful: Story has no combat, so no difficulty or combat animations;
- * Survival has no dialogue, so no text speed or dialogue hint; and a mode
- * without exploration has no interactable objects to point out. Ally control is
- * asked whenever the mode configures it, even if no allies exist yet.
+ * meaningful: Story has no combat, so no difficulty question and no fighting
+ * hint; Survival has no dialogue, so no text speed or dialogue hint. The hint
+ * and presentation toggles write to the machine-wide settings, not the save —
+ * they are asked here to remind the player they exist. Ally control is asked
+ * whenever the mode configures it, even if no allies exist yet.
  */
 export function getNewGameSteps(mode: GameMode): readonly NewGameStepId[] {
   const capabilities = GAME_MODES[mode];
@@ -77,12 +65,6 @@ export function createNewGameDraft(defaults: NewGameDefaults): NewGameDraft {
     gameMode: 'normal',
     difficulty: defaults.difficulty,
     allyControl: defaults.allyControl,
-    fightingTooltipVisible: defaults.fightingTooltipVisible,
-    actionsTooltipVisible: defaults.actionsTooltipVisible,
-    dialogueTooltipVisible: defaults.dialogueTooltipVisible,
-    combatAnimations: defaults.combatAnimations,
-    dialogueTextSpeed: defaults.dialogueTextSpeed,
-    showNowPlayingMusic: defaults.showNowPlayingMusic,
   };
 }
 
@@ -95,12 +77,6 @@ export function createDraftFromSave(save: SaveData): NewGameDraft {
       gameMode: save.gameMode,
       difficulty: save.difficulty,
       allyControl: save.allyControl,
-      fightingTooltipVisible: save.tooltips.fighting,
-      actionsTooltipVisible: save.tooltips.actions,
-      dialogueTooltipVisible: save.tooltips.dialogue,
-      combatAnimations: save.combatAnimations,
-      dialogueTextSpeed: save.dialogueTextSpeed,
-      showNowPlayingMusic: save.showNowPlayingMusic,
     },
     save.gameMode,
   );
@@ -120,11 +96,6 @@ export function withGameMode(draft: NewGameDraft, mode: GameMode): NewGameDraft 
     gameMode: mode,
     difficulty: capabilities.hasCombat ? draft.difficulty : 'normal',
     allyControl: capabilities.configuresAllyControl ? draft.allyControl : 'player',
-    combatAnimations: capabilities.hasCombat ? draft.combatAnimations : true,
-    dialogueTextSpeed: capabilities.hasDialogue ? draft.dialogueTextSpeed : DIALOGUE_DEFAULT_TEXT_SPEED,
-    fightingTooltipVisible: capabilities.hasCombat ? draft.fightingTooltipVisible : true,
-    actionsTooltipVisible: capabilities.hasExploration ? draft.actionsTooltipVisible : true,
-    dialogueTooltipVisible: capabilities.hasDialogue ? draft.dialogueTooltipVisible : true,
   };
 }
 
@@ -158,14 +129,6 @@ export function toSaveData(draft: NewGameDraft, previous?: SaveData | null): Sav
     gameMode: draft.gameMode,
     difficulty: draft.difficulty,
     allyControl: draft.allyControl,
-    tooltips: {
-      fighting: draft.fightingTooltipVisible,
-      actions: draft.actionsTooltipVisible,
-      dialogue: draft.dialogueTooltipVisible,
-    },
-    combatAnimations: draft.combatAnimations,
-    dialogueTextSpeed: draft.dialogueTextSpeed,
-    showNowPlayingMusic: draft.showNowPlayingMusic,
     survival: previous?.survival ?? createDefaultSurvivalRun(),
     progression: previous?.progression ?? createDefaultProgression(),
     createdAt: previous?.createdAt || new Date().toISOString(),

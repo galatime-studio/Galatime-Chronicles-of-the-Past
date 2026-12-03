@@ -106,7 +106,9 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
      *
      * A newly created Survival save opens its run straight away, so its first
      * round can start without a detour through the slot list. Editing a save and
-     * every other mode still return to the list.
+     * every other mode still return to the list. The hint and presentation
+     * questions the wizard asks are machine-wide settings and were already
+     * applied live while the player answered them.
      */
     const completeFlow = async (data: SaveData) => {
         if (!flow) return;
@@ -123,12 +125,6 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                 gameMode: data.gameMode,
                 difficulty: data.difficulty,
                 allyControl: data.allyControl,
-                fightingTooltipVisible: data.tooltips.fighting,
-                actionsTooltipVisible: data.tooltips.actions,
-                dialogueTooltipVisible: data.tooltips.dialogue,
-                combatAnimations: data.combatAnimations,
-                dialogueTextSpeed: data.dialogueTextSpeed,
-                showNowPlayingMusic: data.showNowPlayingMusic,
             },
         }));
         setFlow(null);

@@ -5,23 +5,14 @@ import { BackButton } from '../../../components/common/BackButton';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonInput from '../../../components/common/CommonInput';
 import CommonSelector from '../../../components/common/CommonSelector';
-import CommonSlider from '../../../components/common/CommonSlider';
-import CommonSwitch from '../../../components/common/CommonSwitch';
 import { PAGE_FADE_TRANSITION } from '../../../constants/AnimationConstants';
 import { isAllyControl } from '../../../constants/AllyControlConstants';
-import {
-    DIALOGUE_TEXT_SPEED_MAX,
-    DIALOGUE_TEXT_SPEED_MIN,
-} from '../../../constants/DialogueConstants';
 import { isDifficulty } from '../../../constants/DifficultyConstants';
 import { GAME_MODES } from '../../../constants/GameModeConstants';
 import type { SaveData } from '../../../services/saveService';
 import {
     createDraftFromSave,
-    fromSliderTextSpeed,
-    getDialogueSpeedBand,
     toSaveData,
-    toSliderTextSpeed,
     type NewGameDraft,
 } from './newGameFlowModel';
 import { ALLY_ITEMS, DIFFICULTY_ITEMS } from './newGameOptions';
@@ -38,7 +29,7 @@ interface EditSaveScreenProps {
  * decisions left to walk through.
  */
 export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps) {
-    const { t } = useTranslation(['newGame', 'game', 'settings', 'common']);
+    const { t } = useTranslation(['newGame', 'common']);
     const [draft, setDraft] = useState(() => createDraftFromSave(save));
     const [saving, setSaving] = useState(false);
     const nameInputRef = useRef<HTMLInputElement>(null);
@@ -153,79 +144,6 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                                     containerClassName="border-b-game border-white/10 py-4"
                                 />
                             )}
-
-                            {capabilities.hasCombat && (
-                                <CommonSwitch
-                                    key={`fighting-tooltip-${draft.fightingTooltipVisible}`}
-                                    title={t('game.settings.fightingTips.title')}
-                                    description={t('game.settings.fightingTips.description')}
-                                    defaultChecked={draft.fightingTooltipVisible}
-                                    onChange={(fightingTooltipVisible) => updateDraft({ fightingTooltipVisible })}
-                                    showDescription
-                                    containerClassName="setting-line border-b-game border-white/10 py-4"
-                                />
-                            )}
-
-                            {capabilities.hasExploration && (
-                                <CommonSwitch
-                                    key={`action-tooltip-${draft.actionsTooltipVisible}`}
-                                    title={t('game.settings.actionTips.title')}
-                                    description={t('game.settings.actionTips.description')}
-                                    defaultChecked={draft.actionsTooltipVisible}
-                                    onChange={(actionsTooltipVisible) => updateDraft({ actionsTooltipVisible })}
-                                    showDescription
-                                    containerClassName="setting-line border-b-game border-white/10 py-4"
-                                />
-                            )}
-
-                            {capabilities.hasDialogue && (
-                                <CommonSwitch
-                                    key={`dialogue-tooltip-${draft.dialogueTooltipVisible}`}
-                                    title={t('game.settings.dialogueTips.title')}
-                                    description={t('game.settings.dialogueTips.description')}
-                                    defaultChecked={draft.dialogueTooltipVisible}
-                                    onChange={(dialogueTooltipVisible) => updateDraft({ dialogueTooltipVisible })}
-                                    showDescription
-                                    containerClassName="setting-line border-b-game border-white/10 py-4"
-                                />
-                            )}
-
-                            {capabilities.hasCombat && (
-                                <CommonSwitch
-                                    key={`combat-animations-${draft.combatAnimations}`}
-                                    title={t('game.settings.combatAnimations.title')}
-                                    description={t('game.settings.combatAnimations.description')}
-                                    defaultChecked={draft.combatAnimations}
-                                    onChange={(combatAnimations) => updateDraft({ combatAnimations })}
-                                    showDescription
-                                    containerClassName="setting-line border-b-game border-white/10 py-4"
-                                />
-                            )}
-
-                            {capabilities.hasDialogue && (
-                                <div className="border-b-game border-white/10 py-4">
-                                    <CommonSlider
-                                        title={t('game.settings.textSpeed.title')}
-                                        min={DIALOGUE_TEXT_SPEED_MIN}
-                                        max={DIALOGUE_TEXT_SPEED_MAX}
-                                        numBars={10}
-                                        value={toSliderTextSpeed(draft.dialogueTextSpeed)}
-                                        onChange={(sliderValue) => updateDraft({ dialogueTextSpeed: fromSliderTextSpeed(sliderValue) })}
-                                        formatValue={(sliderValue) => t(`newGame.wizard.presentation.speed.${getDialogueSpeedBand(fromSliderTextSpeed(sliderValue))}`)}
-                                        sliderContainerClassName="w-36 sm:w-48"
-                                    />
-                                </div>
-                            )}
-
-                            <CommonSwitch
-                                key={`now-playing-${draft.showNowPlayingMusic}`}
-                                title={t('settings.sound.nowPlaying.title')}
-                                description={t('settings.sound.nowPlaying.description')}
-                                defaultChecked={draft.showNowPlayingMusic}
-                                onChange={(showNowPlayingMusic) => updateDraft({ showNowPlayingMusic })}
-                                showDescription
-                                containerClassName="setting-line border-b-game border-white/10 py-4"
-                            />
                         </div>
                     </div>
                 </div>

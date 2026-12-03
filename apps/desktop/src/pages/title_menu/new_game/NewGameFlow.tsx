@@ -23,6 +23,7 @@ import {
     type GameMode,
 } from '../../../constants/GameModeConstants';
 import { playSfx } from '../../../controllers/audioController';
+import { useGame } from '../../../context/GameContext';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { SaveData } from '../../../services/saveService';
 import {
@@ -54,6 +55,7 @@ const MODE_ITEMS = GAME_MODE_ORDER.map((mode) => ({
 
 export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowProps) {
     const { t } = useTranslation(['newGame', 'game', 'settings', 'common']);
+    const { gameState, setGameState } = useGame();
     const reducedMotion = usePrefersReducedMotion();
     const [draft, setDraft] = useState(initialDraft);
     const [stepIndex, setStepIndex] = useState(0);
@@ -70,6 +72,15 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
     const updateDraft = useCallback((patch: Partial<NewGameDraft>) => {
         setDraft((previous) => ({ ...previous, ...patch }));
     }, []);
+
+    // The hint and presentation toggles the wizard shows are the machine-wide
+    // settings; answering them here is a reminder, not a save-specific choice.
+    const updateSettings = useCallback((patch: Partial<typeof gameState.settings>) => {
+        setGameState((previous) => ({
+            ...previous,
+            settings: { ...previous.settings, ...patch },
+        }));
+    }, [setGameState]);
 
     const selectMode = (mode: GameMode) => {
         setDraft((previous) => withGameMode(previous, mode));
@@ -168,33 +179,33 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
         <div className="space-y-2">
             {capabilities.hasCombat && (
                 <CommonSwitch
-                    key={`fighting-tooltip-${draft.fightingTooltipVisible}`}
+                    key={`fighting-tooltip-${gameState.settings.fightingTooltipVisible}`}
                     title={t('game.settings.fightingTips.title')}
                     description={t('game.settings.fightingTips.description')}
-                    defaultChecked={draft.fightingTooltipVisible}
-                    onChange={(fightingTooltipVisible) => updateDraft({ fightingTooltipVisible })}
+                    defaultChecked={gameState.settings.fightingTooltipVisible}
+                    onChange={(fightingTooltipVisible) => updateSettings({ fightingTooltipVisible })}
                     showDescription
                     containerClassName="setting-line border-b-game border-white/10 py-4"
                 />
             )}
             {capabilities.hasExploration && (
                 <CommonSwitch
-                    key={`action-tooltip-${draft.actionsTooltipVisible}`}
+                    key={`action-tooltip-${gameState.settings.actionsTooltipVisible}`}
                     title={t('game.settings.actionTips.title')}
                     description={t('game.settings.actionTips.description')}
-                    defaultChecked={draft.actionsTooltipVisible}
-                    onChange={(actionsTooltipVisible) => updateDraft({ actionsTooltipVisible })}
+                    defaultChecked={gameState.settings.actionsTooltipVisible}
+                    onChange={(actionsTooltipVisible) => updateSettings({ actionsTooltipVisible })}
                     showDescription
                     containerClassName="setting-line border-b-game border-white/10 py-4"
                 />
             )}
             {capabilities.hasDialogue && (
                 <CommonSwitch
-                    key={`dialogue-tooltip-${draft.dialogueTooltipVisible}`}
+                    key={`dialogue-tooltip-${gameState.settings.dialogueTooltipVisible}`}
                     title={t('game.settings.dialogueTips.title')}
                     description={t('game.settings.dialogueTips.description')}
-                    defaultChecked={draft.dialogueTooltipVisible}
-                    onChange={(dialogueTooltipVisible) => updateDraft({ dialogueTooltipVisible })}
+                    defaultChecked={gameState.settings.dialogueTooltipVisible}
+                    onChange={(dialogueTooltipVisible) => updateSettings({ dialogueTooltipVisible })}
                     showDescription
                     containerClassName="setting-line border-b-game border-white/10 py-4"
                 />
@@ -221,11 +232,11 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
         <div className="space-y-2">
             {capabilities.hasCombat && (
                 <CommonSwitch
-                    key={`combat-animations-${draft.combatAnimations}`}
+                    key={`combat-animations-${gameState.settings.combatAnimations}`}
                     title={t('game.settings.combatAnimations.title')}
                     description={t('game.settings.combatAnimations.description')}
-                    defaultChecked={draft.combatAnimations}
-                    onChange={(combatAnimations) => updateDraft({ combatAnimations })}
+                    defaultChecked={gameState.settings.combatAnimations}
+                    onChange={(combatAnimations) => updateSettings({ combatAnimations })}
                     showDescription
                     containerClassName="setting-line border-b-game border-white/10 py-4"
                 />
@@ -237,19 +248,19 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                         min={DIALOGUE_TEXT_SPEED_MIN}
                         max={DIALOGUE_TEXT_SPEED_MAX}
                         numBars={10}
-                        value={toSliderTextSpeed(draft.dialogueTextSpeed)}
-                        onChange={(sliderValue) => updateDraft({ dialogueTextSpeed: fromSliderTextSpeed(sliderValue) })}
+                        value={toSliderTextSpeed(gameState.settings.dialogueTextSpeed)}
+                        onChange={(sliderValue) => updateSettings({ dialogueTextSpeed: fromSliderTextSpeed(sliderValue) })}
                         formatValue={(sliderValue) => t(`newGame.wizard.presentation.speed.${getDialogueSpeedBand(fromSliderTextSpeed(sliderValue))}`)}
                         sliderContainerClassName="w-36 sm:w-48"
                     />
                 </div>
             )}
             <CommonSwitch
-                key={`now-playing-${draft.showNowPlayingMusic}`}
+                key={`now-playing-${gameState.settings.showNowPlayingMusic}`}
                 title={t('settings.sound.nowPlaying.title')}
                 description={t('settings.sound.nowPlaying.description')}
-                defaultChecked={draft.showNowPlayingMusic}
-                onChange={(showNowPlayingMusic) => updateDraft({ showNowPlayingMusic })}
+                defaultChecked={gameState.settings.showNowPlayingMusic}
+                onChange={(showNowPlayingMusic) => updateSettings({ showNowPlayingMusic })}
                 showDescription
                 containerClassName="setting-line border-b-game border-white/10 py-4"
             />

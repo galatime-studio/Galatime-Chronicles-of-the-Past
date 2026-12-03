@@ -1,5 +1,4 @@
 import { invoke } from '@tauri-apps/api/core';
-import { clampDialogueTextSpeed, DIALOGUE_DEFAULT_TEXT_SPEED } from '../constants/DialogueConstants';
 import { isAllyControl, type AllyControl } from '../constants/AllyControlConstants';
 import { isDifficulty, type Difficulty } from '../constants/DifficultyConstants';
 import { isGameMode, type GameMode } from '../constants/GameModeConstants';
@@ -15,20 +14,13 @@ export type SaveSlot = (typeof SAVE_SLOTS)[number];
 /** Bump only when the shape below changes incompatibly. */
 export const SAVE_VERSION = 1;
 
-/** Which hints the player asked the save to draw. */
-export interface SaveTooltipSettings {
-  fighting: boolean;
-  actions: boolean;
-  dialogue: boolean;
-}
-
 /**
- * Everything the New Game wizard asks the player.
+ * The per-save answers the New Game wizard collects.
  *
- * This is the save-level record, kept apart from `GameSettings` (which also holds
- * machine-wide choices such as volume, language and key bindings). Creating or
- * editing a save applies the answers here to the running settings so the setup
- * matters before there is a gameplay screen.
+ * Only the choices that belong to that chronicle live here (its identity, mode,
+ * difficulty and ally control). Presentation and hint preferences asked by the
+ * wizard — tooltips, combat animations, text speed, now playing — are machine
+ * wide and live in `GameSettings` instead.
  */
 export interface SaveData {
   version: number;
@@ -38,10 +30,6 @@ export interface SaveData {
   gameMode: GameMode;
   difficulty: Difficulty;
   allyControl: AllyControl;
-  tooltips: SaveTooltipSettings;
-  combatAnimations: boolean;
-  dialogueTextSpeed: number;
-  showNowPlayingMusic: boolean;
   /** Survival Mode's carried state; unused by the other modes. */
   survival: SurvivalRun;
   /** Experience and skill points earned across the save. */
@@ -82,9 +70,6 @@ function normalizeSaveData(raw: unknown): SaveData | null {
   const data = raw as Partial<SaveData>;
   if (typeof data.name !== 'string') return null;
 
-  const textSpeed = typeof data.dialogueTextSpeed === 'number' && Number.isFinite(data.dialogueTextSpeed)
-    ? clampDialogueTextSpeed(data.dialogueTextSpeed)
-    : DIALOGUE_DEFAULT_TEXT_SPEED;
   // Saves written before seeds existed derive one from what they already say,
   // so repeated reads agree instead of giving every visit a different run.
   const seed = typeof data.seed === 'number' && Number.isFinite(data.seed)
@@ -98,14 +83,6 @@ function normalizeSaveData(raw: unknown): SaveData | null {
     gameMode: isGameMode(data.gameMode) ? data.gameMode : 'normal',
     difficulty: isDifficulty(data.difficulty) ? data.difficulty : 'normal',
     allyControl: isAllyControl(data.allyControl) ? data.allyControl : 'player',
-    tooltips: {
-      fighting: data.tooltips?.fighting !== false,
-      actions: data.tooltips?.actions !== false,
-      dialogue: data.tooltips?.dialogue !== false,
-    },
-    combatAnimations: data.combatAnimations !== false,
-    dialogueTextSpeed: textSpeed,
-    showNowPlayingMusic: data.showNowPlayingMusic !== false,
     survival: normalizeSurvivalRun(data.survival),
     progression: normalizeProgression(data.progression),
     createdAt: typeof data.createdAt === 'string' ? data.createdAt : '',
