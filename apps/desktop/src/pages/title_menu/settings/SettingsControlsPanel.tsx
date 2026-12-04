@@ -8,6 +8,7 @@ import {
 } from '../../../constants/ControlConstants';
 import { useControls, useGamepadListener } from '../../../context/GameContext';
 import CommonButton from '../../../components/common/CommonButton';
+import CommonKeycap from '../../../components/common/CommonKeycap';
 import SettingsGroup from '../../../components/common/SettingsGroup';
 import SettingsRow from '../../../components/common/SettingsRow';
 import { formatControlKey, isInputShared, normalizeControlKeys } from '../../../utils/controlUtils';
@@ -17,16 +18,23 @@ import type { SettingsPanelProps } from './types';
 /** Device a pending rebinding is waiting for. */
 type RebindingDevice = 'keyboard' | 'gamepad';
 
-/** Badge shaped like a key cap. */
+/**
+ * Badge shaped like a key cap — a full-size, frameless dark key. The active lavender finish is
+ * the hover reward (and the listening state itself), matching the button language of the sheet.
+ */
 function KeyCap({ variant = 'default', children }: { variant?: 'default' | 'listening' | 'empty' | 'conflict'; children: ReactNode }) {
     const variantStyles = {
-        default: 'border-game border-galatime-primary/50 text-galatime-accent',
-        listening: 'animate-pulse border-game border-galatime-accent bg-galatime-primary/20 text-galatime-accent',
-        empty: 'border-game border-dashed border-galatime-lineStrong text-galatime-inkFaint',
-        conflict: 'border-game border-galatime-error/70 text-galatime-error',
+        default: 'bg-galatime-dark text-galatime-ink group-hover:bg-galatime-accent group-hover:text-galatime-dark',
+        listening: 'animate-pulse bg-galatime-accent text-galatime-dark',
+        empty: 'bg-galatime-dark text-galatime-inkFaint group-hover:bg-galatime-accent group-hover:text-galatime-dark',
+        conflict: 'bg-galatime-error text-white',
     } as const;
 
-    return <kbd className={`min-w-16 px-3 py-1 text-center ${variantStyles[variant]}`}>{children}</kbd>;
+    return (
+        <CommonKeycap className={`w-auto border-0 px-3 ${variantStyles[variant]}`}>
+            {children}
+        </CommonKeycap>
+    );
 }
 
 export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
@@ -90,7 +98,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
 
     //region — Render
     return (
-        <div className="pt-1">
+        <div>
             {/* Controls List — comes from the registry, so a new control is listed as soon as it is declared. */}
             <SettingsGroup title={t('settings.groups.bindings')} count={CONTROL_DEFINITIONS.length}>
                 {CONTROL_DEFINITIONS.map((definition) => {
@@ -124,7 +132,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                         variant="ghost"
                                         onPress={() => toggle('gamepad')}
                                         aria-label={t('settings.controls.changeButton', { label: t(definition.label) })}
-                                        className="group gap-2 px-0 border-0 normal-case tracking-normal"
+                                        className="group gap-2 border-0 bg-transparent px-0 normal-case tracking-normal"
                                     >
                                         {isListening('gamepad') ? (
                                             <KeyCap variant="listening">{t('settings.controls.listeningGamepad')}</KeyCap>
@@ -147,7 +155,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                         variant="ghost"
                                         onPress={() => toggle('keyboard')}
                                         aria-label={t('settings.controls.changeKey', { label: t(definition.label) })}
-                                        className="group gap-2 px-0 border-0 normal-case tracking-normal"
+                                        className="group gap-2 border-0 bg-transparent px-0 normal-case tracking-normal"
                                     >
                                         {isListening('keyboard') ? (
                                             <KeyCap variant="listening">{t('settings.controls.listening')}</KeyCap>

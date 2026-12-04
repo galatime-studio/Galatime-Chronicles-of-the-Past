@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../../controllers/audioController';
 import { UnknownIcon } from '../../../assets/GalatimeIcon';
-import { LogOutIcon } from '../../../assets/GalatimeSettingsIcon';
 
 export type SettingsTab = 'game' | 'controls' | 'display' | 'sound' | 'language';
 
@@ -65,8 +64,8 @@ export function SettingsSidebar({ activeTab, onChange, labels, exitLabel, onExit
                             className={`absolute left-0 top-0 h-full w-[2px] ${isSelected ? 'bg-galatime-accent' : 'bg-transparent'}`}
                         />
 
-                        <UnknownIcon className="text-sm" />
-                        <span className="flex-1 truncate tracking-[0.15em]">{labels[id]}</span>
+                        <UnknownIcon className="text-2xs" />
+                        <span className="flex-1 truncate text-2xs tracking-[0.15em]">{labels[id]}</span>
                     </button>
                 );
             })}
@@ -79,7 +78,7 @@ export function SettingsSidebar({ activeTab, onChange, labels, exitLabel, onExit
                     onMouseEnter={() => playSfx('hover')}
                     className="mt-auto flex h-[45px] w-full items-center gap-2.5 border-t border-galatime-line px-3 text-left font-custom text-2xs tracking-[0.15em] text-galatime-inkMuted transition-colors duration-150 hover:text-white focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent"
                 >
-                    <LogOutIcon className="text-base" />
+                    <UnknownIcon className="text-2xs" />
                     {exitLabel}
                 </button>
             )}

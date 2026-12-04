@@ -12,19 +12,22 @@ interface SettingsGroupProps {
 }
 
 /**
- * A named block of settings rows with the mockup's header strip: sunken label bar (name +
- * option count) over the bordered row stack.
+ * A named block of settings rows: a darker header strip (name + option count) over the row
+ * stack. Groups sit flush against each other inside the bordered island the page draws, so the
+ * block owns no outer margin, outline or background of its own. The body's bottom divider only
+ * separates the next group — the last one in the island drops it, because the island's own
+ * outline already closes the stack and two outlines must not sit one on top of the other.
  */
 const SettingsGroup: React.FC<SettingsGroupProps> = ({ title, count, children, className = '' }) => (
-    <section className={`mb-8 ${className}`}>
-        <header className="flex h-8 items-center justify-between border-b border-galatime-line bg-galatime-panel px-5">
+    <section className={`group ${className}`}>
+        <header className="flex h-8 items-center justify-between border-b-game border-galatime-lineSoft bg-galatime-panel px-5">
             <h2 className="font-custom text-2xs tracking-[0.16em] text-galatime-inkMuted">{title}</h2>
             {typeof count === 'number' && (
                 <span className="font-custom text-2xs text-galatime-inkFaint">{count}</span>
             )}
         </header>
 
-        <div className="border-b border-galatime-line">
+        <div className="border-b-game border-galatime-lineSoft group-last:border-b-0">
             {children}
         </div>
     </section>

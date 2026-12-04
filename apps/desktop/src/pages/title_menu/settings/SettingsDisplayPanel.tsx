@@ -26,7 +26,7 @@ export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanel
 
     //region — Render
     return (
-        <div className="pt-1">
+        <div>
             <SettingsGroup title={t('settings.groups.output')} count={3}>
                 {/* Fullscreen Toggle */}
                 <SettingsRow title={t('settings.display.fullscreen')}>

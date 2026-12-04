@@ -11,7 +11,7 @@ export function SettingsLanguagePanel({ settings, updateSettings }: SettingsPane
 
     //region — Render
     return (
-        <div className="pt-1">
+        <div>
             <SettingsGroup title={t('settings.groups.locale')} count={1}>
                 <SettingsRow title={t('settings.language.title')}>
                     <CommonSelector

@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGame, DEFAULT_SETTINGS } from '../../context/GameContext';
-import { cloneControlBindings, CONTROL_DEFINITIONS } from '../../constants/ControlConstants';
+import { cloneControlBindings } from '../../constants/ControlConstants';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
 import { playSfx } from '../../controllers/audioController';
 import CommonButton from '../../components/common/CommonButton';
 import DialogueFrame from '../../components/common/DialogueFrame';
-import { CheckIcon, InfoIcon, RotateIcon } from '../../assets/GalatimeSettingsIcon';
+import { UnknownIcon } from '../../assets/GalatimeIcon';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { SettingsSidebar, type SettingsTab } from './settings/SettingsSidebar';
 import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
@@ -93,14 +93,6 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
         language: t('settings.tabs.language'),
     };
 
-    const optionsCount: Record<SettingsTab, number> = {
-        game: 5,
-        controls: CONTROL_DEFINITIONS.length,
-        display: 3,
-        sound: 5,
-        language: 1,
-    };
-
     const panel = {
         game: <SettingsGamePanel settings={gameState.settings} updateSettings={updateSettings} />,
         controls: <SettingsControlsPanel settings={gameState.settings} updateSettings={updateSettings} />,
@@ -119,19 +111,16 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
             <div className="relative z-10 mx-auto flex h-full w-full max-w-[1600px] flex-col px-4 py-4 sm:px-6 sm:py-5">
-                {/* The page wears the shared corner-bracket frame at its very edge. */}
-                <DialogueFrame cornerSize="md" inset="edge" />
-
                 {/* Header — the title carries the folder shortcut; closing lives in the
-                    DONE action at the bottom of the options column. */}
-                <header className="flex shrink-0 items-center border-b border-galatime-line px-2 pb-3">
+                    DONE action at the footer's right edge. */}
+                <header className="flex shrink-0 items-center border-b-game border-galatime-line px-2 pb-3">
                     <SettingsHeaderTitle />
                 </header>
 
                 {/* Body — rail · options · preview */}
-                <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] 2xl:grid-cols-[236px_minmax(0,1fr)_360px]">
+                <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,1fr)_340px]">
                     {/* Rail */}
-                    <div className="flex min-h-0 flex-col border-b border-galatime-line md:border-b-0 md:border-r">
+                    <div className="flex min-h-0 flex-col border-b-game border-galatime-line md:border-b-0 md:border-r md:border-r-game">
                         <SettingsSidebar
                             activeTab={activeTab}
                             onChange={setActiveTab}
@@ -141,64 +130,55 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                         />
                     </div>
 
-                    {/* Options */}
-                    <section className="flex min-h-0 min-w-0 flex-col">
-                        <div className="flex h-9 shrink-0 items-center justify-between border-b border-galatime-line px-5">
-                            <span className="text-2xs tracking-[0.2em] text-galatime-inkMuted">
-                                {labels[activeTab]}
-                            </span>
-                            <span className="text-2xs tracking-[0.14em] text-galatime-inkFaint">
-                                {t('settings.optionsPersisted', { count: optionsCount[activeTab] })}
-                            </span>
-                        </div>
-
-                        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-1">
+                    {/* Options — the group stack floats as one bordered island, set apart from
+                        the rail by the column padding. The island is as tall as its content and
+                        only starts scrolling once the viewport runs out of room. */}
+                    <section className="flex min-h-0 min-w-0 flex-col py-4 pl-4 pr-4 md:pl-6">
+                        <div className="min-h-0 overflow-x-hidden overflow-y-auto border-game border-galatime-line bg-galatime-panelSunken">
                             <AnimatePresence mode="wait">
                                 <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>{panel}</motion.div>
                             </AnimatePresence>
                         </div>
-
-                        {/* Restore strip — the reset action on the left, DONE (the way out) on
-                            the right. The ghost hotkey cap is a packed chip: `w-auto` cancels the
-                            stretched-card default of the right-cap language. */}
-                        <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-t border-galatime-line px-5 py-4">
-                            <CommonButton
-                                variant="ghost"
-                                icon={<RotateIcon className="text-base" />}
-                                hotkey="R"
-                                onPress={() => setConfirmReset(true)}
-                                className="w-auto justify-center px-4 py-1.5 text-xs"
-                            >
-                                {t('settings.restoreDefaults')}
-                            </CommonButton>
-
-                            <CommonButton
-                                variant="primary"
-                                icon={<CheckIcon className="text-base" />}
-                                onPress={onBack}
-                                className="ml-auto px-4 py-1.5 text-xs"
-                            >
-                                {t('settings.done')}
-                            </CommonButton>
-                        </footer>
                     </section>
 
-                    {/* Live preview — the panel itself is on hold: the column keeps only its
-                        header, the empty stage and the helper note. */}
-                    <aside className="hidden min-w-0 flex-col border-l border-galatime-line 2xl:flex">
-                        <div className="flex h-9 shrink-0 items-center justify-between border-b border-galatime-line px-5">
+                    {/* Live preview — a short dialogue in the dialogue's own skin. The line is a
+                        placeholder until real preview dialogue flows through this column. */}
+                    <aside className="hidden min-w-0 flex-col border-l-game border-galatime-line lg:flex">
+                        <div className="flex h-9 shrink-0 items-center border-b-game border-galatime-line px-5">
                             <span className="text-2xs tracking-[0.2em] text-galatime-accent">{t('settings.livePreview')}</span>
-                            <span className="text-2xs tracking-[0.14em] text-galatime-inkFaint">{t('settings.previewCaption')}</span>
                         </div>
 
-                        <div aria-hidden="true" className="mx-5 mt-5 min-h-0 flex-1 bg-galatime-panelSunken outline outline-1 -outline-offset-1 outline-galatime-line" />
-
-                        <div className="flex items-start gap-2 px-5 py-4">
-                            <InfoIcon className="mt-0.5 shrink-0 text-xs text-galatime-inkFaint" />
-                            <p className="text-2xs leading-relaxed tracking-[0.06em] text-galatime-inkMuted">{t('settings.previewNote')}</p>
+                        <div className="flex min-h-0 flex-1 flex-col justify-end p-5">
+                            <div className="relative bg-galatime-dark px-4 py-3">
+                                <DialogueFrame cornerSize="sm" inset="compact" />
+                                <p className="font-custom text-sm leading-relaxed text-white">{t('settings.previewLine')}</p>
+                            </div>
                         </div>
                     </aside>
                 </div>
+
+                {/* Page footer — the sheet's bottom edge: the reset on the left, the way out on
+                    the right. The ghost hotkey cap is a packed chip: `w-auto` cancels the
+                    stretched-card default of the right-cap language. */}
+                <footer className="flex shrink-0 items-center gap-x-6 pt-3">
+                    <CommonButton
+                        variant="ghost"
+                        icon={<UnknownIcon className="text-sm" />}
+                        hotkey="R"
+                        onPress={() => setConfirmReset(true)}
+                        className="w-auto justify-center px-4 py-1.5 text-xs"
+                    >
+                        {t('settings.restoreDefaults')}
+                    </CommonButton>
+                    <CommonButton
+                        variant="primary"
+                        icon={<UnknownIcon className="text-sm" />}
+                        onPress={onBack}
+                        className="ml-auto px-4 py-1.5 text-xs"
+                    >
+                        {t('settings.done')}
+                    </CommonButton>
+                </footer>
             </div>
 
             {/* Confirmation Dialog — Restore Defaults */}

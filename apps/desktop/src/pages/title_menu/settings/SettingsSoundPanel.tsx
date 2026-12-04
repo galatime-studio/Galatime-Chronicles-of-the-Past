@@ -122,10 +122,29 @@ export function SettingsSoundPanel({ settings, updateSettings }: SettingsPanelPr
     //endregion — Helpers
 
     //region — Render
+    /** One volume channel as a row: name + description on the left, the slider on the right. */
+    const volumeRow = (channel: 'master' | 'music' | 'sfx' | 'ambient') => (
+        <SettingsRow
+            key={channel}
+            title={t(`settings.sound.${channel}`)}
+            description={t(`settings.sound.${channel}Description`)}
+        >
+            <CommonSlider
+                title={t(`settings.sound.${channel}`)}
+                titleClassName="hidden"
+                min={0}
+                max={100}
+                value={settings.audio[channel]}
+                onChange={(value) => updateVolume(channel, value)}
+                formatValue={(value) => `${value}%`}
+            />
+        </SettingsRow>
+    );
+
     return (
-        <div className="pt-1">
-            {/* Interface — the now playing card */}
-            <SettingsGroup title={t('settings.groups.interface')} count={1}>
+        <div>
+            {/* Output — the now playing card and the master volume in front of it */}
+            <SettingsGroup title={t('settings.groups.output')} count={2}>
                 <SettingsRow title={t('settings.sound.nowPlaying.title')} description={t('settings.sound.nowPlaying.description')}>
                     <CommonSwitch
                         key={`nowPlaying-${settings.showNowPlayingMusic}`}
@@ -134,23 +153,13 @@ export function SettingsSoundPanel({ settings, updateSettings }: SettingsPanelPr
                         onChange={(checked) => updateSettings({ showNowPlayingMusic: checked })}
                     />
                 </SettingsRow>
+
+                {volumeRow('master')}
             </SettingsGroup>
 
-            {/* Mixing — one slider per channel; the gag card still sneaks in from the corner. */}
-            <SettingsGroup title={t('settings.groups.mixing')} count={4}>
-                {(['master', 'music', 'sfx', 'ambient'] as const).map((channel) => (
-                    <SettingsRow key={channel} title={t(`settings.sound.${channel}`)}>
-                        <CommonSlider
-                            title={t(`settings.sound.${channel}`)}
-                            titleClassName="hidden"
-                            min={0}
-                            max={100}
-                            value={settings.audio[channel]}
-                            onChange={(value) => updateVolume(channel, value)}
-                            formatValue={(value) => `${value}%`}
-                        />
-                    </SettingsRow>
-                ))}
+            {/* Mix — one slider per channel; the gag card still sneaks in from the corner. */}
+            <SettingsGroup title={t('settings.groups.mix')} count={3}>
+                {(['music', 'sfx', 'ambient'] as const).map(volumeRow)}
             </SettingsGroup>
 
             {hint && (

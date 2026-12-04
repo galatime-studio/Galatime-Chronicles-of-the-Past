@@ -857,11 +857,12 @@ img {
    *
    * The row, its title, the value readout and the track live in the `components`
    * cascade layer, which Tailwind emits BEFORE the `utilities` layer. Any utility a
-   * call site passes in `className` (width, gap, title size, â€¦) therefore wins
-   * deterministically - a call site can turn the spread row into a compact group with
-   * `w-fit gap-2` without needing the `!` important suffix. */
+   * call site passes in `className` (width, gap, title size, …) therefore wins
+   * deterministically. The bar design carries a fixed-width track, so the row packs
+   * to its content by default and drops neatly into a settings row's control
+   * cluster; a caller that wants it to span the panel passes `w-full`. */
   .common-slider {
-    @apply flex flex-row items-center w-full gap-4 select-none;
+    @apply flex flex-row items-center w-fit gap-4 select-none;
   }
 
   .common-slider-title {

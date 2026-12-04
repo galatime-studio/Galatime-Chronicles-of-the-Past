@@ -16,7 +16,7 @@ export function SettingsGamePanel({ settings, updateSettings }: SettingsPanelPro
 
     //region — Render
     return (
-        <div className="pt-1">
+        <div>
             {/* Feedback — the on-screen cue toggles */}
             <SettingsGroup title={t('settings.groups.feedback')} count={3}>
                 <SettingsRow title={t('game.settings.fightingTips.title')} description={t('game.settings.fightingTips.description')}>

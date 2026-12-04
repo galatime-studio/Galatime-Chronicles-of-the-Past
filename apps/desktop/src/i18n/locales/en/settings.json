@@ -7,19 +7,15 @@
 		"restoreTitle": "Restore defaults?",
 		"restoreMessage": "All game settings will return to their original values.",
 		"sections": "Sections",
-		"optionsPersisted_one": "{{count}} option · persisted",
-		"optionsPersisted_other": "{{count}} options · persisted",
 		"livePreview": "Live preview",
-		"previewCaption": "Text speed · dialogue",
-		"previewNote": "Text speed governs dialogue, tooltips and the transcript log. Tooltips stay on screen until the target changes.",
+		"previewLine": "TEST",
 		"done": "Done",
 		"groups": {
 			"feedback": "Feedback · on-screen cues",
 			"presentation": "Presentation",
 			"bindings": "Bindings",
 			"output": "Output",
-			"interface": "Interface",
-			"mixing": "Mixing",
+			"mix": "Mix",
 			"locale": "Locale"
 		},
 		"tabs": {
@@ -80,9 +76,13 @@
 		},
 		"sound": {
 			"master": "Master",
+			"masterDescription": "Sets the volume of everything the game plays.",
 			"music": "Music",
+			"musicDescription": "Sets the volume of the soundtrack.",
 			"sfx": "Effects",
+			"sfxDescription": "Sets the volume of combat and interface sounds.",
 			"ambient": "Ambient",
+			"ambientDescription": "Sets the volume of the world's background sounds.",
 			"nowPlaying": {
 				"title": "Now Playing",
 				"description": "Show a card naming the music that just started playing."

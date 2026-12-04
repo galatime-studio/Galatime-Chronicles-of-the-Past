@@ -95,12 +95,6 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
 
             <div className="flex-1" />
 
-            {formatValue ? (
-                <span className="common-slider-value">
-                    {formatValue(displayValue)}
-                </span>
-            ) : null}
-
             <div
                 ref={containerRef}
                 className={`common-slider-track group relative shrink-0 ${DEFAULT_TRACK_CLASS} ${sliderContainerClassName}`}
@@ -148,6 +142,12 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
                     <span className="absolute left-[5px] top-[8px] h-[4px] w-[2px] bg-black/50" />
                 </span>
             </div>
+
+            {formatValue ? (
+                <span className="common-slider-value">
+                    {formatValue(displayValue)}
+                </span>
+            ) : null}
         </div>
     );
 };
