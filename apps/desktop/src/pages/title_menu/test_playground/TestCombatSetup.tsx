@@ -219,19 +219,16 @@ export function TestCombatSetup({
                         <CommonSlider
                             title={t('playground.combat.hour')}
                             titleClassName="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint"
-                            variant="uniform"
                             min={0}
                             max={23}
                             step={1}
                             numBars={12}
-                            barWidth={4}
-                            barGap={5}
-                            maxBarHeight={14}
                             snapToGrid={false}
                             value={hour}
                             onChange={onHourChange}
                             formatValue={(next) => `${String(next).padStart(2, '0')}:00`}
                             className="w-fit gap-2"
+                            sliderContainerClassName="w-40"
                         />
                         <span className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
                             {t(`playground.combat.${timePhaseForHour(hour)}`)}

@@ -6,6 +6,22 @@
 		"restoreDefaults": "Restore Defaults",
 		"restoreTitle": "Restore defaults?",
 		"restoreMessage": "All game settings will return to their original values.",
+		"sections": "Sections",
+		"optionsPersisted_one": "{{count}} option · persisted",
+		"optionsPersisted_other": "{{count}} options · persisted",
+		"livePreview": "Live preview",
+		"previewCaption": "Text speed · dialogue",
+		"previewNote": "Text speed governs dialogue, tooltips and the transcript log. Tooltips stay on screen until the target changes.",
+		"done": "Done",
+		"groups": {
+			"feedback": "Feedback · on-screen cues",
+			"presentation": "Presentation",
+			"bindings": "Bindings",
+			"output": "Output",
+			"interface": "Interface",
+			"mixing": "Mixing",
+			"locale": "Locale"
+		},
 		"tabs": {
 			"game": "Game",
 			"controls": "Controls",

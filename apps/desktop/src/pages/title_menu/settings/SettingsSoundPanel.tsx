@@ -4,6 +4,8 @@ import { setChannelVolume, setMasterVolume } from '../../../controllers/audioCon
 import CommonSlider from '../../../components/common/CommonSlider';
 import CommonSwitch from '../../../components/common/CommonSwitch';
 import CommonPopupCard, { type PopupMode } from '../../../components/common/CommonPopupCard';
+import SettingsGroup from '../../../components/common/SettingsGroup';
+import SettingsRow from '../../../components/common/SettingsRow';
 import type { SettingsPanelProps } from './types';
 
 /** Volume at which the sliders sit on the far right. */
@@ -121,26 +123,36 @@ export function SettingsSoundPanel({ settings, updateSettings }: SettingsPanelPr
 
     //region — Render
     return (
-        <div className="space-y-2">
-            {/* Now Playing Card Toggle */}
-            <CommonSwitch
-                key={`nowPlaying-${settings.showNowPlayingMusic}`}
-                title={t('settings.sound.nowPlaying.title')}
-                description={t('settings.sound.nowPlaying.description')}
-                defaultChecked={settings.showNowPlayingMusic}
-                onChange={(checked) => updateSettings({ showNowPlayingMusic: checked })}
-                showDescription
-                containerClassName="setting-line border-b-game border-galatime-line py-4"
-            />
+        <div className="pt-1">
+            {/* Interface — the now playing card */}
+            <SettingsGroup title={t('settings.groups.interface')} count={1}>
+                <SettingsRow title={t('settings.sound.nowPlaying.title')} description={t('settings.sound.nowPlaying.description')}>
+                    <CommonSwitch
+                        key={`nowPlaying-${settings.showNowPlayingMusic}`}
+                        label={t('settings.sound.nowPlaying.title')}
+                        defaultChecked={settings.showNowPlayingMusic}
+                        onChange={(checked) => updateSettings({ showNowPlayingMusic: checked })}
+                    />
+                </SettingsRow>
+            </SettingsGroup>
 
-            {/* Volume Sliders (master, music, sfx, ambient) */}
-            {(['master', 'music', 'sfx', 'ambient'] as const).map((channel) => (
-                <div key={channel} className="border-b-game border-galatime-line py-4">
-                    <CommonSlider title={t(`settings.sound.${channel}`)} min={0} max={100} value={settings.audio[channel]} onChange={(value) => updateVolume(channel, value)} sliderContainerClassName="w-36 sm:w-48" />
-                </div>
-            ))}
+            {/* Mixing — one slider per channel; the gag card still sneaks in from the corner. */}
+            <SettingsGroup title={t('settings.groups.mixing')} count={4}>
+                {(['master', 'music', 'sfx', 'ambient'] as const).map((channel) => (
+                    <SettingsRow key={channel} title={t(`settings.sound.${channel}`)}>
+                        <CommonSlider
+                            title={t(`settings.sound.${channel}`)}
+                            titleClassName="hidden"
+                            min={0}
+                            max={100}
+                            value={settings.audio[channel]}
+                            onChange={(value) => updateVolume(channel, value)}
+                            formatValue={(value) => `${value}%`}
+                        />
+                    </SettingsRow>
+                ))}
+            </SettingsGroup>
 
-            {/* The sound mixer's sense of humour, sneaking in from the corner. */}
             {hint && (
                 <CommonPopupCard
                     key={hint.seq}

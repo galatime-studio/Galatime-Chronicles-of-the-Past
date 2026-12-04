@@ -77,7 +77,8 @@
 				"description": "Play the attacks, hits and other reactions on the battlefield."
 			},
 			"textSpeed": {
-				"title": "Text Speed"
+				"title": "Text Speed",
+				"description": "Control how fast dialogue and log text appears."
 			}
 		}
 	}

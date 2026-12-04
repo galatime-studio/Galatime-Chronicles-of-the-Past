@@ -8,33 +8,24 @@ interface CommonSliderProps {
     onChange: (value: number) => void;
     /** Called when the user releases the slider with the final value. */
     onValueCommitted?: (value: number) => void;
+    /** Number of segments the track is divided into; also the count of internal grid ticks. */
     numBars?: number;
+    /** Snap the dragged value to the `numBars` grid points (0%, 10%, …, 100%). */
     snapToGrid?: boolean;
+    /** Extra classes for the whole row. */
     className?: string;
-    /** Extra classes for the slider track (e.g. margins). The width is computed from bars + gaps. */
+    /** Extra classes for the track area (e.g. width overrides). */
     sliderContainerClassName?: string;
-    /** Height in px of the first (shortest) bar. */
-    baseHeight?: number;
-    /** Height in px of the last (tallest) bar. */
-    maxBarHeight?: number;
-    /** Width in px of each bar. */
-    barWidth?: number;
-    /** Distance in px between each bar. */
-    barGap?: number;
+    /** Step used for keyboard and non-snapped values. */
     step?: number;
-    /**
-     * Shape of the beads. `ramp` grows them from `baseHeight` up to `maxBarHeight`;
-     * `uniform` keeps every bead at the same height, so the track reads as one segmented bar.
-     */
-    variant?: CommonSliderVariant;
     /** Extra classes for the title label. */
     titleClassName?: string;
     /** Optional formatter for the current value; when provided, the value is shown next to the slider. */
     formatValue?: (value: number) => string;
 }
 
-/** Bead shapes the slider can draw. */
-export type CommonSliderVariant = 'ramp' | 'uniform';
+/** Track length matching the mockup (300×20); call sites can override through `sliderContainerClassName`. */
+const DEFAULT_TRACK_CLASS = 'h-[20px] w-[300px] max-w-full';
 
 const CommonSlider: React.FC<CommonSliderProps> = ({
     title,
@@ -47,31 +38,13 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
     snapToGrid = true,
     className = '',
     sliderContainerClassName = '',
-    baseHeight = 12,
-    maxBarHeight = 40,
-    barWidth = 6,
-    barGap = 10,
     step = 1,
-    variant = 'ramp',
     titleClassName = '',
     formatValue,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [dragValue, setDragValue] = useState<number | null>(null);
-
-    // A largura da track é definida pelas próprias barras, para que a área
-    // clicável coincida sempre com o que se vê (sem espaço vazio entre beads).
-    const trackWidth = numBars * barWidth + (numBars - 1) * barGap;
-
-    const bars = Array.from({ length: numBars }, (_, i) => {
-        if (variant === 'uniform') {
-            // Todos os beads mantêm a mesma altura.
-            return maxBarHeight;
-        }
-        const height = baseHeight + (maxBarHeight - baseHeight) * (i / (numBars - 1));
-        return Math.round(height / step) * step;
-    });
 
     const handleMove = useCallback((clientX: number) => {
         if (!containerRef.current) return;
@@ -114,12 +87,6 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
     const displayValue = dragValue !== null ? dragValue : value;
     const percentage = Math.max(0, Math.min(100, ((displayValue - min) / (max - min)) * 100));
 
-    // 0% = nenhuma barra; 100% = todas as barras.
-    // Cada barra acrescenta exatamente 1 / numBars da escala.
-    const activeBars = percentage <= 0
-        ? 0
-        : Math.min(numBars, Math.ceil((percentage / 100) * numBars));
-
     return (
         <div className={`common-slider ${className}`}>
             <span className={`common-slider-title ${titleClassName}`}>
@@ -136,8 +103,7 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
 
             <div
                 ref={containerRef}
-                className={`common-slider-track group ${sliderContainerClassName}`}
-                style={{ width: `${trackWidth}px`, height: `${maxBarHeight}px` }}
+                className={`common-slider-track group relative shrink-0 ${DEFAULT_TRACK_CLASS} ${sliderContainerClassName}`}
                 role="slider"
                 tabIndex={0}
                 aria-label={title}
@@ -155,25 +121,32 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
                 onPointerCancel={() => { setIsDragging(false); setDragValue(null); }}
                 onKeyDown={onKeyDown}
             >
-                <div
-                    className="absolute inset-x-0 flex items-center pointer-events-none"
-                    style={{ height: `${maxBarHeight}px`, gap: `${barGap}px` }}
-                >
-                    {bars.map((h, i) => {
-                        const isActive = i < activeBars;
+                {/* Inset track line the fill and ticks live in */}
+                <div className="pointer-events-none absolute inset-x-0 top-[7px] h-[6px] bg-galatime-track outline outline-1 -outline-offset-1 outline-galatime-line">
+                    {/* Filled portion — health green, exactly as long as the value */}
+                    <div
+                        className="absolute inset-y-0 left-0 bg-galatime-stats-health transition-[width] duration-75"
+                        style={{ width: `${percentage}%` }}
+                    />
 
-                        return (
-                            <div
-                                key={i}
-                                style={{ height: `${h}px`, width: `${barWidth}px` }}
-                                className={`shrink-0 transition-colors duration-150 ${isActive
-                                    ? 'bg-galatime-ink group-hover:bg-white'
-                                    : 'bg-galatime-line'
-                                    }`}
-                            />
-                        );
-                    })}
+                    {/* Internal grid ticks at every snap point */}
+                    {Array.from({ length: numBars - 1 }, (_, i) => (
+                        <span
+                            key={i}
+                            className="absolute top-[1px] h-[4px] w-[1px] bg-black/40"
+                            style={{ left: `${((i + 1) / numBars) * 100}%` }}
+                        />
+                    ))}
                 </div>
+
+                {/* Handle — a lavender tab straddling the fill's end */}
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 h-[20px] w-[12px] bg-galatime-accent outline outline-1 -outline-offset-1 outline-black/50"
+                    style={{ left: `calc(${percentage}% - 6px)` }}
+                >
+                    <span className="absolute left-[5px] top-[8px] h-[4px] w-[2px] bg-black/50" />
+                </span>
             </div>
         </div>
     );

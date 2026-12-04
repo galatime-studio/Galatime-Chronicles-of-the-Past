@@ -49,14 +49,14 @@ export function SettingsHeaderTitle() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
         >
-            <h1 className="relative z-10 pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
+            <h1 className="relative z-10 pl-[0.18em] text-xl uppercase text-white sm:text-2xl">
                 {t('settings.title')}
             </h1>
 
             {/* Positioning shell: kept out of the layout flow so the centred label never
                 shifts while the icon slides in. Its font-size mirrors the title's so the
                 icon scales with it. */}
-            <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-2xl sm:text-3xl">
+            <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-xl sm:text-2xl">
                 <motion.button
                     type="button"
                     aria-label={t('settings.openFolder')}

@@ -5,6 +5,7 @@ import { fetchDialogue } from '../../../controllers/dialogueController';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonInput from '../../../components/common/CommonInput';
 import CommonSwitch from '../../../components/common/CommonSwitch';
+import SettingsRow from '../../../components/common/SettingsRow';
 import { DialogueView } from '../../../components/game/dialogue/DialogueView';
 import { TestDialoguePopup, type TestDialoguePopupTab } from './components/TestDialoguePopup';
 import {
@@ -72,17 +73,16 @@ function RequirementEditor({
 
     if (requirement.kind === 'boolean') {
         return (
-            <CommonSwitch
-                // `CommonSwitch` is uncontrolled, so the key forces it to pick up a
-                // value that changed underneath it.
-                key={`${requirement.path}-${value}`}
-                title={requirement.path}
-                description={usage}
-                defaultChecked={value === 'true'}
-                onChange={(checked) => onChange(checked ? 'true' : 'false')}
-                showDescription
-                containerClassName={`setting-line ${frame}`}
-            />
+            <SettingsRow title={requirement.path} description={usage} className="py-3">
+                {/* `CommonSwitch` is uncontrolled, so the key forces it to pick up a
+                    value that changed underneath it. */}
+                <CommonSwitch
+                    key={`${requirement.path}-${value}`}
+                    label={requirement.path}
+                    defaultChecked={value === 'true'}
+                    onChange={(checked) => onChange(checked ? 'true' : 'false')}
+                />
+            </SettingsRow>
         );
     }
 

@@ -1,50 +1,43 @@
 ﻿import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../controllers/audioController';
-import { SwitchIcon } from '../../assets/GalatimeIcon';
-import CommonTooltip from './CommonTooltip';
 
 interface CommonSwitchProps {
-    /** The title displayed above the switch */
-    title: string;
-    /** Optional description displayed below the switch */
-    description?: string;
-    /** Initial state of the switch */
+    /** Initial state of the switch (uncontrolled — remount with a `key` to re-sync). */
     defaultChecked?: boolean;
     /** Callback function called when the state changes */
     onChange: (checked: boolean) => void;
-    /** Custom class for the main container */
-    containerClassName?: string;
-    /** Custom class for the title text */
-    titleClassName?: string;
-    /** Custom class for the switch icon */
-    switchClassName?: string;
-    /** Custom class for the description text */
-    descriptionClassName?: string;
-    /** Orientation of the switch, either 'horizontal' or 'vertical' */
-    orientation?: 'horizontal' | 'vertical';
-    /** Whether to show the description or not */
-    showDescription?: boolean;
+    /** Whether to print the ON / OFF word before the pill. Defaults to true. */
+    showState?: boolean;
     /** Whether the switch is disabled */
     disabled?: boolean;
+    /** Screen-reader label; the visible title lives in the row around the switch. */
+    label?: string;
+    /** Extra classes on the outer wrapper. */
+    containerClassName?: string;
+    /** Extra classes on the pill button itself. */
+    switchClassName?: string;
 }
 
+/**
+ * The pixel pill toggle from the settings mockup, generalised.
+ *
+ * It is a pure control: the row's title/description belong to the caller (see `SettingsRow`),
+ * while the switch itself is just the optional state word + the pill. The pill follows the
+ * framed surface language — lavender filled with a dark knob and etched notches when on, a
+ * sunken panel with a 1px hairline outline when off, and a dimmed variant when disabled.
+ */
 const CommonSwitch: React.FC<CommonSwitchProps> = ({
-    title,
-    description,
     defaultChecked = false,
     onChange,
-    orientation = 'horizontal',
-    containerClassName = '',
-    titleClassName = '',
-    switchClassName = '',
-    descriptionClassName = '',
-    showDescription = false,
+    showState = true,
     disabled = false,
+    label,
+    containerClassName = '',
+    switchClassName = '',
 }) => {
     const { t } = useTranslation('common');
     const [isChecked, setIsChecked] = useState(defaultChecked);
-    const isHorizontal = orientation === 'horizontal';
 
     const handlePointerDown = () => {
         if (disabled) {
@@ -65,53 +58,63 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
         if (!disabled) playSfx('hover');
     };
 
+    const stateWord = isChecked ? t('switch.on') : t('switch.off');
+
     return (
-        <div
-            className={`select-none ${isHorizontal
-                ? 'flex flex-row items-center justify-between w-full'
-                : 'flex flex-col items-center'
-                } ${containerClassName}`}
-        >
-            {/* Title Section */}
-            <h2
-                className={`text-center ${isHorizontal ? 'text-base text-white' : 'text-galatime-inkMuted text-xl'
-                    } ${titleClassName}`}
-            >
-                {title}
-            </h2>
-
-            {/* Switch + Description wrapper */}
-            <div className={`relative flex flex-col items-center ${isHorizontal ? '' : 'mt-3'}`}>
-                {/* Switch Toggle â€” the description floats above the layout so it is never clipped */}
-                <CommonTooltip
-                    content={description}
-                    disabled={!isHorizontal || !showDescription}
-                    textClassName={descriptionClassName}
+        <div className={`select-none inline-flex items-center gap-3 ${containerClassName}`}>
+            {/* State word */}
+            {showState && (
+                <span
+                    aria-hidden="true"
+                    className={`font-custom text-2xs uppercase tracking-[0.12em] ${disabled
+                        ? 'text-galatime-inkFaint'
+                        : isChecked
+                            ? 'text-galatime-accent'
+                            : 'text-galatime-inkMuted'
+                        }`}
                 >
-                    <div className="flex flex-col items-center">
-                        <button
-                            onClick={handleToggle}
-                            onPointerDown={handlePointerDown}
-                            onMouseEnter={handleMouseEnter}
-                            disabled={disabled}
-                            className={`text-xl focus:outline-none transition-colors duration-150 ${disabled
-                                ? 'text-galatime-line cursor-not-allowed'
-                                : 'text-galatime-inkMuted cursor-pointer hover:text-white'
-                                } ${switchClassName}`}
-                            aria-label={`${t('switch.toggle')} ${title} ${isChecked ? t('switch.off') : t('switch.on')}`}
-                        >
-                            <SwitchIcon checked={isChecked} />
-                        </button>
-                    </div>
-                </CommonTooltip>
+                    {stateWord}
+                </span>
+            )}
 
-                {/* Description Section â€” vertical layouts keep the text inline */}
-                {!isHorizontal && showDescription && description && (
-                    <div className={`mt-1 text-galatime-accent text-2xs text-center max-w-md ${descriptionClassName}`}>
-                        {description}
-                    </div>
+            {/* Pill */}
+            <button
+                type="button"
+                role="switch"
+                aria-checked={isChecked}
+                aria-label={label ? `${t('switch.toggle')} ${label}` : undefined}
+                onClick={handleToggle}
+                onPointerDown={handlePointerDown}
+                onMouseEnter={handleMouseEnter}
+                disabled={disabled}
+                className={`relative h-[22px] w-[46px] shrink-0 cursor-pointer transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-galatime-accent ${disabled
+                    ? 'cursor-not-allowed bg-galatime-panel outline outline-1 -outline-offset-1 outline-galatime-line/25'
+                    : isChecked
+                        ? 'bg-galatime-accent'
+                        : 'bg-galatime-panel outline outline-1 -outline-offset-1 outline-galatime-line'
+                    } ${switchClassName}`}
+            >
+                {/* Etched track notches — only visible on the filled (on) state */}
+                {isChecked && !disabled && (
+                    <span aria-hidden="true" className="pointer-events-none absolute left-[6px] top-[9px] h-[4px] w-[2px] bg-black/20" />
                 )}
-            </div>
+
+                {/* Knob — 16×14, 3px inset from each end, glides between them */}
+                <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-[4px] h-[14px] w-[16px] transition-all duration-150 ${isChecked ? 'left-[27px]' : 'left-[3px]'} ${disabled
+                        ? 'bg-galatime-line'
+                        : isChecked
+                            ? 'bg-galatime-panel'
+                            : 'bg-galatime-panelLabel'
+                        }`}
+                >
+                    {/* Center notch on the knob while on (mirrors the mockup's etched pair) */}
+                    {isChecked && !disabled && (
+                        <span className="absolute left-[7px] top-[5px] h-[4px] w-[2px] bg-black/20" />
+                    )}
+                </span>
+            </button>
         </div>
     );
 };

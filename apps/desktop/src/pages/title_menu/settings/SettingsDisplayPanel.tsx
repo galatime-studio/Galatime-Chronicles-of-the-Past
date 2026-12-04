@@ -11,6 +11,8 @@ import {
 import CommonSelector from '../../../components/common/CommonSelector';
 import CommonSlider from '../../../components/common/CommonSlider';
 import CommonSwitch from '../../../components/common/CommonSwitch';
+import SettingsGroup from '../../../components/common/SettingsGroup';
+import SettingsRow from '../../../components/common/SettingsRow';
 import type { SettingsPanelProps } from './types';
 
 export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanelProps) {
@@ -24,43 +26,50 @@ export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanel
 
     //region — Render
     return (
-        <div className="space-y-2">
-            {/* Fullscreen Toggle */}
-            <CommonSwitch
-                title={t('settings.display.fullscreen')}
-                defaultChecked={settings.display.fullscreen}
-                onChange={(checked) => updateDisplay({ fullscreen: checked })}
-                containerClassName="setting-line border-b-game border-galatime-line py-4"
-            />
+        <div className="pt-1">
+            <SettingsGroup title={t('settings.groups.output')} count={3}>
+                {/* Fullscreen Toggle */}
+                <SettingsRow title={t('settings.display.fullscreen')}>
+                    <CommonSwitch
+                        key={`fullscreen-${settings.display.fullscreen}`}
+                        label={t('settings.display.fullscreen')}
+                        defaultChecked={settings.display.fullscreen}
+                        onChange={(checked) => updateDisplay({ fullscreen: checked })}
+                    />
+                </SettingsRow>
 
-            {/* Image Rendering Selector */}
-            <CommonSelector
-                title={t('settings.display.imageRendering')}
-                items={IMAGE_RENDERING_OPTIONS}
-                defaultId={settings.display.imageRendering}
-                onChange={(item) => updateDisplay({ imageRendering: item.id as ImageRenderingMode })}
-                orientation="horizontal"
-                showDescription
-                ns="settings"
-                containerClassName="setting-line border-b-game border-galatime-line py-4"
-                optionsWidthClassName="w-20 flex-none"
-            />
+                {/* Image Rendering Selector — each mode keeps its tooltip description. */}
+                <SettingsRow title={t('settings.display.imageRendering')}>
+                    <CommonSelector
+                        title={t('settings.display.imageRendering')}
+                        titleClassName="hidden"
+                        items={IMAGE_RENDERING_OPTIONS}
+                        defaultId={settings.display.imageRendering}
+                        onChange={(item) => updateDisplay({ imageRendering: item.id as ImageRenderingMode })}
+                        orientation="horizontal"
+                        showDescription
+                        ns="settings"
+                        containerClassName="w-auto justify-end gap-2"
+                        optionsWidthClassName="w-24 flex-none"
+                    />
+                </SettingsRow>
 
-            {/* Render Scale Slider */}
-            <div className="border-b-game border-galatime-line py-4">
-                <CommonSlider
-                    title={t('settings.display.scale')}
-                    min={RENDER_SCALE_MIN}
-                    max={RENDER_SCALE_MAX}
-                    step={RENDER_SCALE_STEP}
-                    numBars={10}
-                    value={draftScale}
-                    onChange={(val) => setDraftScale(val)}
-                    onValueCommitted={(val) => updateDisplay({ renderScale: val })}
-                    formatValue={(val) => `${val}%`}
-                    sliderContainerClassName="w-36 sm:w-48"
-                />
-            </div>
+                {/* Render Scale Slider — commits when the drag is released. */}
+                <SettingsRow title={t('settings.display.scale')} description={t('settings.display.scaleDescription')}>
+                    <CommonSlider
+                        title={t('settings.display.scale')}
+                        titleClassName="hidden"
+                        min={RENDER_SCALE_MIN}
+                        max={RENDER_SCALE_MAX}
+                        step={RENDER_SCALE_STEP}
+                        numBars={10}
+                        value={draftScale}
+                        onChange={(val) => setDraftScale(val)}
+                        onValueCommitted={(val) => updateDisplay({ renderScale: val })}
+                        formatValue={(val) => `${val}%`}
+                    />
+                </SettingsRow>
+            </SettingsGroup>
         </div>
     );
     //endregion — Render
