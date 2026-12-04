@@ -4,7 +4,7 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                custom: ['"PixelifySans.ttf"', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
+                custom: ['"macs Minecraft.ttf"', '"Trebuchet MS"', '"Segoe UI"', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
             },
             colors: {
                 // The game's light ink. Overrides Tailwind's pure `white` for the

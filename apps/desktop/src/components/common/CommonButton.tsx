@@ -17,12 +17,22 @@ interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
      */
     selected?: boolean;
     /**
-     * The key that presses this button, drawn as a cap pinned to the right edge (combat card
-     * language). The button stretches to hold it, and the cap reacts to the button's own
-     * states — outline at rest, filled on hover, inverted while held `selected` or pressed —
-     * so it never needs its own hover handling. Pass the key already spelled (`Q`, `Enter`).
+     * The key that presses this button, drawn as a cap pinned to an edge (combat card
+     * language). The cap reacts to the button's own states — outline at rest, filled on
+     * hover, inverted while held `selected` or pressed — so it never needs its own hover
+     * handling. Pass the key already spelled (`Q`, `Enter`).
      */
     hotkey?: string;
+    /** Which edge carries the cap. Default `right`; the left cap rides just ahead of the label. */
+    hotkeySide?: 'left' | 'right';
+    /** Extra utilities for the cap itself — per-site sizing beats the layered defaults. */
+    hotkeyClassName?: string;
+    /**
+     * The bound key is physically down (resolve it with `useControlHeld`): the button holds
+     * the same solid block its `:active` paints for the pointer, for exactly as long as the
+     * key is down. A disabled button never lights up — the CSS guards on `:not(:disabled)`.
+     */
+    pressed?: boolean;
     onPress?: () => void;
     className?: string;
     /** Optional icon rendered alongside the label. Renders icon-only when there is no label at all. */
@@ -61,7 +71,10 @@ const CommonButton: React.FC<CommonButtonProps> = ({
     variant = 'primary',
     size = 'md',
     selected = false,
+    pressed = false,
     hotkey,
+    hotkeySide = 'right',
+    hotkeyClassName,
     type = 'button',
     onPress,
     className = '',
@@ -301,7 +314,7 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                 onMouseEnter?.(event);
             }}
             disabled={disabled}
-            className={resolveButtonClasses({ variant, size, className, icon, children, selected, hotkey: Boolean(hotkey) })}
+            className={resolveButtonClasses({ variant, size, className, icon, children, selected, pressed, hotkey: Boolean(hotkey), hotkeySide })}
             {...props}
         >
             {framed && !selected && (
@@ -316,7 +329,11 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                     className="common-button-particles pointer-events-none absolute -inset-7 z-20"
                 />
             )}
-            <span className="relative z-10 inline-flex min-w-0 items-center gap-2">
+            {hotkey && hotkeySide === 'left' && (
+                /* A left cap rides just ahead of the label — the packed chip language. */
+                <CommonKeycap aria-hidden className={`common-button-keycap ${hotkeyClassName ?? ''}`}>{hotkey}</CommonKeycap>
+            )}
+            <span className="common-button-content relative z-10 inline-flex min-w-0 items-center gap-2">
                 {icon && iconPosition === 'left' && (
                     <span className="inline-flex shrink-0 items-center">{icon}</span>
                 )}
@@ -327,8 +344,8 @@ const CommonButton: React.FC<CommonButtonProps> = ({
             </span>
             {/* The key that presses the button, at the quiet right edge. Its look is
                 owned by CSS off the button's own hover/selected/active states. */}
-            {hotkey && (
-                <CommonKeycap aria-hidden className="common-button-keycap">{hotkey}</CommonKeycap>
+            {hotkey && hotkeySide !== 'left' && (
+                <CommonKeycap aria-hidden className={`common-button-keycap ${hotkeyClassName ?? ''}`}>{hotkey}</CommonKeycap>
             )}
         </button>
     );

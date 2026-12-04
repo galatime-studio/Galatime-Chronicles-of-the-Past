@@ -441,8 +441,8 @@
 }
 
 @font-face {
-  font-family: "PixelifySans.ttf";
-  src: url("/fonts/PixelifySans.ttf") format('truetype');
+  font-family: "macs Minecraft.ttf";
+  src: url("/fonts/macs Minecraft.ttf") format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -547,7 +547,7 @@ body,
 
 body {
   margin: 0;
-  font-family: "PixelifySans.ttf", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "macs Minecraft.ttf", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   line-height: var(--font-leading, 1.15);
   overflow-y: auto;
   overflow-x: hidden;
@@ -754,6 +754,13 @@ img {
     @apply border-galatime-dark bg-galatime-accent text-galatime-dark;
   }
 
+  /* Keyboard press (hooks/useControlHeld): while the bound key is physically down the
+   * button paints exactly its pointer-active block, and reverts on the keyup. */
+  .common-button-ghost.common-button-pressed:not(:disabled),
+  .common-button-outline.common-button-pressed:not(:disabled) {
+    @apply border-galatime-dark bg-galatime-accent text-galatime-dark;
+  }
+
   /* The corner frame rides the framed variants' own pointer/keyboard states: it
    * fades in when the button is hovered or focused and hides again the instant the
    * block fills solid on press, so the two cues never overlap. */
@@ -775,6 +782,12 @@ img {
     opacity: 0;
   }
 
+  /* A held key presses the block like the pointer does, so the frame hides with it. */
+  .common-button-ghost.common-button-pressed:not(:disabled) .common-button-frame,
+  .common-button-outline.common-button-pressed:not(:disabled) .common-button-frame {
+    opacity: 0;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .common-button-ghost .common-button-frame,
     .common-button-outline .common-button-frame {
@@ -782,14 +795,20 @@ img {
     }
   }
 
-  /* Right-edge key cap (the combat card language). The button stretches and spaces
-   * its parts apart so the cap sits at the far edge. The cap is a plain CommonKeycap;
-   * these rules retint it to the button's OWN states — an outline at rest, its
-   * lavender fill on hover/focus, and an inverted dark cap with a lavender glyph while
-   * held selected or pressed — so a call site never wires the cap's hover itself. They
-   * are scoped under .common-button-hotkey so they outrank the base .common-keycap. */
-  .common-button-hotkey {
+  /* Edge key cap (the combat card language). A right cap — the default — stretches
+   * the button and spaces its parts apart so the cap sits at the far edge; a left cap
+   * stays a packed chip and just rides a small margin ahead of the label. The cap is
+   * a plain CommonKeycap; these rules retint it to the button's OWN states — an
+   * outline at rest, its lavender fill on hover/focus, and an inverted dark cap with
+   * a lavender glyph while held selected or pressed — so a call site never wires the
+   * cap's hover itself. They are scoped under .common-button-hotkey so they outrank
+   * the base .common-keycap. */
+  .common-button-hotkey-right {
     @apply w-full justify-between;
+  }
+
+  .common-button-hotkey-left .common-button-keycap {
+    @apply mr-1.5;
   }
 
   .common-button-hotkey .common-button-keycap {
@@ -804,6 +823,7 @@ img {
   /* Selected wins over hover on the tie (same specificity, later in the sheet); the
    * solid pressed block inverts the cap the same way. */
   .common-button-hotkey.common-button-selected:not(:disabled) .common-button-keycap,
+  .common-button-hotkey.common-button-pressed:not(:disabled) .common-button-keycap,
   .common-button-hotkey:not(:disabled):active .common-button-keycap {
     @apply border-transparent bg-galatime-dark text-galatime-accent;
   }
@@ -899,6 +919,18 @@ img {
    the button's own clicks. `!important` also beats the engine's inline style. */
 .common-button-particles canvas {
   pointer-events: none !important;
+}
+
+/* Anchor mode for `.common-button`: the content span covers the whole button box
+   instead of hugging its content, so a child positioned `absolute` pins to the
+   button's own edges (a bag tile's corner badge, for example) rather than to the
+   icon it hugs. Unlayered on purpose: the span carries its own `relative` and
+   `inline-flex` utilities, which would beat this rule from `@layer components` —
+   unlayered author styles win over every Tailwind layer. */
+.common-button-anchor > .common-button-content {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
 }
 
 @layer base {

@@ -8,6 +8,8 @@ import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
 import { useCursorTooltip } from '../../../../hooks/useCursorTooltip';
+import { useControlHeld } from '../../../../hooks/useControlHeld';
+import type { ControlId } from '../../../../constants/ControlConstants';
 
 import type { CombatMovementWeapon } from './CombatHUD';
 
@@ -53,6 +55,8 @@ interface ExtraMovementCardProps {
     disabledReason?: string;
     /** Key that presses this card, spelled as a key cap (`Q`, `E`); omitted when unbound. */
     hotkey?: string | null;
+    /** The control behind that key, so a held key can paint the card pressed. */
+    controlId?: ControlId | null;
     className?: string;
 }
 
@@ -69,6 +73,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     disabled = false,
     disabledReason,
     hotkey,
+    controlId,
     className = "",
 }) => {
     const { t } = useTranslation('combat');
@@ -79,7 +84,11 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         && !weapon.indestructible
         && weapon.durability != null
         && weapon.durability < BREAK_WARNING_DURABILITY;
-    /** Hover traces the frame and fills the keycap; being aimed draws the row solid instead. */
+    /** Hover traces the frame and fills the keycap; being aimed draws the row solid instead.
+     *  The card's own key counts as an aim for as long as it is physically down, so a
+     *  keyboard press lights the card the way the pointer's click does. */
+    const pressed = useControlHeld(controlId) && !disabled;
+    const aimed = selected || pressed;
     const highlighted = isHovered || selected;
 
     const { reference, track, release, setAnchorElement } = useCursorTooltip();
@@ -100,7 +109,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     // inverted — the same treatment the skill cards take when aimed.
     const toneClass = aboutToBreak && !disabled
         ? 'bg-galatime-error/10 text-galatime-error outline-galatime-error animate-pulse motion-reduce:animate-none'
-        : selected
+        : aimed
             ? 'bg-galatime-accent text-galatime-dark outline-galatime-accent'
             : disabled
                 ? 'bg-galatime-panelSunken text-galatime-inkFaint outline-galatime-line'
@@ -139,18 +148,18 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
             title={disabled ? disabledReason : undefined}
             className={`group relative flex w-full items-center transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
-            <div className={`relative flex h-8 w-full flex-row items-center justify-center gap-2 overflow-hidden px-2 outline-game transition-colors @5xl:h-10 @5xl:gap-2.5 @5xl:px-3 ${toneClass}`}>
+            <div className={`relative flex h-8 w-max max-w-full flex-row items-center justify-center gap-2 overflow-hidden px-2 outline-game transition-colors @5xl:h-10 @5xl:gap-2.5 @5xl:px-3 ${toneClass}`}>
                 <DialogueFrame
                     cornerSize="sm"
                     inset="edge"
-                    className={`transition-opacity duration-300 ${highlighted && !selected ? 'opacity-100' : 'opacity-0'}`}
+                    className={`transition-opacity duration-300 ${highlighted && !aimed ? 'opacity-100' : 'opacity-0'}`}
                 />
 
                 <div className="flex shrink-0 items-center justify-center">
                     <IconComponent className="h-3 w-3 @5xl:h-4 @5xl:w-4" />
                 </div>
 
-                <div className="flex min-w-0 flex-1 items-center truncate text-left font-custom text-xs uppercase leading-none tracking-[0.12em]">
+                <div className="flex min-w-0 items-center truncate text-left font-custom text-xs uppercase leading-none tracking-[0.12em]">
                     {title}
                 </div>
 
@@ -159,7 +168,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                     colour, and the solid aim turns it into a dark cap with a lavender
                     glyph. */}
                 {hotkey && (
-                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-line bg-transparent text-galatime-inkMuted'}`}>
+                    <CommonKeycap className={`h-5 min-w-5 shrink-0 rounded-md px-1 text-2xs transition-colors ${aimed ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-line bg-transparent text-galatime-inkMuted'}`}>
                         {hotkey}
                     </CommonKeycap>
                 )}

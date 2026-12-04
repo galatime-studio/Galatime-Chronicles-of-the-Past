@@ -10,9 +10,10 @@
  * pure ratio keeps the authored 2:1 benchmark at `x2` while letting equal stats
  * read `x1`: attack buffs and defense buffs move the hit by their own share
  * instead of being diluted by the sum, and a frail attacker still scratches an
- * armoured target. The clamp keeps an overwhelming advantage from ballooning a
- * single hit. `attackDefenseFactor` is the exported helper for previews and
- * diagnostics.
+ * armoured target. The clamp is a wide safety net (`0.15` … `5`) for absurd
+ * mismatches only, so a stat gap reads through to the damage instead of being
+ * flattened toward the middle. `attackDefenseFactor` is the exported helper for
+ * previews and diagnostics.
  *
  * `POWER_DIVISOR` is the constant in `CombatConstants` (currently `1`); read it
  * before reasoning about balance — this comment used to hard-code `/5`, which
@@ -152,9 +153,10 @@ export function defenseStat(stats: CombatStats, damageType: DamageType): number 
  * ratio keeps buffs proportional: `+20 ATK` on a `100 ATK` unit always reads
  * `+20%` damage, and `+20 DEF` on a `50 DEF` target always removes the same
  * share. At the authored 2:1 benchmark (`20 ATK` vs `10 DEF`) it reads `x2`;
- * equal stats read `x1`. The clamp keeps a frail attacker above zero and an
- * overwhelming one below the cap. Exported so previews and diagnostics show
- * the same factor.
+ * equal stats read `x1`. The bounds are wide (`0.15` … `5`) so the factor stays
+ * proportional until the mismatch is extreme: a frail attacker still lands, but
+ * a strong attacker against a soft target hits much harder than the old `x3`
+ * ceiling allowed. Exported so previews and diagnostics show the same factor.
  */
 export function attackDefenseFactor(attackValue: number, defenseValue: number): number {
     const attack = Math.max(0, attackValue);
@@ -558,7 +560,7 @@ export interface DamageResult {
     attackValue: number;
     /** Defence stat the action read from the defender. */
     defenseValue: number;
-    /** Soft attack/defense multiplier applied before element and power. */
+    /** Attack/defense multiplier applied before element and power. */
     mitigation: number;
     /** Authored power. */
     power: number;

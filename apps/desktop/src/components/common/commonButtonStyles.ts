@@ -31,8 +31,16 @@ interface ResolveButtonClassesProps {
     children?: unknown;
     /** A framed variant held in its solid (selected/aimed) state instead of only on press. */
     selected?: boolean;
-    /** A key cap is drawn at the right edge (the combat card language). */
+    /**
+     * The bound key is physically down (see `hooks/useControlHeld`): the button paints the
+     * same solid block its `:active` paints for the pointer, for exactly as long as the
+     * key is held. Meaningless on the filled variants, which have no separate active look.
+     */
+    pressed?: boolean;
+    /** A key cap is drawn on an edge of the button (the combat card language). */
     hotkey?: boolean;
+    /** Which edge carries the cap. Default `right` — the left cap rides just ahead of the label. */
+    hotkeySide?: 'left' | 'right';
 }
 
 /**
@@ -58,7 +66,7 @@ export const PARTICLE_COLORS: Record<ButtonVariant, string> = {
  * are then omitted, so it stays a bare centred square sized by its own icon and the
  * call site's classes. Variant colours and every state class still apply.
  */
-export function resolveButtonClasses({ variant, size, className = '', icon, children, selected, hotkey }: ResolveButtonClassesProps): string {
+export function resolveButtonClasses({ variant, size, className = '', icon, children, selected, pressed, hotkey, hotkeySide = 'right' }: ResolveButtonClassesProps): string {
     // An icon with no label is a different control shape: a bare centred square whose
     // size comes from the icon itself plus whatever the call site supplies.
     const isIconOnly = Boolean(icon) && !children;
@@ -70,10 +78,15 @@ export function resolveButtonClasses({ variant, size, className = '', icon, chil
         isIconOnly ? '' : 'common-button-label',
         `common-button-${variant}`,
         isIconOnly ? '' : `common-button-${size}`,
-        // A right-edge key cap stretches the button and pushes the cap to the far side.
+        // The key cap's state rules are scoped under .common-button-hotkey; which edge
+        // carries it decides the layout — a right cap stretches the button and pushes
+        // the cap to the far side, a left cap stays a packed chip.
         hotkey ? 'common-button-hotkey' : '',
+        hotkey ? (hotkeySide === 'left' ? 'common-button-hotkey-left' : 'common-button-hotkey-right') : '',
         // Held-open selection state, only meaningful for the framed variants.
         selected ? 'common-button-selected' : '',
+        // A bound key is physically down: the pointer's active block, held open.
+        pressed ? 'common-button-pressed' : '',
         className,
     ];
 

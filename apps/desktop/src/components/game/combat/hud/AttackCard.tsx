@@ -10,6 +10,8 @@ import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON, MagicalTypeIcon, PhysicalTypeIcon, BuffTypeIcon, DebuffTypeIcon } from '../../../../assets/GalatimeIcon';
 import { useCursorTooltip } from '../../../../hooks/useCursorTooltip';
+import { useControlHeld } from '../../../../hooks/useControlHeld';
+import type { ControlId } from '../../../../constants/ControlConstants';
 
 import { useGame } from '../../../../context/GameContext';
 
@@ -40,6 +42,8 @@ export interface Attack {
     disabledReason?: string;
     /** Key that presses this card, spelled as a key cap (`Q`, `1`); omitted when unbound. */
     hotkey?: string | null;
+    /** The control behind that key, so a held key can paint the card pressed. */
+    controlId?: ControlId | null;
 }
 
 interface AttackCardProps {
@@ -61,6 +65,8 @@ interface AttackCardProps {
     disabledReason?: string;
     /** Key that presses this card, spelled as a key cap (`Q`, `1`); omitted when unbound. */
     hotkey?: string | null;
+    /** The control behind that key, so a held key can paint the card pressed. */
+    controlId?: ControlId | null;
     className?: string;
 }
 
@@ -87,6 +93,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
     disabled = false,
     disabledReason,
     hotkey,
+    controlId,
     className = "",
 }) => {
     const { t } = useTranslation('combat');
@@ -132,6 +139,10 @@ const AttackCard: React.FC<AttackCardProps> = ({
     // whenever the pointer rests on the card or the action is being aimed. The
     // aimed card itself is drawn solid instead: one flat lavender block, dark
     // copy, the keycap inverted — no hover shade, no extra outline, no frame.
+    // The card's own key counts as an aim for as long as it is physically down,
+    // so a keyboard press lights the card the way the pointer's click does.
+    const pressed = useControlHeld(controlId) && !disabled;
+    const aimed = selected || pressed;
     const highlighted = isHovered || selected;
 
     // The card's own description yields to the element bubble so the two hover
@@ -144,7 +155,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
     const stat = (caption: string, value: React.ReactNode, valueClass: string) => (
         <span className="flex flex-col items-start gap-0.5">
-            <span className={`font-custom text-2xs uppercase leading-none tracking-[0.1em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-panelLabel'}`}>
+            <span className={`font-custom text-2xs uppercase leading-none tracking-[0.1em] ${aimed ? 'text-galatime-dark/80' : 'text-galatime-panelLabel'}`}>
                 {caption}
             </span>
             <span className={`font-custom text-xs leading-none tabular-nums ${valueClass}`}>{value}</span>
@@ -179,7 +190,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
             className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
             <div
-                className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${selected ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelCard outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
+                className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${aimed ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelCard outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
             >
                 {/*
                     The dialogue panel drawn small: the same hairline frame and corner
@@ -189,7 +200,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
                 <DialogueFrame
                     cornerSize="sm"
                     inset="edge"
-                    className={`transition-opacity duration-300 ${highlighted && !selected ? 'opacity-100' : 'opacity-0'}`}
+                    className={`transition-opacity duration-300 ${highlighted && !aimed ? 'opacity-100' : 'opacity-0'}`}
                 />
 
                 {/* The skill's own art, bare: no slot frame around it. */}
@@ -228,28 +239,28 @@ const AttackCard: React.FC<AttackCardProps> = ({
                             <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />
                         </div>
 
-                        <span className={`min-w-0 truncate font-custom text-sm leading-none tracking-[0.06em] ${selected ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
+                        <span className={`min-w-0 truncate font-custom text-sm leading-none tracking-[0.06em] ${aimed ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
                             {title}
                         </span>
                     </div>
 
                     {/* The action's own description, one truncated line. */}
                     {description && (
-                        <span className={`min-w-0 truncate font-custom text-2xs leading-none tracking-[0.08em] ${selected ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
+                        <span className={`min-w-0 truncate font-custom text-2xs leading-none tracking-[0.08em] ${aimed ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
                             {description}
                         </span>
                     )}
 
                     <div className="grid grid-cols-[repeat(4,max-content)] items-end gap-x-4 gap-y-1.5 @5xl:gap-x-6">
-                        {stat(t('combat.hud.powerShort'), statValue(power), selected ? 'text-galatime-dark' : 'text-white')}
-                        {stat(t('combat.hud.accuracyShort'), statValue(accuracy, '%'), selected ? 'text-galatime-dark' : 'text-white')}
-                        {stat(t('combat.hud.manaShort'), statValue(mana_cost), selected ? 'text-galatime-dark' : 'text-galatime-stats-manaTo')}
-                        {stat(t('combat.hud.staminaShort'), statValue(stamina_cost), selected ? 'text-galatime-dark' : 'text-galatime-stats-stamina')}
+                        {stat(t('combat.hud.powerShort'), statValue(power), aimed ? 'text-galatime-dark' : 'text-white')}
+                        {stat(t('combat.hud.accuracyShort'), statValue(accuracy, '%'), aimed ? 'text-galatime-dark' : 'text-white')}
+                        {stat(t('combat.hud.manaShort'), statValue(mana_cost), aimed ? 'text-galatime-dark' : 'text-galatime-stats-manaTo')}
+                        {stat(t('combat.hud.staminaShort'), statValue(stamina_cost), aimed ? 'text-galatime-dark' : 'text-galatime-stats-stamina')}
                     </div>
                 </div>
 
                 {/* The kind of action on top, the key that presses the card underneath. */}
-                <div className={`flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3 ${selected ? 'text-galatime-dark' : 'text-galatime-panelLabel'}`}>
+                <div className={`flex shrink-0 flex-col items-end justify-between gap-2 self-stretch @5xl:gap-3 ${aimed ? 'text-galatime-dark' : 'text-galatime-panelLabel'}`}>
                     <div className="flex items-center gap-1 @5xl:gap-2">
                         <TypeIcon className="h-3 w-3" />
                         <span className="font-custom text-2xs leading-none tracking-[0.12em]">
@@ -259,7 +270,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
 
                     {hotkey && (
                         <CommonKeycap
-                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${selected ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-line bg-transparent text-galatime-inkMuted'}`}
+                            className={`pointer-events-none h-5 min-w-5 rounded-md px-1 text-2xs transition-colors ${aimed ? 'border-transparent bg-galatime-dark text-galatime-accent' : highlighted ? '' : 'border-galatime-line bg-transparent text-galatime-inkMuted'}`}
                         >
                             {hotkey}
                         </CommonKeycap>

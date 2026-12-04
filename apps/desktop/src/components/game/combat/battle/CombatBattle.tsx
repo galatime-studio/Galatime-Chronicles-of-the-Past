@@ -17,7 +17,9 @@ import { useTranslation } from 'react-i18next';
 import type { CombatAction, CombatUnit } from '../../../../types/CombatType';
 import { effectiveTimePhase } from '../../../../services/combat/phaseOverride';
 import { useControls } from '../../../../context/GameContext';
+import { useKeyHeld } from '../../../../hooks/useControlHeld';
 import { controlKeyLabel, movementControl, skillControl } from '../../../../utils/combatHotkeys';
+import CommonButton from '../../../common/CommonButton';
 import type { CombatBattleProps } from './CombatBattle.types';
 import { CombatFormationHUD } from '../formation/CombatFormationHUD';
 import { CombatHUD } from '../hud/CombatHUD';
@@ -57,6 +59,10 @@ export function CombatBattle({
 }: CombatBattleProps) {
     const { t } = useTranslation('combat');
     const { controls } = useControls();
+    // The Deselect cancel is hardwired to the physical Escape key in the encounter
+    // (capture-phase, `event.key === 'Escape'`), so the button tracks the key itself,
+    // not a control — a rebound `deny` must not light it.
+    const escHeld = useKeyHeld(['Escape']);
     const turnUnit = useMemo(() => selectTurnUnit(state), [state]);
     // While a step is being narrated the turn has not really moved on yet: the actor keeps
     // the marker and nobody is offered actions until the choreography finishes.
@@ -105,9 +111,12 @@ export function CombatBattle({
     // shown as out of reach, so the HUD can stay on screen without inviting a click.
     const attacks = useMemo(
         () => toAttackCards(hudUnit?.actions ?? [], previews, hudUnit).map((attack, slot) => {
-            // The key a card prints is the one bound to its grid slot in Settings.
-            const hotkey = controlKeyLabel(controls, skillControl(slot));
-            const card = hotkey ? { ...attack, hotkey } : attack;
+            // The key a card prints — and the control that presses it — come from the
+            // card's grid slot in Settings, so a rebound key still answers its card.
+            const control = skillControl(slot);
+            const card = control
+                ? { ...attack, hotkey: controlKeyLabel(controls, control), controlId: control }
+                : attack;
             return playerTurn ? card : { ...card, disabled: true, disabledReason: undefined };
         }),
         [hudUnit, previews, playerTurn, controls],
@@ -116,9 +125,12 @@ export function CombatBattle({
         () => toExtraMovements(hudUnit?.actions ?? [], previews, hudUnit)
             .filter((movement) => showFlee || movement.kind !== 'flee')
             .map((movement) => {
-                // The weapon, bag and universal movements each carry their own key.
-                const hotkey = controlKeyLabel(controls, movementControl(movement.kind));
-                const card = hotkey ? { ...movement, hotkey } : movement;
+                // The weapon, bag and universal movements each carry their own key —
+                // and the control behind it, so a held key can paint the card pressed.
+                const control = movementControl(movement.kind);
+                const card = control
+                    ? { ...movement, hotkey: controlKeyLabel(controls, control), controlId: control }
+                    : movement;
                 return playerTurn ? card : { ...card, disabled: true, disabledReason: undefined };
             }),
         [hudUnit, previews, playerTurn, showFlee, controls],
@@ -167,6 +179,24 @@ export function CombatBattle({
                     tooltipVisible={tooltipVisible}
                     className="h-full"
                 />
+
+                {/* The Deselect floats outside the HUD, over the battlefield's lower-right
+                    corner, so cancelling an aimed action never competes with the deck for
+                    space. It only exists while a selection is pending — the encounter only
+                    hands a cancel down then — and grows to a comfortable size that the
+                    Orders row never had room for. */}
+                {onCancelSelection && (
+                    <CommonButton
+                        variant="outline"
+                        pressed={escHeld}
+                        hotkey={t('combat.escKey')}
+                        hotkeySide="left"
+                        className="absolute right-3 bottom-2.5 z-30"
+                        onPress={onCancelSelection}
+                    >
+                        {t('combat.cancelSelection')}
+                    </CommonButton>
+                )}
             </div>
 
             {/* Combat HUD — the active character's vitals, attacks and movements.
@@ -174,7 +204,7 @@ export function CombatBattle({
                 the player's reserve unit with every action inert. */}
             <div
                 aria-label="Combat actions"
-                className={`shrink-0 border-t border-galatime-line bg-galatime-background px-2 pb-2 pt-1 ${playerTurn ? '' : 'pointer-events-none'}`}
+                className={`shrink-0 border-t border-galatime-line bg-galatime-background ${playerTurn ? '' : 'pointer-events-none'}`}
             >
                 {hudUnit && (
                     <CombatHUD
@@ -195,7 +225,6 @@ export function CombatBattle({
                         selectedActionId={pendingActionId}
                         onAttackClick={(attack) => emitAction(String(attack.id), onActionSelect)}
                         onExtraMovementClick={(movement) => emitAction(movement.id, onExtraMovementSelect)}
-                        onCancelSelection={onCancelSelection}
                     />
                 )}
             </div>

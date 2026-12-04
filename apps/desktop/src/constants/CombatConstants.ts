@@ -172,16 +172,20 @@ export const ATTACK_DEFENSE_WEIGHT = 1;
  *
  * A frail attacker facing a wall still scratches it instead of rounding to
  * nothing; the floor keeps that scratch proportional to the action's power.
+ * Kept low on purpose: a stat gap should read through to the damage, so the
+ * floor only catches the worst mismatches.
  */
-export const ATTACK_DEFENSE_MIN_FACTOR = 0.25;
+export const ATTACK_DEFENSE_MIN_FACTOR = 0.15;
 
 /**
  * Upper bound of the attack/defense factor.
  *
  * An overwhelming attack advantage cannot balloon a single hit without bound.
- * Low-defense mobs still take a heavy hit, but not an uncapped one.
+ * Low-defense mobs still take a heavy hit, but not an uncapped one. Kept high
+ * on purpose: the cap is a safety net for absurd gaps, not a ceiling that
+ * flattens the strong end of the curve.
  */
-export const ATTACK_DEFENSE_MAX_FACTOR = 3;
+export const ATTACK_DEFENSE_MAX_FACTOR = 5;
 
 /** Defence is clamped before the mitigation ratio, so it can never be zero. */
 export const MINIMUM_DEFENSE = 1;

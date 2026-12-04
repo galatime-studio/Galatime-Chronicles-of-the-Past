@@ -32,6 +32,7 @@ import CommonImage from '@/components/common/CommonImage';
 import CommonTooltip from '@/components/common/CommonTooltip';
 import DialogueFrame from '@/components/common/DialogueFrame';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useControlHeld } from '@/hooks/useControlHeld';
 import { useControls, useControlListener } from '@/context/GameContext';
 import { controlKeyLabel } from '@/utils/combatHotkeys';
 
@@ -465,6 +466,10 @@ export function CombatInventoryPopup({
     // Only the primary action is bound; Drop has no key of its own.
     const { controls } = useControls();
     const useHotkey = controlKeyLabel(controls, 'useItem');
+    // The action button reads as pressed while its key is physically down, the
+    // same cue a held pointer gives it. A disabled action stays quiet (the
+    // pressed look is guarded on `:not(:disabled)` in the button's own CSS).
+    const useItemHeld = useControlHeld('useItem');
     useControlListener({
         useItem: () => {
             if (!primaryDisabled) handlePrimary();
@@ -629,31 +634,33 @@ export function CombatInventoryPopup({
                                                     onPress={() => setSelectedKey((current) => (
                                                         current === entry.key ? null : entry.key
                                                     ))}
-                                                    className="aspect-square p-0"
+                                                    className="common-button-anchor aspect-square p-0"
                                                 >
-                                                    <span className="relative inline-flex">
-                                                        <CommonImage
-                                                            src={entryIconSrc(entry)}
-                                                            alt=""
-                                                            fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                                                            className="h-9 w-9"
-                                                        />
-                                                        {entry.kind === 'weapon' && entry.weapon.equipped ? (
-                                                            <span className={`absolute -bottom-1 -right-1 text-2xs leading-none ${
-                                                                selected ? 'text-galatime-dark' : 'text-galatime-ink'
-                                                            }`}
-                                                            >
-                                                                {t('combat.inventory.equippedShort')}
-                                                            </span>
-                                                        ) : entry.kind === 'item' ? (
-                                                            <span className={`absolute -bottom-1 -right-1 text-2xs leading-none tabular-nums ${
-                                                                selected ? 'text-galatime-dark' : 'text-galatime-inkMuted'
-                                                            }`}
-                                                            >
-                                                                ×{entry.item.quantity}
-                                                            </span>
-                                                        ) : null}
-                                                    </span>
+                                                    {/* The anchor mode stretches the button's
+                                                        content span over the tile, so the badge
+                                                        pins to the tile's own bottom-right corner
+                                                        (the icon stays centred by the span). */}
+                                                    <CommonImage
+                                                        src={entryIconSrc(entry)}
+                                                        alt=""
+                                                        fallbackSrc={UNKNOWN_ELEMENT_ICON}
+                                                        className="h-9 w-9"
+                                                    />
+                                                    {entry.kind === 'weapon' && entry.weapon.equipped ? (
+                                                        <span className={`absolute bottom-1 right-1.5 text-2xs leading-none ${
+                                                            selected ? 'text-galatime-dark' : 'text-galatime-ink'
+                                                        }`}
+                                                        >
+                                                            {t('combat.inventory.equippedShort')}
+                                                        </span>
+                                                    ) : entry.kind === 'item' ? (
+                                                        <span className={`absolute bottom-1 right-1.5 text-2xs leading-none tabular-nums ${
+                                                            selected ? 'text-galatime-dark' : 'text-galatime-inkMuted'
+                                                        }`}
+                                                        >
+                                                            ×{entry.item.quantity}
+                                                        </span>
+                                                    ) : null}
                                                 </CommonButton>
                                             </CommonTooltip>
                                         );
@@ -666,10 +673,13 @@ export function CombatInventoryPopup({
                         <aside className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pl-1">
                             {selectedEntry ? (
                                 <>
+                                    {/* The display: the sprite fills the plate up to a fixed
+                                        margin, so the glow and the art share the frame
+                                        instead of the art floating small at its centre. */}
                                     <div className="relative flex h-64 shrink-0 items-center justify-center border-game border-galatime-line bg-black/20">
                                         <span
                                             aria-hidden="true"
-                                            className="absolute h-40 w-40 rounded-full blur-2xl"
+                                            className="absolute h-52 w-52 rounded-full blur-2xl"
                                             style={{
                                                 background:
                                                     'radial-gradient(circle, rgba(245,194,74,0.28), transparent 70%)',
@@ -679,7 +689,7 @@ export function CombatInventoryPopup({
                                             src={entryIconSrc(selectedEntry)}
                                             alt=""
                                             fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                                            className="relative h-28 w-28 object-contain"
+                                            className="relative h-52 w-52"
                                         />
                                     </div>
 
@@ -743,6 +753,7 @@ export function CombatInventoryPopup({
                                             size="lg"
                                             disabled={primaryDisabled}
                                             selected={primaryIsUnequip}
+                                            pressed={useItemHeld}
                                             hotkey={useHotkey ?? undefined}
                                             onPress={handlePrimary}
                                             icon={selectedEntry.kind === 'item'
