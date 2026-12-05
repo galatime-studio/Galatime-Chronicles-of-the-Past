@@ -243,6 +243,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     <CommonSlider
                         title={t('game.settings.textSpeed.title')}
                         titleClassName="hidden"
+                        sliderContainerClassName="w-40 sm:w-56"
                         min={DIALOGUE_TEXT_SPEED_MIN}
                         max={DIALOGUE_TEXT_SPEED_MAX}
                         numBars={10}

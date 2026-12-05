@@ -1,0 +1,12 @@
+version: 1
+characters:
+  - id: neven
+    dialogues:
+      - id: dialogue_1
+        segments:
+          - emotion: suspicious
+            lines:
+              - "..."
+          - emotion: relaxed
+            lines:
+              - "..."

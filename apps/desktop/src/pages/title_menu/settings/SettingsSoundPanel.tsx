@@ -132,6 +132,7 @@ export function SettingsSoundPanel({ settings, updateSettings }: SettingsPanelPr
             <CommonSlider
                 title={t(`settings.sound.${channel}`)}
                 titleClassName="hidden"
+                sliderContainerClassName="w-40 sm:w-56"
                 min={0}
                 max={100}
                 value={settings.audio[channel]}

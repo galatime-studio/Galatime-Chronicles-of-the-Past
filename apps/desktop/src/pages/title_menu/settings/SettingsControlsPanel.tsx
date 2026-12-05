@@ -19,19 +19,25 @@ import type { SettingsPanelProps } from './types';
 type RebindingDevice = 'keyboard' | 'gamepad';
 
 /**
- * Badge shaped like a key cap — a full-size, frameless dark key. The active lavender finish is
- * the hover reward (and the listening state itself), matching the button language of the sheet.
+ * Badge shaped like a key cap — at rest a dark key with a thin outline and muted ink.
+ * The lavender fill is the reward for touching the button: hover, press or keyboard
+ * focus all flip to it, so the key always reads as the actionable part of the row.
  */
+const KEYCAP_ACTIVE_FINISH =
+    'group-hover:bg-galatime-accent group-hover:border-galatime-accent group-hover:text-galatime-dark ' +
+    'group-active:bg-galatime-accent group-active:border-galatime-accent group-active:text-galatime-dark ' +
+    'group-focus-visible:bg-galatime-accent group-focus-visible:border-galatime-accent group-focus-visible:text-galatime-dark';
+
 function KeyCap({ variant = 'default', children }: { variant?: 'default' | 'listening' | 'empty' | 'conflict'; children: ReactNode }) {
     const variantStyles = {
-        default: 'bg-galatime-dark text-galatime-ink group-hover:bg-galatime-accent group-hover:text-galatime-dark',
-        listening: 'animate-pulse bg-galatime-accent text-galatime-dark',
-        empty: 'bg-galatime-dark text-galatime-inkFaint group-hover:bg-galatime-accent group-hover:text-galatime-dark',
-        conflict: 'bg-galatime-error text-white',
+        default: `bg-galatime-dark border-galatime-lineMid text-galatime-inkMuted ${KEYCAP_ACTIVE_FINISH}`,
+        listening: 'animate-pulse bg-galatime-accent border-galatime-accent text-galatime-dark',
+        empty: `bg-galatime-dark border-galatime-lineMid text-galatime-inkFaint ${KEYCAP_ACTIVE_FINISH}`,
+        conflict: 'bg-galatime-error border-galatime-error text-white',
     } as const;
 
     return (
-        <CommonKeycap className={`w-auto border-0 px-3 ${variantStyles[variant]}`}>
+        <CommonKeycap className={`w-auto px-3 ${variantStyles[variant]}`}>
             {children}
         </CommonKeycap>
     );

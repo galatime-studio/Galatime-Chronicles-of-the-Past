@@ -19,7 +19,7 @@ interface SettingsGroupProps {
  * outline already closes the stack and two outlines must not sit one on top of the other.
  */
 const SettingsGroup: React.FC<SettingsGroupProps> = ({ title, count, children, className = '' }) => (
-    <section className={`group ${className}`}>
+    <section className={`group/rows ${className}`}>
         <header className="flex h-8 items-center justify-between border-b-game border-galatime-lineSoft bg-galatime-panel px-5">
             <h2 className="font-custom text-2xs tracking-[0.16em] text-galatime-inkMuted">{title}</h2>
             {typeof count === 'number' && (
@@ -27,7 +27,7 @@ const SettingsGroup: React.FC<SettingsGroupProps> = ({ title, count, children, c
             )}
         </header>
 
-        <div className="border-b-game border-galatime-lineSoft group-last:border-b-0">
+        <div className="border-b-game border-galatime-lineSoft group-last/rows:border-b-0">
             {children}
         </div>
     </section>

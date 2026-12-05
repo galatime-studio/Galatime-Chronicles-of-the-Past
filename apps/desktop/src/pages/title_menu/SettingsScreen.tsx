@@ -1,14 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGame, DEFAULT_SETTINGS } from '../../context/GameContext';
 import { cloneControlBindings } from '../../constants/ControlConstants';
+import { formatControlKey, normalizeControlKeys } from '../../utils/controlUtils';
+import {
+    DIALOGUE_CHARACTER_ACTIVE_CLASS,
+    DIALOGUE_MISSING_SPRITE_OPACITY,
+    DIALOGUE_SPRITE_BOX_CLASS,
+} from '../../constants/DialogueConstants';
+import { DIALOGUE_CHARACTER_EXPRESSION_DURATION } from '../../constants/DialogueAnimationConstants';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
 import { playSfx } from '../../controllers/audioController';
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import CommonButton from '../../components/common/CommonButton';
+import CommonImage from '../../components/common/CommonImage';
 import DialogueFrame from '../../components/common/DialogueFrame';
+import GameDialogue from '../../components/game/dialogue/GameDialogue';
 import { UnknownIcon } from '../../assets/GalatimeIcon';
 import { CommonPopup } from '../../components/common/CommonPopup';
+import { pickSettingsPreviewDialogue } from '../../services/settingsPreviewService';
+import { resolveCharacterPortrait } from '../../services/characterPortraitService';
+import type { DialogueSegment } from '../../types/DialogueType';
 import { SettingsSidebar, type SettingsTab } from './settings/SettingsSidebar';
 import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
 import { SettingsControlsPanel } from './settings/SettingsControlsPanel';
@@ -31,6 +44,54 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     const { gameState, setGameState } = useGame();
     const [activeTab, setActiveTab] = useState<SettingsTab>('game');
     const [confirmReset, setConfirmReset] = useState(false);
+    // Every time Settings opens, the column draws a fresh dialogue from a fresh
+    // character: one random pick at mount, nothing more. The viewer drives it —
+    // the box types a beat and holds it on screen until the next advance, exactly
+    // like the game. The sprite wears that beat's expression.
+    const [preview] = useState(() => pickSettingsPreviewDialogue());
+    const [beat, setBeat] = useState(0);
+    const reducedMotion = usePrefersReducedMotion();
+    // The preview box lives inside this wrapper; the keyboard route for the
+    // advance key clicks the panel through it, so the key and the pointer share
+    // one handler and can never disagree about what the next press does.
+    const previewBoxRef = useRef<HTMLDivElement | null>(null);
+
+    const currentSegment = preview
+        ? preview.dialogue.segments[Math.min(beat, preview.dialogue.segments.length - 1)]
+        : null;
+
+    // One beat of the pool becomes one pass of the real box: the lines share a
+    // single text segment, because consecutive segments would run onto the same
+    // line — the box keeps hard line breaks inside one text piece.
+    const beatSegments = useMemo<DialogueSegment[]>(
+        () => (currentSegment ? [{ type: 'text', value: currentSegment.lines.join('\n') }] : []),
+        [currentSegment],
+    );
+
+    // The expression for the current beat; the portrait service falls back to
+    // the resting sprite when an emotion was never drawn, and to null when the
+    // character has no artwork at all.
+    const portrait = useMemo(
+        () => (preview && currentSegment ? resolveCharacterPortrait(preview.character.id, currentSegment.emotion, preview.character.name) : null),
+        [preview, currentSegment],
+    );
+
+    // The cap on the box's edge names the player's own advance binding, exactly
+    // as the dialogue view spells it out in game — keyboard only here, since a
+    // preview is read, not played.
+    const previewAdvanceKey = useMemo(() => {
+        const keyboardCode = gameState.settings.controls.advance?.keyboard?.[0];
+        return keyboardCode ? formatControlKey(keyboardCode) : null;
+    }, [gameState.settings.controls.advance]);
+
+    const advanceBeat = () => {
+        if (preview && beat + 1 < preview.dialogue.segments.length) {
+            setBeat(beat + 1);
+            return;
+        }
+        // The dialogue has been told; pressing on replays it from the first beat.
+        setBeat(0);
+    };
 
     //region — Helpers
     const updateSettings = (patch: Partial<typeof gameState.settings>) => {
@@ -62,6 +123,16 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
             const tag = (event.target as HTMLElement | null)?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
+            // The advance key answers the preview box too: hand the press to the
+            // box's own click handler so one press skips typing, turns a page, or
+            // takes the next beat — never more, exactly like in game.
+            const pressed = normalizeControlKeys([event.code || event.key])[0];
+            if (pressed && gameState.settings.controls.advance?.keyboard?.includes(pressed)) {
+                event.preventDefault();
+                previewBoxRef.current?.querySelector('.dialogue-box')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                return;
+            }
+
             const digit = Number(event.key);
             if (Number.isInteger(digit) && digit >= 1 && digit <= TAB_ORDER.length) {
                 selectTab(TAB_ORDER[digit - 1]);
@@ -81,7 +152,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [activeTab, confirmReset]);
+    }, [activeTab, confirmReset, gameState.settings.controls.advance]);
     //endregion — Keyboard Navigation
 
     //region — Tab Data
@@ -110,15 +181,16 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
-            <div className="relative z-10 mx-auto flex h-full w-full max-w-[1600px] flex-col px-4 py-4 sm:px-6 sm:py-5">
+            <div className="relative z-10 flex h-full w-full flex-col px-4 py-4 sm:px-6 sm:py-5">
                 {/* Header — the title carries the folder shortcut; closing lives in the
                     DONE action at the footer's right edge. */}
                 <header className="flex shrink-0 items-center border-b-game border-galatime-line px-2 pb-3">
                     <SettingsHeaderTitle />
                 </header>
 
-                {/* Body — rail · options · preview */}
-                <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,1fr)_340px]">
+                {/* Body — rail · options · preview. The preview earns a wider share of
+                    the sheet as it grows: 2/5 from lg, half the sheet from xl. */}
+                <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[236px_minmax(0,1fr)_minmax(0,1fr)]">
                     {/* Rail */}
                     <div className="flex min-h-0 flex-col border-b-game border-galatime-line md:border-b-0 md:border-r md:border-r-game">
                         <SettingsSidebar
@@ -141,19 +213,66 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                         </div>
                     </section>
 
-                    {/* Live preview — a short dialogue in the dialogue's own skin. The line is a
-                        placeholder until real preview dialogue flows through this column. */}
+                    {/* Live preview — a miniature of the dialogue view itself: the speaker's
+                        sprite on a stage, the real dialogue box beneath it holding the selected
+                        character's lines. Nothing advances on its own: the viewer turns beats
+                        with clicks or their own advance key, and the choice of who speaks was
+                        made when the screen opened. The old TEST line stays only as the
+                        fallback when the pool cannot be read. */}
                     <aside className="hidden min-w-0 flex-col border-l-game border-galatime-line lg:flex">
                         <div className="flex h-9 shrink-0 items-center border-b-game border-galatime-line px-5">
                             <span className="text-2xs tracking-[0.2em] text-galatime-accent">{t('settings.livePreview')}</span>
                         </div>
 
-                        <div className="flex min-h-0 flex-1 flex-col justify-end p-5">
-                            <div className="relative bg-galatime-dark px-4 py-3">
-                                <DialogueFrame cornerSize="sm" inset="compact" />
-                                <p className="font-custom text-sm leading-relaxed text-white">{t('settings.previewLine')}</p>
+                        {preview && currentSegment ? (
+                            <div className="flex min-h-0 flex-1 flex-col">
+                                {/* Stage — the speaker stands on its bottom edge, right above
+                                    the box, fading to each beat's expression. */}
+                                <div className="relative flex min-h-0 flex-1 items-end justify-center overflow-hidden px-3">
+                                    <div className={`relative w-full max-w-full ${DIALOGUE_SPRITE_BOX_CLASS} ${DIALOGUE_CHARACTER_ACTIVE_CLASS}`}>
+                                        <motion.div
+                                            key={portrait?.url ?? 'missing'}
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            transition={{ duration: DIALOGUE_CHARACTER_EXPRESSION_DURATION }}
+                                            className="h-full w-full"
+                                        >
+                                            {portrait ? (
+                                                <CommonImage src={portrait.url} alt={preview.character.name} className="h-full w-full" />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center" style={{ opacity: DIALOGUE_MISSING_SPRITE_OPACITY }}>
+                                                    <UnknownIcon className="h-2/3 w-2/3 text-white" />
+                                                </div>
+                                            )}
+                                        </motion.div>
+                                    </div>
+                                </div>
+
+                                {/* Box bar — the game's own box, waiting on the viewer.
+                                    Remounting per beat restarts the typewriter with the new
+                                    lines; the tight gutter keeps the prose inside the narrow
+                                    column. */}
+                                <div ref={previewBoxRef} className="relative z-10 flex shrink-0 flex-col items-end px-3 pb-3">
+                                    <GameDialogue
+                                        key={`${preview.dialogue.id}:${beat}`}
+                                        speakerName={preview.character.name}
+                                        segments={beatSegments}
+                                        textSpeed={gameState.settings.dialogueTextSpeed}
+                                        advanceKeyLabel={previewAdvanceKey}
+                                        gutterClassName="px-4"
+                                        reduceMotion={reducedMotion}
+                                        onAdvance={advanceBeat}
+                                    />
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="flex min-h-0 flex-1 flex-col justify-end p-5">
+                                <div className="relative bg-galatime-dark px-4 py-3">
+                                    <DialogueFrame cornerSize="sm" inset="compact" />
+                                    <p className="font-custom text-sm leading-relaxed text-white">{t('settings.previewLine')}</p>
+                                </div>
+                            </div>
+                        )}
                     </aside>
                 </div>
 

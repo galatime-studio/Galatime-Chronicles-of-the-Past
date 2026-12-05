@@ -53,7 +53,7 @@ export function SettingsSidebar({ activeTab, onChange, labels, exitLabel, onExit
                         onClick={() => press(id)}
                         onMouseEnter={() => playSfx('hover')}
                         aria-current={isSelected ? 'page' : undefined}
-                        className={`relative flex h-[45px] w-full items-center gap-2.5 border-b border-galatime-line px-3 text-left font-custom transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent ${isSelected
+                        className={`relative flex h-[45px] w-full items-center gap-2.5 border-b-game border-galatime-line px-3 text-left font-custom transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent ${isSelected
                             ? 'bg-galatime-panelInset text-galatime-accent'
                             : 'text-galatime-inkMuted hover:bg-galatime-panel/60 hover:text-white'
                             }`}
@@ -76,7 +76,7 @@ export function SettingsSidebar({ activeTab, onChange, labels, exitLabel, onExit
                     type="button"
                     onClick={() => { playSfx('click'); onExitGame(); }}
                     onMouseEnter={() => playSfx('hover')}
-                    className="mt-auto flex h-[45px] w-full items-center gap-2.5 border-t border-galatime-line px-3 text-left font-custom text-2xs tracking-[0.15em] text-galatime-inkMuted transition-colors duration-150 hover:text-white focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent"
+                    className="mt-auto flex h-[45px] w-full items-center gap-2.5 border-t-game border-galatime-line px-3 text-left font-custom text-2xs tracking-[0.15em] text-galatime-inkMuted transition-colors duration-150 hover:text-white focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent"
                 >
                     <UnknownIcon className="text-2xs" />
                     {exitLabel}

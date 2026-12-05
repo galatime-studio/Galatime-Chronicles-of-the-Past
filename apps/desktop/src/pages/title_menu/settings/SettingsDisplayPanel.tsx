@@ -59,6 +59,7 @@ export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanel
                     <CommonSlider
                         title={t('settings.display.scale')}
                         titleClassName="hidden"
+                        sliderContainerClassName="w-40 sm:w-56"
                         min={RENDER_SCALE_MIN}
                         max={RENDER_SCALE_MAX}
                         step={RENDER_SCALE_STEP}

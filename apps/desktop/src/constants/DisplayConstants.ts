@@ -46,9 +46,7 @@ export const CSS_IMAGE_RENDERING: Record<ImageRenderingMode, string> = {
 };
 
 /** Render scale is a percentage: 100 renders at native resolution, lower values zoom the world in. */
-export const DEFAULT_RENDER_SCALE = 100;
-
-/**
+export const DEFAULT_RENDER_SCALE = 100;/**
  * The lowest render scale the interface is allowed to use.
  *
  * It is a layout floor, not a taste one. The scale magnifies the interface with a
@@ -66,7 +64,8 @@ export const DEFAULT_RENDER_SCALE = 100;
  * arrangement of a 240px-tall surface that fits a dialogue.
  */
 export const RENDER_SCALE_MIN = 75;
-export const RENDER_SCALE_MAX = 100;
+/** Ceiling of the scale slider: past 100 the interface drops under native size (the world zooms out). */
+export const RENDER_SCALE_MAX = 200;
 export const RENDER_SCALE_STEP = 5;
 
 export interface ImageRenderingOption {
