@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { LimitMode, MoveDirection, OutMode, type Container, type ISourceOptions } from '@tsparticles/engine';
 import { AnimatePresence, motion } from 'framer-motion';
 import CommonButton from './CommonButton';
-import { useModalControls } from '../../context/GameContext';
+import { useGame, useModalControls } from '../../context/GameContext';
+import type { ControlBinding } from '../../constants/ControlConstants';
+import { formatControlKey } from '../../utils/controlUtils';
+import { getGamepadButtonLabel } from '../../utils/gamepadUtils';
 import { createParticleLayer } from '../../utils/particlesEngine';
 import { CloseIcon } from '../../assets/GalatimeIcon';
 
@@ -27,6 +30,8 @@ export interface CommonPopupAction {
     autoClose?: boolean;
     /** Disables the button. */
     disabled?: boolean;
+    /** Optional glyph rendered ahead of the label (mirrors `CommonButton`'s `icon`). */
+    icon?: React.ReactNode;
     /** Optional test id / key when rendering lists. */
     id?: string;
 }
@@ -36,7 +41,13 @@ export interface CommonPopupProps {
     open: boolean;
 
     //region â€” Content
-    /** Main heading. */
+    /**
+     * Small uppercase label in the header band, beside the icon. The dialog's own
+     * question belongs in `title`; this is the quieter caption above it (the mockup's
+     * "EXIT TO TITLE" line).
+     */
+    headerLabel?: string;
+    /** Main heading, drawn in the body below the header band. */
     title?: string;
     /** Main body text. Supports rich content (JSX). */
     message?: React.ReactNode;
@@ -49,6 +60,12 @@ export interface CommonPopupProps {
     variant?: PopupVariant;
     /** Width preset. Default: `md`. */
     size?: PopupSize;
+    /**
+     * Icon shown in a framed square beside the title. The glyph must come from
+     * `GalatimeIcon` (`UnknownIcon` when nothing fits the case); it is optional —
+     * popups that read fine without one simply omit it.
+     */
+    icon?: React.ReactNode;
     /** Renders action buttons stacked vertically. Default: `false`. */
     verticalActions?: boolean;
     /** Custom class names for fine-grained styling. */
@@ -117,7 +134,8 @@ const VARIANT_STYLES: Record<PopupVariant, {
 const SIZE_STYLES: Record<PopupSize, string> = {
     sm: 'max-w-sm',
     md: 'max-w-md',
-    lg: 'max-w-lg',
+    // The wide confirmation sheet: header band, question, and full-width answers.
+    lg: 'max-w-3xl',
 };
 //endregion â€” Style maps
 
@@ -232,11 +250,13 @@ function spawnGlowParticles(container: Container, box: GlowBox, count: number) {
 
 export function CommonPopup({
     open,
+    headerLabel,
     title,
     message,
     children,
     variant = 'normal',
     size = 'md',
+    icon,
     verticalActions = false,
     className = '',
     overlayClassName = '',
@@ -257,6 +277,7 @@ export function CommonPopup({
 }: CommonPopupProps) {
     const { t } = useTranslation();
     const titleId = useId();
+    const headerLabelId = useId();
     const messageId = useId();
     const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -270,6 +291,26 @@ export function CommonPopup({
     const glowLayerId = `galatime-popup-glow-${useId().replace(/:/g, '')}`;
 
     const styles = VARIANT_STYLES[variant];
+
+    //region — Keycaps
+    // The caps teach the popup's own two answers (the same `confirm`/`deny` the dialog
+    // answers to below): a connected gamepad names its face button — what the player is
+    // holding — otherwise the keyboard binding is spelled out, so the cap says `Enter`
+    // instead of a symbol the player has to decode.
+    const { controls, gamepad } = useGame();
+
+    const resolveKeyLabel = useCallback((binding?: ControlBinding) => {
+        const padButton = binding?.gamepad?.[0];
+        if (gamepad && padButton) {
+            return getGamepadButtonLabel(padButton, gamepad.family);
+        }
+        const keyboardCode = binding?.keyboard?.[0];
+        return keyboardCode ? formatControlKey(keyboardCode) : null;
+    }, [gamepad]);
+
+    const confirmKeyLabel = resolveKeyLabel(controls.confirm);
+    const denyKeyLabel = resolveKeyLabel(controls.deny);
+    //endregion — Keycaps
 
     // Both the halo and the particles follow the popup's own variant colour, so a danger
     // popup (e.g. "exit?") glows red, and `glowColor` overrides the two at once.
@@ -485,33 +526,40 @@ export function CommonPopup({
                             ref={dialogRef}
                             role="dialog"
                             aria-modal="true"
-                            aria-labelledby={title ? titleId : undefined}
+                            aria-labelledby={title ? titleId : headerLabel ? headerLabelId : undefined}
                             aria-describedby={message ? messageId : undefined}
                             tabIndex={-1}
                             onClick={(event) => event.stopPropagation()}
                             /* The halo is the card's shadow, tinted with the popup's own variant tone. */
                             style={glow ? { boxShadow: glowShadow(haloTone) } : undefined}
-                            className={`relative z-10 w-full border-game bg-galatime-dark p-4 outline-none ${glow ? '' : 'shadow-2xl'} ${styles.border} ${className}`}
+                            className={`relative z-10 flex w-full flex-col border-game bg-galatime-dark outline-none ${glow ? '' : 'shadow-2xl'} ${styles.border} ${className}`}
                         >
-                            {/* Header row: the title keeps the top-left corner, the close control the
-                                top-right one. `ml-auto` is what pins the button to that corner even when
-                                there is no title beside it, and `flex-1` lets a long title wrap instead of
-                                pushing the button out of place. */}
-                            {(title || showCloseButton) && (
-                                <div className="flex items-start gap-4">
-                                    {title && (
-                                        <h2
-                                            id={titleId}
-                                            className={`min-w-0 flex-1 text-left text-xl uppercase tracking-[0.12em] text-white ${titleClassName}`}
+                            {/* Header band: the icon keeps the left corner, the quiet label
+                                carries the middle ground and the close control the top-right
+                                one. The band closes on its own divider. A popup with neither
+                                an icon nor a caption keeps the compact top-right close instead,
+                                so it does not grow an empty bar. */}
+                            {(icon || headerLabel) && (
+                                <div className="flex items-center gap-4 border-b-game border-galatime-line px-5 py-3">
+                                    {icon && (
+                                        <div
+                                            aria-hidden="true"
+                                            className={`flex h-9 w-9 shrink-0 items-center justify-center border-game border-galatime-line bg-galatime-panel ${styles.accent}`}
                                         >
-                                            {title}
-                                        </h2>
+                                            {icon}
+                                        </div>
+                                    )}
+                                    {headerLabel && (
+                                        <span id={headerLabelId} className="min-w-0 flex-1 truncate text-2xs uppercase tracking-[0.2em] text-galatime-ink">
+                                            {headerLabel}
+                                        </span>
                                     )}
                                     {showCloseButton && (
                                         <CommonButton
                                             variant="ghost"
                                             icon={<CloseIcon className="h-3 w-3" />}
-                                            className="ml-auto h-8 w-8 shrink-0 opacity-55 hover:opacity-100"
+                                            showFrame={false}
+                                            className={`${headerLabel ? '' : 'ml-auto'} h-8 w-8 shrink-0 opacity-55 hover:opacity-100`}
                                             aria-label={t('close')}
                                             onPress={() => onDismiss?.()}
                                         />
@@ -519,24 +567,79 @@ export function CommonPopup({
                                 </div>
                             )}
 
-                            {message && (
-                                <div id={messageId} className={`mt-4 text-sm text-galatime-inkMuted ${messageClassName}`}>{message}</div>
+                            {!icon && !headerLabel && showCloseButton && (
+                                <CommonButton
+                                    variant="ghost"
+                                    icon={<CloseIcon className="h-3 w-3" />}
+                                    showFrame={false}
+                                    className="absolute right-3 top-3 z-10 h-8 w-8 opacity-55 hover:opacity-100"
+                                    aria-label={t('close')}
+                                    onPress={() => onDismiss?.()}
+                                />
                             )}
 
-                            {children && <div className="mt-4">{children}</div>}
+                            {/* Body band: the question gets the loud line, the explanation the
+                                quiet one. Children (pickers, inventories, guides) sit below the
+                                copy and own their own spacing. */}
+                            <div className="px-6 py-5">
+                                {title && (
+                                    <h2
+                                        id={titleId}
+                                        className={`text-left text-xl uppercase tracking-[0.12em] text-white ${!icon && !headerLabel && showCloseButton ? 'pr-12' : ''} ${titleClassName}`}
+                                    >
+                                        {title}
+                                    </h2>
+                                )}
 
+                                {message && (
+                                    <div
+                                        id={messageId}
+                                        className={`${title ? 'mt-3' : ''} ${!title && !icon && !headerLabel && showCloseButton ? 'pr-12' : ''} text-xs leading-relaxed text-galatime-inkMuted sm:text-sm ${messageClassName}`}
+                                    >
+                                        {message}
+                                    </div>
+                                )}
+
+                                {children && <div className={title || message ? 'mt-5' : ''}>{children}</div>}
+                            </div>
+
+                            {/* Footer band: every answer fills the sheet's width, so a
+                                confirmation reads as two large keys instead of a small
+                                cluster pushed into the corner. */}
                             {resolvedActions.length > 0 && (
-                                <div className={`mt-6 flex justify-end gap-3 ${verticalActions ? 'flex-col-reverse' : 'flex-row'} ${actionsClassName}`}>
+                                <div
+                                    className={`common-popup-footer border-t-game border-galatime-line px-5 py-4 ${
+                                        verticalActions
+                                            ? 'flex flex-col-reverse gap-3'
+                                            : resolvedActions.length > 1
+                                                ? 'grid grid-cols-2 gap-3'
+                                                : 'grid grid-cols-1'
+                                    } ${actionsClassName}`}
+                                >
                                     {resolvedActions.map((action, index) => {
                                         const isLast = index === resolvedActions.length - 1;
-                                        const actionVariant = action.variant ?? (isLast ? styles.defaultAction : 'ghost');
+                                        const actionVariant = action.variant ?? (isLast ? styles.defaultAction : 'outline');
+                                        // The caps mirror the dialog's own controls: the primary
+                                        // action wears the confirm key, the secondary (when there
+                                        // is one) the deny key — the same presses useModalControls
+                                        // routes, so the caps never lie.
+                                        const hotkey = isLast
+                                            ? (confirmKeyLabel ?? undefined)
+                                            : index === 0 && resolvedActions.length > 1
+                                                ? (denyKeyLabel ?? undefined)
+                                                : undefined;
                                         return (
                                             <CommonButton
                                                 key={action.id ?? `${action.label}-${index}`}
                                                 variant={actionVariant}
-                                                size="md"
+                                                size="lg"
+                                                icon={action.icon}
                                                 disabled={action.disabled}
-                                                className={verticalActions ? 'w-full' : ''}
+                                                // Sizing only. Every colour and cap state comes from
+                                                // the variant's layered rules, so a call site never has
+                                                // to repaint the shared button.
+                                                className="min-h-11 w-full text-xs"
+                                                hotkey={hotkey}
                                                 onPress={() => handleAction(action)}
                                             >
                                                 {action.label}

@@ -294,9 +294,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const registerModalLayer = useCallback(() => {
     modalLayers.current += 1;
+    let released = false;
+
     return () => {
-      // Clamped: a double release must not leave the counter negative and mute listeners forever.
-      modalLayers.current = Math.max(0, modalLayers.current - 1);
+      if (released) return;
+      released = true;
+
+      // Release on a macrotask, not immediately. React can unmount the popup
+      // synchronously inside the very keydown its own listener handled; the screen
+      // listener registered after it (the one that opened the popup) then runs for the
+      // same press and would see the layer already gone, so it would answer it too —
+      // reopening the dialog it just closed. A microtask is not enough: the browser
+      // runs a microtask checkpoint between two native listeners. A timeout waits for
+      // the dispatch to finish, so every listener of that press still sees the layer.
+      window.setTimeout(() => {
+        // Clamped: a double release must not leave the counter negative and mute listeners forever.
+        modalLayers.current = Math.max(0, modalLayers.current - 1);
+      }, 0);
     };
   }, []);
 

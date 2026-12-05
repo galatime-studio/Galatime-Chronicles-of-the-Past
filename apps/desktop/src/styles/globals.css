@@ -726,8 +726,10 @@ img {
    * the block solid with a dark outline, the way combat's extra-movement cards
    * mark the aimed lane. Colour lives here as layered defaults; a call site's own
    * utilities (a selected tab's white fill, `border-0`, sizing) still win. */
+  /* `outline` is the same framed chip as `ghost`, but with white ink at rest:
+   * the stronger secondary action, used by confirmation footers. */
   .common-button-outline {
-    @apply border-game border-galatime-line bg-black/20 text-galatime-inkMuted;
+    @apply border-game border-galatime-line bg-black/20 text-white;
   }
 
   .common-button-ghost {
@@ -826,6 +828,67 @@ img {
   .common-button-hotkey.common-button-pressed:not(:disabled) .common-button-keycap,
   .common-button-hotkey:not(:disabled):active .common-button-keycap {
     @apply border-transparent bg-galatime-dark text-galatime-accent;
+  }
+
+  /* Danger caps ride the confirmation's own fill: a transparent outline at rest
+   * (the light fill reads through, the dark glyph stays legible), then a solid
+   * black chip with red ink while the button lightens on hover/focus. */
+  .common-button-danger .common-button-keycap {
+    @apply border-galatime-dark bg-transparent text-galatime-dark;
+  }
+
+  .common-button-danger.common-button-hotkey:not(:disabled):hover .common-button-keycap,
+  .common-button-danger.common-button-hotkey:not(:disabled):focus-visible .common-button-keycap {
+    @apply border-galatime-background bg-galatime-background text-galatime-errorHover;
+  }
+
+  .common-button-danger.common-button-hotkey.common-button-selected:not(:disabled) .common-button-keycap,
+  .common-button-danger.common-button-hotkey.common-button-pressed:not(:disabled) .common-button-keycap,
+  .common-button-danger.common-button-hotkey:not(:disabled):active .common-button-keycap {
+    @apply border-galatime-background bg-galatime-background text-galatime-errorHover;
+  }
+
+  /* The confirmation footer is the one place a danger answer sits on the light
+   * coral fill: dark label and icon on `errorHover`, lightened on hover/focus.
+   * Other danger buttons keep the variant's dark fill and white ink. */
+  .common-popup-footer .common-button-danger {
+    @apply bg-galatime-errorHover border-galatime-errorHover text-galatime-dark;
+  }
+
+  .common-popup-footer .common-button-danger:not(:disabled):hover,
+  .common-popup-footer .common-button-danger:not(:disabled):focus-visible {
+    @apply brightness-110;
+  }
+
+  /* A popup's secondary (outline) answer keeps the quiet icon while its label
+   * goes white; hover/focus and the filled press inherit the button's ink. */
+  .common-popup-footer .common-button-outline .common-button-icon {
+    @apply text-galatime-inkMuted;
+  }
+
+  .common-popup-footer .common-button-outline:not(:disabled):hover .common-button-icon,
+  .common-popup-footer .common-button-outline:not(:disabled):focus-visible .common-button-icon,
+  .common-popup-footer .common-button-outline.common-button-selected:not(:disabled) .common-button-icon,
+  .common-popup-footer .common-button-outline.common-button-pressed:not(:disabled) .common-button-icon,
+  .common-popup-footer .common-button-outline:not(:disabled):active .common-button-icon {
+    @apply text-inherit;
+  }
+
+  /* Warning caps mirror the danger language: transparent with dark ink at rest,
+   * then a black chip carrying the warning glyph while the button lightens. */
+  .common-button-warning .common-button-keycap {
+    @apply border-galatime-dark bg-transparent text-galatime-dark;
+  }
+
+  .common-button-warning.common-button-hotkey:not(:disabled):hover .common-button-keycap,
+  .common-button-warning.common-button-hotkey:not(:disabled):focus-visible .common-button-keycap {
+    @apply border-galatime-background bg-galatime-background text-galatime-warningHover;
+  }
+
+  .common-button-warning.common-button-hotkey.common-button-selected:not(:disabled) .common-button-keycap,
+  .common-button-warning.common-button-hotkey.common-button-pressed:not(:disabled) .common-button-keycap,
+  .common-button-warning.common-button-hotkey:not(:disabled):active .common-button-keycap {
+    @apply border-galatime-background bg-galatime-background text-galatime-warningHover;
   }
 
   .common-button-danger {

@@ -25,6 +25,12 @@ interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
     hotkey?: string;
     /** Which edge carries the cap. Default `right`; the left cap rides just ahead of the label. */
     hotkeySide?: 'left' | 'right';
+    /**
+     * Whether a framed variant mounts the hover/focus corner frame. Default `true`.
+     * Pass `false` for a transparent wrapper whose real surface is its child (the
+     * settings keybind caps): the frame belongs to the cap, not the packer around it.
+     */
+    showFrame?: boolean;
     /** Extra utilities for the cap itself — per-site sizing beats the layered defaults. */
     hotkeyClassName?: string;
     /**
@@ -75,6 +81,7 @@ const CommonButton: React.FC<CommonButtonProps> = ({
     hotkey,
     hotkeySide = 'right',
     hotkeyClassName,
+    showFrame = true,
     type = 'button',
     onPress,
     className = '',
@@ -317,7 +324,7 @@ const CommonButton: React.FC<CommonButtonProps> = ({
             className={resolveButtonClasses({ variant, size, className, icon, children, selected, pressed, hotkey: Boolean(hotkey), hotkeySide })}
             {...props}
         >
-            {framed && !selected && (
+            {framed && showFrame && !selected && (
                 <DialogueFrame cornerSize="sm" inset="edge" className="common-button-frame" />
             )}
             {particles && (
@@ -335,11 +342,11 @@ const CommonButton: React.FC<CommonButtonProps> = ({
             )}
             <span className="common-button-content relative z-10 inline-flex min-w-0 items-center gap-2">
                 {icon && iconPosition === 'left' && (
-                    <span className="inline-flex shrink-0 items-center">{icon}</span>
+                    <span className="common-button-icon inline-flex shrink-0 items-center">{icon}</span>
                 )}
                 {children}
                 {icon && iconPosition === 'right' && (
-                    <span className="inline-flex shrink-0 items-center">{icon}</span>
+                    <span className="common-button-icon inline-flex shrink-0 items-center">{icon}</span>
                 )}
             </span>
             {/* The key that presses the button, at the quiet right edge. Its look is

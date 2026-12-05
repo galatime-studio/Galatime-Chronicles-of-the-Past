@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { useGame, DEFAULT_SETTINGS } from '../../context/GameContext';
+import { useGame, DEFAULT_SETTINGS, useControlListener } from '../../context/GameContext';
 import { cloneControlBindings } from '../../constants/ControlConstants';
 import { formatControlKey, normalizeControlKeys } from '../../utils/controlUtils';
 import { DIALOGUE_DEFAULT_POSITION } from '../../constants/DialogueVocabulary';
@@ -13,7 +13,7 @@ import DialogueFrame from '../../components/common/DialogueFrame';
 import GameDialogue from '../../components/game/dialogue/GameDialogue';
 import DialogueSurface from '../../components/game/dialogue/DialogueSurface';
 import { DialogueCastStage } from '../../components/game/dialogue/DialogueCastStage';
-import { UnknownIcon } from '../../assets/GalatimeIcon';
+import { ArrowRight, CloseIcon, UnknownIcon } from '../../assets/GalatimeIcon';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { pickSettingsPreviewDialogue } from '../../services/settingsPreviewService';
 import type { DialogueCastEvent, DialogueCastMemberView, DialogueSegment } from '../../types/DialogueType';
@@ -121,10 +121,17 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
 
     //region — Keyboard Navigation
     /**
+     * Escape leaves Settings exactly like the Done button, without printing a cap on
+     * Done: the way out is taught by the keybind, not by decorating the primary action.
+     * `mutedByModal` keeps a confirmation popup's own deny in charge while it is open,
+     * and the controls panel's capture listener keeps a pending rebinding from leaving.
+     */
+    useControlListener({ deny: onBack }, { mutedByModal: true });
+
+    /**
      * The rail's promise from the footer hints: number keys jump to a section and W / S walk
-     * the list. Escape is left to the bound `deny` control (which already steps back out of
-     * Settings), and the controls panel stops key events while a rebinding is pending, so the
-     * list here never fights the rebinder.
+     * the list. Escape is left to the bound `deny` control above, and the controls panel stops
+     * key events while a rebinding is pending, so the list here never fights the rebinder.
      */
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -307,11 +314,14 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
             <CommonPopup
                 open={confirmReset}
                 variant="warning"
+                size="lg"
+                headerLabel={t('settings.title')}
                 title={t('settings.restoreTitle')}
                 message={t('settings.restoreMessage')}
+                icon={<UnknownIcon className="h-4 w-4" />}
                 onDismiss={() => setConfirmReset(false)}
-                cancelAction={{ label: t('cancel'), onPress: () => setConfirmReset(false) }}
-                confirmAction={{ label: t('confirm'), variant: 'warning', onPress: restoreDefaults }}
+                cancelAction={{ label: t('cancel'), icon: <CloseIcon className="h-3.5 w-3.5" />, onPress: () => setConfirmReset(false) }}
+                confirmAction={{ label: t('confirm'), variant: 'warning', icon: <ArrowRight className="h-3.5 w-3.5" />, onPress: restoreDefaults }}
             />
         </motion.main>
     );

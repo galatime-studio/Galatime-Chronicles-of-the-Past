@@ -13,6 +13,7 @@ import { playMusic } from '../../controllers/audioController';
 import CommonButton from '../../components/common/CommonButton';
 import CommonImage from '../../components/common/CommonImage';
 import { CommonPopup } from '../../components/common/CommonPopup';
+import { ArrowRight, CloseIcon } from '../../assets/GalatimeIcon';
 import { useGame, useControlListener } from '../../context/GameContext';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -190,11 +191,23 @@ export function TitleMenu({ onNewGame, onSettings, onCredits, onPlayground }: Ti
             <CommonPopup
                 open={confirmExit}
                 variant="danger"
+                size="lg"
+                headerLabel={t('titleMenu.exit')}
                 title={t('titleMenu.exitTitle')}
                 message={t('titleMenu.exitMessage')}
+                icon={<CloseIcon className="h-4 w-4" />}
                 onDismiss={() => setConfirmExit(false)}
-                cancelAction={{ label: t('cancel'), onPress: () => setConfirmExit(false) }}
-                confirmAction={{ label: t('confirm'), variant: 'danger', onPress: () => void exitGame() }}
+                cancelAction={{
+                    label: t('cancel'),
+                    icon: <CloseIcon className="h-3.5 w-3.5" />,
+                    onPress: () => setConfirmExit(false),
+                }}
+                confirmAction={{
+                    label: t('confirm'),
+                    variant: 'danger',
+                    icon: <ArrowRight className="h-3.5 w-3.5" />,
+                    onPress: () => void exitGame(),
+                }}
             />
         </motion.main>
     );
