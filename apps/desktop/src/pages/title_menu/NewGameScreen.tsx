@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { ALLY_CONTROLS } from '../../constants/AllyControlConstants';
 import { DIFFICULTIES } from '../../constants/DifficultyConstants';
 import { GAME_MODES } from '../../constants/GameModeConstants';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
@@ -17,6 +18,7 @@ import { EditSaveScreen } from './new_game/EditSaveScreen';
 import { SurvivalRunScreen } from './survival/SurvivalRunScreen';
 import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
 import { AnalogClock } from './AnalogClock';
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 const EMPTY_SLOTS: Record<SaveSlot, SaveData | null> = { 1: null, 2: null, 3: null, 4: null, 5: null };
 
@@ -54,6 +56,7 @@ function formatCreatedAt(iso: string): string {
 export function NewGameScreen({ onBack }: { onBack: () => void }) {
     const { t } = useTranslation(['newGame', 'game', 'common']);
     const { gameState, setGameState } = useGame();
+    const reducedMotion = usePrefersReducedMotion();
     const [saves, setSaves] = useState<Record<SaveSlot, SaveData | null>>(EMPTY_SLOTS);
     const [flow, setFlow] = useState<FlowState | null>(null);
     const [run, setRun] = useState<RunState | null>(null);
@@ -61,6 +64,11 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
     const [focusedSlot, setFocusedSlot] = useState<SaveSlot>(1);
 
     const selectedSave = saves[focusedSlot];
+
+    // TODO: derive the dial's progress from the selected save once progression
+    // tracking lands. Until then the dial rests at the start; Survival saves
+    // keep their hands spinning instead.
+    const clockProgress = 0;
 
     const openFolder = async () => {
         playSfx('click');
@@ -82,8 +90,13 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
         await deleteSave(slot);
         setSaves((previous) => ({ ...previous, [slot]: null }));
         setDeleteSlot(null);
-        // Move focus to the nearest occupied slot, or stay put.
-        const next = SAVE_SLOTS.find((s) => saves[s] !== null && s !== slot) ?? slot;
+        // Move focus to the nearest occupied slot, or stay on the emptied one.
+        const remaining = SAVE_SLOTS.filter((s) => s !== slot && saves[s] !== null);
+        const next = remaining.length
+            ? remaining.reduce((best, candidate) =>
+                Math.abs(candidate - slot) < Math.abs(best - slot) ? candidate : best,
+            )
+            : slot;
         setFocusedSlot(next);
     };
 
@@ -265,7 +278,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                         </header>
 
                         {/* Body — save island on the left, clock on the right, no separator line. */}
-                        <div className="grid min-h-0 flex-1 grid-cols-1 gap-x-4 overflow-hidden py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] lg:gap-x-6">
+                        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 overflow-hidden py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] md:grid-rows-1 lg:gap-x-6">
                             <section className="flex min-h-0 min-w-0 flex-col pl-2">
                                 <div className="flex min-h-0 max-h-full flex-col overflow-hidden border-game border-galatime-line bg-galatime-panelSunken">
                                     <div className="flex h-9 shrink-0 items-center border-b-game border-galatime-line px-4 text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
@@ -277,6 +290,17 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                             const save = saves[slot];
                                             const isSelected = focusedSlot === slot;
                                             const valueTone = isSelected ? 'text-galatime-accent' : 'text-white';
+                                            // Only the answers a mode actually asked for are meaningful.
+                                            const details = save
+                                                ? [
+                                                    ...(GAME_MODES[save.gameMode].hasCombat
+                                                        ? [t(DIFFICULTIES[save.difficulty].title)]
+                                                        : []),
+                                                    ...(GAME_MODES[save.gameMode].configuresAllyControl
+                                                        ? [t(ALLY_CONTROLS[save.allyControl].title)]
+                                                        : []),
+                                                ]
+                                                : [];
 
                                             return (
                                                 <button
@@ -313,7 +337,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                         </span>
                                                         <span className="mt-0.5 block truncate text-2xs tracking-[0.1em] text-galatime-inkFaint">
                                                             {save
-                                                                ? `${t(DIFFICULTIES[save.difficulty].title)} · ${t('newGame.labels.seed')} ${save.seed}`
+                                                                ? details.join(' · ') || t('newGame.labels.notApplicable')
                                                                 : t('newGame.noData')}
                                                         </span>
                                                     </span>
@@ -344,12 +368,63 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                 </div>
                             </section>
 
-                            <aside className="hidden min-h-0 min-w-0 items-center justify-center pr-2 md:flex">
-                                <AnalogClock />
+                            <aside className="relative flex min-h-0 min-w-0 flex-col justify-between">
+                                <div className="hidden min-h-0 w-full flex-1 items-center justify-center md:flex">
+                                    <AnimatePresence mode="wait" initial={false}>
+                                        {selectedSave && (
+                                            <motion.div
+                                                key={focusedSlot}
+                                                className="flex h-full w-full items-center justify-center"
+                                                initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                                                transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                                            >
+                                                <AnalogClock
+                                                    progress={clockProgress}
+                                                    spinning={selectedSave.gameMode === 'survival'}
+                                                    label={t('newGame.progress')}
+                                                />
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+
+                                <AnimatePresence initial={false}>
+                                    {selectedSave && (
+                                        <motion.div
+                                            key="save-actions"
+                                            className="flex items-center gap-2 self-end md:absolute md:bottom-0 md:right-0"
+                                            initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                                            transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                                        >
+                                            <CommonButton
+                                                variant="ghost"
+                                                icon={<TrashIcon className="text-sm" />}
+                                                onPress={() => {
+                                                    playSfx('click');
+                                                    setDeleteSlot(focusedSlot);
+                                                }}
+                                                className="w-auto justify-center px-4 py-1.5 text-xs"
+                                            >
+                                                {t('newGame.remove')}
+                                            </CommonButton>
+                                            <CommonButton
+                                                variant="primary"
+                                                onPress={loadSave}
+                                                className="px-4 py-1.5 text-xs"
+                                            >
+                                                {t('newGame.loadSave')}
+                                            </CommonButton>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </aside>
                         </div>
 
-                        {/* Footer — Back and creation on the left, Load Save on the right. */}
+                        {/* Footer — Back on the left, creation on the right. */}
                         <footer className="flex shrink-0 items-center gap-x-6 pt-3">
                             <BackButton label={t('common:back')} onClick={onBack} />
 
@@ -358,31 +433,10 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                 icon={<AddIcon className="text-sm" />}
                                 hotkey="N"
                                 onPress={openCreateFlow}
-                                className="w-auto justify-center px-4 py-1.5 text-xs"
+                                className="ml-auto w-auto justify-center px-4 py-1.5 text-xs"
                             >
                                 {t('newGame.createNewSave')}
                             </CommonButton>
-
-                            <AnimatePresence initial={false}>
-                                {selectedSave && (
-                                    <motion.div
-                                        key="load-save"
-                                        className="ml-auto"
-                                        initial={{ opacity: 0, y: 4 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: 4 }}
-                                        transition={{ duration: 0.18 }}
-                                    >
-                                        <CommonButton
-                                            variant="primary"
-                                            onPress={loadSave}
-                                            className="px-4 py-1.5 text-xs"
-                                        >
-                                            {t('newGame.loadSave')}
-                                        </CommonButton>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
                         </footer>
                     </motion.div>
                 )}
