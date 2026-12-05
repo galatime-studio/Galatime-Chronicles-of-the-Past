@@ -131,6 +131,9 @@ export function toSaveData(draft: NewGameDraft, previous?: SaveData | null): Sav
     allyControl: draft.allyControl,
     survival: previous?.survival ?? createDefaultSurvivalRun(),
     progression: previous?.progression ?? createDefaultProgression(),
+    // Playtime accumulates while the chronicle is played; editing its setup
+    // must never reset it.
+    playtimeMs: previous?.playtimeMs ?? 0,
     createdAt: previous?.createdAt || new Date().toISOString(),
   };
 }

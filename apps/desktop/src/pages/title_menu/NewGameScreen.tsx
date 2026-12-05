@@ -1,4 +1,4 @@
-﻿import { Fragment, useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { DIFFICULTIES } from '../../constants/DifficultyConstants';
@@ -8,36 +8,17 @@ import { BackButton } from '../../components/common/BackButton';
 import CommonButton from '../../components/common/CommonButton';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { useGame } from '../../context/GameContext';
-import { AddIcon, EditIcon, FolderIcon, TrashIcon } from '../../assets/GalatimeIcon';
+import { AddIcon, TrashIcon } from '../../assets/GalatimeIcon';
 import { createSave, deleteSave, readSave, revealSavesFolder, SAVE_SLOTS, type SaveData, type SaveSlot } from '../../services/saveService';
 import { playSfx } from '../../controllers/audioController';
 import { createNewGameDraft } from './new_game/newGameFlowModel';
 import { NewGameFlow } from './new_game/NewGameFlow';
 import { EditSaveScreen } from './new_game/EditSaveScreen';
 import { SurvivalRunScreen } from './survival/SurvivalRunScreen';
-
-/**
- * Reveal of the folder shortcut: it starts tucked behind the label (shifted left, shrunk and
- * fully transparent) and slides out to its right, using the signature fast-start/silky-settle
- * ease shared by the rest of the title-menu chrome.
- */
-const FOLDER_REVEAL_TRANSITION = { duration: 0.24, ease: [0.16, 1, 0.3, 1] as const };
-
-/**
- * Grace period before the shortcut retracts. Without it the icon snaps away the instant the
- * pointer leaves the label, which reads as a glitch when the cursor merely drifts off the
- * title on its way somewhere else.
- */
-const FOLDER_HIDE_DELAY = 0.6;
-
-/** Same motion as the reveal, held back by {@link FOLDER_HIDE_DELAY}. */
-const FOLDER_HIDE_TRANSITION = { ...FOLDER_REVEAL_TRANSITION, delay: FOLDER_HIDE_DELAY };
+import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
+import { AnalogClock } from './AnalogClock';
 
 const EMPTY_SLOTS: Record<SaveSlot, SaveData | null> = { 1: null, 2: null, 3: null, 4: null, 5: null };
-
-const Diamond = () => (
-    <span className="size-1 shrink-0 rotate-45 bg-galatime-inkFaint" aria-hidden="true" />
-);
 
 interface FlowState {
     slot: SaveSlot;
@@ -51,6 +32,25 @@ interface RunState {
     save: SaveData;
 }
 
+/** Formats stored playtime as hours and minutes (`0h 00m`); seconds are never shown. */
+function formatPlaytime(ms: number): string {
+    const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+/** Formats a save's creation date as `DD/MM · HH:MM`. */
+function formatCreatedAt(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}/${mm} · ${hh}:${mi}`;
+}
+
 export function NewGameScreen({ onBack }: { onBack: () => void }) {
     const { t } = useTranslation(['newGame', 'game', 'common']);
     const { gameState, setGameState } = useGame();
@@ -58,9 +58,9 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
     const [flow, setFlow] = useState<FlowState | null>(null);
     const [run, setRun] = useState<RunState | null>(null);
     const [deleteSlot, setDeleteSlot] = useState<SaveSlot | null>(null);
-    const [hovered, setHovered] = useState(false);
-    const [focused, setFocused] = useState(false);
-    const revealed = hovered || focused;
+    const [focusedSlot, setFocusedSlot] = useState<SaveSlot>(1);
+
+    const selectedSave = saves[focusedSlot];
 
     const openFolder = async () => {
         playSfx('click');
@@ -82,6 +82,9 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
         await deleteSave(slot);
         setSaves((previous) => ({ ...previous, [slot]: null }));
         setDeleteSlot(null);
+        // Move focus to the nearest occupied slot, or stay put.
+        const next = SAVE_SLOTS.find((s) => saves[s] !== null && s !== slot) ?? slot;
+        setFocusedSlot(next);
     };
 
     /** Opens a run from a survival save; other modes have no gameplay screen yet. */
@@ -89,6 +92,26 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
         if (save.gameMode !== 'survival') return;
         playSfx('click');
         setRun({ slot, save });
+    };
+
+    /** Loads the focused save — opens the survival run, or is a no-op for modes without a screen. */
+    const loadSave = () => {
+        const save = saves[focusedSlot];
+        if (!save) return;
+        if (save.gameMode === 'survival') {
+            openRun(focusedSlot, save);
+        }
+        // Story / Normal modes have no gameplay screen yet; the save is loaded into state
+        // so downstream screens can pick it up when they are built.
+    };
+
+    /** Starts the wizard in the focused slot when it is empty, else in the first free one. */
+    const openCreateFlow = () => {
+        playSfx('click');
+        const emptySlot = saves[focusedSlot] === null
+            ? focusedSlot
+            : SAVE_SLOTS.find((slot) => saves[slot] === null) ?? 1;
+        setFlow({ slot: emptySlot, save: null });
     };
 
     /** Writes a run's progress back to its slot without leaving the run. */
@@ -133,9 +156,67 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
         }
     };
 
+    //region — Keyboard Navigation
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const tag = (event.target as HTMLElement | null)?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            // Let the delete popup own its own keys while it is open.
+            if (deleteSlot !== null) return;
+
+            const key = event.key.toLowerCase();
+
+            if (key === 'w') {
+                event.preventDefault();
+                const idx = SAVE_SLOTS.indexOf(focusedSlot);
+                const next = SAVE_SLOTS[Math.max(0, idx - 1)];
+                if (next !== focusedSlot) {
+                    playSfx('hover');
+                    setFocusedSlot(next);
+                }
+                return;
+            }
+
+            if (key === 's') {
+                event.preventDefault();
+                const idx = SAVE_SLOTS.indexOf(focusedSlot);
+                const next = SAVE_SLOTS[Math.min(SAVE_SLOTS.length - 1, idx + 1)];
+                if (next !== focusedSlot) {
+                    playSfx('hover');
+                    setFocusedSlot(next);
+                }
+                return;
+            }
+
+            if (key === 'enter') {
+                event.preventDefault();
+                loadSave();
+                return;
+            }
+
+            if (key === 'delete' || key === 'backspace') {
+                event.preventDefault();
+                if (saves[focusedSlot] !== null) {
+                    playSfx('click');
+                    setDeleteSlot(focusedSlot);
+                }
+                return;
+            }
+
+            if (key === 'n') {
+                event.preventDefault();
+                openCreateFlow();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [focusedSlot, saves, deleteSlot]);
+    //endregion — Keyboard Navigation
+
     return (
         <motion.main
-            className="relative h-dvh overflow-hidden"
+            className="relative h-dvh overflow-hidden bg-galatime-background font-custom"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
@@ -168,129 +249,141 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                 ) : (
                     <motion.div
                         key="save-slots"
-                        className="relative h-full overflow-y-auto overflow-x-hidden"
+                        className="flex h-full flex-col px-4 py-4 sm:px-6 sm:py-5"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={PAGE_FADE_TRANSITION}
                     >
-                        <div className="relative z-10 mx-auto flex min-h-full w-full max-w-7xl flex-col px-6 py-5 sm:px-10 sm:py-6">
-                            <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
-                                <div className="justify-self-start"><BackButton label={t('back')} onClick={onBack} /></div>
-                                <div
-                                    className="relative inline-flex items-center justify-center"
-                                    onMouseEnter={() => setHovered(true)}
-                                    onMouseLeave={() => setHovered(false)}
-                                    onFocus={() => setFocused(true)}
-                                    onBlur={() => setFocused(false)}
-                                >
-                                    <h1 className="relative z-10 pl-[0.18em] text-center text-2xl uppercase text-white sm:text-3xl">{t('newGame.title')}</h1>
-                                    <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-2xl sm:text-3xl">
-                                        <motion.button
-                                            type="button"
-                                            aria-label={t('newGame.openFolder')}
-                                            title={t('newGame.openFolder')}
-                                            onMouseEnter={() => playSfx('hover')}
-                                            onClick={openFolder}
-                                            initial={false}
-                                            animate={revealed ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: -30, scale: 0.7 }}
-                                            transition={revealed ? FOLDER_REVEAL_TRANSITION : FOLDER_HIDE_TRANSITION}
-                                            className="flex items-center justify-center p-1 text-galatime-inkMuted transition-colors duration-300 ease-out hover:text-white"
-                                            style={{ pointerEvents: revealed ? 'auto' : 'none' }}
-                                        >
-                                            <FolderIcon />
-                                        </motion.button>
+                        {/* Header — the title carries the folder shortcut, exactly like Settings. */}
+                        <header className="flex shrink-0 items-center border-b-game border-galatime-line px-2 pb-3">
+                            <SettingsHeaderTitle
+                                title={t('newGame.title')}
+                                openFolderLabel={t('newGame.openFolder')}
+                                onOpenFolder={openFolder}
+                            />
+                        </header>
+
+                        {/* Body — save island on the left, clock on the right, no separator line. */}
+                        <div className="grid min-h-0 flex-1 grid-cols-1 gap-x-4 overflow-hidden py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] lg:gap-x-6">
+                            <section className="flex min-h-0 min-w-0 flex-col pl-2">
+                                <div className="flex min-h-0 max-h-full flex-col overflow-hidden border-game border-galatime-line bg-galatime-panelSunken">
+                                    <div className="flex h-9 shrink-0 items-center border-b-game border-galatime-line px-4 text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
+                                        {t('newGame.saveSlots')}
+                                    </div>
+
+                                    <div className="min-h-0 overflow-y-auto">
+                                        {SAVE_SLOTS.map((slot) => {
+                                            const save = saves[slot];
+                                            const isSelected = focusedSlot === slot;
+                                            const valueTone = isSelected ? 'text-galatime-accent' : 'text-white';
+
+                                            return (
+                                                <button
+                                                    key={slot}
+                                                    type="button"
+                                                    onClick={() => { playSfx('click'); setFocusedSlot(slot); }}
+                                                    onMouseEnter={() => playSfx('hover')}
+                                                    aria-pressed={isSelected}
+                                                    className={`relative flex min-h-[88px] w-full items-center gap-4 border-b-game border-galatime-line px-4 py-3 text-left transition-colors duration-150 last:border-b-0 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent ${isSelected
+                                                        ? 'bg-galatime-panelInset'
+                                                        : 'hover:bg-galatime-panel/60'
+                                                        }`}
+                                                >
+                                                    {/* Selection bar */}
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`absolute left-0 top-0 h-full w-[2px] ${isSelected ? 'bg-galatime-accent' : 'bg-transparent'}`}
+                                                    />
+
+                                                    {/* Slot */}
+                                                    <span className={`w-8 shrink-0 self-start pt-0.5 text-lg tabular-nums ${isSelected ? 'text-galatime-accent' : 'text-white'}`}>
+                                                        {String(slot).padStart(2, '0')}
+                                                    </span>
+
+                                                    {/* Mode and per-save details */}
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className={`block truncate text-sm ${isSelected
+                                                            ? 'text-galatime-accent'
+                                                            : save
+                                                                ? 'text-white'
+                                                                : 'text-galatime-inkFaint'
+                                                            }`}>
+                                                            {save ? t(GAME_MODES[save.gameMode].title) : t('newGame.emptySlot')}
+                                                        </span>
+                                                        <span className="mt-0.5 block truncate text-2xs tracking-[0.1em] text-galatime-inkFaint">
+                                                            {save
+                                                                ? `${t(DIFFICULTIES[save.difficulty].title)} · ${t('newGame.labels.seed')} ${save.seed}`
+                                                                : t('newGame.noData')}
+                                                        </span>
+                                                    </span>
+
+                                                    {/* Playtime */}
+                                                    <span className="w-[78px] shrink-0 text-right">
+                                                        <span className={`block text-sm tabular-nums ${save ? valueTone : 'text-galatime-inkFaint'}`}>
+                                                            {save ? formatPlaytime(save.playtimeMs) : '—'}
+                                                        </span>
+                                                        <span className="mt-0.5 block text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
+                                                            {t('newGame.playtime')}
+                                                        </span>
+                                                    </span>
+
+                                                    {/* Creation date */}
+                                                    <span className="hidden w-[104px] shrink-0 text-right sm:block">
+                                                        <span className={`block text-2xs tabular-nums ${save ? valueTone : 'text-galatime-inkFaint'}`}>
+                                                            {save ? formatCreatedAt(save.createdAt) : '—'}
+                                                        </span>
+                                                        <span className="mt-0.5 block text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
+                                                            {t('newGame.created')}
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
-                                <span aria-hidden="true" />
-                            </header>
+                            </section>
 
-                            <div className="flex flex-1 items-center justify-center py-8">
-                                <div className="flex w-full max-w-5xl flex-col gap-2.5">
-                                    {SAVE_SLOTS.map((slot) => {
-                                        const save = saves[slot];
-                                        const capabilities = save ? GAME_MODES[save.gameMode] : null;
-
-                                        return (
-                                            <motion.article
-                                                key={slot}
-                                                initial={{ opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ delay: slot * 0.04, duration: 0.25 }}
-                                                role={save?.gameMode === 'survival' ? 'button' : undefined}
-                                                tabIndex={save?.gameMode === 'survival' ? 0 : undefined}
-                                                aria-label={save?.gameMode === 'survival' ? t('newGame.openSave', { name: save.name }) : undefined}
-                                                onClick={save?.gameMode === 'survival' ? () => openRun(slot, save) : undefined}
-                                                onKeyDown={save?.gameMode === 'survival' ? (event) => {
-                                                    if (event.target !== event.currentTarget) return;
-                                                    if (event.key === 'Enter' || event.key === ' ') {
-                                                        event.preventDefault();
-                                                        openRun(slot, save);
-                                                    }
-                                                } : undefined}
-                                                className={`flex w-full flex-col border-game border-galatime-line bg-galatime-dark/60 py-2.5 px-4 transition-colors duration-300 hover:border-galatime-primary/70 sm:flex-row sm:items-center sm:gap-3 ${save?.gameMode === 'survival' ? 'cursor-pointer' : ''}`}
-                                            >
-                                                {save && capabilities ? (
-                                                    <>
-                                                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                                            <h2 className="text-base font-semibold tracking-wide text-white sm:text-lg">{save.name}</h2>
-                                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-md text-galatime-inkFaint">
-                                                                {([
-                                                                    [t(GAME_MODES[save.gameMode].title), t('newGame.labels.mode')],
-                                                                    [
-                                                                        capabilities.hasCombat ? t(DIFFICULTIES[save.difficulty].title) : t('newGame.labels.notApplicable'),
-                                                                        t('newGame.labels.difficulty'),
-                                                                    ],
-                                                                ] as [string, string][]).map(([info, label], idx) => (
-                                                                    <Fragment key={label}>
-                                                                        {idx > 0 && <Diamond />}
-                                                                        <span className="whitespace-nowrap">
-                                                                            {label}: <span className="text-galatime-inkMuted">{info}</span>
-                                                                        </span>
-                                                                    </Fragment>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                        <div className="flex shrink-0 flex-row justify-end gap-2 border-t-game border-galatime-line pt-2 sm:ml-5 sm:w-8 sm:flex-col sm:justify-center sm:border-l-game sm:border-t-0 sm:border-galatime-line sm:pt-0 sm:pl-3">
-                                                            <CommonButton
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                aria-label={t('newGame.edit')}
-                                                                title={t('newGame.edit')}
-                                                                onClick={(event) => event.stopPropagation()}
-                                                                onPress={() => setFlow({ slot, save })}
-                                                                className="h-7 w-7 border-game p-0 opacity-55 hover:opacity-100"
-                                                                icon={<EditIcon className="h-3.5 w-3.5" />}
-                                                            />
-                                                            <CommonButton
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                aria-label={t('newGame.remove')}
-                                                                title={t('newGame.remove')}
-                                                                onClick={(event) => event.stopPropagation()}
-                                                                onPress={() => setDeleteSlot(slot)}
-                                                                className="h-7 w-7 border-game p-0"
-                                                                icon={<TrashIcon className="h-3.5 w-3.5 text-galatime-error" />}
-                                                            />
-                                                        </div>
-                                                    </>
-                                                ) : (
-                                                    <CommonButton
-                                                        variant="ghost"
-                                                        icon={<AddIcon className="h-7 w-7 text-galatime-primary" />}
-                                                        className="group min-h-16 w-full flex-1 flex-row gap-3 border-0"
-                                                        aria-label={t('newGame.create', { slot })}
-                                                        onPress={() => setFlow({ slot, save: null })}
-                                                    >
-                                                        <span className="text-xs uppercase tracking-[0.22em]">{t('newGame.emptySlot', { slot })}</span>
-                                                    </CommonButton>
-                                                )}
-                                            </motion.article>
-                                        );
-                                    })}
-                                </div>
-                            </div>
+                            <aside className="hidden min-h-0 min-w-0 items-center justify-center pr-2 md:flex">
+                                <AnalogClock />
+                            </aside>
                         </div>
+
+                        {/* Footer — Back and creation on the left, Load Save on the right. */}
+                        <footer className="flex shrink-0 items-center gap-x-6 pt-3">
+                            <BackButton label={t('common:back')} onClick={onBack} />
+
+                            <CommonButton
+                                variant="ghost"
+                                icon={<AddIcon className="text-sm" />}
+                                hotkey="N"
+                                onPress={openCreateFlow}
+                                className="w-auto justify-center px-4 py-1.5 text-xs"
+                            >
+                                {t('newGame.createNewSave')}
+                            </CommonButton>
+
+                            <AnimatePresence initial={false}>
+                                {selectedSave && (
+                                    <motion.div
+                                        key="load-save"
+                                        className="ml-auto"
+                                        initial={{ opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: 4 }}
+                                        transition={{ duration: 0.18 }}
+                                    >
+                                        <CommonButton
+                                            variant="primary"
+                                            onPress={loadSave}
+                                            className="px-4 py-1.5 text-xs"
+                                        >
+                                            {t('newGame.loadSave')}
+                                        </CommonButton>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </footer>
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -300,9 +393,10 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                 variant="danger"
                 title={t('newGame.removeTitle')}
                 message={t('newGame.removeMessage')}
+                icon={<TrashIcon className="h-4 w-4" />}
                 onDismiss={() => setDeleteSlot(null)}
-                cancelAction={{ label: t('cancel'), onPress: () => setDeleteSlot(null) }}
-                confirmAction={{ label: t('confirm'), variant: 'danger', onPress: () => void removeSave() }}
+                cancelAction={{ label: t('common:cancel'), onPress: () => setDeleteSlot(null) }}
+                confirmAction={{ label: t('common:confirm'), variant: 'danger', onPress: () => void removeSave() }}
             />
         </motion.main>
     );

@@ -1,8 +1,14 @@
 {
 	"newGame": {
-		"title": "New Game",
+		"title": "Load Save",
 		"openFolder": "Open the saves folder",
-		"emptySlot": "Empty slot {{slot}}",
+		"saveSlots": "Save Slots",
+		"playtime": "Playtime",
+		"created": "Created",
+		"noData": "No Data",
+		"emptySlot": "Empty slot",
+		"createNewSave": "Create New Save",
+		"loadSave": "Load Save",
 		"create": "Create save in slot {{slot}}",
 		"openSave": "Open {{name}}",
 		"edit": "Edit",

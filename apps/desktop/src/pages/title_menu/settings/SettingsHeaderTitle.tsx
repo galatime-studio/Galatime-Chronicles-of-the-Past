@@ -22,24 +22,43 @@ const FOLDER_HIDE_DELAY = 0.6;
 /** Same motion as the reveal, held back by {@link FOLDER_HIDE_DELAY}. */
 const FOLDER_HIDE_TRANSITION = { ...FOLDER_REVEAL_TRANSITION, delay: FOLDER_HIDE_DELAY };
 
+interface SettingsHeaderTitleProps {
+    /** Header label. Defaults to the Settings title. */
+    title?: string;
+    /** Accessible label and tooltip of the folder shortcut. Defaults to the Settings copy. */
+    openFolderLabel?: string;
+    /**
+     * Replaces the default Settings-folder action. The caller owns its sound cue, since
+     * screens with their own folder shortcut already play one.
+     */
+    onOpenFolder?: () => void | Promise<void>;
+}
+
 /**
- * Header title of the Settings screen.
+ * Header title of the Settings screen, reused by the save-slot screen.
  *
  * Hovering the label makes the folder icon emerge from behind it and settle to the right, where
- * it becomes clickable; clicking it opens the OS folder that stores `settings.json`. The icon
+ * it becomes clickable; by default it opens the OS folder that stores `settings.json`. The icon
  * also reveals itself while it holds keyboard focus, so the shortcut stays reachable without a
  * mouse.
  */
-export function SettingsHeaderTitle() {
+export function SettingsHeaderTitle({ title, openFolderLabel, onOpenFolder }: SettingsHeaderTitleProps = {}) {
     const { t } = useTranslation('settings');
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
     const revealed = hovered || focused;
 
     const openFolder = async () => {
+        if (onOpenFolder) {
+            await onOpenFolder();
+            return;
+        }
         playSfx('click');
         await revealSettingsFolder();
     };
+
+    const label = title ?? t('settings.title');
+    const folderLabel = openFolderLabel ?? t('settings.openFolder');
 
     return (
         <div
@@ -50,7 +69,7 @@ export function SettingsHeaderTitle() {
             onBlur={() => setFocused(false)}
         >
             <h1 className="relative z-10 pl-[0.18em] text-xl uppercase text-white sm:text-2xl">
-                {t('settings.title')}
+                {label}
             </h1>
 
             {/* Positioning shell: kept out of the layout flow so the centred label never
@@ -59,8 +78,8 @@ export function SettingsHeaderTitle() {
             <div className="absolute left-full top-1/2 z-0 ml-1.5 -translate-y-1/2 text-xl sm:text-2xl">
                 <motion.button
                     type="button"
-                    aria-label={t('settings.openFolder')}
-                    title={t('settings.openFolder')}
+                    aria-label={folderLabel}
+                    title={folderLabel}
                     onMouseEnter={() => playSfx('hover')}
                     onClick={openFolder}
                     initial={false}

@@ -34,6 +34,8 @@ export interface SaveData {
   survival: SurvivalRun;
   /** Experience and skill points earned across the save. */
   progression: PlayerProgression;
+  /** Total time spent playing this chronicle, in milliseconds. */
+  playtimeMs: number;
   /** ISO timestamp of the first creation; preserved when the save is edited. */
   createdAt: string;
 }
@@ -85,6 +87,9 @@ function normalizeSaveData(raw: unknown): SaveData | null {
     allyControl: isAllyControl(data.allyControl) ? data.allyControl : 'player',
     survival: normalizeSurvivalRun(data.survival),
     progression: normalizeProgression(data.progression),
+    playtimeMs: typeof data.playtimeMs === 'number' && Number.isFinite(data.playtimeMs)
+      ? Math.max(0, Math.floor(data.playtimeMs))
+      : 0,
     createdAt: typeof data.createdAt === 'string' ? data.createdAt : '',
   };
 }
