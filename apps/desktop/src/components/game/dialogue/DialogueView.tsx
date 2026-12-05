@@ -14,6 +14,7 @@ import { useElementWidth } from '../../../hooks/useElementWidth';
 import { resolveVisibleCharacterCap } from '../../../services/dialogueCastService';
 import { DIALOGUE_AUTO_CLOSE_HOLD_MS } from '../../../constants/DialogueConstants';
 import GameDialogue, { type GameDialogueHandle } from './GameDialogue';
+import DialogueSurface from './DialogueSurface';
 import { DialogueChoiceList } from './DialogueChoiceList';
 import { DialogueCastStage } from './DialogueCastStage';
 import { DialoguePlayerInput } from './DialoguePlayerInput';
@@ -353,18 +354,12 @@ export function DialogueView({
     }, [status, closeSession, holdEndSession]);
 
     return (
-        <div className={`relative flex flex-col overflow-hidden bg-galatime-background ${className}`}>
-            {/*
-              Stage. The cast stands here, and the box overlays its lower edge.
-
-              `z-0 isolate` makes the stage its own stacking context, so the layers
-              the cast gives its characters stay inside it and can never outrank the
-              box below. The clip is on the inner frame rather than on the stage, so
-              the artwork is cut off at the stage's edges while the options — which
-              grow upwards from the box and may be taller than the stage — are not.
-            */}
-            <div ref={stageRef} className={`relative isolate z-0 min-h-0 flex-1 ${stageClassName}`}>
-                <div className="absolute inset-0 overflow-hidden">
+        <DialogueSurface
+            stageRef={stageRef}
+            stageClassName={stageClassName}
+            className={className}
+            stageContent={
+                <>
                     {/*
                       No background artwork exists yet, so the stage is the game's own
                       background. Backgrounds belong to the scene system; a conversation
@@ -383,16 +378,17 @@ export function DialogueView({
 
                     {/* Only while idle: once a conversation starts, the panels below take over. */}
                     {status === 'idle' && idleContent}
-                </div>
-
-                {/*
+                </>
+            }
+            stageOverlay={
+                /*
                   The options float over the stage rather than sitting in the flow
                   above the box. In the flow they would shorten the stage to nothing
                   and take the cast with them, which is exactly the moment the player
                   wants to see who is talking to them. `z-20` puts them above every
                   character, whose layers live inside the isolated stage.
-                */}
-                {status === 'showing_choices' && (
+                */
+                status === 'showing_choices' && (
                     <div className="absolute inset-x-0 bottom-0 z-20 flex justify-end px-4 pb-1">
                         <DialogueChoiceList
                             choices={choices}
@@ -401,18 +397,9 @@ export function DialogueView({
                             onSelect={(choice) => choose(choice.choice_id)}
                         />
                     </div>
-                )}
-            </div>
-
-            {/*
-              The box, and the panels that replace it.
-
-              The right inset is wider than the left so the advance key badge —
-              which straddles the frame's right edge and hangs half of its width
-              past the panel — stays inside the bar instead of being cut off by
-              the surface's clip.
-            */}
-            <div className="relative z-10 flex shrink-0 flex-col items-end pl-4 pr-8 pb-4">
+                )
+            }
+        >
                 {inputRequest && (
                     <DialoguePlayerInput
                         request={inputRequest}
@@ -461,8 +448,7 @@ export function DialogueView({
                         onClose={() => closeSession('finished')}
                     />
                 )}
-            </div>
-        </div>
+        </DialogueSurface>
     );
 }
 

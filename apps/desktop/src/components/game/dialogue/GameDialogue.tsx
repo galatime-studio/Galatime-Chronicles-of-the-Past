@@ -88,11 +88,6 @@ export interface GameDialogueProps {
     textClassName?: string;
     nameClassName?: string;
     boxClassName?: string;
-    /**
-     * Replaces the prose gutter classes. The screen-wide padding suits the
-     * full-width box; narrow columns (the settings live preview) need less.
-     */
-    gutterClassName?: string;
     /** A clickable phrase inside the line was followed. */
     onInteraction?: (interactionId: string) => void;
     /** The player advanced past the last page of the line. */
@@ -116,7 +111,6 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
     textClassName = '',
     nameClassName = '',
     boxClassName = '',
-    gutterClassName,
     onInteraction,
     onAdvance,
     onTypingChange,
@@ -124,11 +118,6 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
     // The hidden mirror the paginator measures. It renders the whole line, so it
     // is the only element that knows where every word of it lands.
     const measureRef = useRef<HTMLDivElement>(null);
-
-    // Narrow columns override the prose gutter; the full-width box keeps the
-    // default. Both copies below must take the same classes, or the mirror would
-    // measure a different look than the box draws.
-    const gutter = gutterClassName ?? TEXT_GUTTER_CLASS;
 
     // The area the line may fill. Measured rather than derived from the box height:
     // the plate, the gutters and the type size all move together with the window.
@@ -329,7 +318,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 >
                     <div
                         aria-live="polite"
-                        className={`${gutter} font-custom text-sm text-galatime-ink whitespace-pre-wrap ${textClassName}`}
+                        className={`${TEXT_GUTTER_CLASS} font-custom text-sm text-galatime-ink whitespace-pre-wrap ${textClassName}`}
                         // The type size and the row height come from the same two variables,
                         // so a full page always fills its area exactly instead of floating in
                         // the top of one taller than the text it holds.
@@ -390,7 +379,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 */}
                 <div
                     ref={measureRef}
-                    className={`${gutter} font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
+                    className={`${TEXT_GUTTER_CLASS} font-custom text-sm text-white whitespace-pre-wrap ${textClassName}`}
                     // The same type size and row height as the visible copy, read from the
                     // same variables. The paginator measures this element, so anything that
                     // differs here breaks the line into pages the box cannot hold.

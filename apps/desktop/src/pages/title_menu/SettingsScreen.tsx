@@ -4,24 +4,19 @@ import { useTranslation } from 'react-i18next';
 import { useGame, DEFAULT_SETTINGS } from '../../context/GameContext';
 import { cloneControlBindings } from '../../constants/ControlConstants';
 import { formatControlKey, normalizeControlKeys } from '../../utils/controlUtils';
-import {
-    DIALOGUE_CHARACTER_ACTIVE_CLASS,
-    DIALOGUE_MISSING_SPRITE_OPACITY,
-    DIALOGUE_SPRITE_BOX_CLASS,
-} from '../../constants/DialogueConstants';
-import { DIALOGUE_CHARACTER_EXPRESSION_DURATION } from '../../constants/DialogueAnimationConstants';
+import { DIALOGUE_DEFAULT_POSITION } from '../../constants/DialogueVocabulary';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
 import { playSfx } from '../../controllers/audioController';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import CommonButton from '../../components/common/CommonButton';
-import CommonImage from '../../components/common/CommonImage';
 import DialogueFrame from '../../components/common/DialogueFrame';
 import GameDialogue from '../../components/game/dialogue/GameDialogue';
+import DialogueSurface from '../../components/game/dialogue/DialogueSurface';
+import { DialogueCastStage } from '../../components/game/dialogue/DialogueCastStage';
 import { UnknownIcon } from '../../assets/GalatimeIcon';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { pickSettingsPreviewDialogue } from '../../services/settingsPreviewService';
-import { resolveCharacterPortrait } from '../../services/characterPortraitService';
-import type { DialogueSegment } from '../../types/DialogueType';
+import type { DialogueCastEvent, DialogueCastMemberView, DialogueSegment } from '../../types/DialogueType';
 import { SettingsSidebar, type SettingsTab } from './settings/SettingsSidebar';
 import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
 import { SettingsControlsPanel } from './settings/SettingsControlsPanel';
@@ -38,6 +33,9 @@ interface SettingsScreenProps {
 
 /** Rail order — mirrors `SettingsSidebar`'s section list. */
 const TAB_ORDER: SettingsTab[] = ['game', 'controls', 'display', 'sound', 'language'];
+
+/** The preview never plays an authored movement, so its cast has no events. */
+const NO_CAST_EVENTS: DialogueCastEvent[] = [];
 
 export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     const { t } = useTranslation(['settings', 'common']);
@@ -68,11 +66,23 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
         [currentSegment],
     );
 
-    // The expression for the current beat; the portrait service falls back to
-    // the resting sprite when an emotion was never drawn, and to null when the
-    // character has no artwork at all.
-    const portrait = useMemo(
-        () => (preview && currentSegment ? resolveCharacterPortrait(preview.character.id, currentSegment.emotion, preview.character.name) : null),
+    // The preview draws through the real cast stage, so a beat is a one-person
+    // cast: the speaker in the middle slot wearing that beat's emotion. The stage
+    // lays the sprite out, fades the expression change and falls back to the
+    // missing artwork — the same path the game takes.
+    const previewCast = useMemo<DialogueCastMemberView[]>(
+        () => (preview && currentSegment
+            ? [{
+                character_id: preview.character.id,
+                position: DIALOGUE_DEFAULT_POSITION,
+                emotion: currentSegment.emotion,
+                layer: 0,
+                pose: null,
+                depth: null,
+                depth_of: null,
+                near: null,
+            }]
+            : []),
         [preview, currentSegment],
     );
 
@@ -188,9 +198,13 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     <SettingsHeaderTitle />
                 </header>
 
-                {/* Body — rail · options · preview. The preview earns a wider share of
-                    the sheet as it grows: 2/5 from lg, half the sheet from xl. */}
-                <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[236px_minmax(0,1fr)_minmax(0,1fr)]">
+                {/* Body — rail · options · preview. From lg on the preview holds a fixed
+                    2/5 of the sheet's width (no wider share at xl — the user corrected
+                    the half-width step back). The single row is pinned to the sheet
+                    height (`minmax(0, 1fr)`), so the preview's stage can measure itself:
+                    percentage heights only resolve inside a definite row, otherwise the
+                    sprite's aspect box grows past the grid and paints over the footer. */}
+                <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden md:grid-cols-[236px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,3fr)_minmax(0,2fr)]">
                     {/* Rail */}
                     <div className="flex min-h-0 flex-col border-b-game border-galatime-line md:border-b-0 md:border-r md:border-r-game">
                         <SettingsSidebar
@@ -219,52 +233,41 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                         with clicks or their own advance key, and the choice of who speaks was
                         made when the screen opened. The old TEST line stays only as the
                         fallback when the pool cannot be read. */}
-                    <aside className="hidden min-w-0 flex-col border-l-game border-galatime-line lg:flex">
+                    <aside className="hidden min-h-0 min-w-0 flex-col border-l-game border-galatime-line lg:flex">
                         <div className="flex h-9 shrink-0 items-center border-b-game border-galatime-line px-5">
                             <span className="text-2xs tracking-[0.2em] text-galatime-accent">{t('settings.livePreview')}</span>
                         </div>
 
                         {preview && currentSegment ? (
-                            <div className="flex min-h-0 flex-1 flex-col">
-                                {/* Stage — the speaker stands on its bottom edge, right above
-                                    the box, fading to each beat's expression. */}
-                                <div className="relative flex min-h-0 flex-1 items-end justify-center overflow-hidden px-3">
-                                    <div className={`relative w-full max-w-full ${DIALOGUE_SPRITE_BOX_CLASS} ${DIALOGUE_CHARACTER_ACTIVE_CLASS}`}>
-                                        <motion.div
-                                            key={portrait?.url ?? 'missing'}
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            transition={{ duration: DIALOGUE_CHARACTER_EXPRESSION_DURATION }}
-                                            className="h-full w-full"
-                                        >
-                                            {portrait ? (
-                                                <CommonImage src={portrait.url} alt={preview.character.name} className="h-full w-full" />
-                                            ) : (
-                                                <div className="flex h-full w-full items-center justify-center" style={{ opacity: DIALOGUE_MISSING_SPRITE_OPACITY }}>
-                                                    <UnknownIcon className="h-2/3 w-2/3 text-white" />
-                                                </div>
-                                            )}
-                                        </motion.div>
-                                    </div>
-                                </div>
-
-                                {/* Box bar — the game's own box, waiting on the viewer.
-                                    Remounting per beat restarts the typewriter with the new
-                                    lines; the tight gutter keeps the prose inside the narrow
+                            <DialogueSurface
+                                className="min-h-0 flex-1"
+                                stageContent={
+                                    <DialogueCastStage
+                                        characters={previewCast}
+                                        castEvents={NO_CAST_EVENTS}
+                                        speakerId={preview.character.id}
+                                        speakerEmotion={currentSegment.emotion}
+                                        reduceMotion={reducedMotion}
+                                        maxVisibleCharacters={1}
+                                    />
+                                }
+                            >
+                                {/* The box is the game's own; remounting per beat
+                                    restarts the typewriter with the new lines, and the
+                                    tight gutter keeps the prose inside the narrow
                                     column. */}
-                                <div ref={previewBoxRef} className="relative z-10 flex shrink-0 flex-col items-end px-3 pb-3">
+                                <div ref={previewBoxRef} className="w-full">
                                     <GameDialogue
                                         key={`${preview.dialogue.id}:${beat}`}
                                         speakerName={preview.character.name}
                                         segments={beatSegments}
                                         textSpeed={gameState.settings.dialogueTextSpeed}
                                         advanceKeyLabel={previewAdvanceKey}
-                                        gutterClassName="px-4"
                                         reduceMotion={reducedMotion}
                                         onAdvance={advanceBeat}
                                     />
                                 </div>
-                            </div>
+                            </DialogueSurface>
                         ) : (
                             <div className="flex min-h-0 flex-1 flex-col justify-end p-5">
                                 <div className="relative bg-galatime-dark px-4 py-3">
