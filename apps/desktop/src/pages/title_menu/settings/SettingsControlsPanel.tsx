@@ -138,6 +138,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                         variant="ghost"
                                         onPress={() => toggle('gamepad')}
                                         aria-label={t('settings.controls.changeButton', { label: t(definition.label) })}
+                                        showFrame={false}
                                         className="group gap-2 border-0 bg-transparent px-0 normal-case tracking-normal"
                                     >
                                         {isListening('gamepad') ? (
@@ -161,6 +162,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                         variant="ghost"
                                         onPress={() => toggle('keyboard')}
                                         aria-label={t('settings.controls.changeKey', { label: t(definition.label) })}
+                                        showFrame={false}
                                         className="group gap-2 border-0 bg-transparent px-0 normal-case tracking-normal"
                                     >
                                         {isListening('keyboard') ? (

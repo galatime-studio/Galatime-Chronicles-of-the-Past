@@ -52,7 +52,7 @@ export function AnalogClock({ progress = 0, spinning = false, label }: AnalogClo
         <div className="flex h-full w-full items-center justify-center">
             <svg
                 viewBox="0 0 100 100"
-                className="h-[160px] w-[160px] sm:h-[180px] sm:w-[180px]"
+                className="h-[240px] w-[240px] max-h-full max-w-full sm:h-[300px] sm:w-[300px] lg:h-[340px] lg:w-[340px]"
                 aria-label={label}
                 role="img"
                 shapeRendering="crispEdges"

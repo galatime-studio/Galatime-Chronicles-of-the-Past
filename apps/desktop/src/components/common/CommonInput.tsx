@@ -1,6 +1,5 @@
-﻿import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useId, useMemo, useState } from 'react';
 import CommonTooltip from './CommonTooltip';
-import { resolveInputLineWidth } from './commonInputStyles';
 
 /** Visual arrangement of the input relative to its title. */
 export type CommonInputVariant =
@@ -8,13 +7,13 @@ export type CommonInputVariant =
     | 'title-top'
     /** Title to the left of the input. */
     | 'title-left'
-    /** No visible title â€” only the input field. */
+    /** No visible title — only the input field. */
     | 'bare';
 
 interface CommonInputProps {
     /**
      * Title displayed with the input: above it for `title-top`, to its left for `title-left`.
-     * For `bare` it is not rendered â€” it only becomes the input's accessible label.
+     * For `bare` it is not rendered — it only becomes the input's accessible label.
      */
     title?: string;
     /** Optional description */
@@ -25,7 +24,7 @@ interface CommonInputProps {
     onChange: (value: string) => void;
     /** Placeholder */
     placeholder?: string;
-    /** Maximum visible characters (graphemes) */
+    /** Maximum visible characters (graphemes). Omit for no limit. */
     maxCharacters?: number;
     /** Disable the input */
     disabled?: boolean;
@@ -37,7 +36,10 @@ interface CommonInputProps {
     variant?: CommonInputVariant;
     /** Show description */
     showDescription?: boolean;
-    /** Show character counter */
+    /**
+     * Character counter. Shown automatically whenever `maxCharacters` is set;
+     * pass `false` to hide it on a limited field.
+     */
     showCounter?: boolean;
     /** Container classes */
     containerClassName?: string;
@@ -77,13 +79,13 @@ const CommonInput: React.FC<CommonInputProps> = ({
     value,
     onChange,
     placeholder = '',
-    maxCharacters = 100,
+    maxCharacters,
     disabled = false,
     spellCheck = false,
     type = 'text',
     variant = 'title-top',
     showDescription = false,
-    showCounter = false,
+    showCounter = true,
     containerClassName = '',
     titleClassName = '',
     inputClassName = '',
@@ -94,91 +96,39 @@ const CommonInput: React.FC<CommonInputProps> = ({
     const isTitleLeft = variant === 'title-left';
     const isBare = variant === 'bare';
     const showTitle = !isBare && Boolean(title);
-    const showInlineDescription = !isTitleLeft && showDescription && Boolean(description);
+    const showInlineDescription =
+        !isTitleLeft && showDescription && Boolean(description);
+
     const descriptionId = useId();
     const [isFocused, setIsFocused] = useState(false);
-    const [fontsReady, setFontsReady] = useState(false);
-    const lineRef = useRef<HTMLSpanElement>(null);
-    const measureRef = useRef<HTMLSpanElement>(null);
 
     const characters = useMemo(() => splitGraphemes(value), [value]);
     const characterCount = characters.length;
     const hasText = characterCount > 0;
+    const isActive = hasText || isFocused;
 
-    /*
-     * The rule is measured from the rendered text instead of assuming a fixed
-     * character advance: mac's Minecraft.ttf is proportional, so `ch` drifts for narrow or wide
-     * glyphs. The hidden mirror below renders exactly what the field shows; an
-     * empty field at rest mirrors the full length it may fill.
-     */
-    const measurementText = hasText || isFocused
-        ? value
-        : '0'.repeat(Math.max(1, maxCharacters));
+    const hasCustomAlign =
+        /\btext-(left|center|right|justify|start|end)\b/.test(inputClassName);
+    const alignClassName = hasCustomAlign ? '' : 'text-left';
 
-    useEffect(() => {
-        if (typeof document === 'undefined' || !document.fonts) return;
-
-        let active = true;
-        document.fonts.ready.then(() => {
-            if (active) setFontsReady(true);
-        });
-
-        return () => {
-            active = false;
-        };
-    }, []);
-
-    // Allow callers to override alignment via inputClassName (e.g. `text-right`).
-    const customAlign = inputClassName.match(/\btext-(left|center|right|start|end)\b/)?.[1];
-    const hasCustomAlign = /\btext-(left|center|right|justify|start|end)\b/.test(inputClassName);
-    const alignClassName = hasCustomAlign ? '' : isTitleLeft || isBare ? 'text-left' : 'text-center';
-    // Anchor the rule to the same edge the text is aligned to, so it grows with
-    // the text instead of dragging it sideways.
-    const isCenteredLine = customAlign ? customAlign === 'center' : !isTitleLeft && !isBare;
-    const isRightLine = customAlign === 'right' || customAlign === 'end';
-    const lineAlignClassName = isCenteredLine
-        ? 'left-1/2 -translate-x-1/2'
-        : isRightLine
-            ? 'right-0'
-            : 'left-0';
-    // The field itself keeps the full width so typing never scrolls the text;
-    // only the rule under it animates.
-    const fieldWidth = `${Math.max(1, maxCharacters)}ch`;
-    const stretchClassName = isBare ? 'w-full' : '';
-    // Left-anchored layouts keep the rule starting where the title/text starts.
-    const itemsClassName = isTitleLeft || isBare ? 'items-start' : 'items-center';
-    const hasCustomItems = /\bitems-(start|end|center|baseline|stretch)\b/.test(containerClassName);
-    /*
-     * A number field reserves room on its right for the spin buttons, so its
-     * centred value lands a few pixels left of the centred rule below it. The
-     * `textfield` appearance drops that reserve â€” the value, the hidden mirror
-     * and the rule are then measured against the same box.
-     */
-    const numberFieldClassName = type === 'number'
-        ? '[-webkit-appearance:textfield] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
-        : '';
-
-    useLayoutEffect(() => {
-        const line = lineRef.current;
-        const mirror = measureRef.current;
-
-        if (!line || !mirror) return;
-
-        line.style.setProperty(
-            '--common-input-line-width',
-            resolveInputLineWidth({
-                textWidth: mirror.getBoundingClientRect().width,
-                hasText,
-                isFocused,
-            }),
+    const hasCustomItems =
+        /\bitems-(start|end|center|baseline|stretch)\b/.test(
+            containerClassName,
         );
-    }, [fontsReady, hasText, isFocused, maxCharacters, value]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const nextCharacters = splitGraphemes(e.target.value);
+    const numberFieldClassName =
+        type === 'number'
+            ? '[-webkit-appearance:textfield] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+            : '';
 
-        if (nextCharacters.length <= maxCharacters) {
-            onChange(e.target.value);
+    const hasLimit = maxCharacters !== undefined;
+    const showCharacterCounter = hasLimit && showCounter;
+
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const nextCharacters = splitGraphemes(event.target.value);
+
+        if (maxCharacters === undefined || nextCharacters.length <= maxCharacters) {
+            onChange(event.target.value);
         } else {
             onChange(nextCharacters.slice(0, maxCharacters).join(''));
         }
@@ -186,102 +136,108 @@ const CommonInput: React.FC<CommonInputProps> = ({
 
     return (
         <div
-            className={`${isTitleLeft
-                ? 'flex flex-row items-start justify-between w-full gap-4'
-                : `flex flex-col w-full ${hasCustomItems ? '' : 'items-center'}`
-                } ${containerClassName}`}
+            className={`${
+                isTitleLeft
+                    ? 'flex w-full flex-row items-start justify-between gap-4'
+                    : `flex w-full flex-col ${
+                          hasCustomItems ? '' : 'items-center'
+                      }`
+            } ${containerClassName}`}
         >
             {showTitle && (
                 <div className={isTitleLeft ? 'flex-1' : 'w-full'}>
                     <h2
-                        className={`${isTitleLeft
-                            ? 'text-base text-white'
-                            : 'text-galatime-inkMuted text-xl text-center'
-                            } ${titleClassName}`}
+                        className={`${
+                            isTitleLeft
+                                ? 'text-base text-white'
+                                : 'text-center text-xl text-galatime-inkMuted'
+                        } ${titleClassName}`}
                     >
                         {title}
                     </h2>
                 </div>
             )}
 
-            {/*
-                The field is 100ch wide so typing never scrolls the text, which
-                only stays inside the container while this row has a definite
-                width for the `max-w-full` of the field below to resolve
-                against. `min-w-0` does the same for `title-left`, where the row
-                is a flex item that has to be allowed to shrink.
-            */}
             <div
-                className={`relative flex min-w-0 flex-col items-center justify-center ${showTitle && !isTitleLeft ? 'mt-1' : ''} ${isTitleLeft ? stretchClassName : 'w-full'}`}
+                className={`relative flex min-w-0 flex-col items-center justify-center ${
+                    showTitle && !isTitleLeft ? 'mt-1' : ''
+                } ${isTitleLeft ? 'flex-1' : 'w-full'}`}
             >
-                {/* Description floats above the layout so it is never clipped by the tab panel */}
                 <CommonTooltip
                     content={description}
                     disabled={!isTitleLeft || !showDescription}
                     textClassName={descriptionClassName}
                 >
-                    <div className={`flex ${itemsClassName} flex-col justify-center max-w-full ${stretchClassName}`}>
-                        {/*
-                            The field is 100ch wide so typing never scrolls the
-                            text; the hidden mirror below is as long as the field
-                            may fill, so `overflow-hidden` keeps it from handing a
-                            horizontal scrollbar to a narrow container. Clipping
-                            never changes what `getBoundingClientRect` measures.
-                        */}
-                        <div
-                            className="relative max-w-full overflow-hidden"
-                            style={{ width: fieldWidth }}
+                    <div
+                        className={`flex h-10 w-full max-w-full items-center border-game bg-galatime-panelSunken px-4 transition-colors duration-150 ${
+                            isFocused
+                                ? 'border-galatime-accent'
+                                : 'border-galatime-line'
+                        } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                    >
+                        {/* Terminal-style prompt */}
+                        <span
+                            aria-hidden="true"
+                            className={`mr-4 shrink-0 select-none text-sm leading-none transition-colors duration-150 ${
+                                isActive
+                                    ? 'text-galatime-element-strong'
+                                    : 'text-galatime-inkFaint'
+                            }`}
                         >
-                            <input
-                                ref={inputRef}
-                                type={type}
-                                value={value}
-                                onChange={handleChange}
-                                onFocus={() => setIsFocused(true)}
-                                onBlur={() => setIsFocused(false)}
-                                disabled={disabled}
-                                spellCheck={spellCheck}
-                                autoComplete="off"
-                                autoCorrect="off"
-                                autoCapitalize="off"
-                                placeholder={placeholder}
-                                aria-label={title}
-                                aria-describedby={showInlineDescription ? descriptionId : undefined}
-                                className={`w-full bg-transparent border-0 border-b-game border-transparent text-base text-white placeholder:text-galatime-primary/40 focus:placeholder:opacity-0 focus:outline-none focus:ring-0 px-0 ${alignClassName} ${numberFieldClassName} ${inputClassName}`}
-                            />
-                            <span
-                                ref={lineRef}
-                                aria-hidden="true"
-                                className={`common-input-line pointer-events-none absolute bottom-0 h-[var(--game-border-width)] bg-galatime-primary/40 text-base ${lineAlignClassName}`}
-                            />
-                            <span
-                                ref={measureRef}
-                                aria-hidden="true"
-                                className="pointer-events-none invisible absolute top-0 left-0 whitespace-pre text-base"
-                            >
-                                {measurementText}
-                            </span>
-                        </div>
+                            &gt;
+                        </span>
 
-                        {showCounter && (
-                            <div
-                                className={`mt-1 text-right text-xs text-galatime-inkMuted ${counterClassName}`}
-                                aria-live="polite"
-                            >
-                                {characterCount} / {maxCharacters}
+                        <input
+                            ref={inputRef}
+                            type={type}
+                            value={value}
+                            onChange={handleChange}
+                            onFocus={() => setIsFocused(true)}
+                            onBlur={() => setIsFocused(false)}
+                            disabled={disabled}
+                            spellCheck={spellCheck}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            placeholder={placeholder}
+                            aria-label={title}
+                            aria-describedby={
+                                showInlineDescription
+                                    ? descriptionId
+                                    : undefined
+                            }
+                            className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-xs leading-none text-white caret-galatime-accent outline-none placeholder:text-galatime-inkFaint placeholder:opacity-100 focus:outline-none focus:ring-0 disabled:cursor-not-allowed ${alignClassName} ${numberFieldClassName} ${inputClassName}`}
+                        />
+
+                        {showCharacterCounter && (
+                            <div className="ml-8 flex h-10 shrink-0 items-center">
+                                {isActive && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="mr-6 h-10 w-0.5 bg-galatime-accent"
+                                    />
+                                )}
+
+                                <div
+                                    className={`whitespace-nowrap text-right text-sm leading-none tracking-[0.16em] text-galatime-inkMuted ${counterClassName}`}
+                                    aria-live="polite"
+                                >
+                                    {characterCount}/{maxCharacters}
+                                </div>
                             </div>
                         )}
                     </div>
                 </CommonTooltip>
 
-                {/* Description Section â€” `title-top` and `bare` layouts keep the text inline */}
                 {showInlineDescription && (
-                    <div id={descriptionId} className={`mt-1 text-galatime-accent text-xs text-center max-w-xs ${descriptionClassName}`}>
+                    <div
+                        id={descriptionId}
+                        className={`mt-1 max-w-xs text-center text-xs text-galatime-accent ${descriptionClassName}`}
+                    >
                         {description}
                     </div>
                 )}
             </div>
-
         </div>
     );
 };

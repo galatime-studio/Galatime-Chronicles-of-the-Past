@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import CommonSelector from '../../../components/common/CommonSelector';
+import CommonDropdown from '../../../components/common/CommonDropdown';
 import SettingsGroup from '../../../components/common/SettingsGroup';
 import SettingsRow from '../../../components/common/SettingsRow';
 import type { SettingsPanelProps } from './types';
@@ -14,16 +14,13 @@ export function SettingsLanguagePanel({ settings, updateSettings }: SettingsPane
         <div>
             <SettingsGroup title={t('settings.groups.locale')} count={1}>
                 <SettingsRow title={t('settings.language.title')}>
-                    <CommonSelector
-                        title={t('settings.language.title')}
-                        titleClassName="hidden"
+                    <CommonDropdown
                         items={LANGUAGES}
                         defaultId={settings.language}
                         onChange={(item) => updateSettings({ language: item.id })}
-                        orientation="horizontal"
                         ns="settings"
-                        containerClassName="w-auto justify-end gap-2"
-                        optionsWidthClassName="w-24 flex-none"
+                        label={t('settings.language.title')}
+                        containerClassName="w-40 sm:w-56"
                     />
                 </SettingsRow>
             </SettingsGroup>

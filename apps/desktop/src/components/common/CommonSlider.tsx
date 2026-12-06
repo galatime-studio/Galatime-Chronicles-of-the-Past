@@ -93,6 +93,13 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
                 {title}
             </span>
 
+            {/* Value readout prints before the track (mockup order: text first, then the bar). */}
+            {formatValue ? (
+                <span className="common-slider-value">
+                    {formatValue(displayValue)}
+                </span>
+            ) : null}
+
             <div className="flex-1" />
 
             <div
@@ -142,12 +149,6 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
                     <span className="absolute left-[5px] top-[8px] h-[4px] w-[2px] bg-black/50" />
                 </span>
             </div>
-
-            {formatValue ? (
-                <span className="common-slider-value">
-                    {formatValue(displayValue)}
-                </span>
-            ) : null}
         </div>
     );
 };

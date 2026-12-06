@@ -193,7 +193,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     //region — Render
     return (
         <motion.main
-            className="relative h-dvh overflow-hidden bg-galatime-background font-custom"
+            className="relative h-dvh overflow-hidden font-custom"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}

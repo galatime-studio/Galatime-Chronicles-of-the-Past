@@ -213,12 +213,6 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                     playSfx('click');
                     setDeleteSlot(focusedSlot);
                 }
-                return;
-            }
-
-            if (key === 'n') {
-                event.preventDefault();
-                openCreateFlow();
             }
         };
 
@@ -229,7 +223,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
 
     return (
         <motion.main
-            className="relative h-dvh overflow-hidden bg-galatime-background font-custom"
+            className="relative h-dvh overflow-hidden font-custom"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
@@ -289,6 +283,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                         {SAVE_SLOTS.map((slot) => {
                                             const save = saves[slot];
                                             const isSelected = focusedSlot === slot;
+                                            const isEmpty = save === null;
                                             const valueTone = isSelected ? 'text-galatime-accent' : 'text-white';
                                             // Only the answers a mode actually asked for are meaningful.
                                             const details = save
@@ -311,7 +306,9 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                     aria-pressed={isSelected}
                                                     className={`relative flex min-h-[88px] w-full items-center gap-4 border-b-game border-galatime-line px-4 py-3 text-left transition-colors duration-150 last:border-b-0 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent ${isSelected
                                                         ? 'bg-galatime-panelInset'
-                                                        : 'hover:bg-galatime-panel/60'
+                                                        : isEmpty
+                                                            ? 'bg-black/40 hover:bg-black/50'
+                                                            : 'hover:bg-galatime-panel/60'
                                                         }`}
                                                 >
                                                     {/* Selection bar */}
@@ -321,7 +318,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                     />
 
                                                     {/* Slot */}
-                                                    <span className={`w-8 shrink-0 self-start pt-0.5 text-lg tabular-nums ${isSelected ? 'text-galatime-accent' : 'text-white'}`}>
+                                                    <span className={`w-8 shrink-0 self-start pt-0.5 text-lg tabular-nums ${isSelected ? 'text-galatime-accent' : isEmpty ? 'text-galatime-inkFaint' : 'text-white'}`}>
                                                         {String(slot).padStart(2, '0')}
                                                     </span>
 
@@ -342,25 +339,28 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                         </span>
                                                     </span>
 
-                                                    {/* Playtime */}
-                                                    <span className="w-[78px] shrink-0 text-right">
-                                                        <span className={`block text-sm tabular-nums ${save ? valueTone : 'text-galatime-inkFaint'}`}>
-                                                            {save ? formatPlaytime(save.playtimeMs) : '—'}
-                                                        </span>
-                                                        <span className="mt-0.5 block text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
-                                                            {t('newGame.playtime')}
-                                                        </span>
-                                                    </span>
+                                                    {/* Playtime and creation date only exist on occupied slots. */}
+                                                    {save && (
+                                                        <>
+                                                            <span className="w-[78px] shrink-0 text-right">
+                                                                <span className={`block text-sm tabular-nums ${valueTone}`}>
+                                                                    {formatPlaytime(save.playtimeMs)}
+                                                                </span>
+                                                                <span className="mt-0.5 block text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
+                                                                    {t('newGame.playtime')}
+                                                                </span>
+                                                            </span>
 
-                                                    {/* Creation date */}
-                                                    <span className="hidden w-[104px] shrink-0 text-right sm:block">
-                                                        <span className={`block text-2xs tabular-nums ${save ? valueTone : 'text-galatime-inkFaint'}`}>
-                                                            {save ? formatCreatedAt(save.createdAt) : '—'}
-                                                        </span>
-                                                        <span className="mt-0.5 block text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
-                                                            {t('newGame.created')}
-                                                        </span>
-                                                    </span>
+                                                            <span className="hidden w-[104px] shrink-0 text-right sm:block">
+                                                                <span className={`block text-2xs tabular-nums ${valueTone}`}>
+                                                                    {formatCreatedAt(save.createdAt)}
+                                                                </span>
+                                                                <span className="mt-0.5 block text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
+                                                                    {t('newGame.created')}
+                                                                </span>
+                                                            </span>
+                                                        </>
+                                                    )}
                                                 </button>
                                             );
                                         })}
@@ -368,7 +368,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                 </div>
                             </section>
 
-                            <aside className="relative flex min-h-0 min-w-0 flex-col justify-between">
+                            <aside className="relative flex min-h-0 min-w-0 flex-col justify-center">
                                 <div className="hidden min-h-0 w-full flex-1 items-center justify-center md:flex">
                                     <AnimatePresence mode="wait" initial={false}>
                                         {selectedSave && (
@@ -389,16 +389,23 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                         )}
                                     </AnimatePresence>
                                 </div>
+                            </aside>
+                        </div>
 
-                                <AnimatePresence initial={false}>
-                                    {selectedSave && (
+                        {/* Footer — Back on the left, contextual save actions on the right. */}
+                        <footer className="flex shrink-0 items-center gap-x-6 pt-3">
+                            <BackButton label={t('common:back')} onClick={onBack} />
+
+                            <div className="ml-auto flex items-center">
+                                <AnimatePresence mode="wait" initial={false}>
+                                    {selectedSave ? (
                                         <motion.div
-                                            key="save-actions"
-                                            className="flex items-center gap-2 self-end md:absolute md:bottom-0 md:right-0"
+                                            key="occupied-actions"
+                                            className="flex items-center gap-2"
                                             initial={reducedMotion ? false : { opacity: 0, y: 4 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                                            transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                                            transition={{ duration: reducedMotion ? 0 : 0.15 }}
                                         >
                                             <CommonButton
                                                 variant="ghost"
@@ -419,24 +426,27 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                                                 {t('newGame.loadSave')}
                                             </CommonButton>
                                         </motion.div>
+                                    ) : (
+                                        <motion.div
+                                            key="empty-actions"
+                                            className="flex items-center"
+                                            initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                                            transition={{ duration: reducedMotion ? 0 : 0.15 }}
+                                        >
+                                            <CommonButton
+                                                variant="primary"
+                                                icon={<AddIcon className="text-sm" />}
+                                                onPress={openCreateFlow}
+                                                className="w-auto justify-center px-4 py-1.5 text-xs"
+                                            >
+                                                {t('newGame.createNewSave')}
+                                            </CommonButton>
+                                        </motion.div>
                                     )}
                                 </AnimatePresence>
-                            </aside>
-                        </div>
-
-                        {/* Footer — Back on the left, creation on the right. */}
-                        <footer className="flex shrink-0 items-center gap-x-6 pt-3">
-                            <BackButton label={t('common:back')} onClick={onBack} />
-
-                            <CommonButton
-                                variant="ghost"
-                                icon={<AddIcon className="text-sm" />}
-                                hotkey="N"
-                                onPress={openCreateFlow}
-                                className="ml-auto w-auto justify-center px-4 py-1.5 text-xs"
-                            >
-                                {t('newGame.createNewSave')}
-                            </CommonButton>
+                            </div>
                         </footer>
                     </motion.div>
                 )}

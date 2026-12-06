@@ -143,6 +143,11 @@ export const ChevronLeft: React.FC<ChevronIconProps> = ({ className = '' }) => (
   <MaskIcon src={chevronUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={180} />
 );
 
+/** The same chevron turned down for dropdown triggers. */
+export const ChevronDown: React.FC<ChevronIconProps> = ({ className = '' }) => (
+  <MaskIcon src={chevronUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={90} />
+);
+
 // --- Arrow Icons ---
 interface ArrowIconProps {
   className?: string;

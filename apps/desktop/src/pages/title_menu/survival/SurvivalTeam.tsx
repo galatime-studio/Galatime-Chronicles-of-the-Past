@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonPopup from '@/components/common/CommonPopup';
+import { RemoveIcon } from '@/assets/GalatimeIcon';
 import { SURVIVAL_TEAM_LINE_SIZE } from '@/constants/SurvivalConstants';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
@@ -286,6 +287,7 @@ export function SurvivalTeam({
                         price: sellTarget.price,
                     })
                     : undefined}
+                icon={<RemoveIcon className="h-4 w-4" />}
                 confirmAction={{
                     label: t('survival.team.sellConfirm'),
                     variant: 'danger',
