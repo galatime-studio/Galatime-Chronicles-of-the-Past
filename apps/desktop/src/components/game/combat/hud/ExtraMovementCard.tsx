@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, RestIcon, WeaponIcon, ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
+import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, PhysicalTypeIcon, RestIcon, ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
@@ -16,7 +16,9 @@ import type { CombatMovementWeapon } from './CombatHUD';
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
     defend: DefendIcon,
     rest: RestIcon,
-    weapon: WeaponIcon,
+    // The weapon movement is a melee strike, so it wears the sword glyph; the
+    // carried weapons in the bag keep `WeaponIcon`.
+    weapon: PhysicalTypeIcon,
     inventory: InventoryIcon,
     switch_line: ChangeIcon,
     // No dedicated runner glyph yet; the arrow reads as "leave the fight".

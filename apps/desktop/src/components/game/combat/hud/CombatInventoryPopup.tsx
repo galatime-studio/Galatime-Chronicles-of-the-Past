@@ -12,6 +12,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -22,6 +23,9 @@ import { getItemDefinition } from '@/services/inventory/itemService';
 import {
     CloseIcon,
     InventoryIcon,
+    ItemsIcon,
+    KeyIcon,
+    PotionsIcon,
     TrashIcon,
     UNKNOWN_ELEMENT_ICON,
     UnknownIcon,
@@ -29,6 +33,7 @@ import {
 } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
+import CommonPopup from '@/components/common/CommonPopup';
 import CommonTooltip from '@/components/common/CommonTooltip';
 import DialogueFrame from '@/components/common/DialogueFrame';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -99,15 +104,12 @@ type InventoryTab = 'potions' | 'items' | 'weapons' | 'keyItems';
 
 const INVENTORY_TABS: readonly InventoryTab[] = ['potions', 'items', 'weapons', 'keyItems'];
 
-/**
- * The glyph for a page's tab. There is no dedicated flask or key asset, so those
- * pages fall back to the unknown glyph; the bag and the weapon glyphs exist.
- */
+/** The glyph for a page's tab: flask, supplies, weapon and key. */
 const TAB_ICON: Record<InventoryTab, React.FC<{ className?: string }>> = {
-    potions: UnknownIcon,
-    items: InventoryIcon,
+    potions: PotionsIcon,
+    items: ItemsIcon,
     weapons: WeaponIcon,
-    keyItems: UnknownIcon,
+    keyItems: KeyIcon,
 };
 
 type InventoryEntry =
@@ -357,6 +359,8 @@ export function CombatInventoryPopup({
     const reduceMotion = usePrefersReducedMotion();
     const [tab, setTab] = useState<InventoryTab>('potions');
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    /** The entry the player asked to drop, held while the confirmation is open. */
+    const [dropTarget, setDropTarget] = useState<InventoryEntry | null>(null);
 
     const allEntries = useMemo(() => buildEntries(items, weapons), [items, weapons]);
     const tabEntries = useMemo(
@@ -450,13 +454,21 @@ export function CombatInventoryPopup({
         onEquipWeapon(selectedEntry.weapon);
     };
 
-    /** Drops one item, or the whole selected weapon, then clears the detail pane. */
+    /** Asks before discarding: the entry stays selected while the prompt is open. */
     const handleDrop = () => {
         if (!selectedEntry) return;
-        if (selectedEntry.kind === 'item') {
-            onDropItem(selectedEntry.item);
+        setDropTarget(selectedEntry);
+    };
+
+    /** Confirms the pending drop, then clears the detail pane. */
+    const confirmDrop = () => {
+        if (!dropTarget) return;
+        const target = dropTarget;
+        setDropTarget(null);
+        if (target.kind === 'item') {
+            onDropItem(target.item);
         } else {
-            onDropWeapon(selectedEntry.weapon);
+            onDropWeapon(target.weapon);
         }
         setSelectedKey(null);
     };
@@ -772,7 +784,7 @@ export function CombatInventoryPopup({
                                             size="lg"
                                             icon={<TrashIcon className="h-4 w-4" />}
                                             onPress={handleDrop}
-                                            className="h-9 min-w-0 justify-start"
+                                            className="h-9 min-w-0 justify-start hover:border-galatime-errorHover hover:bg-galatime-error/15 hover:text-galatime-errorHover focus-visible:border-galatime-errorHover focus-visible:bg-galatime-error/15 focus-visible:text-galatime-errorHover active:border-galatime-error active:bg-galatime-error active:text-white"
                                         >
                                             {t('combat.inventory.drop')}
                                         </CommonButton>
@@ -783,6 +795,38 @@ export function CombatInventoryPopup({
                     </div>
                 </div>
             </motion.div>
+
+            {/* The destructive prompt is portalled out of the card so the bag's
+                transformed/overflow-hidden shell can never clip it. */}
+            {createPortal(
+                <div onClick={(event) => event.stopPropagation()}>
+                    <CommonPopup
+                        open={dropTarget !== null}
+                        variant="danger"
+                        size="sm"
+                        glow={false}
+                        zClassName="z-[60]"
+                        className="font-custom"
+                        icon={<TrashIcon className="h-5 w-5" />}
+                        title={dropTarget
+                            ? t('combat.inventory.dropTitle', { name: entryName(dropTarget) })
+                            : undefined}
+                        message={dropTarget?.kind === 'weapon'
+                            ? t('combat.inventory.dropWeaponMessage')
+                            : t('combat.inventory.dropItemMessage')}
+                        titleClassName="text-lg tracking-[0.12em]"
+                        messageClassName="text-xs leading-relaxed tracking-[0.06em]"
+                        confirmAction={{
+                            label: t('combat.inventory.drop'),
+                            variant: 'danger',
+                            onPress: confirmDrop,
+                        }}
+                        cancelAction={{ label: t('combat.inventory.cancel') }}
+                        onDismiss={() => setDropTarget(null)}
+                    />
+                </div>,
+                document.body,
+            )}
         </motion.div>
     );
 }

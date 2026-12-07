@@ -174,7 +174,7 @@ export function CombatEncounter({
     className = '',
 }: CombatEncounterProps) {
     const { t } = useTranslation('combat');
-    const { gameState } = useGame();
+    const { gameState, isModalLayerOpen } = useGame();
     const reduceMotion = usePrefersReducedMotion();
     const [state, setState] = useState<CombatState | null>(null);
     const [failed, setFailed] = useState(false);
@@ -664,6 +664,9 @@ export function CombatEncounter({
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
+            // A prompt layered over the selection (the drop confirmation) owns
+            // Escape while it is open; the bag only backs out once it has closed.
+            if (isModalLayerOpen()) return;
             event.preventDefault();
             event.stopImmediatePropagation();
             cancelSelection();
@@ -671,7 +674,7 @@ export function CombatEncounter({
 
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
-    }, [helpOpen, pending, pendingItem, pendingFate, inventoryChoices, cancelSelection]);
+    }, [helpOpen, pending, pendingItem, pendingFate, inventoryChoices, cancelSelection, isModalLayerOpen]);
 
     /** A sprite was clicked: it is a target only while one is being chosen. */
     const handleEntitySelect = useCallback((unitId: string) => {

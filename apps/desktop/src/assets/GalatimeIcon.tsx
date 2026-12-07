@@ -3,32 +3,42 @@ import { useTranslation } from 'react-i18next';
 import CommonImage from '../components/common/CommonImage';
 
 // Checked-in UI glyphs, hashed by Vite at build time (or inlined as data URIs when small).
-import arrowRightUrl from './images/ui/outline/arrow.svg';
-import musicNoteUrl from './images/ui/outline/music_note.svg';
-import folderUrl from './images/ui/outline/folder.svg';
-import unknownUrl from './images/ui/outline/unknown.svg';
-import addUrl from './images/ui/outline/add.svg';
-import closeUrl from './images/ui/outline/close.svg';
-import controlUrl from './images/ui/outline/control.svg';
-import editUrl from './images/ui/outline/edit.svg';
-import fitUrl from './images/ui/outline/fit.svg';
-import removeUrl from './images/ui/outline/remove.svg';
-import selectorUrl from './images/ui/outline/selector.svg';
-import trashUrl from './images/ui/outline/trash.svg';
-import chevronUrl from './images/ui/outline/chevron.svg';
-import switchOnUrl from './images/ui/outline/switch_on.svg';
-import switchOffUrl from './images/ui/outline/switch_off.svg';
-import loadingUrl from './images/ui/outline/loading.svg';
+// They all live flat in `src/assets/images/ui/`; the file name is the icon's identity.
+import addUrl from './images/ui/add.svg';
+import arrowLeftUrl from './images/ui/arrow_left.svg';
+import bagUrl from './images/ui/bag.svg';
+import buffUrl from './images/ui/buff.svg';
+import checkUrl from './images/ui/check.svg';
+import chevronLeftUrl from './images/ui/chevron_left.svg';
+import closeUrl from './images/ui/close.svg';
+import controlsUrl from './images/ui/controls.svg';
+import debuffUrl from './images/ui/debuff.svg';
+import defendUrl from './images/ui/defend.svg';
+import displayUrl from './images/ui/display.svg';
+import editUrl from './images/ui/edit.svg';
+import fitUrl from './images/ui/fit.svg';
+import folderUrl from './images/ui/folder.svg';
+import gameUrl from './images/ui/game.svg';
+import importantUrl from './images/ui/important.svg';
+import itemsUrl from './images/ui/items.svg';
+import keyUrl from './images/ui/key.svg';
+import languageUrl from './images/ui/language.svg';
+import leaveUrl from './images/ui/leave.svg';
+import magicalUrl from './images/ui/magical.svg';
+import meleeUrl from './images/ui/melee.svg';
+import musicNoteUrl from './images/ui/music_note.svg';
+import personUrl from './images/ui/person.svg';
+import potionsUrl from './images/ui/potions.svg';
+import reloadUrl from './images/ui/reload.svg';
+import removeUrl from './images/ui/remove.svg';
+import restUrl from './images/ui/rest.svg';
+import selectorUrl from './images/ui/selector.svg';
+import soundUrl from './images/ui/sound.svg';
+import switchUrl from './images/ui/switch.svg';
+import trashUrl from './images/ui/trash.svg';
+import unknownUrl from './images/ui/unknown.svg';
+import weaponsUrl from './images/ui/weapons.svg';
 import gtStudioSvgUrl from './images/gt-studio.svg';
-import defendUrl from './images/combat/extra/defend.svg';
-import restUrl from './images/combat/extra/rest.svg';
-import weaponUrl from './images/combat/extra/weapon.svg';
-import inventoryUrl from './images/combat/extra/inventory.svg';
-import changeUrl from './images/combat/extra/change.svg';
-import buffTypeUrl from './images/combat/type/buff.svg';
-import debuffTypeUrl from './images/combat/type/debuff.svg';
-import magicalTypeUrl from './images/combat/type/magical.svg';
-import physicalTypeUrl from './images/combat/type/physical.svg';
 
 // Element orbs, from `src/assets/images/combat/elements/` â€” the vector set that replaced the
 // old `public/images/elements/*.png` sprites (now deleted), so combat renders vectors everywhere.
@@ -101,8 +111,8 @@ interface MaskIconProps {
  * filenames (or an inlined data URI) while a dev server keeps a dev URL â€” either way the icon
  * cannot drift from the module graph the way a hand-typed `public/` path could.
  *
- * Like {@link ArrowRight}'s old glyph, icons are sized in `em` by default (the `em`-based size
- * classes beat a plain `text-*` font-size; pass `h-*`/`w-*` classes to force concrete sizes).
+ * Icons are sized in `em` by default (the `em`-based size classes beat a plain `text-*`
+ * font-size; pass `h-*`/`w-*` classes to force concrete sizes).
  */
 const MaskIcon: React.FC<MaskIconProps & { src: string }> = ({ src, sizeClass = 'h-[1em] w-[1em]', className = '', rotate = 0 }) => (
   <span
@@ -132,20 +142,20 @@ interface ChevronIconProps {
 }
 
 /**
- * The chevron from `src/assets/images/ui/outline/chevron.svg` points right in the source art, so
- * the left variant is the same glyph rotated a half turn.
+ * The chevron from `src/assets/images/ui/chevron_left.svg` points left in the source art, so
+ * the right variant is the same glyph rotated a half turn (and the down variant a quarter).
  */
-export const ChevronRight: React.FC<ChevronIconProps> = ({ className = '' }) => (
-  <MaskIcon src={chevronUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} />
+export const ChevronLeft: React.FC<ChevronIconProps> = ({ className = '' }) => (
+  <MaskIcon src={chevronLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} />
 );
 
-export const ChevronLeft: React.FC<ChevronIconProps> = ({ className = '' }) => (
-  <MaskIcon src={chevronUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={180} />
+export const ChevronRight: React.FC<ChevronIconProps> = ({ className = '' }) => (
+  <MaskIcon src={chevronLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={180} />
 );
 
 /** The same chevron turned down for dropdown triggers. */
 export const ChevronDown: React.FC<ChevronIconProps> = ({ className = '' }) => (
-  <MaskIcon src={chevronUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={90} />
+  <MaskIcon src={chevronLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={-90} />
 );
 
 // --- Arrow Icons ---
@@ -154,39 +164,23 @@ interface ArrowIconProps {
 }
 
 /**
- * One arrow from `src/assets/images/ui/outline/arrow.svg`, applied as a CSS mask and filled with
+ * The arrow from `src/assets/images/ui/arrow_left.svg`, applied as a CSS mask and filled with
  * `currentColor` so it follows the tone of whatever renders it.
  *
  * It is sized in `em`, so the font-size of the surrounding text decides how big it is â€” pass a
  * `text-*` class to the wrapper rather than a `h-*`/`w-*` one (an arbitrary `[0.8em]` height
- * beats a plain Tailwind size, the same trap `MaskIcon` documents).
+ * beats a plain Tailwind size, the same trap `MaskIcon` documents). The source art points left,
+ * so the other directions are the same glyph rotated.
  */
-export const ArrowRight: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowRightUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} />;
+export const ArrowLeft: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} />;
+
+export const ArrowRight: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={180} />;
 
 /** Used to mark a statistic a status effect has raised. */
-export const ArrowUp: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowRightUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={-90} />;
+export const ArrowUp: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={90} />;
 
 /** Used to mark a statistic a status effect has lowered. */
-export const ArrowDown: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowRightUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={90} />;
-
-// --- Switch Icon ---
-interface SwitchIconProps {
-  checked: boolean;
-  className?: string;
-}
-
-/**
- * The whooshed toggle glyph from `src/assets/images/ui/outline/switch_on.svg` /
- * `switch_off.svg`, masked so it follows `currentColor` like the other outline icons. The source
- * art is 14Ã—7, so the size box keeps that 2:1 ratio.
- */
-export const SwitchIcon: React.FC<SwitchIconProps> = ({ checked, className = '' }) => (
-  <MaskIcon
-    src={checked ? switchOnUrl : switchOffUrl}
-    sizeClass="h-[0.75em] w-[1.5em]"
-    className={className}
-  />
-);
+export const ArrowDown: React.FC<ArrowIconProps> = ({ className = '' }) => <MaskIcon src={arrowLeftUrl} sizeClass="h-[1.1em] w-[1.1em]" className={className} rotate={-90} />;
 
 // --- Music Note Icon ---
 interface MusicNoteIconProps {
@@ -194,7 +188,7 @@ interface MusicNoteIconProps {
 }
 
 /**
- * Music note from `src/assets/images/ui/outline/music_note.svg`, used by the "now playing" card.
+ * Music note from `src/assets/images/ui/music_note.svg`, used by the "now playing" card.
  *
  * The file paints its own path white, so it is applied as a CSS mask by {@link MaskIcon} and
  * filled with `currentColor` instead of being embedded with `<img>`: that keeps it following the
@@ -210,7 +204,7 @@ interface FolderIconProps {
 }
 
 /**
- * Folder from `src/assets/images/ui/outline/folder.svg`, used by the Settings header to open the
+ * Folder from `src/assets/images/ui/folder.svg`, used by the Settings header to open the
  * folder that stores `settings.json`.
  *
  * Like {@link MusicNote}, the file paints its own path white, so {@link MaskIcon} applies it as
@@ -231,7 +225,7 @@ interface UnknownIconProps {
 }
 
 /**
- * Question mark from `src/assets/images/ui/outline/unknown.svg`, shown wherever an entity has no
+ * Question mark from `src/assets/images/ui/unknown.svg`, shown wherever an entity has no
  * sprite of its own.
  *
  * Like {@link MusicNote}, the file paints its own path white, so {@link MaskIcon} applies it as
@@ -242,19 +236,32 @@ export const UnknownIcon: React.FC<UnknownIconProps> = ({ className = '' }) => (
   <MaskIcon src={unknownUrl} className={className} />
 );
 
-// --- Misc UI icons (imported from src/assets/images/ui/outline) ---
+// --- Misc UI icons (from `src/assets/images/ui/`) ---
 interface MiscIconProps {
   className?: string;
 }
 
 export const AddIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={addUrl} className={className} />;
-export const ControlIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={controlUrl} className={className} />;
-export const EditIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={editUrl} className={className} />;
-export const RemoveIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={removeUrl} className={className} />;
-export const TrashIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={trashUrl} className={className} />;
+export const BagIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={bagUrl} className={className} />;
+export const CheckIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={checkUrl} className={className} />;
 export const CloseIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={closeUrl} className={className} />;
+export const ControlIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={controlsUrl} className={className} />;
+export const DisplayIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={displayUrl} className={className} />;
+export const EditIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={editUrl} className={className} />;
 export const FitIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={fitUrl} className={className} />;
+export const GameIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={gameUrl} className={className} />;
+export const ImportantIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={importantUrl} className={className} />;
+export const ItemsIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={itemsUrl} className={className} />;
+export const KeyIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={keyUrl} className={className} />;
+export const LanguageIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={languageUrl} className={className} />;
+export const LeaveIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={leaveUrl} className={className} />;
+export const PersonIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={personUrl} className={className} />;
+export const PotionsIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={potionsUrl} className={className} />;
+export const ReloadIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={reloadUrl} className={className} />;
+export const RemoveIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={removeUrl} className={className} />;
 export const SelectorIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={selectorUrl} className={className} />;
+export const SoundIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={soundUrl} className={className} />;
+export const TrashIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={trashUrl} className={className} />;
 
 // --- Element Icon ---
 interface ElementIconProps {
@@ -279,25 +286,26 @@ export const ElementIcon: React.FC<ElementIconProps> = ({ id, className = '' }) 
   />
 );
 
-// --- Combat Extra Movement Icons ---
+// --- Combat Icons ---
 interface CombatIconProps {
   className?: string;
 }
 
 export const DefendIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={defendUrl} className={className} />;
 export const RestIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={restUrl} className={className} />;
-export const WeaponIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={weaponUrl} className={className} />;
-export const InventoryIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={inventoryUrl} className={className} />;
-export const ChangeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={changeUrl} className={className} />;
+export const WeaponIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={weaponsUrl} className={className} />;
+export const InventoryIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={bagUrl} className={className} />;
+
+/** The two-way swap glyph, worn by the `switch_line` action. */
+export const ChangeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={switchUrl} className={className} />;
 
 // --- Combat Attack Type Icons ---
-// The traced type glyphs (`src/assets/images/combat/type/*.svg`) applied as CSS
-// masks, so they follow `currentColor` and sit in the same colour as the label
-// beside them (`magical`, `buff`…). Size is a call-site class.
-export const MagicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={magicalTypeUrl} className={className} />;
-export const PhysicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={physicalTypeUrl} className={className} />;
-export const BuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={buffTypeUrl} className={className} />;
-export const DebuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={debuffTypeUrl} className={className} />;
+// The traced type glyphs applied as CSS masks, so they follow `currentColor` and sit in
+// the same colour as the label beside them (`magical`, `buff`â€¦). Size is a call-site class.
+export const MagicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={magicalUrl} className={className} />;
+export const PhysicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={meleeUrl} className={className} />;
+export const BuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={buffUrl} className={className} />;
+export const DebuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={debuffUrl} className={className} />;
 
 // --- Loading Component ---
 interface LoadingProps {
@@ -311,7 +319,7 @@ interface LoadingProps {
   subtextClassName?: string;
 }
 
-const DEFAULT_LOADING_IMAGES: string[] = [loadingUrl];
+const DEFAULT_LOADING_IMAGES: string[] = [reloadUrl];
 
 export const Loading: React.FC<LoadingProps> = ({
   images = DEFAULT_LOADING_IMAGES,
