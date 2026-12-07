@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ElementIcon } from '../../../../assets/GalatimeIcon
 import CommonHoverElement from '../../../common/CommonHoverElement';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import { elementTint } from '../../../../constants/CombatAnimationConstants';
+import { getViewportRect, useLayoutReference } from '../../../../hooks/useCursorTooltip';
 import type { CombatStats } from '../../../../types/CombatType';
 import type {
     CombatFormationEntity,
@@ -198,17 +199,22 @@ interface FormationElementsProps {
  */
 function FormationElements({ elementIds: combinationIds, showWeaknesses }: FormationElementsProps) {
     const [hovered, setHovered] = useState(false);
+    const viewportRect = getViewportRect();
+    const { reference, setAnchorElement } = useLayoutReference();
     const { refs, floatingStyles } = useFloating({
         open: hovered,
         placement: 'left-start',
         whileElementsMounted: autoUpdate,
-        middleware: [offset(8), flip(), shift({ padding: 12 })],
+        middleware: [offset(8), flip({ rootBoundary: viewportRect }), shift({ padding: 12, rootBoundary: viewportRect })],
     });
 
     return (
         <>
             <div
-                ref={refs.setReference}
+                ref={(node) => {
+                    setAnchorElement(node);
+                    refs.setReference(reference);
+                }}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
                 className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:gap-x-2 sm:gap-y-1 ${showWeaknesses ? 'cursor-help' : ''}`}

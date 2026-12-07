@@ -23,6 +23,7 @@ import {
     elementTint,
 } from '../../../../constants/CombatAnimationConstants';
 import { ELEMENT_DAMAGE_MULTIPLIERS } from '../../../../constants/CombatConstants';
+import { getViewportRect, useLayoutReference } from '../../../../hooks/useCursorTooltip';
 import { CombatFormationHealthMeter } from './CombatFormationHealthMeter';
 import { hitsFor, type ArenaHit, type ArenaSequence } from '../battle/combatArenaSequence';
 import type { CombatFormationEntity as CombatFormationEntityData, CombatFormationLaneId, CombatFormationSideId } from './CombatFormationHUD.types';
@@ -441,6 +442,8 @@ export function CombatFormationEntity({
         return () => media.removeEventListener('change', update);
     }, []);
 
+    const viewportRect = getViewportRect();
+    const { reference: anchorReference, setAnchorElement } = useLayoutReference();
     const { refs, floatingStyles } = useFloating({
         open: isFocused,
         // Details sit outside each force on wider screens, leaving the opposing stacks open.
@@ -451,10 +454,11 @@ export function CombatFormationEntity({
         whileElementsMounted: autoUpdate,
         middleware: [
             offset(8),
-            flip(),
-            shift({ padding: 12 }),
+            flip({ rootBoundary: viewportRect }),
+            shift({ padding: 12, rootBoundary: viewportRect }),
             size({
                 padding: 12,
+                rootBoundary: viewportRect,
                 apply({ availableWidth, elements }) {
                     const cap = compactTooltip ? 300 : 280;
                     elements.floating.style.maxWidth = `${Math.max(0, Math.min(availableWidth, cap))}px`;
@@ -517,7 +521,10 @@ export function CombatFormationEntity({
     return (
         <>
             <button
-                ref={refs.setReference}
+                ref={(node) => {
+                    setAnchorElement(node);
+                    refs.setReference(anchorReference);
+                }}
                 type="button"
                 data-unit-id={entity.id}
                 disabled={isDefeated || undefined}

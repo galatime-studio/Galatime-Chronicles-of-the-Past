@@ -123,9 +123,9 @@ const AttackCard: React.FC<AttackCardProps> = ({
         onOpenChange: setIsElementTooltipVisible,
         placement: 'right-start',
         whileElementsMounted: autoUpdate,
-        // The gap clears the cursor glyph: at 8 px the arrow tip overlapped the
-        // bubble's left edge and hid the start of the info. 16 px keeps the whole
-        // bar visible to the right of the pointer.
+        // The gap clears the cursor glyph and leaves about 32 visual px at the
+        // current 80% render scale. The card copy itself matches the inventory
+        // tooltip: compact padding, one tracked pixel-font line for the name.
         middleware: [offset(40), flip({ rootBoundary: viewportRect }), shift({ padding: 12, rootBoundary: viewportRect })],
     });
 
@@ -306,8 +306,8 @@ const AttackCard: React.FC<AttackCardProps> = ({
                     style={descriptionFloatingStyles}
                     className="pointer-events-none z-50"
                 >
-                    <CommonTooltipCard className="flex max-w-[min(22rem,calc(100vw-2rem))] flex-col gap-1 px-3 py-2">
-                        <span className="font-custom text-2xs tracking-[0.08em] sm:text-xs">
+                    <CommonTooltipCard className="flex max-w-[min(22rem,calc(100vw-2rem))] flex-col gap-1 px-2.5 py-1.5">
+                        <span className="whitespace-nowrap font-custom text-xs leading-none tracking-[0.1em]">
                             {title}
                         </span>
                         <span className="font-custom text-xs leading-snug text-galatime-inkMuted">

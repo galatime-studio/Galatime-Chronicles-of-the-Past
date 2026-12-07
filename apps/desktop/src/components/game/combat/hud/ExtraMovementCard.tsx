@@ -103,8 +103,8 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         onOpenChange: setIsTooltipVisible,
         placement: 'right-start',
         whileElementsMounted: autoUpdate,
-        // The gap clears the cursor glyph (16 px) so the arrow never covers the
-        // start of the movement's info, matching the skill cards.
+        // Matches the skill cards: the gap leaves roughly 32 visual px between
+        // the cursor and the bubble at the current 80% render scale.
         middleware: [offset(40), flip({ rootBoundary: viewportRect }), shift({ padding: 12, rootBoundary: viewportRect })],
     });
 
@@ -195,32 +195,32 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
                     style={floatingStyles}
                     className="pointer-events-none z-50"
                 >
-                    <CommonTooltipCard className="flex max-w-[min(20rem,calc(100vw-2rem))] items-start gap-3 px-3 py-2.5">
+                    <CommonTooltipCard className="flex max-w-[min(20rem,calc(100vw-2rem))] items-start gap-2.5 px-2.5 py-1.5">
                         {weapon && (
                             <CommonImage
                                 src={`/images/weapons/${weapon.id}.png`}
                                 fallbackSrc={UNKNOWN_ELEMENT_ICON}
                                 alt={weapon.name}
-                                className="h-16 w-16 shrink-0 object-contain"
+                                className="h-14 w-14 shrink-0 object-contain"
                             />
                         )}
-                        <div className="flex min-w-0 flex-col gap-y-0.5">
-                            <span className="font-custom text-2xs uppercase tracking-[0.08em] sm:text-sm">
+                        <div className="flex min-w-0 flex-col gap-y-1">
+                            <span className="whitespace-nowrap font-custom text-xs leading-none tracking-[0.1em]">
                                 {weapon?.name ?? title}
                             </span>
                             {aboutToBreak && (
-                                <span className="font-custom text-xs uppercase tracking-[0.08em] text-galatime-error sm:text-2xs">
+                                <span className="font-custom text-2xs uppercase tracking-[0.08em] text-galatime-error">
                                     {t('combat.weaponAboutToBreak')} · {weapon?.durability}
                                 </span>
                             )}
                             {weapon && (
                                 <span className="flex items-center gap-1 font-custom text-2xs text-galatime-inkMuted">
-                                    <ElementIcon id={weapon.elementId} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                    <ElementIcon id={weapon.elementId} className="h-3.5 w-3.5" />
                                     {displayElementName(weapon.elementId)}
                                 </span>
                             )}
                             {description && (
-                                <span className="font-custom text-xs text-galatime-inkMuted sm:text-2xs">
+                                <span className="font-custom text-xs leading-snug text-galatime-inkMuted">
                                     {description}
                                 </span>
                             )}

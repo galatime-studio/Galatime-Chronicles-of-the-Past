@@ -633,15 +633,17 @@ img {
    * zero-blur drop-shadows paints the silhouette. Four cardinal shadows are enough
    * because every filter also re-shadows the output of the previous one, so the
    * recursive union already covers the diagonals and never drifts to one side.
-   * Widths stay integral on purpose: 1.5px rasterises as two pixels on one edge and
-   * one on the other at DPR 1. Hover is 1px, a picked (pinned) unit 2px; the ring
-   * carries the emphasis, the sprite never changes size.
+   * Hover is 1px, a picked (pinned) unit 2px on screen; the ring carries the
+   * emphasis, the sprite never changes size. The width is divided by the live
+   * render zoom because the interface scales with CSS `zoom`: a raw 2px offset at
+   * 80% rasterises as 1.6 device px, which makes the ring look thicker on one side
+   * and off-centre. Compensating keeps whole visual pixels on every edge.
    * The `-in`/`-out` modifiers fade the ring by interpolating between the white
    * ring and its transparent twin, so the art stays fully opaque throughout.
    * The ring is the game's `white` token (#EAE9F2), not #FFFFFF: a literal here
    * cannot resolve the Tailwind colour, so it is written out. */
   .sprite-outline {
-    --sprite-outline-width: 1px;
+    --sprite-outline-width: calc(1px / var(--render-zoom, 1));
     --sprite-outline-ring:
       drop-shadow(var(--sprite-outline-width) 0 0 #EAE9F2)
       drop-shadow(calc(-1 * var(--sprite-outline-width)) 0 0 #EAE9F2)
@@ -656,7 +658,7 @@ img {
   }
 
   .sprite-outline-selected {
-    --sprite-outline-width: 2px;
+    --sprite-outline-width: calc(2px / var(--render-zoom, 1));
   }
 
   .sprite-outline-in {

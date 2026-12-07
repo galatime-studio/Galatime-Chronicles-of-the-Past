@@ -1,5 +1,5 @@
 ﻿import { useTranslation } from 'react-i18next';
-import { AddIcon, CloseIcon, ControlIcon, InventoryIcon } from '../../../../assets/GalatimeIcon';
+import { AddIcon, CloseIcon, InventoryIcon, PersonIcon } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
 import type { CatalogueEntity, SetupSlot } from '../combatSetupModel';
@@ -85,7 +85,7 @@ export function TestCombatSlot({
             <div className="flex items-center gap-1">
                 <CommonButton
                     variant="ghost"
-                    icon={<ControlIcon className="h-3 w-3" />}
+                    icon={<PersonIcon className="h-3 w-3" />}
                     className={`h-5 w-5 ${slot.controlled
                         ? 'bg-white text-galatime-dark'
                         : 'opacity-50 hover:opacity-100'

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 /**
  * The rect shape floating-ui reads off an element. A plain object with these
@@ -46,7 +46,7 @@ export interface CursorTooltip {
  * every rect floating-ui compares against (this mirrors how `CommonTooltip` measures the
  * viewport in `getViewportRect`).
  */
-function layoutZoom(): number {
+export function getLayoutZoom(): number {
     return Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
 }
 
@@ -61,11 +61,52 @@ function layoutZoom(): number {
  */
 export function getViewportRect(): ReferenceRect {
     const { documentElement } = document;
-    const zoom = layoutZoom();
+    const zoom = getLayoutZoom();
     const width = documentElement.clientWidth / zoom;
     const height = documentElement.clientHeight / zoom;
 
     return { x: 0, y: 0, width, height, top: 0, left: 0, right: width, bottom: height };
+}
+
+/**
+ * An anchored floating-ui reference measured in layout pixels.
+ *
+ * floating-ui reads the reference with `getBoundingClientRect()` (visual px)
+ * but sizes the floating element with `offsetWidth`/`offsetHeight` (layout px).
+ * Under the interface `zoom` the two spaces differ, so a plain DOM reference
+ * makes `left`/`top` placements compute the gap from a width that is `1 / zoom`
+ * too large. Reporting the anchor's rect in layout pixels puts both sides of the
+ * calculation in the same space; the transform floating-ui produces can then be
+ * used as-is.
+ */
+export function useLayoutReference(): {
+    reference: { getBoundingClientRect: () => ReferenceRect };
+    setAnchorElement: (node: HTMLElement | null) => void;
+} {
+    const anchor = useRef<HTMLElement | null>(null);
+
+    const reference = useMemo(() => ({
+        getBoundingClientRect: (): ReferenceRect => {
+            const rect = anchor.current?.getBoundingClientRect();
+            if (!rect) {
+                return { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 };
+            }
+
+            const zoom = getLayoutZoom();
+            const width = rect.width / zoom;
+            const height = rect.height / zoom;
+            const x = rect.x / zoom;
+            const y = rect.y / zoom;
+
+            return { x, y, width, height, top: y, left: x, right: x + width, bottom: y + height };
+        },
+    }), []);
+
+    const setAnchorElement = useCallback((node: HTMLElement | null) => {
+        anchor.current = node;
+    }, []);
+
+    return { reference, setAnchorElement };
 }
 
 /**
@@ -86,7 +127,7 @@ export function useCursorTooltip(): CursorTooltip {
             const point = cursor.current;
 
             if (point) {
-                const zoom = layoutZoom();
+                const zoom = getLayoutZoom();
                 const x = point.clientX / zoom;
                 const y = point.clientY / zoom;
 
@@ -94,19 +135,17 @@ export function useCursorTooltip(): CursorTooltip {
             }
 
             // No pointer yet: anchor on the element so a keyboard-focused control
-            // still gets its tooltip in a sensible, steady place.
+            // still gets its tooltip in a sensible, steady place. The rect is
+            // converted to layout px like the pointer rect above.
             const rect = anchor.current?.getBoundingClientRect();
             if (rect) {
-                return {
-                    x: rect.x,
-                    y: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                    top: rect.top,
-                    left: rect.left,
-                    right: rect.right,
-                    bottom: rect.bottom,
-                };
+                const zoom = getLayoutZoom();
+                const x = rect.x / zoom;
+                const y = rect.y / zoom;
+                const width = rect.width / zoom;
+                const height = rect.height / zoom;
+
+                return { x, y, width, height, top: y, left: x, right: x + width, bottom: y + height };
             }
 
             return { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 };
