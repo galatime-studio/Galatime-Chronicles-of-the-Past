@@ -33,3 +33,17 @@ export interface SettingsPreviewSelection {
     character: PreviewCharacter;
     dialogue: PreviewDialogue;
 }
+
+/**
+ * A character's comment after a settings change, authored under that character.
+ *
+ * Reactions are per speaker, so every character has its own lines for the same
+ * action; a change never swaps whoever the column drew when Settings opened.
+ * `actions` names the settings actions it answers; an empty list is that
+ * character's catch-all, used when no entry names the action that happened.
+ */
+export interface PreviewReaction {
+    characterId: string;
+    actions: string[];
+    dialogue: PreviewDialogue;
+}

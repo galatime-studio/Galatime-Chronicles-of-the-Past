@@ -13,6 +13,7 @@ import SettingsGroup from '../../../components/common/SettingsGroup';
 import SettingsRow from '../../../components/common/SettingsRow';
 import { formatControlKey, isInputShared, normalizeControlKeys } from '../../../utils/controlUtils';
 import { getGamepadButtonLabel } from '../../../utils/gamepadUtils';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from '../../../assets/GalatimeIcon';
 import type { SettingsPanelProps } from './types';
 
 /** Device a pending rebinding is waiting for. */
@@ -28,7 +29,15 @@ const KEYCAP_ACTIVE_FINISH =
     'group-active:bg-galatime-accent group-active:border-galatime-accent group-active:text-galatime-dark ' +
     'group-focus-visible:bg-galatime-accent group-focus-visible:border-galatime-accent group-focus-visible:text-galatime-dark';
 
-function KeyCap({ variant = 'default', children }: { variant?: 'default' | 'listening' | 'empty' | 'conflict'; children: ReactNode }) {
+function KeyCap({
+    variant = 'default',
+    label,
+    children,
+}: {
+    variant?: 'default' | 'listening' | 'empty' | 'conflict';
+    label?: string;
+    children: ReactNode;
+}) {
     const variantStyles = {
         default: `bg-galatime-dark border-galatime-lineMid text-galatime-inkMuted ${KEYCAP_ACTIVE_FINISH}`,
         listening: 'animate-pulse bg-galatime-accent border-galatime-accent text-galatime-dark',
@@ -37,11 +46,24 @@ function KeyCap({ variant = 'default', children }: { variant?: 'default' | 'list
     } as const;
 
     return (
-        <CommonKeycap className={`w-auto px-3 ${variantStyles[variant]}`}>
+        <CommonKeycap aria-label={label} className={`w-auto px-3 ${variantStyles[variant]}`}>
             {children}
         </CommonKeycap>
     );
 }
+
+/**
+ * Arrow keys are drawn as arrows here. Everywhere else the ASCII glyph from
+ * `formatControlKey` is fine, but in the Controls list the caps sit next to
+ * words and the thin glyphs read as punctuation; the icon shares the cap's ink
+ * and scales with its font size.
+ */
+const ARROW_KEY_ICONS: Record<string, ReactNode> = {
+    ArrowUp: <ArrowUp />,
+    ArrowDown: <ArrowDown />,
+    ArrowLeft: <ArrowLeft />,
+    ArrowRight: <ArrowRight />,
+};
 
 export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
     const { t } = useTranslation('settings');
@@ -172,8 +194,9 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                                 <KeyCap
                                                     key={code}
                                                     variant={isInputShared(definition.id, code, 'keyboard', settings.controls) ? 'conflict' : 'default'}
+                                                    label={code in ARROW_KEY_ICONS ? code.replace('Arrow', 'Arrow ') : undefined}
                                                 >
-                                                    {formatControlKey(code)}
+                                                    {ARROW_KEY_ICONS[code] ?? formatControlKey(code)}
                                                 </KeyCap>
                                             ))
                                         ) : (

@@ -13,10 +13,11 @@ import DialogueFrame from '../../components/common/DialogueFrame';
 import GameDialogue from '../../components/game/dialogue/GameDialogue';
 import DialogueSurface from '../../components/game/dialogue/DialogueSurface';
 import { DialogueCastStage } from '../../components/game/dialogue/DialogueCastStage';
-import { ArrowRight, CloseIcon, UnknownIcon } from '../../assets/GalatimeIcon';
+import { CheckIcon, CloseIcon, ImportantIcon, ReloadIcon } from '../../assets/GalatimeIcon';
 import { CommonPopup } from '../../components/common/CommonPopup';
-import { pickSettingsPreviewDialogue } from '../../services/settingsPreviewService';
+import { pickSettingsPreviewDialogue, pickSettingsReaction } from '../../services/settingsPreviewService';
 import type { DialogueCastEvent, DialogueCastMemberView, DialogueSegment } from '../../types/DialogueType';
+import type { PreviewDialogue } from '../../types/SettingsPreviewType';
 import { SettingsSidebar, type SettingsTab } from './settings/SettingsSidebar';
 import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
 import { SettingsControlsPanel } from './settings/SettingsControlsPanel';
@@ -24,6 +25,7 @@ import { SettingsDisplayPanel } from './settings/SettingsDisplayPanel';
 import { SettingsGamePanel } from './settings/SettingsGamePanel';
 import { SettingsLanguagePanel } from './settings/SettingsLanguagePanel';
 import { SettingsSoundPanel } from './settings/SettingsSoundPanel';
+import { detectSettingsAction } from './settings/settingsActions';
 
 interface SettingsScreenProps {
     onBack: () => void;
@@ -47,15 +49,24 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     // the box types a beat and holds it on screen until the next advance, exactly
     // like the game. The sprite wears that beat's expression.
     const [preview] = useState(() => pickSettingsPreviewDialogue());
+    // A settings change replaces the opening dialogue with the chosen
+    // character's authored reaction to it. The speaker never changes; advancing
+    // past the reaction returns to the dialogue the screen opened with.
+    const [reaction, setReaction] = useState<PreviewDialogue | null>(null);
     const [beat, setBeat] = useState(0);
+    // The last snapshot the reaction watcher saw, and an action queued by a
+    // handler that changes many settings at once (restore defaults).
+    const previousSettingsRef = useRef(gameState.settings);
+    const pendingActionRef = useRef<string | null>(null);
     const reducedMotion = usePrefersReducedMotion();
     // The preview box lives inside this wrapper; the keyboard route for the
     // advance key clicks the panel through it, so the key and the pointer share
     // one handler and can never disagree about what the next press does.
     const previewBoxRef = useRef<HTMLDivElement | null>(null);
 
-    const currentSegment = preview
-        ? preview.dialogue.segments[Math.min(beat, preview.dialogue.segments.length - 1)]
+    const activeDialogue = reaction ?? preview?.dialogue ?? null;
+    const currentSegment = activeDialogue
+        ? activeDialogue.segments[Math.min(beat, activeDialogue.segments.length - 1)]
         : null;
 
     // One beat of the pool becomes one pass of the real box: the lines share a
@@ -95,11 +106,18 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     }, [gameState.settings.controls.advance]);
 
     const advanceBeat = () => {
-        if (preview && beat + 1 < preview.dialogue.segments.length) {
+        if (activeDialogue && beat + 1 < activeDialogue.segments.length) {
             setBeat(beat + 1);
             return;
         }
-        // The dialogue has been told; pressing on replays it from the first beat.
+        // A reaction is an aside, not a replacement: past its last beat the
+        // column returns to the dialogue the screen opened with, from the top.
+        if (reaction) {
+            setReaction(null);
+            setBeat(0);
+            return;
+        }
+        // The opening dialogue has been told; pressing on replays it.
         setBeat(0);
     };
 
@@ -109,6 +127,9 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     };
 
     const restoreDefaults = () => {
+        // The reset rewrites every panel at once, so it is named instead of
+        // inferred from the diff (which would only see the first changed field).
+        pendingActionRef.current = 'reset';
         setGameState((state) => ({ ...state, settings: { ...DEFAULT_SETTINGS, audio: { ...DEFAULT_SETTINGS.audio }, controls: cloneControlBindings(DEFAULT_SETTINGS.controls), display: { ...DEFAULT_SETTINGS.display } } }));
         setConfirmReset(false);
     };
@@ -117,6 +138,33 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
         playSfx('click');
         setActiveTab(tab);
     };
+
+    /**
+     * Watches the settings for a change and asks the pool for the reaction to
+     * it. A short trailing delay lets a slider drag settle on one direction
+     * instead of restarting the line on every step; the last change of a burst
+     * is the one answered.
+     */
+    useEffect(() => {
+        const previous = previousSettingsRef.current;
+        if (previous === gameState.settings) return undefined;
+        previousSettingsRef.current = gameState.settings;
+
+        const action = pendingActionRef.current ?? detectSettingsAction(previous, gameState.settings);
+        pendingActionRef.current = null;
+        if (!action || !preview) return undefined;
+
+        const timer = window.setTimeout(() => {
+            // Each character authors its own lines for each action, so the
+            // speaker stays whoever the screen drew; only the lines change.
+            const nextReaction = pickSettingsReaction(preview.character.id, action);
+            if (!nextReaction) return;
+            setReaction(nextReaction);
+            setBeat(0);
+        }, 350);
+
+        return () => window.clearTimeout(timer);
+    }, [gameState.settings, preview]);
     //endregion — Helpers
 
     //region — Keyboard Navigation
@@ -237,9 +285,11 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     {/* Live preview — a miniature of the dialogue view itself: the speaker's
                         sprite on a stage, the real dialogue box beneath it holding the selected
                         character's lines. Nothing advances on its own: the viewer turns beats
-                        with clicks or their own advance key, and the choice of who speaks was
-                        made when the screen opened. The old TEST line stays only as the
-                        fallback when the pool cannot be read. */}
+                        with clicks or their own advance key. The character is chosen once, when
+                        the screen opens, and never changes; a settings change only swaps in the
+                        lines that character authored for it, and the opening dialogue resumes
+                        when those are done. The old TEST line stays only as the fallback when
+                        the pool cannot be read. */}
                     <aside className="hidden min-h-0 min-w-0 flex-col border-l-game border-galatime-line lg:flex">
                         <div className="flex h-9 shrink-0 items-center border-b-game border-galatime-line px-5">
                             <span className="text-2xs tracking-[0.2em] text-galatime-accent">{t('settings.livePreview')}</span>
@@ -265,7 +315,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                                     column. */}
                                 <div ref={previewBoxRef} className="w-full">
                                     <GameDialogue
-                                        key={`${preview.dialogue.id}:${beat}`}
+                                        key={`${activeDialogue?.id}:${beat}`}
                                         speakerName={preview.character.name}
                                         segments={beatSegments}
                                         textSpeed={gameState.settings.dialogueTextSpeed}
@@ -292,7 +342,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                 <footer className="flex shrink-0 items-center gap-x-6 pt-3">
                     <CommonButton
                         variant="ghost"
-                        icon={<UnknownIcon className="text-sm" />}
+                        icon={<ReloadIcon className="text-sm" />}
                         hotkey="R"
                         onPress={() => setConfirmReset(true)}
                         className="w-auto justify-center px-4 py-1.5 text-xs"
@@ -301,7 +351,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     </CommonButton>
                     <CommonButton
                         variant="primary"
-                        icon={<UnknownIcon className="text-sm" />}
+                        icon={<CheckIcon className="text-sm" />}
                         onPress={onBack}
                         className="ml-auto px-4 py-1.5 text-xs"
                     >
@@ -318,10 +368,10 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                 headerLabel={t('settings.title')}
                 title={t('settings.restoreTitle')}
                 message={t('settings.restoreMessage')}
-                icon={<UnknownIcon className="h-4 w-4" />}
+                icon={<ImportantIcon className="h-4 w-4" />}
                 onDismiss={() => setConfirmReset(false)}
                 cancelAction={{ label: t('cancel'), icon: <CloseIcon className="h-3.5 w-3.5" />, onPress: () => setConfirmReset(false) }}
-                confirmAction={{ label: t('confirm'), variant: 'warning', icon: <ArrowRight className="h-3.5 w-3.5" />, onPress: restoreDefaults }}
+                confirmAction={{ label: t('confirm'), variant: 'warning', icon: <CheckIcon className="h-3.5 w-3.5" />, onPress: restoreDefaults }}
             />
         </motion.main>
     );
