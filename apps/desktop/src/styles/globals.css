@@ -527,10 +527,14 @@ body,
 }
 
 @supports (zoom: 2) {
-  /* The magnified interface must still fit the window, so the zoomed boxes shrink accordingly. */
+  /* The magnified interface must still fit the window, so the zoomed boxes shrink accordingly.
+     `100%` cannot be used here: when the zoom lives on `html`, the percentage base is already
+     zoom-adjusted, so dividing it again overflows the page by `1 / zoom`. The viewport unit is
+     not divided by `zoom` (same reason as `.h-dvh` below), so dividing it restores the exact
+     window height at any scale. */
   html {
     zoom: var(--render-zoom);
-    height: calc(100% / var(--render-zoom));
+    height: calc(100dvh / var(--render-zoom));
   }
 
   /* Tailwind utilities live in a cascade layer, so these unlayered overrides always win. */

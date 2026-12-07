@@ -7,7 +7,7 @@ import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
-import { useCursorTooltip } from '../../../../hooks/useCursorTooltip';
+import { useCursorTooltip, getViewportRect } from '../../../../hooks/useCursorTooltip';
 import { useControlHeld } from '../../../../hooks/useControlHeld';
 import type { ControlId } from '../../../../constants/ControlConstants';
 
@@ -94,6 +94,9 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     const highlighted = isHovered || selected;
 
     const { reference, track, release, setAnchorElement } = useCursorTooltip();
+    // Candidates are positioned in layout pixels; the viewport boundary must use
+    // the same space or the zoom makes `flip`/`shift` pin the bubble to the edge.
+    const viewportRect = getViewportRect();
 
     const { refs, floatingStyles, update } = useFloating({
         open: isTooltipVisible,
@@ -102,7 +105,7 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
         whileElementsMounted: autoUpdate,
         // The gap clears the cursor glyph (16 px) so the arrow never covers the
         // start of the movement's info, matching the skill cards.
-        middleware: [offset(16), flip(), shift({ padding: 12 })],
+        middleware: [offset(40), flip({ rootBoundary: viewportRect }), shift({ padding: 12, rootBoundary: viewportRect })],
     });
 
     // The weapon strike is the committed action of the row, and fleeing reads as

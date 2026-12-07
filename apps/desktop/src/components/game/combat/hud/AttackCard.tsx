@@ -9,7 +9,7 @@ import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
 import DialogueFrame from '../../../common/DialogueFrame';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON, MagicalTypeIcon, PhysicalTypeIcon, BuffTypeIcon, DebuffTypeIcon } from '../../../../assets/GalatimeIcon';
-import { useCursorTooltip } from '../../../../hooks/useCursorTooltip';
+import { useCursorTooltip, getViewportRect } from '../../../../hooks/useCursorTooltip';
 import { useControlHeld } from '../../../../hooks/useControlHeld';
 import type { ControlId } from '../../../../constants/ControlConstants';
 
@@ -114,6 +114,9 @@ const AttackCard: React.FC<AttackCardProps> = ({
     // the element glyph are anchored independently, each trailing its own pointer.
     const descCursor = useCursorTooltip();
     const elemCursor = useCursorTooltip();
+    // Bubbles are positioned in layout pixels, so the overflow boundary must be
+    // measured in that same space; feeding visual pixels pins them to the edge.
+    const viewportRect = getViewportRect();
 
     const { refs: elementRefs, floatingStyles: elementFloatingStyles, update: elementUpdate } = useFloating({
         open: isElementTooltipVisible,
@@ -123,7 +126,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
         // The gap clears the cursor glyph: at 8 px the arrow tip overlapped the
         // bubble's left edge and hid the start of the info. 16 px keeps the whole
         // bar visible to the right of the pointer.
-        middleware: [offset(16), flip(), shift()],
+        middleware: [offset(40), flip({ rootBoundary: viewportRect }), shift({ padding: 12, rootBoundary: viewportRect })],
     });
 
     const { refs: descriptionRefs, floatingStyles: descriptionFloatingStyles, update: descriptionUpdate } = useFloating({
@@ -132,7 +135,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
         placement: 'right-start',
         whileElementsMounted: autoUpdate,
         // Same cursor-clearing gap as the element bubble above.
-        middleware: [offset(16), flip(), shift({ padding: 12 })],
+        middleware: [offset(40), flip({ rootBoundary: viewportRect }), shift({ padding: 12, rootBoundary: viewportRect })],
     });
 
     // Hover and aim share one emphasis: the frame is traced and the keycap fills
@@ -239,14 +242,14 @@ const AttackCard: React.FC<AttackCardProps> = ({
                             <ElementIcon id={elementId} className="h-4 w-4 object-contain @5xl:h-5 @5xl:w-5" />
                         </div>
 
-                        <span className={`min-w-0 truncate font-custom text-sm leading-none tracking-[0.06em] ${aimed ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
+                        <span className={`min-w-0 truncate font-custom text-sm leading-normal tracking-[0.06em] ${aimed ? 'text-galatime-dark' : 'text-galatime-ink'}`}>
                             {title}
                         </span>
                     </div>
 
                     {/* The action's own description, one truncated line. */}
                     {description && (
-                        <span className={`min-w-0 truncate font-custom text-2xs leading-none tracking-[0.08em] ${aimed ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
+                        <span className={`min-w-0 truncate font-custom text-2xs leading-normal tracking-[0.08em] ${aimed ? 'text-galatime-dark/80' : 'text-galatime-inkMuted'} @5xl:text-xs`}>
                             {description}
                         </span>
                     )}

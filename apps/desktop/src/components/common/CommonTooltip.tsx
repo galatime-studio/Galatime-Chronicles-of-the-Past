@@ -1,8 +1,8 @@
 import React, { cloneElement, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { autoUpdate, flip, offset, shift, useFloating, type Rect } from '@floating-ui/react';
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
 import CommonTooltipCard from './CommonTooltipCard';
-import { useCursorTooltip } from '@/hooks/useCursorTooltip';
+import { useCursorTooltip, getViewportRect } from '@/hooks/useCursorTooltip';
 import type { TooltipVariant } from './commonTooltipStyles';
 
 /** Props the anchor element must accept so the tooltip can hook into it. */
@@ -66,26 +66,6 @@ function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
     if (!ref) return;
     if (typeof ref === 'function') ref(value);
     else (ref as React.RefObject<T | null>).current = value;
-}
-
-/**
- * The render scale magnifies the interface with CSS `zoom` on `<html>` (see `displayService`).
- * Chromium keeps reporting `getBoundingClientRect()` in unzoomed layout pixels, while floating-ui
- * derives its viewport boundary from `html.clientWidth/Height`, which stays in magnified pixels.
- * Comparing both would make `flip`/`shift` believe there is `zoom` times more room than there is,
- * letting the bubble slide off the screen. Measuring the viewport in layout pixels keeps every
- * rect involved in the overflow maths in the same coordinate space.
- */
-function getViewportRect(): Rect {
-    const { documentElement } = document;
-    const zoom = Number.parseFloat(getComputedStyle(documentElement).zoom) || 1;
-
-    return {
-        x: 0,
-        y: 0,
-        width: documentElement.clientWidth / zoom,
-        height: documentElement.clientHeight / zoom,
-    };
 }
 
 /** Distance kept between the bubble and the viewport edges. */

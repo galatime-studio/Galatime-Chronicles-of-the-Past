@@ -51,6 +51,24 @@ function layoutZoom(): number {
 }
 
 /**
+ * The render scale magnifies the interface with CSS `zoom` on `<html>` (see
+ * `displayService`). Floating-ui derives its overflow boundary from the clipping
+ * ancestors, whose rects are reported in visual pixels, while the floating position
+ * is written in layout pixels. Comparing both directly makes `flip`/`shift` believe
+ * there is `1 / zoom` less room than there is, pinning the bubble against the screen
+ * edge. Measuring the viewport in layout pixels keeps every rect involved in the
+ * overflow maths in the same coordinate space.
+ */
+export function getViewportRect(): ReferenceRect {
+    const { documentElement } = document;
+    const zoom = layoutZoom();
+    const width = documentElement.clientWidth / zoom;
+    const height = documentElement.clientHeight / zoom;
+
+    return { x: 0, y: 0, width, height, top: 0, left: 0, right: width, bottom: height };
+}
+
+/**
  * A floating-ui reference that follows the mouse.
  *
  * `CommonTooltip` uses it so every anchored bubble trails the cursor instead of

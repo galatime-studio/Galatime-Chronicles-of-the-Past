@@ -99,7 +99,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 			<div aria-hidden="true" className="hidden min-w-0 sm:col-start-1 sm:row-start-1 sm:block" />
 
 			<div className="flex min-w-0 flex-col items-center gap-0.5 text-center sm:col-start-2 sm:row-start-1 sm:self-start">
-				<h2 className="max-w-[84vw] truncate font-custom text-base leading-none tracking-[0.28em] text-galatime-ink sm:max-w-[42vw]">
+				<h2 className="max-w-[84vw] truncate font-custom text-base leading-normal tracking-[0.28em] text-galatime-ink sm:max-w-[42vw]">
 					{state.encounterName}
 				</h2>
 				<span className="font-custom text-2xs leading-none tracking-[0.24em] text-galatime-inkFaint">
@@ -113,7 +113,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 						<span className="h-1 w-1 shrink-0 bg-galatime-warning" />
 						<p
 							aria-live="polite"
-							className="min-w-0 truncate font-custom text-2xs leading-none tracking-[0.14em] text-galatime-warning"
+							className="min-w-0 truncate font-custom text-2xs leading-normal tracking-[0.14em] text-galatime-warning"
 						>
 							{hint}
 						</p>
@@ -126,7 +126,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 					{t('combat.turnBar.order')}
 				</span>
 
-				<ol className="flex shrink-0 items-end gap-0.5 sm:gap-1">
+				<ol className="flex shrink-0 items-end gap-1.5 sm:gap-2">
 					{tokens.map((token) => (
 						<li key={token.key} className="flex w-9 flex-col items-center gap-0 sm:w-10">
 							<svg
@@ -154,7 +154,7 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 
 							<span
 								title={token.name}
-								className={`w-full truncate text-center font-custom text-2xs leading-[0.8] tracking-[0.04em] ${
+								className={`mt-0.5 w-full truncate text-center font-custom text-2xs leading-normal tracking-[0.04em] ${
 									token.active
 										? 'text-galatime-warning'
 										: token.unknown
