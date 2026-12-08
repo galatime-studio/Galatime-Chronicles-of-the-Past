@@ -53,6 +53,15 @@ import {
 } from './seededRandom';
 import type { SeededCombatRandom } from './seededRandom';
 
+/**
+ * A generated unit always carries the full overlay an authored scenario may
+ * omit, so the budget maths can read `stats` without a guard.
+ */
+type GeneratedUnitSpec = AiGeneratedUnitSpec & Required<Pick<
+    AiGeneratedUnitSpec,
+    'personality' | 'stats' | 'elementIds' | 'skillIds' | 'startingEffects'
+>>;
+
 interface StatBand {
     hp: readonly [number, number];
     mana: readonly [number, number];
@@ -453,10 +462,10 @@ function buildSide(
     side: CombatSide,
     size: number,
     profile: SideProfile = {},
-): { units: AiTrainingScenario['units']; members: CombatEncounterMember[] } {
+): { units: GeneratedUnitSpec[]; members: CombatEncounterMember[] } {
     const entityPool = entityPoolFor(side, pools);
     const lineCounts: Record<CombatLine, number> = { front: 0, rear: 0 };
-    const units: AiTrainingScenario['units'] = [];
+    const units: GeneratedUnitSpec[] = [];
     const members: CombatEncounterMember[] = [];
 
     for (let index = 0; index < size; index += 1) {
@@ -515,7 +524,7 @@ function buildSide(
     return { units, members };
 }
 
-function markProtagonist(random: SeededCombatRandom, units: AiTrainingScenario['units']): void {
+function markProtagonist(random: SeededCombatRandom, units: GeneratedUnitSpec[]): void {
     if (units.length === 0) return;
     const index = randomInt(random, 0, units.length - 1);
     units[index].isPlayerControlled = true;
@@ -525,7 +534,7 @@ function markProtagonist(random: SeededCombatRandom, units: AiTrainingScenario['
  * Stat budget of a side: HP multiplied by its best attack stat. Used to keep a
  * formation from turning into a stat advantage, and to derive fight length.
  */
-function sideBudget(units: readonly AiGeneratedUnitSpec[]): number {
+function sideBudget(units: readonly GeneratedUnitSpec[]): number {
     return units.reduce(
         (total, unit) => total + unit.stats.maxHp * Math.max(unit.stats.physicalAttack, unit.stats.magicalAttack),
         0,
@@ -539,8 +548,8 @@ function sideBudget(units: readonly AiGeneratedUnitSpec[]): number {
  * carrying information. Only HP is scaled, so the shape and its counterplay stay.
  */
 function balanceFormationBudget(
-    allies: readonly AiGeneratedUnitSpec[],
-    enemies: AiGeneratedUnitSpec[],
+    allies: readonly GeneratedUnitSpec[],
+    enemies: GeneratedUnitSpec[],
 ): void {
     const ceiling = sideBudget(allies) * AI_FORMATION_BUDGET_CEILING;
     const budget = sideBudget(enemies);
@@ -562,8 +571,8 @@ function balanceFormationBudget(
  * the other side's pool, so the summed ratio is the time for the board to empty.
  */
 function estimateFightRounds(
-    allies: readonly AiGeneratedUnitSpec[],
-    enemies: readonly AiGeneratedUnitSpec[],
+    allies: readonly GeneratedUnitSpec[],
+    enemies: readonly GeneratedUnitSpec[],
     roundScale: number,
 ): number {
     const roster = [...allies, ...enemies];

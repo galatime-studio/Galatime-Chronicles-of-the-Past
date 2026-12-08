@@ -18,21 +18,25 @@
  */
 
 import {
+    AI_PACING_WEIGHT,
     AI_PLANNER_TOP_K,
     AI_PLANNER_WEIGHT,
     AI_SUPPORT_ALLOWANCE,
     AI_SUPPORT_SATURATION_FLOOR,
     AI_SUPPORT_SATURATION_PENALTY,
     AI_SUPPORT_WINDOW,
+    AI_TARGET_STRATEGY_WEIGHT,
 } from '../../../constants/AiConstants';
 import type { AiCandidate, AiConsiderationId, AiDecisionContext } from '../../../types/AiType';
 import type { AiSituation } from '../../../types/AiSituationType';
 import type { CombatActionRequest } from '../../../types/CombatType';
 import { clamp } from '../../../utils/combatUtils';
 import { buildAiCandidates } from './aiCandidates';
+import { pacingPlanBonus } from './aiPacing';
 import { tacticalPlanBonus } from './aiPlanner';
 import { buildAiSituation } from './aiSituation';
 import { actionIntent, targetBias } from './aiTargeting';
+import { frontLineBreakBonus } from './aiTargetStrategy';
 import { modulateAiWeights, type AiWeightModulation } from './aiWeightModulation';
 import { AI_CONSIDERATIONS } from './considerations';
 
@@ -44,6 +48,10 @@ export interface AiScoredCandidate {
     score: number;
     /** The two-ply setup bonus, when the candidate was worth planning. */
     planner?: number;
+    /** What idling now buys on the regen ladder, when it buys anything. */
+    pacing?: number;
+    /** What this candidate contributes to breaking the enemy front line. */
+    strategy?: number;
     /** The `[0, 1]` each active consideration gave it. */
     considerations: Partial<Record<AiConsiderationId, number>>;
 }
@@ -65,6 +73,8 @@ interface Scored {
     candidate: AiCandidate;
     score: number;
     planner?: number;
+    pacing?: number;
+    strategy?: number;
     considerations: Partial<Record<AiConsiderationId, number>>;
 }
 
@@ -134,12 +144,15 @@ function scoreCandidate(
 }
 
 /**
- * Adds the two-ply setup bonus to the best few candidates.
+ * Adds the bounded lookaheads to the scored candidates.
  *
- * Planning is intentionally bounded: it only looks at the top Utility
- * candidates, and only those that actually apply an effect will spend time in
- * the planner. The rest keep their one-ply score, so the behaviour stays
- * explainable and cheap.
+ * The two-ply setup planner only looks at the best few Utility candidates and
+ * only at the ones that apply an effect, so it stays cheap. Pacing and lane
+ * strategy read every candidate instead: an idle turn scores `0` on the one-ply
+ * considerations whenever its pools are above the rest gate, so it would never
+ * reach the planner's top slice — and waiting is exactly what that lookahead is
+ * for. Both are cheap (memoised impacts, one derived board) and both return `0`
+ * for the candidates they do not apply to, so the ranking keeps its shape.
  */
 function applyTacticalPlanning(
     context: AiDecisionContext,
@@ -155,7 +168,19 @@ function applyTacticalPlanning(
         };
     });
 
-    return [...planned, ...scored.slice(AI_PLANNER_TOP_K)];
+    return [...planned, ...scored.slice(AI_PLANNER_TOP_K)].map((entry) => {
+        const pacing = pacingPlanBonus(context, entry.candidate);
+        const strategy = frontLineBreakBonus(context, entry.candidate);
+        if (pacing <= 0 && strategy <= 0) return entry;
+        return {
+            ...entry,
+            ...(pacing > 0 ? { pacing } : {}),
+            ...(strategy > 0 ? { strategy } : {}),
+            score: entry.score
+                + pacing * AI_PACING_WEIGHT
+                + strategy * AI_TARGET_STRATEGY_WEIGHT,
+        };
+    });
 }
 
 /**
@@ -284,6 +309,8 @@ function toRanking(entry: Scored): AiScoredCandidate {
         targetId: entry.candidate.targetId,
         score: entry.score,
         ...(entry.planner === undefined ? {} : { planner: entry.planner }),
+        ...(entry.pacing === undefined ? {} : { pacing: entry.pacing }),
+        ...(entry.strategy === undefined ? {} : { strategy: entry.strategy }),
         considerations: entry.considerations,
     };
 }

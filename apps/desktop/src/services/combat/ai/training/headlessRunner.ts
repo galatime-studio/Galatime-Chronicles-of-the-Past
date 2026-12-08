@@ -119,11 +119,12 @@ export async function runHeadlessCombat(
     }
 
     // Scenario specs use authored keys; combat units use runtime ids. Resolve
-    // once by side/line/slot so conditioning and protagonist metrics match.
+    // once by side/line/slot so conditioning and protagonist metrics match. An
+    // authored spec that omits a personality keeps the entity's own `ai:` block.
     const personalities: Record<string, AiDecisionConditioning['personality']> = {};
     for (const unit of started.data.units) {
         const spec = specsBySlot.get(slotKey(unit));
-        if (spec) personalities[unit.id] = spec.personality;
+        if (spec?.personality) personalities[unit.id] = spec.personality;
     }
 
     const requestedProtagonist = options.protagonistId

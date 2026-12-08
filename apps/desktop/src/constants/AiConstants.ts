@@ -168,6 +168,33 @@ export const AI_DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'normal', 'h
 export const AI_PLANNER_TOP_K = 6;
 export const AI_PLANNER_WEIGHT = 0.75;
 
+/**
+ * Resource pacing lookahead.
+ *
+ * The idle regen ladder grows (Fibonacci), so the hit two idle turns buy can be
+ * worth several of the chip that is affordable right now — a difference the
+ * one-ply `rest` consideration cannot see, because it only reads the pool's
+ * current pressure. The lookahead is bounded on purpose: at most
+ * {@link AI_PACING_MAX_IDLE_TURNS} idle turns, at most
+ * {@link AI_PACING_ACTION_LIMIT} damaging actions priced, no board simulation.
+ */
+export const AI_PACING_MAX_IDLE_TURNS = 2;
+export const AI_PACING_WEIGHT = 0.6;
+export const AI_PACING_ACTION_LIMIT = 8;
+
+/**
+ * Lane strategy.
+ *
+ * Breaking the enemy front line is a board change, not a hit: while it holds,
+ * every rear unit sits behind the flat rear-line accuracy penalty and out of
+ * short reach, and a promotion puts the whole rear line in the open. The bonus
+ * is bounded by how much of the candidate's damage goes into that front line,
+ * how much enemy health is still hiding behind it, and how much the promotion
+ * would raise the actor's damage rate on those rear units.
+ */
+export const AI_TARGET_STRATEGY_WEIGHT = 0.6;
+export const AI_TARGET_STRATEGY_ACTION_LIMIT = 4;
+
 /** AoE damage may sum past one full health bar, but not without a ceiling. */
 export const AI_AOE_DAMAGE_CAP = 1.5;
 

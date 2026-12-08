@@ -154,11 +154,16 @@ export interface AiGeneratedUnitSpec {
     line: CombatLine;
     slot: number;
     isPlayerControlled: boolean;
-    personality: AiStyleId;
-    stats: CombatStats;
-    elementIds: string[];
-    skillIds: string[];
-    startingEffects: CombatEffectInstance[];
+    /**
+     * Overlay fields. A generated unit always sets them; an authored scenario
+     * omits them so the entity fights with its own stats, elements, skills,
+     * opening statuses and `ai:` block instead of a sampled loadout.
+     */
+    personality?: AiStyleId;
+    stats?: CombatStats;
+    elementIds?: string[];
+    skillIds?: string[];
+    startingEffects?: CombatEffectInstance[];
 }
 
 /**

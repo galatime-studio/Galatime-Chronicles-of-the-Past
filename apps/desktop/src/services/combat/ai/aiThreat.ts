@@ -11,10 +11,9 @@
 import { SPEED_PER_TURN } from '../../../constants/CombatConstants';
 import type { AiDecisionContext } from '../../../types/AiType';
 import type { CombatState, CombatUnit } from '../../../types/CombatType';
-import { normalizeAccuracy } from '../damageCalculator';
 import { effectiveStats } from '../effectResolver';
 import { legalTargetIds } from '../targetResolver';
-import { impactFor, expectedHitsOn } from './aiImpacts';
+import { attackerContext, expectedDamageFor } from './aiImpacts';
 
 const threatCache = new WeakMap<AiDecisionContext, Map<string, number>>();
 
@@ -27,8 +26,11 @@ function turnsNextRound(state: CombatState, unit: CombatUnit): number {
 /**
  * Damage one enemy is expected to land on `defender` over the next round.
  *
- * Mirrors `planTurnOrder`'s turn count and the damage chain's expectation (the
- * preview is one hit, so it is scaled by hit count and hit chance).
+ * Mirrors `planTurnOrder`'s turn count and the damage chain's expectation, and
+ * reads the hit through the attacker's own context so its aim modifier, the
+ * defender's evasion and the rear-line accuracy penalty are all priced exactly
+ * like the real hit — a threat read that ignored the lines made the rear line
+ * look safer to attack than it is.
  */
 export function threatFrom(
     context: AiDecisionContext,
@@ -36,18 +38,14 @@ export function threatFrom(
     defender: CombatUnit,
 ): number {
     const turns = turnsNextRound(context.state, attacker);
+    const asAttacker = attackerContext(context, attacker);
     let bestHit = 0;
 
     for (const action of attacker.actions) {
         if (!action.dealsDamage) continue;
         if (!legalTargetIds(context.state, attacker, action).includes(defender.id)) continue;
 
-        const impact = impactFor(context, action, defender);
-        if (impact.immune) continue;
-
-        const expected = impact.finalDamage
-            * expectedHitsOn(action, attacker, context.state.units)
-            * (normalizeAccuracy(action.accuracy) / 100);
+        const expected = expectedDamageFor(asAttacker, action, defender);
         if (expected > bestHit) bestHit = expected;
     }
 

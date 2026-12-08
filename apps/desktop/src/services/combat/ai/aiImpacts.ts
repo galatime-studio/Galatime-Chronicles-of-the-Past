@@ -16,6 +16,35 @@ import { effectiveTimePhase } from '../phaseOverride';
 import { scatterCandidates } from '../targetResolver';
 
 const impactCache = new WeakMap<AiDecisionContext, Map<string, CombatActionImpact>>();
+const attackerContextCache = new WeakMap<AiDecisionContext, Map<string, AiDecisionContext>>();
+
+/**
+ * The same decision with another unit acting.
+ *
+ * An impact preview is actor-dependent, so anything that prices *someone else's*
+ * hit (threat, a follow-up, a promotion payoff) has to read it through that
+ * unit's own context instead of the deciding unit's. The derived context is
+ * cached per attacker, so its impact cache survives the whole decision.
+ */
+export function attackerContext(
+    context: AiDecisionContext,
+    attacker: CombatUnit,
+): AiDecisionContext {
+    if (attacker.id === context.actor.id) return context;
+
+    let byAttacker = attackerContextCache.get(context);
+    if (!byAttacker) {
+        byAttacker = new Map();
+        attackerContextCache.set(context, byAttacker);
+    }
+
+    const cached = byAttacker.get(attacker.id);
+    if (cached) return cached;
+
+    const derived: AiDecisionContext = { ...context, actor: attacker };
+    byAttacker.set(attacker.id, derived);
+    return derived;
+}
 
 /** The deterministic impact of `action` on `target`, computed once per context. */
 export function impactFor(
