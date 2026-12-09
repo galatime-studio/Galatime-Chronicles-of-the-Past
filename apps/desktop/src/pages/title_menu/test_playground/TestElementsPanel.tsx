@@ -11,6 +11,7 @@ import type { ElementData } from '../../../types/ElementDataType';
 import type { PublicAttack } from '../../../types/AttackDataType';
 import { buildSkillTreeLayout, getLearnableAttacks } from '../../../utils/skillTreeLayout';
 import { TestElementInfo } from './components/TestElementInfo';
+import { TestElementRelations } from './components/TestElementRelations';
 import { TestElementWeaknessMatrix } from './components/TestElementWeaknessMatrix';
 import { TestSkillTreeMap } from './components/TestSkillTreeMap';
 import { groupElementsByType, humanizeElementType } from './elementGroups';
@@ -28,8 +29,9 @@ const SKILL_TREE_FRAME = 'h-[30rem]';
 
 /**
  * The element page of the playground: every element of the catalogue, one at a time, and the
- * three things worth knowing about the selected one — what it is, how it fares against the
- * other elements and the skill trees it opens — all on one page, which scrolls.
+ * four things worth knowing about the selected one — what it is, how it relates to the other
+ * elements, how it fares against them and the skill trees it opens — all on one page, which
+ * scrolls.
  */
 export function TestElementsPanel() {
     const { t } = useTranslation('playground');
@@ -185,19 +187,21 @@ export function TestElementsPanel() {
                 </div>
             </div>
 
-            {/* One page, one scroll: the information, the weakness table and the skill tree
-                of the selected element, stacked as the Settings sheet stacks its groups inside
-                one bordered island — same header strip, same dividers, same rhythm. */}
+            {/* One page, one scroll: the information, the relations, the weakness table and the
+                skill tree of the selected element, stacked as the Settings sheet stacks its groups
+                inside one bordered island — same header strip, same dividers, same rhythm. */}
             <div className="min-h-0 flex-1 overflow-y-auto pr-1">
                 <div className="border-game border-galatime-line bg-galatime-panelSunken">
                     <SettingsGroup title={t('playground.elements.sections.info')}>
-                        <div className="px-5 py-5">
-                            <TestElementInfo
-                                element={selectedElement}
-                                elements={elements}
-                                typeLabel={labelForType(selectedElement.type)}
-                            />
-                        </div>
+                        <TestElementInfo
+                            element={selectedElement}
+                            elements={elements}
+                            typeLabel={labelForType(selectedElement.type)}
+                        />
+                    </SettingsGroup>
+
+                    <SettingsGroup title={t('playground.elements.info.relations')}>
+                        <TestElementRelations element={selectedElement} elements={elements} />
                     </SettingsGroup>
 
                     <SettingsGroup title={t('playground.elements.sections.weaknesses')} count={elements.length}>

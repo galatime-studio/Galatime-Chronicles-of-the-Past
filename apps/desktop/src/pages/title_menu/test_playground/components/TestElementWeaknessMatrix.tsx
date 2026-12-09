@@ -145,19 +145,26 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
                                         <td
                                             key={column.key}
                                             className="border-b border-r border-galatime-lineSoft p-0 text-center"
-                                            title={t('playground.elements.weaknesses.cell', {
-                                                defender: defenders,
-                                                attacker: attacker.name,
-                                                band: t(`playground.elements.weaknesses.bands.${cell.band}`),
-                                                score: cell.score > 0 ? `+${cell.score}` : cell.score,
-                                                value: formatMultiplier(cell.multiplier),
-                                            })}
                                         >
-                                            <span
-                                                className={`inline-flex min-w-[3.25rem] justify-center px-2 py-1 ${bandChip(cell.band)}`}
+                                            {/* The chip explains itself on hover through the game's
+                                                cursor-trailing bubble, the same one the column
+                                                headers and the inventory use: a native title would
+                                                stay where the pointer first rested. */}
+                                            <CommonTooltip
+                                                content={t('playground.elements.weaknesses.cell', {
+                                                    defender: defenders,
+                                                    attacker: attacker.name,
+                                                    band: t(`playground.elements.weaknesses.bands.${cell.band}`),
+                                                    score: cell.score > 0 ? `+${cell.score}` : cell.score,
+                                                    value: formatMultiplier(cell.multiplier),
+                                                })}
                                             >
-                                                ×{formatMultiplier(cell.multiplier)}
-                                            </span>
+                                                <span
+                                                    className={`inline-flex min-w-[3.25rem] justify-center px-2 py-1 ${bandChip(cell.band)}`}
+                                                >
+                                                    ×{formatMultiplier(cell.multiplier)}
+                                                </span>
+                                            </CommonTooltip>
                                         </td>
                                     );
                                 })}

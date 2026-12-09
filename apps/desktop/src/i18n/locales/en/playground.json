@@ -54,6 +54,8 @@
 				"skillTree": "Skill tree"
 			},
 			"info": {
+				"name": "Name",
+				"type": "Type",
 				"description": "Description",
 				"skillTrees": "Skill trees",
 				"noSkillTrees": "This element opens no skill tree.",

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AddIcon, FitIcon, RemoveIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
+import CommonTooltip from '../../../../components/common/CommonTooltip';
 import { SkillNodeTooltip } from '../../../../components/game/skills/SkillNodeTooltip';
 import type { PublicAttack } from '../../../../types/AttackDataType';
 import {
@@ -244,30 +245,36 @@ export function TestSkillTreeMap({ layout }: { layout: SkillTreeLayout }) {
                 className="absolute bottom-3 right-3 z-10 flex items-center gap-1 border-game border-galatime-line bg-black/50 p-1"
                 onPointerDown={(event) => event.stopPropagation()}
             >
-                <CommonButton
-                    variant="ghost"
-                    icon={<RemoveIcon className="h-4 w-4" />}
-                    className="h-6 w-6 opacity-70 hover:opacity-100"
-                    aria-label={t('playground.elements.skillTree.zoomOut')}
-                    title={t('playground.elements.skillTree.zoomOut')}
-                    onPress={() => zoomByStep(1 / ZOOM_BUTTON_STEP)}
-                />
-                <CommonButton
-                    variant="ghost"
-                    icon={<FitIcon className="h-4 w-4" />}
-                    className="h-6 w-6 opacity-70 hover:opacity-100"
-                    aria-label={t('playground.elements.skillTree.fitView')}
-                    title={t('playground.elements.skillTree.fitView')}
-                    onPress={fitToView}
-                />
-                <CommonButton
-                    variant="ghost"
-                    icon={<AddIcon className="h-4 w-4" />}
-                    className="h-6 w-6 opacity-70 hover:opacity-100"
-                    aria-label={t('playground.elements.skillTree.zoomIn')}
-                    title={t('playground.elements.skillTree.zoomIn')}
-                    onPress={() => zoomByStep(ZOOM_BUTTON_STEP)}
-                />
+                {/* The zoom controls borrow the same cursor-trailing bubble as the rest of the
+                    playground, so their hint follows the pointer instead of sitting where the
+                    native `title` first appeared. */}
+                <CommonTooltip content={t('playground.elements.skillTree.zoomOut')}>
+                    <CommonButton
+                        variant="ghost"
+                        icon={<RemoveIcon className="h-4 w-4" />}
+                        className="h-6 w-6 opacity-70 hover:opacity-100"
+                        aria-label={t('playground.elements.skillTree.zoomOut')}
+                        onPress={() => zoomByStep(1 / ZOOM_BUTTON_STEP)}
+                    />
+                </CommonTooltip>
+                <CommonTooltip content={t('playground.elements.skillTree.fitView')}>
+                    <CommonButton
+                        variant="ghost"
+                        icon={<FitIcon className="h-4 w-4" />}
+                        className="h-6 w-6 opacity-70 hover:opacity-100"
+                        aria-label={t('playground.elements.skillTree.fitView')}
+                        onPress={fitToView}
+                    />
+                </CommonTooltip>
+                <CommonTooltip content={t('playground.elements.skillTree.zoomIn')}>
+                    <CommonButton
+                        variant="ghost"
+                        icon={<AddIcon className="h-4 w-4" />}
+                        className="h-6 w-6 opacity-70 hover:opacity-100"
+                        aria-label={t('playground.elements.skillTree.zoomIn')}
+                        onPress={() => zoomByStep(ZOOM_BUTTON_STEP)}
+                    />
+                </CommonTooltip>
             </div>
         </div>
     );

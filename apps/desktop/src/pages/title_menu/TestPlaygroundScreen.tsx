@@ -58,19 +58,15 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
             <div className="relative z-10 mx-auto flex h-full w-full flex-col overflow-hidden px-6 py-5 sm:px-10 sm:py-6">
-                {/* Header */}
-                <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
-                    <div className="justify-self-start">
+                {/* Header — the Settings sheet's strip: the title on a hairline, the way back
+                    held at the far edge. */}
+                <header className="flex shrink-0 items-center gap-4 border-b-game border-galatime-line px-2 pb-3">
+                    <h1 className="pl-[0.18em] text-xl uppercase text-white sm:text-2xl">
+                        {t('playground.title')}
+                    </h1>
+                    <div className="ml-auto">
                         <BackButton label={t('back')} onClick={onBack} />
                     </div>
-                    <div
-                        className="relative inline-flex items-center text-center justify-center"
-                    >
-                        <h1 className="relative z-10 pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
-                            {t('playground.title')}
-                        </h1>
-                    </div>
-                    <span aria-hidden="true" />
                 </header>
 
                 {/* Content — the Settings sheet's two columns: rail on the left, panel on the right. */}
