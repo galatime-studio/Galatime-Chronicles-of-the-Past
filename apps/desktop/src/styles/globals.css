@@ -581,15 +581,23 @@ img {
    * line that paginates can never resize it. The wash goes on the panel itself while
    * the hairline and its brackets are drawn by an inset frame inside it, which is
    * what leaves the margin between the line and the panel's edge. */
+  /* The dialogue panel wash: the lighter stop at the top, the darker at the
+   * bottom. `.dialogue-box` adds the fixed height on top of it; panels that stand
+   * in for the box (the input prompt, the loading/error/result panels) reuse the
+   * same surface without pinning a height. */
+  .dialogue-panel,
   .dialogue-box {
-    height: var(--dialogue-box-height);
-    min-height: var(--dialogue-box-height);
-    max-height: var(--dialogue-box-height);
     background-image: linear-gradient(
       to bottom,
       var(--dialogue-panel-from),
       var(--dialogue-panel-to)
     );
+  }
+
+  .dialogue-box {
+    height: var(--dialogue-box-height);
+    min-height: var(--dialogue-box-height);
+    max-height: var(--dialogue-box-height);
   }
 
   /* The hairline frame: inset from the panel's edge, so the wash shows around it and

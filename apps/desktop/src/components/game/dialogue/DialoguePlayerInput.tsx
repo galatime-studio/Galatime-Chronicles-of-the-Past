@@ -4,6 +4,7 @@ import type { DialogueInputRequest } from '../../../types/DialogueType';
 import { playSfx } from '../../../controllers/audioController';
 import CommonButton from '../../common/CommonButton';
 import CommonInput from '../../common/CommonInput';
+import { DialoguePanel } from './DialoguePanel';
 
 /**
  * The question the game asks the player.
@@ -67,7 +68,7 @@ export function DialoguePlayerInput({
     };
 
     return (
-        <div
+        <DialoguePanel
             onKeyDown={(event) => {
                 // Enter answers the question: it is the key the player is
                 // already holding when they finish typing.
@@ -76,7 +77,7 @@ export function DialoguePlayerInput({
                     submit(value);
                 }
             }}
-            className={`flex w-full flex-col gap-3 bg-galatime-dark p-4 outline-game outline-white ${className}`}
+            className={`gap-3 ${className}`}
         >
             <p className="font-custom text-base text-white">
                 {request.question}
@@ -121,7 +122,7 @@ export function DialoguePlayerInput({
                     </CommonButton>
                 </div>
             )}
-        </div>
+        </DialoguePanel>
     );
 }
 

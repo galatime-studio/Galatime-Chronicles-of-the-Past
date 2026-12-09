@@ -318,7 +318,7 @@ export const GameDialogue = forwardRef<GameDialogueHandle, GameDialogueProps>(fu
                 >
                     <div
                         aria-live="polite"
-                        className={`${TEXT_GUTTER_CLASS} font-custom text-sm text-galatime-ink whitespace-pre-wrap ${textClassName}`}
+                        className={`${TEXT_GUTTER_CLASS} font-custom text-sm text-white/80 whitespace-pre-wrap ${textClassName}`}
                         // The type size and the row height come from the same two variables,
                         // so a full page always fills its area exactly instead of floating in
                         // the top of one taller than the text it holds.

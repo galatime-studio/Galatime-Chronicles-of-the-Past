@@ -3,26 +3,24 @@ import type { DialogueError } from '../../../types/DialogueType';
 import type { StateChange } from '../../../types/WorldStateType';
 import { resolveResultLabelKey } from '../../../constants/DialogueConstants';
 import CommonButton from '../../common/CommonButton';
+import { DialoguePanel } from './DialoguePanel';
 
 /**
  * The panels that replace the dialogue box when there is no line to show: the
  * conversation is starting, it failed, or it is over.
  *
- * They deliberately use the same frame as the box â€” dark fill, white outline â€” so
+ * They deliberately wear the box's own skin — the wash and the inset frame — so
  * the surface does not appear to jump when it swaps between them.
  */
-
-/** Shared frame, so the three panels cannot drift apart. */
-const PANEL_FRAME = 'w-full bg-galatime-dark outline-game outline-white px-4 py-3';
 
 /** The conversation is being loaded. */
 export function DialogueLoadingPanel() {
     const { t } = useTranslation('dialogue');
 
     return (
-        <div className={PANEL_FRAME}>
+        <DialoguePanel>
             <p className="text-xs text-galatime-inkMuted">{t('dialogue.loading')}</p>
-        </div>
+        </DialoguePanel>
     );
 }
 
@@ -46,7 +44,7 @@ export function DialogueErrorPanel({ error, onDismiss }: DialogueErrorPanelProps
         || t('dialogue.error.unknown');
 
     return (
-        <div className={`${PANEL_FRAME} border-l-game border-l-galatime-error`}>
+        <DialoguePanel>
             <p className="text-xs uppercase tracking-[0.15em] text-galatime-error">
                 {t('dialogue.error.title')}
             </p>
@@ -60,7 +58,7 @@ export function DialogueErrorPanel({ error, onDismiss }: DialogueErrorPanelProps
                     {t('dialogue.close')}
                 </CommonButton>
             </div>
-        </div>
+        </DialoguePanel>
     );
 }
 
@@ -68,16 +66,16 @@ export function DialogueErrorPanel({ error, onDismiss }: DialogueErrorPanelProps
  * The readable part of a dotted state path.
  *
  * The root only says which slice it is, so it is dropped. A relationship path
- * keeps both of its remaining segments â€” `relationship.pacci.friendship` reads
- * as `pacci Â· friendship` â€” because "+2 friendship" alone would not say to whom.
+ * keeps both of its remaining segments — `relationship.pacci.friendship` reads
+ * as `pacci · friendship` — because "+2 friendship" alone would not say to whom.
  */
 function lastSegment(path: string): string {
     const [, ...rest] = path.split('.');
 
-    return rest.filter(Boolean).join(' Â· ') || path;
+    return rest.filter(Boolean).join(' · ') || path;
 }
 
-/** `+2`, `-1`, `true` â€” the value side of a change, without inventing grammar. */
+/** `+2`, `-1`, `true` — the value side of a change, without inventing grammar. */
 function formatValue(change: StateChange): string {
     const { next, delta } = change;
 
@@ -101,7 +99,7 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
     const { t } = useTranslation('dialogue');
 
     return (
-        <div className={`${PANEL_FRAME} border-l-game border-l-galatime-accent`}>
+        <DialoguePanel>
             <p className="text-xs uppercase tracking-[0.15em] text-galatime-inkMuted">
                 {t('dialogue.result.title')}
             </p>
@@ -135,6 +133,6 @@ export function DialogueResultPanel({ result, changes, onClose }: DialogueResult
                     {t('dialogue.close')}
                 </CommonButton>
             </div>
-        </div>
+        </DialoguePanel>
     );
 }
