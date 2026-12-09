@@ -1,5 +1,4 @@
-import { ChevronLeft } from '../../assets/GalatimeIcon';
-import CommonButton from './CommonButton';
+import { BackButton } from './BackButton';
 
 interface CommonCloseButtonProps {
     /** Accessible name of the dismissal, e.g. "Close". */
@@ -13,19 +12,18 @@ interface CommonCloseButtonProps {
 }
 
 /**
- * The dismissal control of a popup: the same chevron square as `BackButton`, so closing a
- * sheet and leaving a screen read as one gesture. Unlike `BackButton` it carries no `deny`
- * binding — a close answers its own overlay, not the screen-exit key.
+ * The dismissal control of a popup: `BackButton` wearing the close glyph instead of the
+ * chevron, so closing a sheet and leaving a screen read as one square. Its `deny` binding
+ * stays muted by the modal layer, which keeps Escape answering the open popup.
  */
 export function CommonCloseButton({ label, onClick, className = '', autoFocus = false }: CommonCloseButtonProps) {
     return (
-        <CommonButton
-            variant="ghost"
+        <BackButton
+            icon="close"
+            label={label}
+            onClick={onClick}
+            className={className}
             autoFocus={autoFocus}
-            icon={<ChevronLeft />}
-            aria-label={label}
-            onPress={onClick}
-            className={`h-8 w-8 shrink-0 p-0 ${className}`}
         />
     );
 }

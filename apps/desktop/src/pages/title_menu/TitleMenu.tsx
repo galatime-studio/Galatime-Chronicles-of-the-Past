@@ -9,11 +9,12 @@ import {
     PAGE_ENTER_TRANSITION,
     PAGE_FADE_TRANSITION,
 } from '../../constants/AnimationConstants';
-import { playMusic } from '../../controllers/audioController';
+import { playMusic, playSfx } from '../../controllers/audioController';
 import CommonButton from '../../components/common/CommonButton';
 import CommonImage from '../../components/common/CommonImage';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { ArrowRight, CloseIcon } from '../../assets/GalatimeIcon';
+import { useKonamiCode } from '../../hooks/useKonamiCode';
 import { useGame, useControlListener } from '../../context/GameContext';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -114,8 +115,17 @@ export function TitleMenu({ onNewGame, onSettings, onCredits, onPlayground }: Ti
         { label: t('titleMenu.newGame'), onClick: onNewGame },
         { label: t('titleMenu.settings'), onClick: onSettings },
         { label: t('titleMenu.credits'), onClick: onCredits },
-        { label: t('titleMenu.playground'), onClick: onPlayground },
     ];
+
+    // The Konami code reveals the Test Playground for the rest of the session. The sound and
+    // the reveal animation belong to the press that completes it; a menu re-mounted after a
+    // visit finds the code already entered and shows the button in place.
+    const [justUnlockedPlayground, setJustUnlockedPlayground] = useState(false);
+    const unlockPlayground = useCallback(() => {
+        setJustUnlockedPlayground(true);
+        void playSfx('learn_skill');
+    }, []);
+    const playgroundUnlocked = useKonamiCode(unlockPlayground, !showAiDisclosure && !confirmExit);
     //endregion — Menu Data
 
     //region — Render
@@ -162,6 +172,27 @@ export function TitleMenu({ onNewGame, onSettings, onCredits, onPlayground }: Ti
                             </CommonButton>
                         </motion.div>
                     ))}
+
+                    {/* Test Playground — hidden until the Konami code is typed */}
+                    {playgroundUnlocked && (
+                        <motion.div
+                            key="playground"
+                            initial={justUnlockedPlayground ? { opacity: 0, height: 0, scale: 0.96 } : false}
+                            animate={{ opacity: 1, height: 'auto', scale: 1 }}
+                            transition={{ duration: 0.35, ease: 'easeOut' }}
+                            className="overflow-hidden"
+                        >
+                            <CommonButton
+                                variant="ghost"
+                                size="lg"
+                                onPress={onPlayground}
+                                particles={true}
+                                className="w-full text-center uppercase tracking-[0.16em]"
+                            >
+                                {t('titleMenu.playground')}
+                            </CommonButton>
+                        </motion.div>
+                    )}
 
                     {/* Exit Button */}
                     <motion.div variants={SPLASH_TITLE_ITEM_VARIANTS}>
