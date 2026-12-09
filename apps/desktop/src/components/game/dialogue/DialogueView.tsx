@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DialogueCastEvent, DialogueEndResult } from '../../../types/DialogueType';
 import type { StateChange, WorldStateInput } from '../../../types/WorldStateType';
 import { useControlListener, useGame } from '../../../context/GameContext';
 import { playSfx } from '../../../controllers/audioController';
-import { formatControlKey } from '../../../utils/controlUtils';
-import { getGamepadButtonLabel } from '../../../utils/gamepadUtils';
+import { useControlLabel } from '../../../hooks/useControlLabel';
 import {
     useDialogueSession,
     type DialogueSessionSnapshot,
@@ -92,7 +91,7 @@ export function DialogueView({
     className = '',
     stageClassName = '',
 }: DialogueViewProps) {
-    const { registerModalLayer, gameState, controls, gamepad } = useGame();
+    const { registerModalLayer, gameState } = useGame();
 
     /**
      * What the line types at when the caller pinned no speed of its own: the
@@ -143,21 +142,12 @@ export function DialogueView({
     /**
      * The key that advances the conversation, as the cap names it.
      *
-     * A connected gamepad names its own face button (`A`, `✕`, `B`), because that
-     * is what the player is holding. Otherwise the keyboard binding is spelled out,
-     * so the cap says `Space` instead of drawing a symbol the player has to decode.
+     * Resolved from the registry: a connected gamepad names its own face button (`A`,
+     * `✕`, `B`), because that is what the player is holding; otherwise the keyboard
+     * binding is spelled out, so the cap says `Space` instead of drawing a symbol the
+     * player has to decode.
      */
-    const advanceKeyLabel = useMemo(() => {
-        const padButton = controls.advance?.gamepad?.[0];
-
-        if (gamepad && padButton) {
-            return getGamepadButtonLabel(padButton, gamepad.family);
-        }
-
-        const keyboardCode = controls.advance?.keyboard?.[0];
-
-        return keyboardCode ? formatControlKey(keyboardCode) : null;
-    }, [controls.advance, gamepad]);
+    const advanceKeyLabel = useControlLabel('advance');
 
     /**
      * A question the game asks has no line to type, so it takes the place of

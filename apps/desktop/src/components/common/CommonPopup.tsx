@@ -4,10 +4,8 @@ import { LimitMode, MoveDirection, OutMode, type Container, type ISourceOptions 
 import { AnimatePresence, motion } from 'framer-motion';
 import CommonButton from './CommonButton';
 import { CommonCloseButton } from './CommonCloseButton';
-import { useGame, useModalControls } from '../../context/GameContext';
-import type { ControlBinding } from '../../constants/ControlConstants';
-import { formatControlKey } from '../../utils/controlUtils';
-import { getGamepadButtonLabel } from '../../utils/gamepadUtils';
+import { useModalControls } from '../../context/GameContext';
+import { useControlLabel } from '../../hooks/useControlLabel';
 import { createParticleLayer } from '../../utils/particlesEngine';
 
 //region â€” Types
@@ -294,22 +292,11 @@ export function CommonPopup({
 
     //region — Keycaps
     // The caps teach the popup's own two answers (the same `confirm`/`deny` the dialog
-    // answers to below): a connected gamepad names its face button — what the player is
-    // holding — otherwise the keyboard binding is spelled out, so the cap says `Enter`
-    // instead of a symbol the player has to decode.
-    const { controls, gamepad } = useGame();
-
-    const resolveKeyLabel = useCallback((binding?: ControlBinding) => {
-        const padButton = binding?.gamepad?.[0];
-        if (gamepad && padButton) {
-            return getGamepadButtonLabel(padButton, gamepad.family);
-        }
-        const keyboardCode = binding?.keyboard?.[0];
-        return keyboardCode ? formatControlKey(keyboardCode) : null;
-    }, [gamepad]);
-
-    const confirmKeyLabel = resolveKeyLabel(controls.confirm);
-    const denyKeyLabel = resolveKeyLabel(controls.deny);
+    // answers to below), resolved from the live registry: a connected gamepad names its
+    // face button — what the player is holding — otherwise the keyboard binding is
+    // spelled out, so the cap says `Enter` instead of a symbol the player has to decode.
+    const confirmKeyLabel = useControlLabel('confirm');
+    const denyKeyLabel = useControlLabel('deny');
     //endregion — Keycaps
 
     // Both the halo and the particles follow the popup's own variant colour, so a danger

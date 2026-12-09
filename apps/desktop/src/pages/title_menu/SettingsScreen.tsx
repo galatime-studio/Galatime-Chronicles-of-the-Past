@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGame, DEFAULT_SETTINGS, useControlListener } from '../../context/GameContext';
 import { cloneControlBindings } from '../../constants/ControlConstants';
-import { formatControlKey, normalizeControlKeys } from '../../utils/controlUtils';
+import { normalizeControlKeys } from '../../utils/controlUtils';
+import { useControlLabel } from '../../hooks/useControlLabel';
 import { DIALOGUE_DEFAULT_POSITION } from '../../constants/DialogueVocabulary';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
 import { playSfx } from '../../controllers/audioController';
@@ -101,10 +102,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     // The cap on the box's edge names the player's own advance binding, exactly
     // as the dialogue view spells it out in game — keyboard only here, since a
     // preview is read, not played.
-    const previewAdvanceKey = useMemo(() => {
-        const keyboardCode = gameState.settings.controls.advance?.keyboard?.[0];
-        return keyboardCode ? formatControlKey(keyboardCode) : null;
-    }, [gameState.settings.controls.advance]);
+    const previewAdvanceKey = useControlLabel('advance', { keyboardOnly: true });
 
     const advanceBeat = () => {
         if (activeDialogue && beat + 1 < activeDialogue.segments.length) {
@@ -346,7 +344,6 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     <CommonButton
                         variant="ghost"
                         icon={<ReloadIcon className="text-sm" />}
-                        hotkey="R"
                         onPress={() => setConfirmReset(true)}
                         className="w-auto justify-center px-4 py-1.5 text-xs"
                     >

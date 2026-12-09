@@ -5,6 +5,8 @@ import { playSfx } from '../../controllers/audioController';
 import { resolveButtonClasses, PARTICLE_COLORS, BUTTON_FRAMED_VARIANTS, type ButtonIconPosition, type ButtonSize, type ButtonVariant } from './commonButtonStyles';
 import DialogueFrame from './DialogueFrame';
 import CommonKeycap from './CommonKeycap';
+import { useControlLabel } from '../../hooks/useControlLabel';
+import type { ControlId } from '../../constants/ControlConstants';
 
 interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: ButtonVariant;
@@ -25,6 +27,12 @@ interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
      * (`Q`, `Enter`).
      */
     hotkey?: string;
+    /**
+     * The control whose bound key presses this button, resolved from the live registry
+     * (gamepad-aware, keyboard fallback) through `useControlLabel`. Pass this instead of
+     * spelling a key, so a rebind in Settings updates every cap. Wins over `hotkey`.
+     */
+    hotkeyControl?: ControlId;
     /** Which edge carries the cap. Default `right`; the left cap rides just ahead of the label. */
     hotkeySide?: 'left' | 'right';
     /**
@@ -81,6 +89,7 @@ const CommonButton: React.FC<CommonButtonProps> = ({
     selected = false,
     pressed = false,
     hotkey,
+    hotkeyControl,
     hotkeySide = 'right',
     hotkeyClassName,
     showFrame = true,
@@ -305,6 +314,11 @@ const CommonButton: React.FC<CommonButtonProps> = ({
     // A button that unmounts mid-hold must not keep repeating in the background.
     useEffect(() => clearHoldTimers, []);
 
+    // A control id resolves to the key the player actually bound (controller face button
+    // when one is held), so the cap can never disagree with Settings. A literal `hotkey`
+    // still covers keys that are not registry controls (the hardwired Escape).
+    const resolvedHotkey = useControlLabel(hotkeyControl) ?? hotkey;
+
     // Framed variants (ghost, outline) trace the dialogue bracket corners on
     // hover/focus and fill solid on press — the combat card language. The frame
     // is a decorative overlay; CSS owns its visibility.
@@ -323,7 +337,7 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                 onMouseEnter?.(event);
             }}
             disabled={disabled}
-            className={resolveButtonClasses({ variant, size, className, icon, children, selected, pressed, hotkey: Boolean(hotkey), hotkeySide })}
+            className={resolveButtonClasses({ variant, size, className, icon, children, selected, pressed, hotkey: Boolean(resolvedHotkey), hotkeySide })}
             {...props}
         >
             {framed && showFrame && !selected && (
@@ -338,9 +352,9 @@ const CommonButton: React.FC<CommonButtonProps> = ({
                     className="common-button-particles pointer-events-none absolute -inset-7 z-20"
                 />
             )}
-            {hotkey && hotkeySide === 'left' && (
+            {resolvedHotkey && hotkeySide === 'left' && (
                 /* A left cap rides just ahead of the label — the packed chip language. */
-                <CommonKeycap aria-hidden className={`common-button-keycap ${hotkeyClassName ?? ''}`}>{hotkey}</CommonKeycap>
+                <CommonKeycap aria-hidden className={`common-button-keycap ${hotkeyClassName ?? ''}`}>{resolvedHotkey}</CommonKeycap>
             )}
             <span className="common-button-content relative z-10 inline-flex min-w-0 items-center gap-2">
                 {icon && iconPosition === 'left' && (
@@ -353,8 +367,8 @@ const CommonButton: React.FC<CommonButtonProps> = ({
             </span>
             {/* The key that presses the button, at the quiet right edge. Its look is
                 owned by CSS off the button's own hover/selected/active states. */}
-            {hotkey && hotkeySide !== 'left' && (
-                <CommonKeycap aria-hidden className={`common-button-keycap ${hotkeyClassName ?? ''}`}>{hotkey}</CommonKeycap>
+            {resolvedHotkey && hotkeySide !== 'left' && (
+                <CommonKeycap aria-hidden className={`common-button-keycap ${hotkeyClassName ?? ''}`}>{resolvedHotkey}</CommonKeycap>
             )}
         </button>
     );

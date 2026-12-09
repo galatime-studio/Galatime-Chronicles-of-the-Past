@@ -38,8 +38,7 @@ import CommonTooltip from '@/components/common/CommonTooltip';
 import DialogueFrame from '@/components/common/DialogueFrame';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useControlHeld } from '@/hooks/useControlHeld';
-import { useControls, useControlListener } from '@/context/GameContext';
-import { controlKeyLabel } from '@/utils/combatHotkeys';
+import { useControlListener } from '@/context/GameContext';
 
 /** Beads drawn by the durability meter. Display only: the meter is never dragged. */
 const DURABILITY_BEADS = 10;
@@ -476,8 +475,6 @@ export function CombatInventoryPopup({
     // The action button prints the real, rebindable key from the control registry
     // (never a hardcoded letter), and that key fires exactly what the click does.
     // Only the primary action is bound; Drop has no key of its own.
-    const { controls } = useControls();
-    const useHotkey = controlKeyLabel(controls, 'useItem');
     // The action button reads as pressed while its key is physically down, the
     // same cue a held pointer gives it. A disabled action stays quiet (the
     // pressed look is guarded on `:not(:disabled)` in the button's own CSS).
@@ -764,7 +761,7 @@ export function CombatInventoryPopup({
                                             disabled={primaryDisabled}
                                             selected={primaryIsUnequip}
                                             pressed={useItemHeld}
-                                            hotkey={useHotkey ?? undefined}
+                                            hotkeyControl="useItem"
                                             onPress={handlePrimary}
                                             icon={selectedEntry.kind === 'item'
                                                 ? <InventoryIcon className="h-4 w-4" />
