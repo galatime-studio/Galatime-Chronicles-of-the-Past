@@ -175,6 +175,8 @@ interface CombatFormationEntityProps {
     birth?: { dx: number; dy: number; delayMs: number };
     /** The resolved sprite faces away from this unit's side; draw it flipped. */
     spriteMirrored?: boolean;
+    /** Time-of-day wash applied to the sprite, e.g. a colder, dimmer night. */
+    spriteFilter?: string;
     isFocused: boolean;
     hasFocus: boolean;
     isPinned: boolean;
@@ -244,6 +246,7 @@ export function CombatFormationEntity({
     stepFrom,
     birth,
     spriteMirrored = false,
+    spriteFilter,
     isFocused,
     hasFocus,
     isPinned,
@@ -626,7 +629,10 @@ export function CombatFormationEntity({
                                     <span
                                         className="block"
                                         data-unit-sprite=""
-                                        style={{ transform: spriteMirrored ? 'scaleX(-1)' : undefined }}
+                                        style={{
+                                            transform: spriteMirrored ? 'scaleX(-1)' : undefined,
+                                            filter: spriteFilter && spriteFilter !== 'none' ? spriteFilter : undefined,
+                                        }}
                                     >
                                         <CommonImage
                                             src={entity.spriteUrl || UNKNOWN_ENTITY_IMAGE}

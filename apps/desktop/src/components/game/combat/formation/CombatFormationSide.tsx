@@ -22,6 +22,8 @@ export interface CombatFormationSideProps {
     sequence?: ArenaSequence | null;
     /** Turns the reactions off entirely; a defeated unit then leaves at once. */
     animationsEnabled?: boolean;
+    /** Time-of-day wash applied to every sprite on this side. */
+    spriteFilter?: string;
     /** Unit ids the current action can be aimed at, or `null` outside targeting. */
     targetableIds?: ReadonlySet<string> | null;
     /** What the pending action would do to each unit, keyed by unit id. */
@@ -106,6 +108,7 @@ export function CombatFormationSide({
     showDetails,
     sequence,
     animationsEnabled = true,
+    spriteFilter,
     targetableIds,
     targetPreviews,
     targetingActive = false,
@@ -424,6 +427,7 @@ export function CombatFormationSide({
                                     side={side}
                                     lane={lane}
                                     spriteMirrored={entity.spriteMirrored}
+                                    spriteFilter={spriteFilter}
                                     stackIndex={index}
                                     wallOut={out}
                                     wallUp={up}

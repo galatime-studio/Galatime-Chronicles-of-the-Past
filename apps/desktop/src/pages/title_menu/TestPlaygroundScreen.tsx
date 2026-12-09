@@ -57,7 +57,7 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
-            <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col overflow-hidden px-6 py-5 sm:px-10 sm:py-6">
+            <div className="relative z-10 mx-auto flex h-full w-full flex-col overflow-hidden px-6 py-5 sm:px-10 sm:py-6">
                 {/* Header */}
                 <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
                     <div className="justify-self-start">

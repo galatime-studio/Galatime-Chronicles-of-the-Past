@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../../../context/GameContext';
-import { ARENA_IMPACT_MS } from '../../../../constants/CombatAnimationConstants';
+import { ARENA_IMPACT_MS, spriteFilterForTimePhase } from '../../../../constants/CombatAnimationConstants';
 import { CombatArenaBackdrop } from '../battle/CombatArenaBackdrop';
 import { CombatArenaParticles } from '../battle/CombatArenaParticles';
 import { CombatFormationSide } from './CombatFormationSide';
@@ -40,6 +40,8 @@ export function CombatFormationHUD({
      */
     const [pinnedEntity, setPinnedEntity] = useState<{ key: string; id: string } | null>(null);
     const showDetails = tooltipVisible ?? gameState.settings.fightingTooltipVisible;
+    /** Time-of-day wash, so the fighters are lit like the sky behind them. */
+    const spriteFilter = spriteFilterForTimePhase(timePhase);
     const pinnedKey = pinnedEntity?.key ?? null;
     const focusedKey = pinnedKey ?? hoveredEntity?.key ?? null;
     const targetable = useMemo(
@@ -165,6 +167,7 @@ export function CombatFormationHUD({
                 <CombatFormationSide
                     side="allies"
                     lanes={allies}
+                    spriteFilter={spriteFilter}
                     activeUnitId={activeUnitId}
                     focusedKey={focusedKey}
                     pinnedKey={pinnedKey}
@@ -182,6 +185,7 @@ export function CombatFormationHUD({
                 <CombatFormationSide
                     side="adversaries"
                     lanes={adversaries}
+                    spriteFilter={spriteFilter}
                     activeUnitId={activeUnitId}
                     focusedKey={focusedKey}
                     pinnedKey={pinnedKey}

@@ -201,8 +201,8 @@ function glowOf(color: string): string {
 	return `radial-gradient(ellipse 50% 50% at 50% 50%,${color}66 0%,${color}00 100%)`;
 }
 
-const ALLY_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#4DE3A412 0%,#00000000 100%)';
-const FOE_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#FF5B4C10 0%,#00000000 100%)';
+const LEFT_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#FF5B4C10 0%,#00000000 100%)';
+const RIGHT_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#4DE3A412 0%,#00000000 100%)';
 
 export const CombatArenaBackdrop: FC<CombatArenaBackdropProps> = ({ hour, timePhase, className = '' }) => {
 	// The base band drives the palette and the sky: a `no_solar`/`no_lunar`
@@ -563,14 +563,14 @@ export const CombatArenaBackdrop: FC<CombatArenaBackdropProps> = ({ hour, timePh
 				}}
 			/>
 
-			{/* Faction light pools */}
+			{/* Faction light pools: red on the left, green on the right. */}
 			<div
 				className="absolute rounded-[50%]"
-				style={{ left: 0, top: '53.2%', width: '43.75%', height: '51.8%', backgroundImage: ALLY_POOL }}
+				style={{ left: 0, top: '53.2%', width: '43.75%', height: '51.8%', backgroundImage: LEFT_POOL }}
 			/>
 			<div
 				className="absolute rounded-[50%]"
-				style={{ left: '56.25%', top: '53.2%', width: '43.75%', height: '51.8%', backgroundImage: FOE_POOL }}
+				style={{ left: '56.25%', top: '53.2%', width: '43.75%', height: '51.8%', backgroundImage: RIGHT_POOL }}
 			/>
 
 			{/* A dark bluff rises in front of the field: the arena's near edge, blurred

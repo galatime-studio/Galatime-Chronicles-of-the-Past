@@ -19,6 +19,7 @@
  */
 
 import { MoveDirection, OutMode, type ISourceOptions } from '@tsparticles/engine';
+import type { CombatTimePhase, EffectiveCombatTimePhase } from '../types/CombatType';
 
 /** How long the actor's lunge lasts, forward and back. */
 export const ARENA_LUNGE_MS = 320;
@@ -184,6 +185,35 @@ export const ELEMENT_TINTS: Record<string, string> = {
 export function elementTint(elementId: string | null | undefined): string {
     if (!elementId) return '#FFFFFF';
     return ELEMENT_TINTS[elementId] ?? '#FFFFFF';
+}
+
+/**
+ * Wash applied to every combat sprite at each band of the day.
+ *
+ * The arena already paints its own sky and ground; the fighters would otherwise stay
+ * lit for noon at midnight. The filter follows the same palette: dawn warms the
+ * sprites a little, dusk pushes them toward orange, night cools and darkens them so
+ * the moon's light reads. Day needs no wash, so it keeps the untouched sprite.
+ */
+export const TIME_PHASE_SPRITE_FILTERS: Record<CombatTimePhase, string> = {
+    dawn: 'brightness(0.92) sepia(0.16) saturate(1.08) hue-rotate(-8deg)',
+    day: 'none',
+    dusk: 'brightness(0.84) sepia(0.28) saturate(1.14) hue-rotate(-14deg)',
+    night: 'brightness(0.62) saturate(0.7) hue-rotate(14deg)',
+};
+
+/** The natural band behind an effective phase (an eclipse keeps its own band). */
+export function baseTimePhaseOf(timePhase: EffectiveCombatTimePhase): CombatTimePhase {
+    if (timePhase.startsWith('dawn')) return 'dawn';
+    if (timePhase.startsWith('dusk')) return 'dusk';
+    if (timePhase.startsWith('night')) return 'night';
+    return 'day';
+}
+
+/** The sprite wash for an effective phase, or `undefined` when there is none to show. */
+export function spriteFilterForTimePhase(timePhase: EffectiveCombatTimePhase | undefined): string | undefined {
+    if (!timePhase) return undefined;
+    return TIME_PHASE_SPRITE_FILTERS[baseTimePhaseOf(timePhase)];
 }
 
 /**

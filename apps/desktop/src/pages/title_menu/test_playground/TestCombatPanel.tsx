@@ -9,10 +9,11 @@ import type {
     CombatEncounter as CombatEncounterData,
     CombatEvent,
     CombatState,
+    CombatTimePhase,
     CombatUnit,
 } from '../../../types/CombatType';
 import { TestCombatLog } from './components/TestCombatLog';
-import { getWorldHour, setWorldHour } from '../../../services/state/worldClock';
+import { currentTimePhase } from '../../../services/state/worldClock';
 import {
     addHoldLane,
     buildEncounter,
@@ -32,6 +33,19 @@ import {
 import { TestCombatSetup } from './TestCombatSetup';
 
 /**
+ * A representative hour for each band.
+ *
+ * The fight is given the band outright, so the hour only decides where the
+ * backdrop hangs the sun and the moon; these are the middles of each band.
+ */
+const REPRESENTATIVE_HOURS: Record<CombatTimePhase, number> = {
+    dawn: 6,
+    day: 12,
+    dusk: 18,
+    night: 0,
+};
+
+/**
  * Combat tab of the Test Playground.
  *
  * Two steps, because a fight cannot be shown before it is composed: the setup screen,
@@ -48,12 +62,12 @@ export function TestCombatPanel() {
     const [logEvents, setLogEvents] = useState<CombatEvent[]>([]);
     const [logUnits, setLogUnits] = useState<CombatUnit[]>([]);
     /**
-     * The hour of the day the next fight happens at.
+     * The band of the day the next fight happens at.
      *
-     * The fight takes the world clock's hour, so moving it here moves the
-     * world's clock â€” which is how a solar or lunar skill is tried out.
+     * The phase is handed to the fight outright, so the world clock is left
+     * alone; the hour chosen beside it only places the sun and the moon.
      */
-    const [hour, setHour] = useState(getWorldHour());
+    const [timePhase, setTimePhase] = useState<CombatTimePhase>(currentTimePhase);
     /**
      * How well the opponents play in the next fight.
      *
@@ -136,7 +150,12 @@ export function TestCombatPanel() {
                         leftSide="allies"
                         onEvents={handleEvents}
                         inventoryPicker
-                        startOptions={{ persistInventories: false, difficulty }}
+                        startOptions={{
+                            persistInventories: false,
+                            difficulty,
+                            timePhase,
+                            hour: REPRESENTATIVE_HOURS[timePhase],
+                        }}
                         className="h-full"
                     />
 
@@ -156,11 +175,8 @@ export function TestCombatPanel() {
         <TestCombatSetup
             setup={setup}
             entities={entities}
-            hour={hour}
-            onHourChange={(next) => {
-                setHour(next);
-                setWorldHour(next);
-            }}
+            timePhase={timePhase}
+            onTimePhaseChange={setTimePhase}
             difficulty={difficulty}
             onDifficultyChange={(next) => {
                 setDifficulty(next);

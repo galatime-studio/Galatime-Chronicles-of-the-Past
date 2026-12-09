@@ -19,7 +19,7 @@ interface TurnToken {
 	key: string;
 	initials: string;
 	name: string;
-	/** Drawn on the left of the board, so it takes the left (green) tone. */
+	/** Drawn on the left of the board, so it takes the left (red) tone. */
 	left: boolean;
 	active: boolean;
 	/** A closed slot at the end of the known queue. */
@@ -145,8 +145,8 @@ export const CombatTurnOrderBar: FC<CombatTurnOrderBarProps> = ({
 										: token.active
 											? 'border-galatime-warning bg-galatime-warning/15 text-galatime-warning'
 											: token.left
-												? 'border-galatime-successHover/70 bg-black/45 text-galatime-successHover'
-												: 'border-galatime-error/60 bg-black/45 text-galatime-error'
+												? 'border-galatime-error/60 bg-black/45 text-galatime-error'
+												: 'border-galatime-successHover/70 bg-black/45 text-galatime-successHover'
 								}`}
 							>
 								{token.initials}

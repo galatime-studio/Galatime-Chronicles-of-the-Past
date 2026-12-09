@@ -1,7 +1,6 @@
 ﻿import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '../../../components/common/CommonButton';
-import CommonSlider from '../../../components/common/CommonSlider';
 import { AI_DIFFICULTY_LEVELS } from '../../../constants/AiConstants';
 import type { Difficulty } from '../../../constants/DifficultyConstants';
 import {
@@ -19,9 +18,8 @@ import {
     type CombatSetup,
     type SetupLineId,
 } from './combatSetupModel';
-import type { CombatSide } from '../../../types/CombatType';
+import type { CombatSide, CombatTimePhase } from '../../../types/CombatType';
 import type { EntityInventoryState } from '../../../types/InventoryType';
-import { timePhaseForHour } from '../../../services/state/worldClock';
 import { TestCombatPickerPopup } from './components/TestCombatPickerPopup';
 import { TestCombatSlot } from './components/TestCombatSlot';
 import { TestSlotInventoryPopup } from './components/TestSlotInventoryPopup';
@@ -33,14 +31,17 @@ interface PickerTarget {
     index: number;
 }
 
+/** The four bands a fight can open in, in the order the day passes. */
+const TIME_PHASES: readonly CombatTimePhase[] = ['dawn', 'day', 'dusk', 'night'];
+
 interface TestCombatSetupProps {
     setup: CombatSetup;
     /** Catalogue indexed by {@link catalogueKey}, so a filled slot can show its sprite. */
     entities: ReadonlyMap<string, CatalogueEntity>;
-    /** The hour of the day the fight will happen at. */
-    hour: number;
-    /** Moves the world's clock, and with it the hour of the next fight. */
-    onHourChange: (hour: number) => void;
+    /** The band of the day the fight will open in. */
+    timePhase: CombatTimePhase;
+    /** Forces the band of the next fight; the world clock is left alone. */
+    onTimePhaseChange: (timePhase: CombatTimePhase) => void;
     /** How well the opponents will play. Sent to the fight, not saved anywhere. */
     difficulty: Difficulty;
     onDifficultyChange: (difficulty: Difficulty) => void;
@@ -76,8 +77,8 @@ interface TestCombatSetupProps {
 export function TestCombatSetup({
     setup,
     entities,
-    hour,
-    onHourChange,
+    timePhase,
+    onTimePhaseChange,
     difficulty,
     onDifficultyChange,
     onFill,
@@ -212,27 +213,31 @@ export function TestCombatSetup({
 
             <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-game border-galatime-line pt-3">
                 <div className="flex flex-wrap items-center gap-8">
-                    {/* The hour of the day: a solar skill bites harder by day and a
-                        lunar one at night, so the fight is worth setting up in
-                        the light the author had in mind. */}
-                    <div className="flex items-center gap-2">
-                        <CommonSlider
-                            title={t('playground.combat.hour')}
-                            titleClassName="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint"
-                            min={0}
-                            max={23}
-                            step={1}
-                            numBars={12}
-                            snapToGrid={false}
-                            value={hour}
-                            onChange={onHourChange}
-                            formatValue={(next) => `${String(next).padStart(2, '0')}:00`}
-                            className="w-fit gap-2"
-                            sliderContainerClassName="w-40"
-                        />
+                    {/* The band of the day: a solar skill bites harder by day and a
+                        lunar one at night, so the fight is worth opening in the light
+                        the author had in mind. The phase is forced on the fight; the
+                        world clock keeps whatever hour the story left it at. */}
+                    <div
+                        role="group"
+                        aria-label={t('playground.combat.timeOfDay')}
+                        className="flex items-center gap-2"
+                    >
                         <span className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">
-                            {t(`playground.combat.${timePhaseForHour(hour)}`)}
+                            {t('playground.combat.timeOfDay')}
                         </span>
+                        <div className="flex gap-1">
+                            {TIME_PHASES.map((phase) => (
+                                <CommonButton
+                                    key={phase}
+                                    variant={phase === timePhase ? 'primary' : 'ghost'}
+                                    size="sm"
+                                    aria-pressed={phase === timePhase}
+                                    onPress={() => onTimePhaseChange(phase)}
+                                >
+                                    {t(`playground.combat.phases.${phase}`)}
+                                </CommonButton>
+                            ))}
+                        </div>
                     </div>
 
                     {/* How well the opponents play. The level is handed to the fight
