@@ -52,10 +52,15 @@ export function TestEntitiesPanel() {
             <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-game border-galatime-line pb-3">
                 <div className="min-w-0">
                     <p className="settings-label">{t('playground.entities.entity')}</p>
-                    <p className="truncate text-xs text-white">{selected.id}</p>
+                    <p className="truncate text-xs leading-normal text-white">{selected.id}</p>
                 </div>
 
-                <CommonButton variant="ghost" size="sm" onPress={() => setSelected(null)}>
+                <CommonButton
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => setSelected(null)}
+                    className="px-4 py-1"
+                >
                     {t('playground.entities.back')}
                 </CommonButton>
             </header>

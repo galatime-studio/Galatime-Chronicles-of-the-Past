@@ -74,7 +74,7 @@ export function TestPlaygroundSidebar({ activeTab, onChange, labels }: TestPlayg
                             className={`absolute left-0 top-0 h-full w-[2px] ${isSelected ? 'bg-galatime-accent' : 'bg-transparent'}`}
                         />
                         <Icon className="text-base" />
-                        <span className="flex-1 truncate text-2xs tracking-[0.15em]">{labels[id]}</span>
+                        <span className="flex-1 truncate text-2xs leading-normal tracking-[0.15em]">{labels[id]}</span>
                     </button>
                 );
             })}

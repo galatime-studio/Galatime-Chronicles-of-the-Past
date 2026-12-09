@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import CommonButton from '../../../../components/common/CommonButton';
-import { CloseIcon } from '../../../../assets/GalatimeIcon';
+import { CommonCloseButton } from '../../../../components/common/CommonCloseButton';
 import { elementTint } from '../../../../constants/CombatAnimationConstants';
 import type { CombatEvent, CombatUnit } from '../../../../types/CombatType';
 
@@ -647,13 +647,10 @@ export function TestCombatLog({ events, units, onClear, className = '' }: TestCo
                             </CommonButton>
                         )}
 
-                        <CommonButton
-                            variant="ghost"
-                            size="sm"
-                            icon={<CloseIcon className="h-5 w-5" />}
-                            className="p-1 opacity-60 hover:opacity-100"
-                            aria-label={t('playground.combat.log.close')}
-                            onPress={() => setOpen(false)}
+                        <CommonCloseButton
+                            label={t('playground.combat.log.close')}
+                            onClick={() => setOpen(false)}
+                            className="opacity-60 hover:opacity-100"
                         />
                     </header>
 

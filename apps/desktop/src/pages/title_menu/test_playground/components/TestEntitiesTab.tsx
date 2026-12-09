@@ -124,8 +124,8 @@ function EntityDetail({ item }: { item: EntityItem }) {
                 squeezing the text into a column one word wide. */}
             <div className="flex flex-wrap items-start gap-6">
                 <div className="min-w-48 flex-1">
-                    <h2 className="text-xl font-bold text-white">{item.name}</h2>
-                    <p className="text-xs text-galatime-inkFaint">{toText(data.description, '')}</p>
+                    <h2 className="text-2xl font-bold text-white">{item.name}</h2>
+                    <p className="text-sm text-galatime-inkFaint">{toText(data.description, '')}</p>
                 </div>
 
                 <EntityImageGallery images={images} />
@@ -244,7 +244,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                                 key={`${id}-${index}`}
                                 className="flex items-center justify-between gap-4 border-b-game border-galatime-lineSoft px-5 py-3 text-xs last:border-b-0"
                             >
-                                <span className="min-w-0 truncate text-white">{name}</span>
+                                <span className="min-w-0 truncate leading-normal text-white">{name}</span>
                                 <span className="shrink-0 text-galatime-inkFaint">
                                     {attack ? id : t('playground.entities.notInCatalogue')}
                                 </span>
@@ -306,7 +306,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex items-center justify-between gap-4 border-b-game border-galatime-lineSoft px-5 py-3 text-xs last:border-b-0">
             <span className="shrink-0 text-galatime-inkFaint">{label}</span>
-            <span className="min-w-0 truncate text-right text-white">{value}</span>
+            <span className="min-w-0 truncate text-right leading-normal text-white">{value}</span>
         </div>
     );
 }
@@ -315,21 +315,48 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 const GALLERY_HEIGHT = 'h-72';
 
 /**
+ * The gallery's reading order. Combat sprites come first, then the dialogue set, and the
+ * page opens on the resting face: stepping left walks into the combat poses, stepping right
+ * through the expressions. `getEntityImages` sorts by folder and lifts `neutral` to index 0
+ * because the portrait and combat resolvers read `[0]`, so the reorder has to live here.
+ */
+function toGalleryImages(images: EntityImage[]): { ordered: EntityImage[]; start: number } {
+    const combat = images.filter((image) => image.url.includes('/combat/'));
+    const dialogue = images.filter((image) => !image.url.includes('/combat/'));
+
+    const neutral = dialogue.reduce<EntityImage | null>((best, image) => {
+        if (!image.name.toLowerCase().startsWith('neutral')) {
+            return best;
+        }
+        if (!best || image.name.length < best.name.length) {
+            return image;
+        }
+        if (image.name.length === best.name.length && image.name.localeCompare(best.name) < 0) {
+            return image;
+        }
+        return best;
+    }, null);
+
+    const ordered = [...combat, ...dialogue];
+    return { ordered, start: neutral ? ordered.indexOf(neutral) : 0 };
+}
+
+/**
  * Sprites of one entity, one at a time, with the file name underneath.
  *
  * Entities whose folder holds more than one sprite get chevrons to page through them; those
  * without any fall back to the "unknown" glyph, since a missing sprite is worth showing.
  */
 function EntityImageGallery({ images }: { images: EntityImage[] }) {
-    // The list already starts on the resting sprite, so paging opens on it and steps from there.
-    const [index, setIndex] = useState(0);
+    const { ordered, start } = toGalleryImages(images);
+    const [index, setIndex] = useState(start);
 
-    const current = images[index] ?? null;
-    const hasMultiple = images.length > 1;
+    const current = ordered[index] ?? null;
+    const hasMultiple = ordered.length > 1;
 
     const step = (delta: number) => {
         const next = index + delta;
-        if (next < 0 || next >= images.length) {
+        if (next < 0 || next >= ordered.length) {
             return;
         }
         setIndex(next);
@@ -358,14 +385,14 @@ function EntityImageGallery({ images }: { images: EntityImage[] }) {
                 {hasMultiple && (
                     <GalleryChevron
                         direction="right"
-                        disabled={index === images.length - 1}
+                        disabled={index === ordered.length - 1}
                         onClick={() => step(1)}
                     />
                 )}
             </div>
 
             {current && (
-                <span className="w-full truncate text-center text-xs text-galatime-inkMuted" title={current.name}>
+                <span className="w-full truncate text-center text-xs leading-normal text-galatime-inkMuted" title={current.name}>
                     {current.name}
                 </span>
             )}

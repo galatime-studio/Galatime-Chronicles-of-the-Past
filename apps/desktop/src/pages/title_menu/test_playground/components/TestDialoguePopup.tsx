@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '../../../../components/common/CommonButton';
-import { CloseIcon } from '../../../../assets/GalatimeIcon';
+import { CommonCloseButton } from '../../../../components/common/CommonCloseButton';
 
 /** The two panels the popup can show, in the order their tabs are laid out. */
 const TABS = ['variables', 'session'] as const;
@@ -114,13 +114,10 @@ export function TestDialoguePopup({
                         })}
                     </div>
 
-                    <CommonButton
-                        variant="ghost"
-                        size="sm"
-                        icon={<CloseIcon className="h-5 w-5" />}
-                        className="p-1 opacity-60 hover:opacity-100"
-                        aria-label={t('playground.dialogue.panelClose')}
-                        onPress={() => onOpenChange(false)}
+                    <CommonCloseButton
+                        label={t('playground.dialogue.panelClose')}
+                        onClick={() => onOpenChange(false)}
+                        className="opacity-60 hover:opacity-100"
                     />
                 </header>
 

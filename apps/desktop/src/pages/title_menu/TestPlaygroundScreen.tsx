@@ -68,7 +68,7 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
                 </header>
 
                 {/* Content — the Settings sheet's two columns: rail on the left, panel on the right. */}
-                <div className="flex min-h-0 flex-1 flex-col gap-4 py-6 md:flex-row md:gap-0">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-0">
                     {/* Rail — on narrow screens it sits above the panel and scrolls inside itself. */}
                     <div className="flex min-h-0 shrink-0 flex-col border-b-game border-galatime-line max-md:max-h-[38vh] max-md:overflow-y-auto md:border-b-0 md:border-r md:border-r-game">
                         <TestPlaygroundSidebar activeTab={activeTab} onChange={setActiveTab} labels={labels} />

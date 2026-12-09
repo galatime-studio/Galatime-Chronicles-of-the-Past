@@ -508,7 +508,12 @@ export function TestDialoguePanel() {
                         />
                     </div>
 
-                    <CommonButton variant="primary" size="md" onPress={() => void handleLoad()}>
+                    <CommonButton
+                        variant="primary"
+                        size="md"
+                        onPress={() => void handleLoad()}
+                        className="px-6 py-1"
+                    >
                         {t('playground.dialogue.load')}
                     </CommonButton>
 
@@ -525,14 +530,24 @@ export function TestDialoguePanel() {
                     <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-game border-galatime-line pb-3">
                         <div className="min-w-0">
                             <p className="settings-label">{t('playground.dialogue.inputTitle')}</p>
-                            <p className="truncate text-xs text-white">{loaded.id}</p>
+                            <p className="truncate text-xs leading-normal text-white">{loaded.id}</p>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3">
-                            <CommonButton variant="ghost" size="sm" onPress={handleBack}>
+                            <CommonButton
+                                variant="ghost"
+                                size="sm"
+                                onPress={handleBack}
+                                className="px-4 py-1"
+                            >
                                 {t('playground.dialogue.back')}
                             </CommonButton>
-                            <CommonButton variant="primary" size="sm" onPress={handleStart}>
+                            <CommonButton
+                                variant="primary"
+                                size="sm"
+                                onPress={handleStart}
+                                className="px-4 py-1"
+                            >
                                 {t('playground.dialogue.start')}
                             </CommonButton>
                         </div>

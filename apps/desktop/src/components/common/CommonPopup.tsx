@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { LimitMode, MoveDirection, OutMode, type Container, type ISourceOptions } from '@tsparticles/engine';
 import { AnimatePresence, motion } from 'framer-motion';
 import CommonButton from './CommonButton';
+import { CommonCloseButton } from './CommonCloseButton';
 import { useGame, useModalControls } from '../../context/GameContext';
 import type { ControlBinding } from '../../constants/ControlConstants';
 import { formatControlKey } from '../../utils/controlUtils';
 import { getGamepadButtonLabel } from '../../utils/gamepadUtils';
 import { createParticleLayer } from '../../utils/particlesEngine';
-import { CloseIcon } from '../../assets/GalatimeIcon';
 
 //region â€” Types
 /** Visual theme of the popup (drives accent colors + default confirm button). */
@@ -555,26 +555,20 @@ export function CommonPopup({
                                         </span>
                                     )}
                                     {showCloseButton && (
-                                        <CommonButton
-                                            variant="ghost"
-                                            icon={<CloseIcon className="h-3 w-3" />}
-                                            showFrame={false}
-                                            className={`${headerLabel ? '' : 'ml-auto'} h-8 w-8 shrink-0 opacity-55 hover:opacity-100`}
-                                            aria-label={t('close')}
-                                            onPress={() => onDismiss?.()}
+                                        <CommonCloseButton
+                                            label={t('close')}
+                                            onClick={() => onDismiss?.()}
+                                            className={`${headerLabel ? '' : 'ml-auto'} opacity-55 hover:opacity-100`}
                                         />
                                     )}
                                 </div>
                             )}
 
                             {!icon && !headerLabel && showCloseButton && (
-                                <CommonButton
-                                    variant="ghost"
-                                    icon={<CloseIcon className="h-3 w-3" />}
-                                    showFrame={false}
-                                    className="absolute right-3 top-3 z-10 h-8 w-8 opacity-55 hover:opacity-100"
-                                    aria-label={t('close')}
-                                    onPress={() => onDismiss?.()}
+                                <CommonCloseButton
+                                    label={t('close')}
+                                    onClick={() => onDismiss?.()}
+                                    className="absolute right-3 top-3 z-10 opacity-55 hover:opacity-100"
                                 />
                             )}
 

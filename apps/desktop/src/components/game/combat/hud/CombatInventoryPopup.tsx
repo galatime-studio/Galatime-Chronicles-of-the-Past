@@ -21,7 +21,6 @@ import type { CombatInventoryEntry, CombatWeaponEntry } from '@/controllers/comb
 import type { ItemDefinition, ItemEffect, ItemResourceId } from '@/types/InventoryType';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import {
-    CloseIcon,
     InventoryIcon,
     ItemsIcon,
     KeyIcon,
@@ -32,6 +31,7 @@ import {
     WeaponIcon,
 } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
+import { CommonCloseButton } from '@/components/common/CommonCloseButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonPopup from '@/components/common/CommonPopup';
 import CommonTooltip from '@/components/common/CommonTooltip';
@@ -557,13 +557,11 @@ export function CombatInventoryPopup({
                                 className="h-9 w-9 shrink-0"
                             />
 
-                            <CommonButton
-                                variant="ghost"
+                            <CommonCloseButton
+                                label={t('combat.inventory.close')}
+                                onClick={onClose}
                                 autoFocus
-                                icon={<CloseIcon className="h-4 w-4" />}
-                                aria-label={t('combat.inventory.close')}
-                                onPress={onClose}
-                                className="h-9 w-9 shrink-0"
+                                className="h-9 w-9"
                             />
                         </div>
                     </header>
