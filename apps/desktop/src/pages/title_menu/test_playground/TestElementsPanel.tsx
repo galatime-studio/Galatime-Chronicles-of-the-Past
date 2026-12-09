@@ -4,6 +4,7 @@ import { ElementIcon } from '../../../assets/GalatimeIcon';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonInput from '../../../components/common/CommonInput';
 import CommonTooltip from '../../../components/common/CommonTooltip';
+import SettingsGroup from '../../../components/common/SettingsGroup';
 import { fetchAttacks } from '../../../controllers/attackController';
 import { getAllElementsDataService } from '../../../services/elementService';
 import type { ElementData } from '../../../types/ElementDataType';
@@ -26,18 +27,9 @@ const DEFAULT_ELEMENT_ID = 'aqua';
 const SKILL_TREE_FRAME = 'h-[30rem]';
 
 /**
- * The heading each block of the page carries.
- *
- * The page is read on a small screen, so the headings follow the game's own body
- * size instead of the micro size: at the pixel font's scale, anything smaller
- * stops being read and starts being decoration.
- */
-const SECTION_TITLE = 'text-xs uppercase tracking-[0.2em] text-galatime-inkFaint';
-
-/**
  * The element page of the playground: every element of the catalogue, one at a time, and the
- * three things worth knowing about the selected one â€” what it is, how it fares against the
- * other elements and the skill trees it opens â€” all on one page, which scrolls.
+ * three things worth knowing about the selected one — what it is, how it fares against the
+ * other elements and the skill trees it opens — all on one page, which scrolls.
  */
 export function TestElementsPanel() {
     const { t } = useTranslation('playground');
@@ -132,8 +124,8 @@ export function TestElementsPanel() {
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
-            {/* The picker holds the whole catalogue â€” the playground is a dev bench, so nothing
-                is hidden from it â€” and only one element is selected at a time. It is a single
+            {/* The picker holds the whole catalogue — the playground is a dev bench, so nothing
+                is hidden from it — and only one element is selected at a time. It is a single
                 horizontal strip: the catalogue is long, the information of the element is what
                 the page is about, and a strip that only scrolls sideways leaves the height of
                 the page to the thing the reader came for. */}
@@ -175,12 +167,10 @@ export function TestElementsPanel() {
                                                     key={element.id}
                                                     variant="ghost"
                                                     size="md"
+                                                    selected={isSelected}
                                                     aria-pressed={isSelected}
                                                     onPress={() => selectElement(element)}
-                                                    className={`normal-case tracking-normal gap-2 px-3 py-1.5 ${isSelected
-                                                        ? 'border-game border-galatime-inkMuted bg-white text-galatime-dark'
-                                                        : 'border-game border-galatime-line opacity-60 hover:opacity-100'
-                                                        }`}
+                                                    className="normal-case tracking-normal gap-2 px-3 py-1.5"
                                                 >
                                                     <ElementIcon id={element.id} className="h-6 w-6" />
                                                     <span className="normal-case">{element.name}</span>
@@ -196,68 +186,72 @@ export function TestElementsPanel() {
             </div>
 
             {/* One page, one scroll: the information, the weakness table and the skill tree
-                of the selected element, read from the top down. */}
+                of the selected element, stacked as the Settings sheet stacks its groups inside
+                one bordered island — same header strip, same dividers, same rhythm. */}
             <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-                <section className="flex flex-col gap-2 pb-6">
-                    <h3 className={SECTION_TITLE}>{t('playground.elements.sections.info')}</h3>
-                    <TestElementInfo
-                        element={selectedElement}
-                        elements={elements}
-                        typeLabel={labelForType(selectedElement.type)}
-                    />
-                </section>
+                <div className="border-game border-galatime-line bg-galatime-panelSunken">
+                    <SettingsGroup title={t('playground.elements.sections.info')}>
+                        <div className="px-5 py-5">
+                            <TestElementInfo
+                                element={selectedElement}
+                                elements={elements}
+                                typeLabel={labelForType(selectedElement.type)}
+                            />
+                        </div>
+                    </SettingsGroup>
 
-                <section className="flex flex-col gap-2 pb-6">
-                    <h3 className={SECTION_TITLE}>{t('playground.elements.sections.weaknesses')}</h3>
-                    <TestElementWeaknessMatrix element={selectedElement} elements={elements} />
-                </section>
+                    <SettingsGroup title={t('playground.elements.sections.weaknesses')} count={elements.length}>
+                        <div className="px-5 py-5">
+                            <TestElementWeaknessMatrix element={selectedElement} elements={elements} />
+                        </div>
+                    </SettingsGroup>
 
-                <section className="flex flex-col gap-2">
-                    <h3 className={SECTION_TITLE}>{t('playground.elements.sections.skillTree')}</h3>
-                    <div className={`relative ${SKILL_TREE_FRAME} overflow-hidden border-game border-galatime-line bg-galatime-background`}>
-                        <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
-                        {visibleAttacks.length === 0 ? (
-                            <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkFaint">
-                                {t('playground.elements.skillTree.empty')}
+                    <SettingsGroup title={t('playground.elements.sections.skillTree')} count={visibleAttacks.length}>
+                        <div className="px-5 py-5">
+                            <div className={`relative ${SKILL_TREE_FRAME} overflow-hidden border-game border-galatime-line bg-galatime-background`}>
+                                <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
+                                {visibleAttacks.length === 0 ? (
+                                    <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkFaint">
+                                        {t('playground.elements.skillTree.empty')}
+                                    </div>
+                                ) : (
+                                    <TestSkillTreeMap layout={layout} />
+                                )}
+
+                                {/* Pagination: one page per skill tree the element opens. It is the
+                                    same island the zoom controls use, standing on the other side of
+                                    the map and wrapping its own pages. */}
+                                {trees.length > 0 && (
+                                    <nav
+                                        aria-label={t('playground.elements.skillTree.pages')}
+                                        className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 border-game border-galatime-line bg-black/50 p-1"
+                                        onPointerDown={(event) => event.stopPropagation()}
+                                    >
+                                        {trees.map((treeId) => {
+                                            const tree = elements.find((element) => element.id === treeId);
+                                            const isActive = treeId === activeTree;
+
+                                            return (
+                                                <CommonTooltip key={treeId} content={tree?.name ?? treeId}>
+                                                    <CommonButton
+                                                        variant="ghost"
+                                                        selected={isActive}
+                                                        aria-pressed={isActive}
+                                                        aria-label={tree?.name ?? treeId}
+                                                        onPress={() => setActiveTreeId(treeId)}
+                                                        className="h-7 w-7 p-0"
+                                                    >
+                                                        <ElementIcon id={treeId} className="h-5 w-5" />
+                                                    </CommonButton>
+                                                </CommonTooltip>
+                                            );
+                                        })}
+                                    </nav>
+                                )}
                             </div>
-                        ) : (
-                            <TestSkillTreeMap layout={layout} />
-                        )}
-
-                        {/* Pagination: one page per skill tree the element opens. It is the
-                            same island the zoom controls use, standing on the other side of
-                            the map and wrapping its own pages. */}
-                        {trees.length > 0 && (
-                            <nav
-                                aria-label={t('playground.elements.skillTree.pages')}
-                                className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 border-game border-galatime-line bg-black/50 p-1"
-                                onPointerDown={(event) => event.stopPropagation()}
-                            >
-                                {trees.map((treeId) => {
-                                    const tree = elements.find((element) => element.id === treeId);
-                                    const isActive = treeId === activeTree;
-
-                                    return (
-                                        <CommonTooltip key={treeId} content={tree?.name ?? treeId}>
-                                            <CommonButton
-                                                variant="ghost"
-                                                aria-pressed={isActive}
-                                                aria-label={tree?.name ?? treeId}
-                                                onPress={() => setActiveTreeId(treeId)}
-                                                className={`h-7 w-7 p-0 ${isActive
-                                                    ? 'bg-white text-galatime-dark opacity-100'
-                                                    : 'opacity-70 hover:opacity-100'
-                                                    }`}
-                                            >
-                                                <ElementIcon id={treeId} className="h-5 w-5" />
-                                            </CommonButton>
-                                        </CommonTooltip>
-                                    );
-                                })}
-                            </nav>
-                        )}
-                    </div>
-                </section>
+                        </div>
+                    </SettingsGroup>
+                </div>
             </div>
         </div>
     );

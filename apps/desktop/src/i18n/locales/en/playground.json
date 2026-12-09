@@ -251,7 +251,32 @@
 			"entity": "Entity",
 			"back": "Back to entities",
 			"characters": "Characters",
-			"mobs": "Mobs"
+			"mobs": "Mobs",
+			"sections": {
+				"elements": "Elements",
+				"characterInfo": "Character info",
+				"mobInfo": "Mob info",
+				"abilities": "Abilities",
+				"skills": "Skills",
+				"baseStats": "Base stats",
+				"loot": "Loot"
+			},
+			"fields": {
+				"gender": "Gender",
+				"age": "Age",
+				"birthday": "Birthday",
+				"origin": "Origin",
+				"friendship": "Friendship",
+				"trust": "Trust",
+				"weapon": "Weapon",
+				"rarity": "Rarity",
+				"basicAttack": "Basic attack"
+			},
+			"none": "None",
+			"unknown": "Unknown",
+			"unnamed": "Unnamed",
+			"notInCatalogue": "not in catalogue",
+			"noLoot": "No loot defined."
 		}
 	}
 }

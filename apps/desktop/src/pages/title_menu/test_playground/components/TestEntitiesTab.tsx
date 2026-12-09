@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
 import { createPortal } from 'react-dom';
 import type {
@@ -17,6 +18,7 @@ import CommonHoverElement from '../../../../components/common/CommonHoverElement
 import CommonButton from '../../../../components/common/CommonButton';
 import CommonImage from '../../../../components/common/CommonImage';
 import StatBar from '../../../../components/common/StatBar';
+import SettingsGroup from '../../../../components/common/SettingsGroup';
 import { useGame } from '../../../../context/GameContext';
 import { getEntityImages } from '../../../../services/entityImageService';
 import type { EntityItem } from '../types';
@@ -49,6 +51,7 @@ export function TestEntitiesTab({ item }: TestEntitiesTabProps) {
 }
 
 function EntityDetail({ item }: { item: EntityItem }) {
+    const { t } = useTranslation('playground');
     const data = item.data;
     const isCharacter = item.type === 'character';
     const charData = isCharacter ? (data as CharacterData) : null;
@@ -71,7 +74,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
     const weapon = data.weapon ?? null;
     const weaponLabel = toText(
         typeof weapon === 'string' ? weapon : weapon?.name ?? weapon?.id,
-        'None',
+        t('playground.entities.none'),
     );
 
     // Sprites are discovered from the files on disk, not declared in the YAML.
@@ -115,35 +118,42 @@ function EntityDetail({ item }: { item: EntityItem }) {
     }, [skillsKey]);
 
     return (
-        <div className="space-y-6 p-2">
-            {/* Name, description and elements on the left; the entity's sprites sit to their right.
-                The row wraps so a narrow window drops the gallery below instead of squeezing the
-                text into a column one word wide. */}
+        <div className="flex flex-col gap-4 p-2">
+            {/* Identity: the name and its description on the left, the entity's sprites to their
+                right. The row wraps so a narrow window drops the gallery below instead of
+                squeezing the text into a column one word wide. */}
             <div className="flex flex-wrap items-start gap-6">
-                <div className="min-w-48 flex-1 space-y-6">
-                    {/* Header */}
-                    <div>
-                        <h2 className="text-xl font-bold text-white">{item.name}</h2>
-                        <p className="text-xs text-galatime-inkFaint">{toText(data.description, '')}</p>
-                    </div>
+                <div className="min-w-48 flex-1">
+                    <h2 className="text-xl font-bold text-white">{item.name}</h2>
+                    <p className="text-xs text-galatime-inkFaint">{toText(data.description, '')}</p>
+                </div>
 
-                    {/* Elements.
-                        `w-fit` matters: the anchor for the tooltip must hug the heading and the
-                        icons. While this box still stretched across the full column, `right-end`
-                        anchored the tooltip to that full-width edge and it opened far to the right,
-                        detached from the icons. */}
+                <EntityImageGallery images={images} />
+            </div>
+
+            {/* Everything factual lives in one bordered island of groups, the way the Settings
+                sheet stacks its sections: a header strip per group, one divider between rows. */}
+            <div className="border-game border-galatime-line bg-galatime-panelSunken">
+                <SettingsGroup
+                    title={t('playground.entities.sections.elements')}
+                    count={elements.length}
+                >
+                    {/* `w-fit` matters: the tooltip anchor must hug the icons. While this box
+                        stretched across the full row, `right-end` anchored the bubble to that edge
+                        and it opened far to the right, detached from the icons. */}
                     <div
                         ref={elementRefs.setReference}
                         onMouseEnter={() => setIsElementTooltipVisible(true)}
                         onMouseLeave={() => setIsElementTooltipVisible(false)}
-                        className="w-fit"
+                        className="w-fit px-5 py-4"
                     >
-                        <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Elements</h3>
                         <div className="flex gap-2">
                             {elements.length > 0 ? (
                                 elements.map((el) => <ElementIcon key={el} id={el} className="h-8 w-8" />)
                             ) : (
-                                <span className="text-xs text-galatime-inkFaint">None</span>
+                                <span className="text-xs text-galatime-inkFaint">
+                                    {t('playground.entities.none')}
+                                </span>
                             )}
                         </div>
 
@@ -167,81 +177,89 @@ function EntityDetail({ item }: { item: EntityItem }) {
                             document.body
                         )}
                     </div>
-                </div>
-
-                <EntityImageGallery images={images} />
-            </div>
+                </SettingsGroup>
 
             {/* Character-specific */}
             {charData && (
-                <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Character Info</h3>
-                    <InfoRow label="Gender" value={toText(charData.gender)} />
-                    <InfoRow label="Age" value={toText(charData.age)} />
-                    <InfoRow label="Birthday" value={toText(charData.birthday, 'Unknown')} />
-                    <InfoRow label="Origin" value={toText(charData.origin)} />
+                <SettingsGroup title={t('playground.entities.sections.characterInfo')}>
+                    <InfoRow label={t('playground.entities.fields.gender')} value={toText(charData.gender)} />
+                    <InfoRow label={t('playground.entities.fields.age')} value={toText(charData.age)} />
                     <InfoRow
-                        label="Friendship"
+                        label={t('playground.entities.fields.birthday')}
+                        value={toText(charData.birthday, t('playground.entities.unknown'))}
+                    />
+                    <InfoRow label={t('playground.entities.fields.origin')} value={toText(charData.origin)} />
+                    <InfoRow
+                        label={t('playground.entities.fields.friendship')}
                         value={toText(charData.starting_relationships?.liking ?? charData.friendship, '0')}
                     />
                     <InfoRow
-                        label="Trust"
+                        label={t('playground.entities.fields.trust')}
                         value={toText(charData.starting_relationships?.trust ?? charData.trust, '0')}
                     />
-                    <InfoRow label="Weapon" value={weaponLabel} />
-                </div>
+                    <InfoRow label={t('playground.entities.fields.weapon')} value={weaponLabel} />
+                </SettingsGroup>
             )}
 
             {/* Mob-specific */}
             {mobData && (
-                <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Mob Info</h3>
-                    <InfoRow label="Rarity" value={toText(mobData.rarity)} />
-                    <InfoRow label="Basic Attack" value={weaponLabel} />
-                </div>
+                <SettingsGroup title={t('playground.entities.sections.mobInfo')}>
+                    <InfoRow label={t('playground.entities.fields.rarity')} value={toText(mobData.rarity)} />
+                    <InfoRow label={t('playground.entities.fields.basicAttack')} value={weaponLabel} />
+                </SettingsGroup>
             )}
 
             {/* Abilities (mobs): each entry is an object, not a string. */}
             {abilities.length > 0 && (
-                <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Abilities</h3>
-                    <div className="flex flex-col gap-1">
-                        {abilities.map((ability, i) => (
-                            <div key={i} className="flex justify-between text-xs">
-                                <span className="text-white">{toText(ability?.name, 'Unnamed')}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                <SettingsGroup
+                    title={t('playground.entities.sections.abilities')}
+                    count={abilities.length}
+                >
+                    {abilities.map((ability, i) => (
+                        <div
+                            key={i}
+                            className="flex items-center border-b-game border-galatime-lineSoft px-5 py-3 text-xs last:border-b-0"
+                        >
+                            <span className="text-white">
+                                {toText(ability?.name, t('playground.entities.unnamed'))}
+                            </span>
+                        </div>
+                    ))}
+                </SettingsGroup>
             )}
 
             {/* Skills */}
             {skills.length > 0 && (
-                <div className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Skills</h3>
-                    <div className="flex flex-col gap-1">
-                        {skills.map((skill, index) => {
-                            const id = typeof skill === 'string' ? skill : skill.id;
-                            const attack = attacksByIndex.get(index) ?? null;
-                            const name = attack?.name
-                                ?? (typeof skill === 'string' ? id : skill.name ?? id);
-                            return (
-                                <div key={`${id}-${index}`} className="flex justify-between text-xs">
-                                    <span className="text-white">{name}</span>
-                                    <span className="text-galatime-inkFaint">
-                                        {attack ? id : 'not in catalogue'}
-                                    </span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
+                <SettingsGroup
+                    title={t('playground.entities.sections.skills')}
+                    count={skills.length}
+                >
+                    {skills.map((skill, index) => {
+                        const id = typeof skill === 'string' ? skill : skill.id;
+                        const attack = attacksByIndex.get(index) ?? null;
+                        const name = attack?.name
+                            ?? (typeof skill === 'string' ? id : skill.name ?? id);
+                        return (
+                            <div
+                                key={`${id}-${index}`}
+                                className="flex items-center justify-between gap-4 border-b-game border-galatime-lineSoft px-5 py-3 text-xs last:border-b-0"
+                            >
+                                <span className="min-w-0 truncate text-white">{name}</span>
+                                <span className="shrink-0 text-galatime-inkFaint">
+                                    {attack ? id : t('playground.entities.notInCatalogue')}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </SettingsGroup>
             )}
 
             {/* Base Stats */}
-            <div>
-                <h3 className="mb-3 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Base Stats</h3>
-                <div className="space-y-3">
+            <SettingsGroup
+                title={t('playground.entities.sections.baseStats')}
+                count={Object.keys(baseStats).length}
+            >
+                <div className="space-y-3 px-5 py-4">
                     {Object.entries(baseStats).map(([key, value]) => {
                         const isHp = key.toLowerCase() === 'hp';
                         const max = isHp ? 1200 : 150;
@@ -255,23 +273,30 @@ function EntityDetail({ item }: { item: EntityItem }) {
                         );
                     })}
                 </div>
-            </div>
+            </SettingsGroup>
 
             {/* Loot */}
-            <div>
-                <h3 className="mb-2 text-xs uppercase tracking-[0.15em] text-galatime-inkFaint">Loot</h3>
-                {loot.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                        {loot.map((l, i) => (
-                            <span key={i} className="rounded bg-galatime-panelInset px-2 py-1 text-xs text-galatime-inkMuted">
-                                {toText(l.item ?? l.item_id, 'Unknown')} (
-                                {(Math.max(0, Math.min(1, Number(l.chance) || 0)) * 100).toFixed(0)}%)
-                            </span>
-                        ))}
-                    </div>
-                ) : (
-                    <p className="text-xs text-galatime-inkFaint">No loot defined.</p>
-                )}
+            <SettingsGroup
+                title={t('playground.entities.sections.loot')}
+                count={loot.length}
+            >
+                <div className="px-5 py-4">
+                    {loot.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                            {loot.map((l, i) => (
+                                <span key={i} className="rounded bg-galatime-panelInset px-2 py-1 text-xs text-galatime-inkMuted">
+                                    {toText(l.item ?? l.item_id, t('playground.entities.unknown'))} (
+                                    {(Math.max(0, Math.min(1, Number(l.chance) || 0)) * 100).toFixed(0)}%)
+                                </span>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-xs text-galatime-inkFaint">
+                            {t('playground.entities.noLoot')}
+                        </p>
+                    )}
+                </div>
+            </SettingsGroup>
             </div>
         </div>
     );
@@ -279,9 +304,9 @@ function EntityDetail({ item }: { item: EntityItem }) {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex justify-between text-xs">
-            <span className="text-galatime-inkFaint">{label}</span>
-            <span className="text-white">{value}</span>
+        <div className="flex items-center justify-between gap-4 border-b-game border-galatime-lineSoft px-5 py-3 text-xs last:border-b-0">
+            <span className="shrink-0 text-galatime-inkFaint">{label}</span>
+            <span className="min-w-0 truncate text-right text-white">{value}</span>
         </div>
     );
 }

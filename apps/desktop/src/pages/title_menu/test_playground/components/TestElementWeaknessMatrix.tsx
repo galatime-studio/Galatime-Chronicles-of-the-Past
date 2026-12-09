@@ -52,7 +52,7 @@ function bandChip(band: string): string {
     }
 }
 
-/** `1`, `1.3`, `0.65` â€¦ trimmed to at most two decimals. */
+/** `1`, `1.3`, `0.65` … trimmed to at most two decimals. */
 function formatMultiplier(multiplier: number): string {
     return String(Math.round(multiplier * 100) / 100);
 }
@@ -62,7 +62,7 @@ function formatMultiplier(multiplier: number): string {
  *
  * Rows are the attackers; columns are the defender side: the selected element alone, then the
  * selected element combined with every other element. A cell is the damage multiplier the
- * attacker gets against that combination, which is the rule combat uses â€” the defending elements
+ * attacker gets against that combination, which is the rule combat uses — the defending elements
  * add their scores together before the total is mapped to a multiplier.
  */
 export function TestElementWeaknessMatrix({ element, elements }: TestElementWeaknessMatrixProps) {
@@ -156,7 +156,7 @@ export function TestElementWeaknessMatrix({ element, elements }: TestElementWeak
                                             <span
                                                 className={`inline-flex min-w-[3.25rem] justify-center px-2 py-1 ${bandChip(cell.band)}`}
                                             >
-                                                Ã—{formatMultiplier(cell.multiplier)}
+                                                ×{formatMultiplier(cell.multiplier)}
                                             </span>
                                         </td>
                                     );
