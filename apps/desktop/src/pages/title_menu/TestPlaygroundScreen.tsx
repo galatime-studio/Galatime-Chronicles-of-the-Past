@@ -21,7 +21,7 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
     const { t } = useTranslation(['playground', 'common']);
     const [activeTab, setActiveTab] = useState<PlaygroundTab>('music');
 
-    //region â€” Tab Data
+    //region — Tab Data
     const labels: Record<PlaygroundTab, string> = {
         music: t('playground.tabs.music'),
         dialogue: t('playground.tabs.dialogue'),
@@ -47,9 +47,9 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
     };
 
     const panel = panels[activeTab];
-    //endregion â€” Tab Data
+    //endregion — Tab Data
 
-    //region â€” Render
+    //region — Render
     return (
         <motion.main
             className="relative h-dvh overflow-hidden"
@@ -73,31 +73,31 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
                     <span aria-hidden="true" />
                 </header>
 
-                {/* Content â€” Sidebar + Panel */}
-                <div className="flex min-h-0 flex-1 flex-col justify-center gap-8 py-6">
-                    <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-4">
-                        {/* Left Column â€” Sidebar */}
+                {/* Content — the Settings sheet's two columns: rail on the left, panel on the right. */}
+                <div className="flex min-h-0 flex-1 flex-col gap-4 py-6 md:flex-row md:gap-0">
+                    {/* Rail — on narrow screens it sits above the panel and scrolls inside itself. */}
+                    <div className="flex min-h-0 shrink-0 flex-col border-b-game border-galatime-line max-md:max-h-[38vh] max-md:overflow-y-auto md:border-b-0 md:border-r md:border-r-game">
                         <TestPlaygroundSidebar activeTab={activeTab} onChange={setActiveTab} labels={labels} />
-
-                        {/* Right Column â€” Tab Panel */}
-                        <section className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-x-hidden overflow-y-auto p-2">
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={activeTab}
-                                    className="h-full"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.18 }}
-                                >
-                                    {panel}
-                                </motion.div>
-                            </AnimatePresence>
-                        </section>
                     </div>
+
+                    {/* Tab Panel */}
+                    <section className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-x-hidden overflow-y-auto p-2 md:pl-6">
+                        <AnimatePresence mode="wait">
+                            <motion.div
+                                key={activeTab}
+                                className="h-full"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.18 }}
+                            >
+                                {panel}
+                            </motion.div>
+                        </AnimatePresence>
+                    </section>
                 </div>
             </div>
         </motion.main>
     );
-    //endregion â€” Render
+    //endregion — Render
 }

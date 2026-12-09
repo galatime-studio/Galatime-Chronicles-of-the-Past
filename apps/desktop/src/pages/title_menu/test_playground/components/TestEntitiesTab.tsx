@@ -36,24 +36,16 @@ function toText(value: unknown, fallback = '\u2014'): string {
 }
 
 interface TestEntitiesTabProps {
-    item: EntityItem | null;
+    item: EntityItem;
 }
 
 /**
- * Detail column of the Test Entities playground. Owns its own scrollbar so the sidebar
- * and the surrounding panel can scroll independently.
+ * Detail page of the Test Entities playground: one entity, full width. The panel owns the
+ * page's scrollbar and header, so this only renders the entity itself.
  */
 export function TestEntitiesTab({ item }: TestEntitiesTabProps) {
-    return (
-        <div className="min-w-0 flex-1 overflow-y-auto">
-            {item ? (
-                // Keyed by entity so the gallery page and the element tooltip reset with it.
-                <EntityDetail key={`${item.type}-${item.id}`} item={item} />
-            ) : (
-                <p className="text-xs text-galatime-inkFaint">Select an entity to view details.</p>
-            )}
-        </div>
-    );
+    // Keyed by entity so the gallery page and the element tooltip reset with it.
+    return <EntityDetail key={`${item.type}-${item.id}`} item={item} />;
 }
 
 function EntityDetail({ item }: { item: EntityItem }) {
@@ -156,7 +148,7 @@ function EntityDetail({ item }: { item: EntityItem }) {
                         </div>
 
                         {/* Tooltip. Portalled to `<body>`, so it escapes the panel's `overflow-y-auto`
-                            and may spill past the tab, over the sidebar â€” `flip()`/`shift()` only
+                            and may spill past the tab, over the sidebar — `flip()`/`shift()` only
                             measure against the viewport, not against the tab. */}
                         {isElementTooltipVisible && elements.length > 0 && createPortal(
                             <div

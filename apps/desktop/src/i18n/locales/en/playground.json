@@ -1,6 +1,7 @@
 {
 	"playground": {
 		"title": "Test Playground",
+		"sections": "Sections",
 		"openFolder": "Open the test playground folder",
 		"comingSoon": "This test panel is coming soon.",
 		"tabs": {
@@ -246,6 +247,9 @@
 			"searchTitle": "Search entities",
 			"searchPlaceholder": "Search by id or name…",
 			"noResults": "No entity matches that search.",
+			"loading": "Loading the entity catalogue…",
+			"entity": "Entity",
+			"back": "Back to entities",
 			"characters": "Characters",
 			"mobs": "Mobs"
 		}
