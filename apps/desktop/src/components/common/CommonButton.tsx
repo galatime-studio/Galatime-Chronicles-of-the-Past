@@ -20,7 +20,9 @@ interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
      * The key that presses this button, drawn as a cap pinned to an edge (combat card
      * language). The cap reacts to the button's own states — outline at rest, filled on
      * hover, inverted while held `selected` or pressed — so it never needs its own hover
-     * handling. Pass the key already spelled (`Q`, `Enter`).
+     * handling. A light filled variant (`primary`, `warning`) inverts that language
+     * instead: dark ink at rest, a dark chip while pressed. Pass the key already spelled
+     * (`Q`, `Enter`).
      */
     hotkey?: string;
     /** Which edge carries the cap. Default `right`; the left cap rides just ahead of the label. */
@@ -35,8 +37,8 @@ interface CommonButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
     hotkeyClassName?: string;
     /**
      * The bound key is physically down (resolve it with `useControlHeld`): the button holds
-     * the same solid block its `:active` paints for the pointer, for exactly as long as the
-     * key is down. A disabled button never lights up — the CSS guards on `:not(:disabled)`.
+     * the same look its `:active` paints for the pointer, for exactly as long as the key is
+     * down. A disabled button never lights up — the CSS guards on `:not(:disabled)`.
      */
     pressed?: boolean;
     onPress?: () => void;

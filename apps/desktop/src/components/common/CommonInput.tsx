@@ -214,15 +214,28 @@ const CommonInput: React.FC<CommonInputProps> = ({
                                 {isActive && (
                                     <span
                                         aria-hidden="true"
-                                        className="mr-6 h-10 w-0.5 bg-galatime-accent"
+                                        className="mr-6 h-6 w-0.5 shrink-0 bg-galatime-accent"
                                     />
                                 )}
 
+                                {/* The widest possible count reserves the slot, and the live
+                                    count is laid over it: a shorter "0/60" can never pull the
+                                    separator line towards the field's edge. */}
                                 <div
-                                    className={`whitespace-nowrap text-right text-sm leading-none tracking-[0.16em] text-galatime-inkMuted ${counterClassName}`}
-                                    aria-live="polite"
+                                    className={`relative inline-flex whitespace-nowrap text-sm leading-none tracking-[0.16em] text-galatime-inkMuted ${counterClassName}`}
                                 >
-                                    {characterCount}/{maxCharacters}
+                                    <span
+                                        aria-hidden="true"
+                                        className="invisible tabular-nums"
+                                    >
+                                        {maxCharacters}/{maxCharacters}
+                                    </span>
+                                    <div
+                                        className="absolute inset-0 text-right tabular-nums"
+                                        aria-live="polite"
+                                    >
+                                        {characterCount}/{maxCharacters}
+                                    </div>
                                 </div>
                             </div>
                         )}

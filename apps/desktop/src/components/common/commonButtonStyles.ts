@@ -33,8 +33,8 @@ interface ResolveButtonClassesProps {
     selected?: boolean;
     /**
      * The bound key is physically down (see `hooks/useControlHeld`): the button paints the
-     * same solid block its `:active` paints for the pointer, for exactly as long as the
-     * key is held. Meaningless on the filled variants, which have no separate active look.
+     * same look its `:active` paints for the pointer, for exactly as long as the key is
+     * held — the solid block for framed variants, the dimmed block for filled ones.
      */
     pressed?: boolean;
     /** A key cap is drawn on an edge of the button (the combat card language). */
@@ -50,7 +50,7 @@ interface ResolveButtonClassesProps {
  * dark chip and the lavender block.
  */
 export const PARTICLE_COLORS: Record<ButtonVariant, string> = {
-    primary: '#C3C6F2',
+    primary: '#EAE9F2',
     danger: '#E8556B',
     success: '#4FBF9F',
     warning: '#FFE580',

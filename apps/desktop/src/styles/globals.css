@@ -722,8 +722,22 @@ img {
     @apply gap-2 uppercase tracking-widest border-game;
   }
 
+  /* The primary action is a solid lavender block with dark ink, so it stays
+   * legible on the light fill. Being solid it carries no bracket frame: hover
+   * and keyboard focus simply brighten the block, and a press dims it — the
+   * filled counterpart of the framed variants' colour step. */
   .common-button-primary {
-    @apply bg-galatime-primary border-galatime-primary text-white hover:bg-galatime-primaryHover hover:border-galatime-primaryHover;
+    @apply border-galatime-accent bg-galatime-accent text-galatime-dark transition-[filter];
+  }
+
+  .common-button-primary:not(:disabled):hover,
+  .common-button-primary:not(:disabled):focus-visible {
+    @apply brightness-110;
+  }
+
+  .common-button-primary:not(:disabled):active,
+  .common-button-primary.common-button-pressed:not(:disabled) {
+    @apply brightness-95;
   }
 
   /* Framed chip variants (ghost, outline). Rest is an outline over a dark fill —
@@ -836,6 +850,21 @@ img {
     @apply border-transparent bg-galatime-dark text-galatime-accent;
   }
 
+  /* The primary block is light lavender, so its cap inverts the usual dark-chip
+   * language: transparent with dark ink at rest, then a solid dark chip with a
+   * lavender glyph while the block brightens on hover/focus, and that same chip
+   * on press. */
+  .common-button-primary .common-button-keycap {
+    @apply border-galatime-dark bg-transparent text-galatime-dark;
+  }
+
+  .common-button-primary.common-button-hotkey:not(:disabled):hover .common-button-keycap,
+  .common-button-primary.common-button-hotkey:not(:disabled):focus-visible .common-button-keycap,
+  .common-button-primary.common-button-hotkey:not(:disabled):active .common-button-keycap,
+  .common-button-primary.common-button-hotkey.common-button-pressed:not(:disabled) .common-button-keycap {
+    @apply border-galatime-dark bg-galatime-dark text-galatime-accent;
+  }
+
   /* Danger caps ride the confirmation's own fill: a transparent outline at rest
    * (the light fill reads through, the dark glyph stays legible), then a solid
    * black chip with red ink while the button lightens on hover/focus. */
@@ -897,16 +926,49 @@ img {
     @apply border-galatime-background bg-galatime-background text-galatime-warningHover;
   }
 
+  /* Filled variants share the solid-button language: a guarded hover/focus step
+   * to the brighter tone and a press that dims the block. `:not(:disabled)`
+   * keeps a disabled block from answering the pointer. */
   .common-button-danger {
-    @apply bg-galatime-error border-galatime-error text-white hover:bg-galatime-errorHover hover:border-galatime-errorHover;
+    @apply bg-galatime-error border-galatime-error text-white;
+  }
+
+  .common-button-danger:not(:disabled):hover,
+  .common-button-danger:not(:disabled):focus-visible {
+    @apply border-galatime-errorHover bg-galatime-errorHover;
+  }
+
+  .common-button-danger:not(:disabled):active,
+  .common-button-danger.common-button-pressed:not(:disabled) {
+    @apply brightness-95;
   }
 
   .common-button-success {
-    @apply bg-galatime-success border-galatime-success text-white hover:bg-galatime-successHover hover:border-galatime-successHover;
+    @apply bg-galatime-success border-galatime-success text-white;
+  }
+
+  .common-button-success:not(:disabled):hover,
+  .common-button-success:not(:disabled):focus-visible {
+    @apply border-galatime-successHover bg-galatime-successHover;
+  }
+
+  .common-button-success:not(:disabled):active,
+  .common-button-success.common-button-pressed:not(:disabled) {
+    @apply brightness-95;
   }
 
   .common-button-warning {
-    @apply bg-galatime-warning border-galatime-warning text-galatime-dark hover:bg-galatime-warningHover hover:border-galatime-warningHover;
+    @apply bg-galatime-warning border-galatime-warning text-galatime-dark;
+  }
+
+  .common-button-warning:not(:disabled):hover,
+  .common-button-warning:not(:disabled):focus-visible {
+    @apply border-galatime-warningHover bg-galatime-warningHover;
+  }
+
+  .common-button-warning:not(:disabled):active,
+  .common-button-warning.common-button-pressed:not(:disabled) {
+    @apply brightness-95;
   }
 
   /* Size only applies around a label; icon-only buttons are sized by the call site. */
