@@ -525,7 +525,7 @@ export function TestDialoguePanel() {
                     <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-game border-galatime-line pb-3">
                         <div className="min-w-0">
                             <p className="settings-label">{t('playground.dialogue.inputTitle')}</p>
-                            <p className="truncate font-mono text-xs text-white">{loaded.id}</p>
+                            <p className="truncate text-xs text-white">{loaded.id}</p>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3">
@@ -639,7 +639,7 @@ export function TestDialoguePanel() {
                                         </p>
                                     )}
 
-                                    <dl className="flex flex-col gap-1 font-mono text-xs">
+                                    <dl className="flex flex-col gap-1 text-xs">
                                         <DebugRow label={t('dialogue.debug.node')} value={node ? `${node.id} (${node.type})` : t('dialogue.debug.none')} />
                                         <DebugRow label={t('dialogue.debug.waitingFor')} value={node?.next_action ?? t('dialogue.debug.none')} />
                                         <DebugRow label="auto_advance" value={String(node?.auto_advance ?? false)} />
@@ -665,7 +665,7 @@ export function TestDialoguePanel() {
                                             <p className="text-xs uppercase tracking-widest text-galatime-error">
                                                 {t('playground.dialogue.missingExpressions')}
                                             </p>
-                                            <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs text-galatime-error">
+                                            <ul className="mt-1 flex flex-col gap-0.5 text-xs text-galatime-error">
                                                 {missingExpressions.map((expression) => (
                                                     <li key={expression} className="wrap-break-word">
                                                         {expression}

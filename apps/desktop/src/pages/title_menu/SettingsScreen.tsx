@@ -9,6 +9,7 @@ import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/Ani
 import { playSfx } from '../../controllers/audioController';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import CommonButton from '../../components/common/CommonButton';
+import { BackButton } from '../../components/common/BackButton';
 import DialogueFrame from '../../components/common/DialogueFrame';
 import GameDialogue from '../../components/game/dialogue/GameDialogue';
 import DialogueSurface from '../../components/game/dialogue/DialogueSurface';
@@ -247,9 +248,11 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
             <div className="relative z-10 flex h-full w-full flex-col px-4 py-4 sm:px-6 sm:py-5">
-                {/* Header — the title carries the folder shortcut; closing lives in the
-                    DONE action at the footer's right edge. */}
-                <header className="flex shrink-0 items-center border-b-game border-galatime-line px-2 pb-3">
+                {/* Header — the chevron at the leading edge leaves the sheet, the title
+                    carries the folder shortcut and DONE closes it from the footer's right
+                    edge. */}
+                <header className="flex shrink-0 items-center gap-3 border-b-game border-galatime-line px-2 pb-3">
+                    <BackButton label={t('back')} onClick={onBack} />
                     <SettingsHeaderTitle />
                 </header>
 

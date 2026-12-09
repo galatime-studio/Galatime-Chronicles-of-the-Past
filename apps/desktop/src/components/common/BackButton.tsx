@@ -19,9 +19,8 @@ export function BackButton({ label, onClick }: BackButtonProps) {
       size="sm"
       icon={<ChevronLeft />}
       onPress={onClick}
-      className="w-fit uppercase tracking-[0.18em] py-0.5"
-    >
-      {label}
-    </CommonButton>
+      aria-label={label}
+      className="h-8 w-8 shrink-0 p-0"
+    />
   );
 }

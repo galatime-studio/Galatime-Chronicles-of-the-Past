@@ -7,6 +7,7 @@ import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
 import CommonTooltip from '../../../../components/common/CommonTooltip';
 import { SkillNodeTooltip } from '../../../../components/game/skills/SkillNodeTooltip';
+import { getViewportRect, useLayoutReference } from '../../../../hooks/useCursorTooltip';
 import type { PublicAttack } from '../../../../types/AttackDataType';
 import {
     FIT_ZOOM_FLOOR,
@@ -295,18 +296,32 @@ function SkillTreeNode({
     iconSize: number;
 }) {
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+    // The world is painted in layout pixels, but `html` carries the render scale as a CSS zoom,
+    // so a raw DOM rect comes back in visual pixels. Handing that to floating-ui would place the
+    // bubble in one unit system while sizing it in the other, and the tooltip would land far from
+    // the node it describes. `useLayoutReference` reports the anchor in layout pixels — the same
+    // space the portal measures the bubble in — so the two agree at any zoom.
+    const viewportRect = getViewportRect();
+    const { reference: anchorReference, setAnchorElement } = useLayoutReference();
     const { refs, floatingStyles } = useFloating({
         open: isTooltipOpen,
         onOpenChange: setIsTooltipOpen,
         placement: 'top',
         whileElementsMounted: autoUpdate,
-        middleware: [offset(10), flip(), shift({ padding: 12 })],
+        middleware: [
+            offset(10),
+            flip({ rootBoundary: viewportRect }),
+            shift({ padding: 12, rootBoundary: viewportRect }),
+        ],
     });
 
     return (
         <>
             <button
-                ref={refs.setReference}
+                ref={(node) => {
+                    setAnchorElement(node);
+                    refs.setReference(anchorReference);
+                }}
                 type="button"
                 data-skill-node="true"
                 aria-label={`${skill.name} (${skill.element_id})`}

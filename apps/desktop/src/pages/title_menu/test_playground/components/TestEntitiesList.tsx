@@ -118,7 +118,7 @@ function EntityRow({ id, label, onPress }: { id: string; label: string; onPress:
             <span className="flex w-full min-w-0 items-center justify-between gap-4">
                 <span className="min-w-0 flex-1 truncate text-xs">{label}</span>
                 <span className="flex min-w-0 items-center gap-2 text-2xs text-galatime-inkFaint">
-                    <span className="truncate font-mono">{id}</span>
+                    <span className="truncate">{id}</span>
                     <ArrowRight className="shrink-0 text-2xs" />
                 </span>
             </span>

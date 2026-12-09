@@ -20,7 +20,7 @@ const StatBar: React.FC<StatBarProps> = ({ label, value, max }) => {
 
     return (
         <div className="flex items-center gap-4">
-            <span className="w-24 text-xs text-galatime-inkMuted capitalize whitespace-nowrap overflow-hidden text-ellipsis font-custom">
+            <span className="w-36 shrink-0 whitespace-nowrap text-xs capitalize text-galatime-inkMuted font-custom">
                 {label.replace(/_/g, ' ')}
             </span>
             <div className="flex-1 h-2 bg-galatime-panelInset overflow-hidden">

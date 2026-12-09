@@ -58,7 +58,7 @@ function StockRow({
         >
             <div className="min-w-0 flex-1">
                 <p className="truncate text-xs text-galatime-ink">{name}</p>
-                <p className="font-mono text-xs text-galatime-inkFaint">{id}</p>
+                <p className="text-xs text-galatime-inkFaint">{id}</p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
