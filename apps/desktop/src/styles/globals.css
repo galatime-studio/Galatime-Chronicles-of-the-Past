@@ -441,8 +441,8 @@
 }
 
 @font-face {
-  font-family: "Grand9K Pixel.ttf";
-  src: url("/fonts/Grand9K Pixel.ttf") format('truetype');
+  font-family: "GalaTime-Pixelated";
+  src: url("/fonts/GalaTime-Pixelated.ttf") format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -551,7 +551,7 @@ body,
 
 body {
   margin: 0;
-  font-family: "Grand9K Pixel.ttf", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "GalaTime-Pixelated", "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   line-height: var(--font-leading, 1.15);
   overflow-y: auto;
   overflow-x: hidden;
