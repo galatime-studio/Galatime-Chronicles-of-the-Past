@@ -200,6 +200,30 @@
                         warnIfUnknownCharacter(node.near, path + '.near', warn);
                     }
                 }
+
+                // A staging node with text becomes player-facing: it stops the
+                // conversation like a line, so its segments and speaker are
+                // checked the same way. Empty text keeps the automatic crossing.
+                if (node.text !== undefined) {
+                    if (!Array.isArray(node.text)) {
+                        error('invalid_text', 'O nó "' + nodeId + '" tem um "text" que não é uma lista de segmentos.', path + '.text');
+                    } else if (node.text.length > 0) {
+                        validateSegments(model, nodeId, node.text, path + '.text', error);
+                    }
+                }
+
+                if (node.speaker_id) {
+                    warnIfUnknownCharacter(node.speaker_id, path + '.speaker_id', warn);
+                }
+
+                if (node.delivery !== undefined
+                    && ['', 'spoken', 'thought', 'whisper', 'shout'].indexOf(node.delivery) === -1) {
+                    warn(
+                        'unknown_delivery',
+                        'O nó "' + nodeId + '" é dito como "' + node.delivery + '", que a caixa não conhece. Usa: fala, pensamento, sussurro ou grito.',
+                        path + '.delivery',
+                    );
+                }
                 break;
 
             case 'conditional':
@@ -397,6 +421,10 @@
                 checkReferences(node.text, 'nodes.' + nodeId + '.text', nodeId, defined, warn);
             } else if (node.type === 'choice' && node.prompt) {
                 checkReferences(node.prompt.text, 'nodes.' + nodeId + '.prompt.text', nodeId, defined, warn);
+            } else if (node.type === 'character_enter'
+                || node.type === 'character_action'
+                || node.type === 'character_exit') {
+                checkReferences(node.text, 'nodes.' + nodeId + '.text', nodeId, defined, warn);
             }
         });
     }

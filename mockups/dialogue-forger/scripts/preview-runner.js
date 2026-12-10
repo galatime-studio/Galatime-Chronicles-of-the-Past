@@ -330,6 +330,13 @@
                 case 'character_enter':
                     enterCast(session, node);
 
+                    if ((node.text || []).length > 0) {
+                        session.nodeId = currentId;
+                        session.node = node;
+                        session.interactions = collectInteractions(node);
+                        return;
+                    }
+
                     if (!settleStaging(session, currentId, node)) {
                         return;
                     }
@@ -340,6 +347,13 @@
                 case 'character_action':
                     changeCast(session, node);
 
+                    if ((node.text || []).length > 0) {
+                        session.nodeId = currentId;
+                        session.node = node;
+                        session.interactions = collectInteractions(node);
+                        return;
+                    }
+
                     if (!settleStaging(session, currentId, node)) {
                         return;
                     }
@@ -349,6 +363,13 @@
 
                 case 'character_exit':
                     exitCast(session, node);
+
+                    if ((node.text || []).length > 0) {
+                        session.nodeId = currentId;
+                        session.node = node;
+                        session.interactions = collectInteractions(node);
+                        return;
+                    }
 
                     if (!settleStaging(session, currentId, node)) {
                         return;

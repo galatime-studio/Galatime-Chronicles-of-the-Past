@@ -57,6 +57,18 @@ export const DIALOGUE_STEP_ACROSS_TRAVEL_PERCENT = 3;
  */
 export const DIALOGUE_STAND_UP_LIFT_PERCENT = 5;
 
+/** How long the rummaging gesture takes. */
+export const DIALOGUE_RUMMAGE_DURATION = 0.7;
+
+/** How long a single squash-and-stretch pulse takes. */
+export const DIALOGUE_SQUASH_DURATION = 0.42;
+
+/** How wide the sprite bulges at the peak of a squash. */
+export const DIALOGUE_SQUASH_SCALE_X = 1.08;
+
+/** How short the sprite becomes at the peak of a squash. */
+export const DIALOGUE_SQUASH_SCALE_Y = 0.9;
+
 /** How long the whole choice list takes to arrive. */
 export const DIALOGUE_CHOICE_ENTER_DURATION = 0.25;
 

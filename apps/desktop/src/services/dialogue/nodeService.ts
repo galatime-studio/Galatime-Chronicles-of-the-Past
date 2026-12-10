@@ -1,5 +1,8 @@
 import type {
     AdvanceResult,
+    CharacterActionNode,
+    CharacterEnterNode,
+    CharacterExitNode,
     ChoiceNode,
     ChoiceOption,
     ConditionalBranch,
@@ -210,6 +213,10 @@ export function advanceToNode(context: NodeContext, startNodeId: string): Advanc
                     emotion: node.emotion,
                 }));
 
+                if (hasStagingText(node)) {
+                    return stagingTextResult(nodeId, node, context, outcome, castEvents);
+                }
+
                 const holdMs = resolveHoldMs(node.hold_ms);
 
                 if (holdMs > 0) {
@@ -234,6 +241,10 @@ export function advanceToNode(context: NodeContext, startNodeId: string): Advanc
 
                 if (event) {
                     castEvents.push(event);
+                }
+
+                if (hasStagingText(node)) {
+                    return stagingTextResult(nodeId, node, context, outcome, castEvents);
                 }
 
                 const holdMs = resolveHoldMs(node.hold_ms);
@@ -268,6 +279,10 @@ export function advanceToNode(context: NodeContext, startNodeId: string): Advanc
 
                 if (event) {
                     castEvents.push(event);
+                }
+
+                if (hasStagingText(node)) {
+                    return stagingTextResult(nodeId, node, context, outcome, castEvents);
                 }
 
                 const holdMs = resolveHoldMs(node.hold_ms);
@@ -582,8 +597,8 @@ export function submitInput(
 /**
  * Follows an interactive text segment.
  *
- * The source line's `effects_after` is intentionally **not** applied: clicking
- * interactive text is an alternative exit from the line, and only `continue`
+ * The source node's `effects_after` is intentionally **not** applied: clicking
+ * interactive text is an alternative exit from the node, and only `continue`
  * represents the player leaving it the ordinary way.
  */
 export function followInteraction(
@@ -592,8 +607,13 @@ export function followInteraction(
     interactionId: string,
 ): AdvanceResult {
     const node = context.definition.nodes[nodeId];
+    const text = node === undefined
+        ? null
+        : node.type === 'line'
+            ? node.text
+            : stagingTextOf(node);
 
-    if (!node || node.type !== 'line') {
+    if (!node || !text) {
         return errorResult(createDialogueError(
             'interaction_not_found',
             `Node "${nodeId}" has no interactive text.`,
@@ -601,7 +621,7 @@ export function followInteraction(
         ));
     }
 
-    const destination = collectInteractions(node.text).get(interactionId);
+    const destination = collectInteractions(text).get(interactionId);
 
     if (!destination) {
         return errorResult(createDialogueError(
@@ -686,6 +706,83 @@ function buildLineView(nodeId: string, node: LineNode, state: WorldState): Dialo
         hold_ms: 0,
         delivery,
         input_request: null,
+    };
+}
+
+/** Whether a staging node carries text and therefore waits for the player. */
+function hasStagingText(
+    node: CharacterEnterNode | CharacterActionNode | CharacterExitNode,
+): node is (CharacterEnterNode | CharacterActionNode | CharacterExitNode) & { text: DialogueSegment[] } {
+    return Array.isArray(node.text) && node.text.length > 0;
+}
+
+/** The caption of a staging node, when it has one; null for silent staging. */
+function stagingTextOf(node: DialogueNode): DialogueSegment[] | null {
+    if (node.type === 'character_enter'
+        || node.type === 'character_action'
+        || node.type === 'character_exit') {
+        return hasStagingText(node) ? node.text : null;
+    }
+
+    return null;
+}
+
+/**
+ * Builds the player-facing view of a staging node that carries text.
+ *
+ * Staging normally crosses itself and hands over to the next node, but a node
+ * with text is a line that also moves someone: the cast event is already in
+ * `cast_events`, the box draws the caption and the player advances as usual.
+ * `hold_ms` is deliberately ignored — the wait at the end is the player's.
+ */
+function buildStagingTextView(
+    nodeId: string,
+    node: CharacterEnterNode | CharacterActionNode | CharacterExitNode,
+    state: WorldState,
+): DialogueNodeView {
+    const delivery = resolveDelivery(node.delivery);
+    const text = resolveVariableSegments(node.text ?? [], state);
+    const segments: DialogueSegment[] = delivery === 'spoken'
+        ? text
+        : text.map((segment) => (segment.type === 'text'
+            ? { type: delivery, value: segment.value }
+            : segment));
+
+    return {
+        id: nodeId,
+        type: node.type,
+        speaker_id: node.speaker_id ?? null,
+        emotion: 'emotion' in node ? node.emotion ?? null : null,
+        animation_id: node.animation_id ?? null,
+        text: segments,
+        prompt: null,
+        next_action: 'continue',
+        auto_advance: false,
+        hold_ms: 0,
+        delivery,
+        input_request: null,
+    };
+}
+
+/** The player-facing result of a staging node whose text must be read. */
+function stagingTextResult(
+    nodeId: string,
+    node: CharacterEnterNode | CharacterActionNode | CharacterExitNode,
+    context: NodeContext,
+    outcome: EffectOutcome,
+    castEvents: DialogueCastEvent[],
+): AdvanceResult {
+    return {
+        nodeId,
+        nodeType: node.type,
+        view: buildStagingTextView(nodeId, node, context.state),
+        choices: [],
+        interactions: collectInteractions(node.text ?? []),
+        completed: false,
+        result: null,
+        outcome,
+        castEvents,
+        error: null,
     };
 }
 

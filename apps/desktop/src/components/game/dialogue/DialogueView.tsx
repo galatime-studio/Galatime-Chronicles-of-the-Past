@@ -361,7 +361,7 @@ export function DialogueView({
                         characters={castCharacters}
                         castEvents={response?.cast_events ?? NO_EVENTS}
                         speakerId={node?.speaker_id ?? null}
-                        speakerEmotion={emotion}
+                        speakerEmotion={node?.type === 'line' || node?.type === 'choice' ? emotion : null}
                         reduceMotion={reduceMotion}
                         maxVisibleCharacters={maxVisibleCharacters}
                     />

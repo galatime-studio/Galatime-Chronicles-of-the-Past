@@ -221,6 +221,7 @@
 
             case 'character_enter':
                 result.character_id = node.character_id || '';
+                result.speaker_id = node.speaker_id || '';
                 result.position = node.position || 'center';
                 result.near = node.near || '';
                 result.pose = node.pose || '';
@@ -228,6 +229,8 @@
                 result.depth_of = node.depth_of || '';
                 result.animation_id = node.animation_id || '';
                 result.emotion = node.emotion || '';
+                result.delivery = node.delivery || '';
+                result.text = normalizeText(node.text);
                 result.hold_ms = normalizeHoldMs(node.hold_ms);
                 result.next = node.next || '';
                 break;
@@ -237,6 +240,7 @@
                 // sitting down, stepping across or moving behind someone. No
                 // entrance animation belongs to it — they never left.
                 result.character_id = node.character_id || '';
+                result.speaker_id = node.speaker_id || '';
                 result.position = node.position || '';
                 result.near = node.near || '';
                 result.pose = node.pose || '';
@@ -244,14 +248,19 @@
                 result.depth_of = node.depth_of || '';
                 result.emotion = node.emotion || '';
                 result.animation_id = node.animation_id || '';
+                result.delivery = node.delivery || '';
+                result.text = normalizeText(node.text);
                 result.hold_ms = normalizeHoldMs(node.hold_ms);
                 result.next = node.next || '';
                 break;
 
             case 'character_exit':
                 result.character_id = node.character_id || '';
+                result.speaker_id = node.speaker_id || '';
                 result.animation_id = node.animation_id || '';
                 result.direction = node.direction || '';
+                result.delivery = node.delivery || '';
+                result.text = normalizeText(node.text);
                 result.hold_ms = normalizeHoldMs(node.hold_ms);
                 result.next = node.next || '';
                 break;
@@ -408,6 +417,10 @@
             parts.kind = 'stand_up';
         } else if (/sit/.test(value)) {
             parts.kind = 'sit_down';
+        } else if (/rummage|search|dig/.test(value)) {
+            parts.kind = 'rummage';
+        } else if (/squash|stretch/.test(value)) {
+            parts.kind = 'squash';
         } else if (/across|step_across|move/.test(value)) {
             parts.kind = 'step_across';
         } else if (/step_out|leave/.test(value)) {
@@ -761,6 +774,7 @@
                 || node.type === 'character_action'
                 || node.type === 'character_exit') {
                 add(node.character_id);
+                add(node.speaker_id);
                 // A depth is relative to whoever is already on stage, so the
                 // reference is a character the document mentions too. So is the
                 // character someone stands beside.

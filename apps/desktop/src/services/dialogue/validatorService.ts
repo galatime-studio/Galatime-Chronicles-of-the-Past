@@ -227,10 +227,12 @@ function validateNode(
         case 'character_action':
             validateCharacterNode(nodeId, node, context, collector);
             validateStaging(nodeId, node, context, collector);
+            validateStagingText(nodeId, node, nodes, context, collector);
             break;
 
         case 'character_exit':
             validateCharacterNode(nodeId, node, context, collector);
+            validateStagingText(nodeId, node, nodes, context, collector);
             break;
 
         case 'conditional':
@@ -441,6 +443,62 @@ function validateCharacterNode(
             'invalid_hold_ms',
             `Node "${nodeId}" has a "hold_ms" that is not a number of milliseconds (0 or more).`,
             `nodes.${nodeId}.hold_ms`,
+        );
+    }
+}
+
+/**
+ * Checks the optional caption a staging node can carry.
+ *
+ * A staging node with text becomes player-facing: it waits for the player like
+ * a line, so the text has to be a real segment list and the speaker, when one is
+ * named, should exist. Delivery is a hint and a typo costs only the style.
+ */
+function validateStagingText(
+    nodeId: string,
+    node: Extract<DialogueNode, { type: 'character_enter' | 'character_action' | 'character_exit' }>,
+    nodes: Record<string, DialogueNode>,
+    context: ValidationContext,
+    collector: IssueCollector,
+): void {
+    const path = `nodes.${nodeId}`;
+    const text: unknown = node.text;
+
+    if (text !== undefined) {
+        if (!Array.isArray(text)) {
+            addError(
+                collector,
+                'invalid_text',
+                `Node "${nodeId}" has a "text" that is not a list of segments.`,
+                `${path}.text`,
+            );
+        } else if (text.length > 0) {
+            validateSegments(nodeId, text, nodes, collector);
+        }
+    }
+
+    if (node.speaker_id && !context.isKnownCharacter(node.speaker_id)) {
+        addWarning(
+            collector,
+            'unknown_character',
+            `Node "${nodeId}" is captioned by unknown character "${node.speaker_id}".`,
+            `${path}.speaker_id`,
+        );
+    }
+
+    const delivery: unknown = node.delivery;
+
+    if (delivery !== undefined
+        && delivery !== 'spoken'
+        && delivery !== 'thought'
+        && delivery !== 'whisper'
+        && delivery !== 'shout') {
+        addWarning(
+            collector,
+            'unknown_delivery',
+            `Node "${nodeId}" is delivered as "${String(delivery)}", which the box does not know. `
+            + 'Use one of: spoken, thought, whisper, shout.',
+            `${path}.delivery`,
         );
     }
 }
@@ -1099,13 +1157,19 @@ function validateVariableReferences(
     const collected = new Set(collectInputVariables(definition));
 
     for (const [nodeId, node] of Object.entries(definition.nodes ?? {})) {
-        if (node.type !== 'line' && node.type !== 'choice') {
+        let segments: unknown;
+
+        if (node.type === 'line') {
+            segments = node.text;
+        } else if (node.type === 'choice') {
+            segments = node.prompt?.text ?? [];
+        } else if (node.type === 'character_enter'
+            || node.type === 'character_action'
+            || node.type === 'character_exit') {
+            segments = node.text;
+        } else {
             continue;
         }
-
-        const segments = node.type === 'line'
-            ? node.text
-            : (node.prompt?.text ?? []);
 
         if (!Array.isArray(segments)) {
             continue;

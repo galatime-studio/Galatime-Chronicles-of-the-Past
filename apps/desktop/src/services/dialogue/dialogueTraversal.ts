@@ -30,7 +30,12 @@ export function collectOutgoingNodeIds(node: DialogueNode): string[] {
     switch (node.type) {
         case 'character_enter':
         case 'character_action':
-        case 'character_exit':
+        case 'character_exit': {
+            const direct = node.next ? [node.next] : [];
+
+            return [...direct, ...collectSegmentDestinations(node)];
+        }
+
         case 'player_input': {
             return node.next ? [node.next] : [];
         }
@@ -59,9 +64,13 @@ export function collectOutgoingNodeIds(node: DialogueNode): string[] {
     }
 }
 
-/** Destinations reached by clicking interactive text on a line. */
+/** Destinations reached by clicking interactive text on a line or caption. */
 function collectSegmentDestinations(node: DialogueNode): string[] {
-    if (node.type !== 'line' || !Array.isArray(node.text)) {
+    if ((node.type !== 'line'
+        && node.type !== 'character_enter'
+        && node.type !== 'character_action'
+        && node.type !== 'character_exit')
+        || !Array.isArray(node.text)) {
         return [];
     }
 
@@ -130,6 +139,10 @@ export function collectReferencedCharacterIds(definition: DialogueDefinition): s
         if (node.type === 'character_enter' || node.type === 'character_action') {
             ids.add(node.character_id);
 
+            if (node.speaker_id) {
+                ids.add(node.speaker_id);
+            }
+
             // A depth may be relative to somebody, so that somebody is a
             // character the dialogue mentions too. A `near` pair is the same
             // question asked about who stands beside whom.
@@ -144,6 +157,10 @@ export function collectReferencedCharacterIds(definition: DialogueDefinition): s
 
         if (node.type === 'character_exit') {
             ids.add(node.character_id);
+
+            if (node.speaker_id) {
+                ids.add(node.speaker_id);
+            }
         }
     }
 

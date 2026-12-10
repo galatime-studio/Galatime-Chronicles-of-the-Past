@@ -448,6 +448,8 @@ export interface ChoiceNode {
 export interface CharacterEnterNode {
     type: 'character_enter';
     character_id: string;
+    /** Optional speaker for text shown while the entrance plays. */
+    speaker_id?: string;
     position?: string;
     /**
      * Stand shoulder to shoulder with this character instead of in an own slot.
@@ -464,6 +466,15 @@ export interface CharacterEnterNode {
     depth_of?: string;
     animation_id?: string;
     emotion?: string;
+    /** How the caption is delivered when this node carries text. */
+    delivery?: DialogueDelivery;
+    /**
+     * Text shown while the entrance plays.
+     *
+     * When present the node is player-facing: the walk stops on it like a line
+     * and only continues when the player advances. `hold_ms` is ignored.
+     */
+    text?: DialogueSegment[];
     /** How long the walk stops here so the entrance can be seen. */
     hold_ms?: number;
     next?: string;
@@ -480,6 +491,8 @@ export interface CharacterEnterNode {
 export interface CharacterActionNode {
     type: 'character_action';
     character_id: string;
+    /** Optional speaker for text shown while the action plays. */
+    speaker_id?: string;
     position?: string;
     /**
      * Stand shoulder to shoulder with this character instead of in an own slot.
@@ -494,6 +507,15 @@ export interface CharacterActionNode {
     depth_of?: string;
     emotion?: string;
     animation_id?: string;
+    /** How the caption is delivered when this node carries text. */
+    delivery?: DialogueDelivery;
+    /**
+     * Text shown while the action plays.
+     *
+     * When present the node is player-facing: the walk stops on it like a line
+     * and only continues when the player advances. `hold_ms` is ignored.
+     */
+    text?: DialogueSegment[];
     /** How long the walk stops here so the movement can be seen. */
     hold_ms?: number;
     next?: string;
@@ -504,9 +526,20 @@ export interface CharacterActionNode {
 export interface CharacterExitNode {
     type: 'character_exit';
     character_id: string;
+    /** Optional speaker for text shown while the departure plays. */
+    speaker_id?: string;
     animation_id?: string;
     /** Direction the character walks off in. */
     direction?: string;
+    /** How the caption is delivered when this node carries text. */
+    delivery?: DialogueDelivery;
+    /**
+     * Text shown while the departure plays.
+     *
+     * When present the node is player-facing: the walk stops on it like a line
+     * and only continues when the player advances. `hold_ms` is ignored.
+     */
+    text?: DialogueSegment[];
     /** How long the walk stops here so the departure can be seen. */
     hold_ms?: number;
     next?: string;

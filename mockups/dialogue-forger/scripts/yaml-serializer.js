@@ -137,6 +137,7 @@
 
             case 'character_enter':
                 output.character_id = node.character_id || '';
+                addIf(output, 'speaker_id', node.speaker_id);
                 addIf(output, 'position', node.position);
                 addIf(output, 'near', node.near);
                 addIf(output, 'pose', node.pose);
@@ -144,6 +145,10 @@
                 addIf(output, 'depth_of', node.depth_of);
                 addIf(output, 'animation_id', node.animation_id);
                 addIf(output, 'emotion', node.emotion);
+                addIf(output, 'delivery', node.delivery);
+                if ((node.text || []).length > 0) {
+                    output.text = pruneSegments(node.text);
+                }
                 addHold(output, node);
                 addIf(output, 'next', node.next);
                 break;
@@ -152,6 +157,7 @@
                 // Everything is optional: the node states what changed, and a
                 // field left out keeps whatever the character already has.
                 output.character_id = node.character_id || '';
+                addIf(output, 'speaker_id', node.speaker_id);
                 addIf(output, 'position', node.position);
                 addIf(output, 'near', node.near);
                 addIf(output, 'pose', node.pose);
@@ -159,14 +165,23 @@
                 addIf(output, 'depth_of', node.depth_of);
                 addIf(output, 'emotion', node.emotion);
                 addIf(output, 'animation_id', node.animation_id);
+                addIf(output, 'delivery', node.delivery);
+                if ((node.text || []).length > 0) {
+                    output.text = pruneSegments(node.text);
+                }
                 addHold(output, node);
                 addIf(output, 'next', node.next);
                 break;
 
             case 'character_exit':
                 output.character_id = node.character_id || '';
+                addIf(output, 'speaker_id', node.speaker_id);
                 addIf(output, 'animation_id', node.animation_id);
                 addIf(output, 'direction', node.direction);
+                addIf(output, 'delivery', node.delivery);
+                if ((node.text || []).length > 0) {
+                    output.text = pruneSegments(node.text);
+                }
                 addHold(output, node);
                 addIf(output, 'next', node.next);
                 break;

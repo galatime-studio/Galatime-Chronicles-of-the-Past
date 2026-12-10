@@ -512,8 +512,45 @@
                     onChange(isFinite(parsed) && parsed > 0 ? parsed : 0);
                 },
             }),
-            'Quanto tempo a conversa pára aqui para a entrada, a ação ou a saída ser vista. Vazio segue logo para o nó seguinte.',
+            'Quanto tempo a conversa pára aqui para a entrada, a ação ou a saída ser vista. Vazio segue logo para o nó seguinte. Quando houver texto, a conversa espera pelo jogador e este tempo é ignorado.',
         );
+    }
+
+    /**
+     * Optional caption for a staging node.
+     *
+     * Without text the node is automatic and crosses itself. With text it is a
+     * line that also moves someone: the conversation stops here until the player
+     * advances, and the hold is ignored.
+     */
+    function stagingTextBlock(options, node) {
+        var text = buildTextEditor(
+            options,
+            node.text || [],
+            'nodes.' + options.nodeId + '.text',
+            function (segments) {
+                options.patch({ text: segments });
+            },
+        );
+
+        return ui.section('Conversa', [
+            ui.field(
+                'Texto da cena (opcional)',
+                text.area,
+                'Quando preenchido, a conversa pára aqui como numa fala e só continua quando o jogador avançar. O tempo de espera é ignorado.',
+            ),
+            markupInserter(text.area),
+            text.errorBox,
+            ui.inline([
+                characterField('Falante', node.speaker_id, function (value) {
+                    options.patch({ speaker_id: value });
+                }, false),
+                deliveryField('Como é dito', node.delivery, function (value) {
+                    options.patch({ delivery: value });
+                }),
+            ], 'pair'),
+            text.previewBlock,
+        ]);
     }
 
     function renderCharacterEnter(options) {
@@ -568,6 +605,7 @@
                     options.patch({ hold_ms: value });
                 }),
             ]),
+            stagingTextBlock(options, node),
             ui.section('Percurso', [
                 destinationField(options),
             ]),
@@ -649,6 +687,7 @@
                     options.patch({ hold_ms: value });
                 }),
             ]),
+            stagingTextBlock(options, node),
             ui.section('Percurso', [
                 destinationField(options),
             ]),
@@ -688,6 +727,7 @@
                     options.patch({ hold_ms: value });
                 }),
             ]),
+            stagingTextBlock(options, node),
             ui.section('Percurso', [
                 destinationField(options),
             ]),
@@ -889,13 +929,14 @@
      * written by hand, and the validator warns about it rather than the control
      * refusing it.
      */
-    function characterField(label, value, onChange) {
+    function characterField(label, value, onChange, required) {
         // Required in every node that has one: the validator refuses a line
-        // without a speaker and an enter/exit without a character.
+        // without a speaker and an enter/exit without a character. A staging
+        // caption may instead name an optional speaker.
         return ui.field(label, ui.characterSelect({
             value: value,
             onChange: onChange,
-        }), undefined, { required: true });
+        }), undefined, required === false ? undefined : { required: true });
     }
 
     /**

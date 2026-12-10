@@ -98,6 +98,8 @@ export type DialogueAnimationKind =
     | 'stand_up'
     | 'sit_down'
     | 'step_across'
+    | 'rummage'
+    | 'squash'
     | 'step_out'
     | 'run_out'
     | 'fade_out';
@@ -186,6 +188,20 @@ export const DIALOGUE_ANIMATIONS = [
         kind: 'step_across',
         description: 'Takes a step sideways, without leaving the stage.',
         flavour: { intensity: 1.2, travel: 0.7 },
+    },
+    {
+        id: 'rummage',
+        phase: 'action',
+        kind: 'rummage',
+        description: 'Searches a bag or pockets for something.',
+        flavour: { intensity: 0.9, travel: 0.2 },
+    },
+    {
+        id: 'squash',
+        phase: 'action',
+        kind: 'squash',
+        description: 'A quick squash-and-stretch gesture.',
+        flavour: { intensity: 0.8, travel: 0.1 },
     },
     {
         id: 'step_out',
@@ -310,6 +326,8 @@ const FLAVOUR_KEYWORDS: Array<{ keyword: string; flavour: DialogueMotionFlavour 
     { keyword: 'walk', flavour: { intensity: 1.3, travel: 0.8 } },
     { keyword: 'stand', flavour: { intensity: 1, travel: 0.35 } },
     { keyword: 'sit', flavour: { intensity: 1, travel: 0.35 } },
+    { keyword: 'rummage', flavour: { intensity: 0.9, travel: 0.2 } },
+    { keyword: 'squash', flavour: { intensity: 0.8, travel: 0.1 } },
     { keyword: 'enter', flavour: { intensity: 1, travel: 1.1 } },
     { keyword: 'idle', flavour: { intensity: 1.2, travel: 0.6 } },
 ];
@@ -350,6 +368,14 @@ export function resolveAnimationKind(
 
     if (/sit/.test(normalized)) {
         return 'sit_down';
+    }
+
+    if (/rummage|search|dig/.test(normalized)) {
+        return 'rummage';
+    }
+
+    if (/squash|stretch/.test(normalized)) {
+        return 'squash';
     }
 
     if (/shake|tremor/.test(normalized)) {

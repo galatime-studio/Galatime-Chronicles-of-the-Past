@@ -153,6 +153,8 @@ window.DialogueForger = window.DialogueForger || {};
             { value: 'stand_up', label: 'Levantar-se' },
             { value: 'sit_down', label: 'Sentar-se' },
             { value: 'step_across', label: 'Dar um passo' },
+            { value: 'rummage', label: 'Remexer (procurar)' },
+            { value: 'squash', label: 'Encolher (squash)' },
         ],
         exit: [
             { value: 'none', label: 'Nenhum' },

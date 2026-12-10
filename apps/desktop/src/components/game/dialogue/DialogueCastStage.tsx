@@ -25,8 +25,12 @@ import {
     DIALOGUE_CHARACTER_EXPRESSION_DURATION,
     DIALOGUE_CHARACTER_VARIANTS,
     DIALOGUE_POSE_CHANGE_DURATION,
+    DIALOGUE_RUMMAGE_DURATION,
     DIALOGUE_RUN_OUT_TRAVEL_MULTIPLIER,
     DIALOGUE_SLOT_MOVE_TRANSITION,
+    DIALOGUE_SQUASH_DURATION,
+    DIALOGUE_SQUASH_SCALE_X,
+    DIALOGUE_SQUASH_SCALE_Y,
     DIALOGUE_STAND_UP_LIFT_PERCENT,
     DIALOGUE_STEP_ACROSS_DURATION,
     DIALOGUE_STEP_ACROSS_TRAVEL_PERCENT,
@@ -224,7 +228,7 @@ export function DialogueCastStage({
     const actionMotions = useMemo(() => {
         const motions = new Map<string, { animate: TargetAndTransition; transition: Transition }>();
 
-        for (const kind of ['stand_up', 'sit_down', 'step_across']) {
+        for (const kind of ['stand_up', 'sit_down', 'step_across', 'rummage', 'squash']) {
             motions.set(kind, resolveActionMotion(kind, reduceMotion));
         }
 
@@ -443,6 +447,25 @@ function resolveActionMotion(
             return {
                 animate: { x: ['0%', `${DIALOGUE_STEP_ACROSS_TRAVEL_PERCENT}%`, '0%'] },
                 transition: { duration: DIALOGUE_STEP_ACROSS_DURATION, ease: 'easeOut' },
+            };
+
+        case 'rummage':
+            return {
+                animate: {
+                    scaleX: [1, 1.06, 0.96, 1.05, 1],
+                    scaleY: [1, 0.9, 1.05, 0.93, 1],
+                    y: ['0%', '-1.5%', '0%', '-1%', '0%'],
+                },
+                transition: { duration: DIALOGUE_RUMMAGE_DURATION, ease: 'easeInOut', times: [0, 0.2, 0.45, 0.7, 1] },
+            };
+
+        case 'squash':
+            return {
+                animate: {
+                    scaleX: [1, DIALOGUE_SQUASH_SCALE_X, 0.94, 1],
+                    scaleY: [1, DIALOGUE_SQUASH_SCALE_Y, 1.06, 1],
+                },
+                transition: { duration: DIALOGUE_SQUASH_DURATION, ease: 'easeInOut' },
             };
 
         default:

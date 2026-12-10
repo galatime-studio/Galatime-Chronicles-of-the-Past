@@ -69,11 +69,23 @@ Uma entrada, ação ou saída é um nó automático: a conversa atravessa-o e de
 
 O campo é opcional e fica vazio por omissão: sem ele, o nó atravessa-se como sempre. Só vale a pena declará-lo onde a mudança precisa de tempo — não em todos os nós de uma cena, senão uma abertura com cinco entradas obriga a esperar por todas. A pré-visualização respeita a espera: o palco desenha a mudança e só depois a conversa continua. O `animation_id` também diz de que lado a personagem vem (`from_left` / `from_right`), e esse lado ganha ao lado que a posição no palco sugeriria.
 
+**Texto na cena (`text`):**
+Uma entrada, ação ou saída pode levar uma fala curta que explica o que se passou — «Fulano foi para a esquerda», «Remexe a mochila». Quando o nó tem `text`, deixa de ser automático e passa a esperar pelo jogador como uma fala normal; `hold_ms` é ignorado. O falante é opcional: sem `speaker_id`, a caixa mostra só a narração, com a placa de nome vazia. `delivery` escolhe fala, pensamento, sussurro ou grito, e o texto aceita a mesma marcação das falas. Os `effects_after` só correm quando o jogador avança.
+
+```yaml
+- type: character_action
+  character_id: pacci
+  animation_id: rummage
+  text:
+    - type: text
+      value: "Remexe a mochila à procura do mapa."
+```
+
 **Animações:**
 Uma animação não é um nome para decorar: escolhes três coisas e o editor compõe o `animation_id` que o ficheiro leva.
 | O que escolhes | Valores | Onde aparece |
 |---|---|---|
-| **Movimento** | nenhum (em qualquer momento); andar · correr · aparecer (na entrada); repousar · tremer · ondular (na fala); levantar-se · sentar-se · dar um passo (na ação); mover · desaparecer (na saída) | sempre |
+| **Movimento** | nenhum (em qualquer momento); andar · correr · aparecer (na entrada); repousar · tremer · ondular (na fala); levantar-se · sentar-se · dar um passo · remexer · encolher (na ação); mover · desaparecer (na saída) | sempre |
 | **De que lado / Para que lado** | esquerda · direita · centro | entrada, ação e saída |
 | **Velocidade** | lenta · normal · rápida | sempre |
 
