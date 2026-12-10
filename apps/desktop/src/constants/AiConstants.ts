@@ -30,6 +30,8 @@ export const DEFAULT_AI_WEIGHTS: Record<AiConsiderationId, number> = {
     heal_self: 1.4,
     defend: 0.5,
     rest: 0.4,
+    // Inert: the AI never gets a `switch_line` candidate. The column stays so
+    // the 14-length training vector and already-exported models keep their shape.
     reposition: 0.6,
     resource_guard: 0.3,
     resource_share: 1.0,

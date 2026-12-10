@@ -26,8 +26,16 @@ import {
 } from '../../inventory/itemTargetResolver';
 import { actionIntent, isWrongSideTarget, type ActionIntent } from './aiIntent';
 
-/** Actions the AI must never pick, because they cannot resolve. */
-const EXCLUDED_KINDS: ReadonlySet<string> = new Set();
+/**
+ * Actions the AI must never pick.
+ *
+ * `switch_line` is player-only. The AI kept spending turns on it for the wrong
+ * reasons — a bare rear-line accuracy edge, a ping-pong between two lines that
+ * each looked safer, or a free crossing it could repeat — so it now holds its
+ * line for the whole fight. The engine move and its costs stay untouched for
+ * the player.
+ */
+const EXCLUDED_KINDS: ReadonlySet<string> = new Set(['switch_line']);
 
 /**
  * Targeting rules that require the request to name an aim.
