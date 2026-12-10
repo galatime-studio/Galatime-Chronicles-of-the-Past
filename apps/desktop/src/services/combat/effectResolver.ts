@@ -34,7 +34,16 @@ import {
     readString,
     readVariance,
 } from '../../utils/combatUtils';
-import { DEFEND_EVASION_BONUS } from '../../constants/CombatConstants';
+import {
+    DEFEND_EVASION_BONUS,
+    HEAL_BASE,
+    HEAL_DPR_CAP_NORMAL,
+    HEAL_DPR_CAP_ULTIMATE,
+    HEAL_DPR_REFERENCE,
+    HEAL_MIN,
+    HEAL_REFERENCE_HP,
+    HEAL_REFERENCE_MATK,
+} from '../../constants/CombatConstants';
 import { rollVariance } from './damageCalculator';
 
 /**
@@ -1314,6 +1323,7 @@ export function createEffectInstance(
     outputMultiplier = 1,
     phaseMultiplier = 1,
     random: CombatRandom = Math.random,
+    casterMatk = HEAL_REFERENCE_MATK,
 ): CombatEffectInstance {
     const record = asRecord(effect) ?? {};
     const magnitude = outputMultiplier * phaseMultiplier;
@@ -1428,6 +1438,7 @@ export function createEffectInstance(
             return spec ? readNumber(spec.percent, 0) : 0;
         })()),
         healPercentOfMax: Math.max(0, readNumber(record.heal_percent_of_max, 0)),
+        casterMatk,
         spendTrigger: readSpendTrigger(record.spend_trigger),
         stacks: readStacking(record.stacking).initial,
         canStack: readBoolean(effect.can_stack, false),
@@ -1860,6 +1871,7 @@ export function applyEffectToUnit(
     random: CombatRandom,
     outputMultiplier = 1,
     phaseMultiplier = 1,
+    casterMatk = HEAL_REFERENCE_MATK,
 ): EffectOutcomeEvent | null {
     const chance = effectChance(effect);
     if (chance < 1 && random() >= chance) return null;
@@ -1880,7 +1892,7 @@ export function applyEffectToUnit(
     // landing — buffs, debuffs, heals and the like lose or gain strength here.
     const modulation = elementModulationFor(unit, elementId);
     const instance = createEffectInstance(
-        effect, sourceId, elementId, outputMultiplier * modulation, phaseMultiplier, random,
+        effect, sourceId, elementId, outputMultiplier * modulation, phaseMultiplier, random, casterMatk,
     );
     // Detonations scale from the bearer's own turn count, so stamp the landing
     // turn while the target is still in hand.
@@ -2552,13 +2564,28 @@ export function tickUnitEffects(
                 percent.hp = (percent.hp ?? 0)
                     + Math.floor((dotPerTurn / maxHp) * 10) * (effect.regenBonusPerDotPercent ?? 0);
             }
-            events.push(...payPercentOfMaxDelta(unit, percent as CombatStatDelta, isHealBlocked(unit), effect.sourceId, effect.sourceId));
+            events.push(...payPercentOfMaxDelta(
+                unit,
+                percent as CombatStatDelta,
+                isHealBlocked(unit),
+                effect.sourceId,
+                effect.sourceId,
+                effect.casterMatk ?? HEAL_REFERENCE_MATK,
+            ));
         }
 
         // `cleansing_rain` picks one of the holder's pools at random and pays a
         // percent of its maximum into it.
         if ((effect.randomRegenPerTurnPercent ?? 0) > 0) {
-            events.push(...payRandomResourcePercent(unit, effect.randomRegenPerTurnPercent ?? 0, random, isHealBlocked(unit), effect.sourceId, effect.sourceId));
+            events.push(...payRandomResourcePercent(
+                unit,
+                effect.randomRegenPerTurnPercent ?? 0,
+                random,
+                isHealBlocked(unit),
+                effect.sourceId,
+                effect.sourceId,
+                effect.casterMatk ?? HEAL_REFERENCE_MATK,
+            ));
         }
 
         // `rain` sheds one named-polarity status per turn from its holder.
@@ -2932,6 +2959,7 @@ function payPercentOfMaxDelta(
     healBlocked: boolean,
     sourceId: string,
     actionId: string,
+    casterMatk = HEAL_REFERENCE_MATK,
 ): CombatEvent[] {
     const events: CombatEvent[] = [];
     const stats = effectiveStats(unit);
@@ -2946,7 +2974,7 @@ function payPercentOfMaxDelta(
                 ? stats.maxMana
                 : stats.maxStamina;
         const amount = resource === 'hp'
-            ? Math.round(max * value / 100 * missingHpHealScale(unit))
+            ? matkPercentHeal(unit, value, casterMatk, 1, 1, 1, 0)
             : Math.round(max * value / 100);
         if (amount <= 0 && value > 0) continue;
 
@@ -2975,6 +3003,7 @@ function payRandomResourcePercent(
     healBlocked: boolean,
     sourceId: string,
     actionId: string,
+    casterMatk = HEAL_REFERENCE_MATK,
 ): CombatEvent[] {
     const stats = effectiveStats(unit);
     const pools = ([
@@ -2988,7 +3017,7 @@ function payRandomResourcePercent(
     const pool = pools[Math.min(pools.length - 1, Math.floor(random() * pools.length))];
     const fraction = Math.min(100, Math.max(0, percent)) / 100;
     const amount = pool.resource === 'hp'
-        ? Math.round(pool.max * fraction * missingHpHealScale(unit))
+        ? matkPercentHeal(unit, percent, casterMatk, 1, 1, 1, 0)
         : Math.round(pool.max * fraction);
     if (amount <= 0) return [];
 
@@ -3159,6 +3188,37 @@ export function healResource(
 }
 
 /**
+ * Turns an authored percent-of-max heal into an absolute MATK-scaled amount.
+ *
+ * The authored percent is treated as the value at `HEAL_REFERENCE_HP` and
+ * `HEAL_REFERENCE_MATK`, so existing skill data keeps its old power at that
+ * reference point. The caster's MATK decides how much stronger the heal is on
+ * a more capable healer, while the target's missing HP keeps chip damage
+ * meaningful and the DPR cap stops a single cast from erasing several rounds
+ * of damage.
+ */
+export function matkPercentHeal(
+    unit: CombatUnit,
+    percent: number,
+    casterMatk: number,
+    outputMultiplier = 1,
+    phase = 1,
+    elementScale = 1,
+    minHeal = HEAL_MIN,
+): number {
+    if (!Number.isFinite(percent) || percent <= 0) return 0;
+
+    const reference = percent * HEAL_REFERENCE_HP / 100;
+    const matk = Number.isFinite(casterMatk) ? Math.max(0, casterMatk) : HEAL_REFERENCE_MATK;
+    const raw = HEAL_BASE + Math.max(0, reference - HEAL_BASE) * (matk / HEAL_REFERENCE_MATK);
+    const capMultiplier = percent >= 30 ? HEAL_DPR_CAP_ULTIMATE : HEAL_DPR_CAP_NORMAL;
+    const cap = capMultiplier * HEAL_DPR_REFERENCE;
+    const scaled = raw * missingHpHealScale(unit) * outputMultiplier * phase * elementScale;
+    const amount = Math.min(Math.round(scaled), Math.round(cap));
+    return amount > 0 ? Math.max(amount, minHeal) : 0;
+}
+
+/**
  * Applies an effect's resource swing: flat damage, healing, regen and drain.
  *
  * Stat changes are handled by {@link effectiveStats}, so this only touches the
@@ -3190,6 +3250,8 @@ export function applyEffectResources(
         sourceUnitId?: string;
         /** The action that carried the effect, for `healed` attribution. */
         actionId?: string;
+        /** The caster's MATK, used to scale percent-of-max heals. */
+        casterMatk?: number;
     } = {},
 ): CombatEvent[] {
     const events: CombatEvent[] = [];
@@ -3203,6 +3265,7 @@ export function applyEffectResources(
     );
     const healSourceId = options.sourceUnitId ?? options.transferSource?.id ?? unit.id;
     const healActionId = options.actionId ?? effect.effect_id;
+    const healCasterMatk = options.casterMatk ?? HEAL_REFERENCE_MATK;
 
     const flatDamage = readNumber(effect.damage, 0);
     if (flatDamage > 0) {
@@ -3271,9 +3334,13 @@ export function applyEffectResources(
     // *current* maxima read, so endurance buffs scale the water bead.
     const healPercentOfMax = Math.max(0, readNumber(record.heal_percent_of_max, 0));
     if (healPercentOfMax > 0 && !options.healBlocked) {
-        const maxHp = effectiveStats(unit).maxHp;
-        const amount = Math.round(
-            maxHp * healPercentOfMax / 100 * missingHpHealScale(unit) * outputMultiplier * phase * elementScale,
+        const amount = matkPercentHeal(
+            unit,
+            healPercentOfMax,
+            healCasterMatk,
+            outputMultiplier,
+            phase,
+            elementScale,
         );
         if (amount > 0 && !captureRuneReturn(
             unit,
@@ -3302,7 +3369,7 @@ export function applyEffectResources(
             if (resource === 'hp' && options.healBlocked) continue;
 
             const amount = resource === 'hp'
-                ? Math.round(max * Math.min(100, percent) / 100 * missingHpHealScale(unit) * outputMultiplier * phase * elementScale)
+                ? matkPercentHeal(unit, Math.min(100, percent), healCasterMatk, outputMultiplier, phase, elementScale)
                 : Math.round(max * Math.min(100, percent) / 100 * outputMultiplier * phase * elementScale);
             if (amount > 0) {
                 events.push(...(resource === 'hp'
@@ -3325,7 +3392,7 @@ export function applyEffectResources(
             ]).filter((pool) => !(pool.resource === 'hp' && options.healBlocked));
             const pool = pools[Math.min(pools.length - 1, Math.floor(random() * pools.length))];
             const amount = pool.resource === 'hp'
-                ? Math.round(pool.max * percent / 100 * missingHpHealScale(unit) * outputMultiplier * phase * elementScale)
+                ? matkPercentHeal(unit, percent, healCasterMatk, outputMultiplier, phase, elementScale)
                 : Math.round(pool.max * percent / 100 * outputMultiplier * phase * elementScale);
             if (amount > 0) {
                 events.push(...(pool.resource === 'hp'

@@ -30,6 +30,30 @@ export const TEAM_HEAL_COST_MULTIPLIER = 1.35;
 /** Extra cooldown rounds a team-wide heal pays on top of its authored value. */
 export const TEAM_HEAL_COOLDOWN_BONUS = 1;
 
+/**
+ * Reference max HP used to translate an authored percent heal into an absolute
+ * value before MATK scaling. A 10% heal is authored as "90 HP at 900 max HP".
+ */
+export const HEAL_REFERENCE_HP = 900;
+
+/** MATK at which the authored percent heal keeps its reference absolute value. */
+export const HEAL_REFERENCE_MATK = 70;
+
+/** Flat floor every MATK-scaled heal keeps, so low-MATK casters stay useful. */
+export const HEAL_BASE = 30;
+
+/** Minimum actual HP a direct heal restores; HoT ticks are not floored. */
+export const HEAL_MIN = 10;
+
+/** Reference expected damage per round used to cap a single heal. */
+export const HEAL_DPR_REFERENCE = 50;
+
+/** Normal heal cap, in expected-DPR multiples. */
+export const HEAL_DPR_CAP_NORMAL = 2.5;
+
+/** Cap for ultimate heals (authored 30% or more), in expected-DPR multiples. */
+export const HEAL_DPR_CAP_ULTIMATE = 4.0;
+
 /* ------------------------------------------------------------------------- */
 /* Unit baselines                                                            */
 /* ------------------------------------------------------------------------- */

@@ -992,7 +992,16 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                 continue;
             }
 
-            const applied = applyEffectToUnit(scopeTarget, effect, action.id, action.elementId, random, outputBoost, phaseMultiplier);
+            const applied = applyEffectToUnit(
+                scopeTarget,
+                effect,
+                action.id,
+                action.elementId,
+                random,
+                outputBoost,
+                phaseMultiplier,
+                effectiveStats(actor).magicalAttack,
+            );
             if (applied) {
                 events.push(applied);
                 const appliedRecord = asRecord(effect) ?? {};
@@ -1067,6 +1076,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                         sourceElementId: action.elementId,
                         sourceUnitId: actor.id,
                         actionId: action.id,
+                        casterMatk: effectiveStats(actor).magicalAttack,
                         damageDealt:
                             (resolutions.get(scopeTarget.id)?.finalDamage ?? 0)
                             + (splashDamage.get(scopeTarget.id) ?? 0),

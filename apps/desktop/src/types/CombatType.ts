@@ -250,6 +250,11 @@ export interface CombatEffectInstance {
      */
     healPercentOfMax?: number;
     /**
+     * Caster MATK captured when the effect was applied, used to scale percent
+     * HP heals and HoTs into absolute values.
+     */
+    casterMatk?: number;
+    /**
      * Falls on its bearer when it spends mana or stamina, healing the status's
      * source (`Hangover` charges the spender and pays the caster).
      */
