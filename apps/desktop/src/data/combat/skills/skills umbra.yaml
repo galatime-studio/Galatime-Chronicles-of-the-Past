@@ -157,7 +157,7 @@ skills:
     costs:
       mana: 16
       stamina: 0
-      cooldown: 0
+      cooldown: 2
     effects:
       - effect_id: shadowfall_effect
         status_effect: Shadowfall
@@ -1186,7 +1186,7 @@ skills:
     costs:
       mana: 30
       stamina: 0
-      cooldown: 0
+      cooldown: 2
     effects:
       - effect_id: umbral_ascendant_effect
         status_effect: Panicked

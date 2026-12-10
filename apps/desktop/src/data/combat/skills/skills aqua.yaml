@@ -589,7 +589,7 @@ skills:
     costs:
       mana: 4
       stamina: 0
-      cooldown: 0
+      cooldown: 1
     effects:
       - effect_id: dew_effect
         status_effect: Dew
@@ -616,7 +616,7 @@ skills:
     costs:
       mana: 25
       stamina: 0
-      cooldown: 0
+      cooldown: 1
     effects:
       - effect_id: healing_mist_effect
         status_effect: Mist
@@ -767,7 +767,7 @@ skills:
     costs:
       mana: 16
       stamina: 0
-      cooldown: 3
+      cooldown: 4
     effects:
       - effect_id: aquatic_renewal_effect
         status_effect: Aquatic Renewal
@@ -795,7 +795,7 @@ skills:
     costs:
       mana: 30
       stamina: 0
-      cooldown: 2
+      cooldown: 3
     effects:
       - effect_id: deluge_of_purity_effect
         status_effect: Deluge

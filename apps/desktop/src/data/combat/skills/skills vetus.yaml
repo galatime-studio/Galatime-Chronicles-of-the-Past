@@ -540,7 +540,7 @@ skills:
       mana: 5
       stamina: 0
       hp: 12
-      cooldown: 0
+      cooldown: 1
     effects:
       - effect_id: oath_of_mercy_heal
         status_effect: Oath of Mercy
@@ -685,7 +685,7 @@ skills:
       mana: 25
       stamina: 0
       hp_percent_max: 50
-      cooldown: 0
+      cooldown: 2
     effects:
       - effect_id: oath_of_finality_ally_heal
         status_effect: Oath of Finality

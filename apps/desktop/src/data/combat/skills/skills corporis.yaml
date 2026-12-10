@@ -526,7 +526,7 @@ skills:
     learning_requirements: { required_attack_ids: [steady_breath] }
     learning_cost: { experience_points: 3 }
     targeting: self
-    costs: { mana: 0, stamina: 14, cooldown: 1 }
+    costs: { mana: 0, stamina: 14, cooldown: 2 }
     effects:
       - effect_id: second_breath
         status_effect: Second Breath

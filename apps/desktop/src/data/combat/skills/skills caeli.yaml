@@ -794,7 +794,7 @@ skills:
     costs:
       mana: 17
       stamina: 0
-      cooldown: 0
+      cooldown: 2
     damage:
       kind: magical
       damage_type: magical

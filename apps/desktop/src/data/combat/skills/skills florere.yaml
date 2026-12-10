@@ -45,7 +45,7 @@ skills:
     learning_requirements: { required_attack_ids: [cleansing_pollen] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 8, stamina: 0, cooldown: 1 }
     effects:
       - effect_id: regrowth_heal
         status_effect: Regrowth
@@ -64,7 +64,7 @@ skills:
     learning_requirements: { required_attack_ids: [regrowth] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 10, stamina: 0, cooldown: 2 }
+    costs: { mana: 10, stamina: 0, cooldown: 3 }
     effects:
       - effect_id: mending_bloom
         status_effect: Mending Bloom
@@ -83,7 +83,7 @@ skills:
     learning_requirements: { required_attack_ids: [mending_bloom] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 12, stamina: 0, cooldown: 1 }
+    costs: { mana: 12, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: deep_rooted_remedy
         status_effect: Deep Rooted Remedy
@@ -102,7 +102,7 @@ skills:
     learning_requirements: { required_attack_ids: [mending_bloom] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 14, stamina: 0, cooldown: 3 }
+    costs: { mana: 14, stamina: 0, cooldown: 4 }
     effects:
       - effect_id: enduring_bloom
         status_effect: Enduring Bloom
@@ -120,7 +120,7 @@ skills:
     learning_requirements: { required_attack_ids: [regrowth] }
     learning_cost: { experience_points: 5 }
     targeting: any_one
-    costs: { mana: 16, stamina: 0, cooldown: 3 }
+    costs: { mana: 16, stamina: 0, cooldown: 4 }
     effects:
       - effect_id: flore_heal
         status_effect: Flore
@@ -164,7 +164,7 @@ skills:
     learning_requirements: { required_attack_ids: [flore, pollen_ward] }
     learning_cost: { experience_points: 7 }
     targeting: allies_all
-    costs: { mana: 28, stamina: 0, cooldown: 3 }
+    costs: { mana: 28, stamina: 0, cooldown: 4 }
     effects:
       - effect_id: garden_heal
         status_effect: Garden of Renewal
@@ -189,7 +189,7 @@ skills:
     learning_requirements: { required_attack_ids: [regrowth] }
     learning_cost: { experience_points: 6 }
     targeting: any_one
-    costs: { mana: 18, stamina: 0, cooldown: 1 }
+    costs: { mana: 18, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: life_from_decay_extra
         status_effect: Life From Decay
@@ -462,7 +462,7 @@ skills:
     learning_requirements: { required_attack_ids: [bloom] }
     learning_cost: { experience_points: 2 }
     targeting: allies_all
-    costs: { mana: 10, stamina: 0, cooldown: 0 }
+    costs: { mana: 10, stamina: 0, cooldown: 1 }
     effects:
       - effect_id: petal_breeze
         status_effect: Petal Breeze
@@ -498,7 +498,7 @@ skills:
     learning_requirements: { required_attack_ids: [cleansing_breeze] }
     learning_cost: { experience_points: 5 }
     targeting: allies_all
-    costs: { mana: 20, stamina: 0, cooldown: 1 }
+    costs: { mana: 20, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: shower_of_blooms
         status_effect: Shower of Blooms
@@ -516,7 +516,7 @@ skills:
     learning_requirements: { required_attack_ids: [garden_of_renewal, shower_of_blooms] }
     learning_cost: { experience_points: 8 }
     targeting: allies_all
-    costs: { mana: 34, stamina: 0, cooldown: 3 }
+    costs: { mana: 34, stamina: 0, cooldown: 4 }
     effects:
       - effect_id: world_bloom_heal
         status_effect: World Bloom

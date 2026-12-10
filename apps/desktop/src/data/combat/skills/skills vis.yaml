@@ -39,7 +39,7 @@ skills:
     costs:
       mana: 10
       stamina: 0
-      cooldown: 2
+      cooldown: 3
     effects:
       - effect_id: deep_mending_effect
         status_effect: Deep Mending
@@ -362,7 +362,7 @@ skills:
     costs:
       mana: 3
       stamina: 0
-      cooldown: 0
+      cooldown: 1
     effects:
       - effect_id: mana_mend_effect
         status_effect: Mana Mend
@@ -580,7 +580,7 @@ skills:
     costs:
       mana: 6
       stamina: 0
-      cooldown: 0
+      cooldown: 1
     effects:
       - effect_id: restorative_touch_effect
         status_effect: Restorative Touch

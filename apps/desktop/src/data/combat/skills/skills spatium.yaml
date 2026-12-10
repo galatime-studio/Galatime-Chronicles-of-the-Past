@@ -1159,7 +1159,7 @@ skills:
     costs:
       mana: 5
       stamina: 0
-      cooldown: 0
+      cooldown: 1
     effects:
       - effect_id: spatial_mend_effect
         status_effect: Spatial Mend
@@ -1183,7 +1183,7 @@ skills:
     costs:
       mana: 9
       stamina: 0
-      cooldown: 2
+      cooldown: 3
     effects:
       - effect_id: restorative_fold_effect
         status_effect: Restorative Fold
@@ -1260,7 +1260,7 @@ skills:
     costs:
       mana: 16
       stamina: 0
-      cooldown: 2
+      cooldown: 3
     effects:
       - effect_id: repair_matrix_heal
         status_effect: Repair Matrix
