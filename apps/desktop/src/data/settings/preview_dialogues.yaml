@@ -52,6 +52,7 @@ characters:
 
       - actions:
           - audio.music.down
+        bellow: 30
         emotion: sad
         lines:
           - "..."
