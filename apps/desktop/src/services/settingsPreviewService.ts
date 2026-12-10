@@ -9,7 +9,9 @@
  * dialogues at random. Each character also authors its own reactions, spoken
  * after a settings change; `pickSettingsReaction` answers those by speaker and
  * action id, falling back to that character's entries with no action list. A
- * malformed entry is dropped rather than leaked into the bubble.
+ * reaction may also name a `below` / `above` percentage range; the change's new
+ * value has to sit inside it for the entry to answer. A malformed entry is
+ * dropped rather than leaked into the bubble.
  */
 
 import * as yaml from 'js-yaml';
@@ -20,7 +22,7 @@ import type {
     PreviewSegment,
     SettingsPreviewSelection,
 } from '@/types/SettingsPreviewType';
-import { asRecord, readString } from '@/utils/combatUtils';
+import { asRecord, readNumber, readString } from '@/utils/combatUtils';
 
 // Vite's `import.meta.glob` needs a literal pattern. `eager` + `?raw` keeps the
 // pool readable synchronously, the same contract as the market catalogue.
@@ -97,6 +99,9 @@ function normalizeDialogue(raw: unknown): PreviewDialogue | null {
 /**
  * Reads one reaction. The comment borrows the opening pool's segment shape so
  * it plays through the same box: an expression, then the authored lines.
+ *
+ * `below` / `above` are the optional value range the reaction answers in; a
+ * blank or non-numeric value is ignored, so the entry answers at any value.
  */
 function normalizeReaction(raw: unknown, characterId: string, index: number): PreviewReaction | null {
     const record = asRecord(raw);
@@ -111,9 +116,14 @@ function normalizeReaction(raw: unknown, characterId: string, index: number): Pr
             .filter((action) => action.length > 0)
         : [];
 
+    const below = readNumber(record.below, Number.NaN);
+    const above = readNumber(record.above, Number.NaN);
+
     return {
         characterId,
         actions,
+        ...(Number.isFinite(below) ? { below } : {}),
+        ...(Number.isFinite(above) ? { above } : {}),
         dialogue: { id: `reaction_${characterId}_${index}`, segments: [segment] },
     };
 }
@@ -212,24 +222,75 @@ export function pickSettingsPreviewDialogue(rng: () => number = Math.random): Se
 }
 
 /**
+ * Whether a reaction's authored range accepts the value a change landed on.
+ *
+ * An entry without `below` / `above` accepts any value. A conditioned entry
+ * never matches a change that has no numeric value (bindings, toggles), and
+ * both bounds are exclusive — `below: 30` answers at 29 but not at 30.
+ */
+export function reactionAcceptsValue(reaction: PreviewReaction, value: number | null): boolean {
+    const { below, above } = reaction;
+    if (below === undefined && above === undefined) return true;
+    if (value === null || !Number.isFinite(value)) return false;
+    if (below !== undefined && value >= below) return false;
+    if (above !== undefined && value <= above) return false;
+    return true;
+}
+
+/**
+ * Picks the comment for a change from an explicit reaction pool.
+ *
+ * Exported separately from the loaded pool so the selection rules can be
+ * exercised without authoring content. Entries naming the action whose range
+ * accepts the new value win; then that action's unconditioned entries; then
+ * the character's catch-all (entries with no actions). A conditioned entry
+ * whose range does not accept the value is treated as not naming the action.
+ */
+export function selectSettingsReaction(
+    reactions: PreviewReaction[],
+    characterId: string,
+    actionId: string,
+    value: number | null = null,
+    rng: () => number = Math.random,
+): PreviewDialogue | null {
+    const authored = reactions.filter((reaction) => reaction.characterId === characterId);
+    const pick = (pool: PreviewReaction[]): PreviewDialogue | null =>
+        pool[Math.floor(rng() * pool.length)]?.dialogue ?? null;
+
+    const named = authored.filter((reaction) => reaction.actions.includes(actionId));
+    const conditioned = named.filter(
+        (reaction) => reaction.below !== undefined || reaction.above !== undefined,
+    );
+    const eligible = conditioned.filter((reaction) => reactionAcceptsValue(reaction, value));
+    if (eligible.length > 0) return pick(eligible);
+
+    const unconditional = named.filter(
+        (reaction) => reaction.below === undefined && reaction.above === undefined,
+    );
+    if (unconditional.length > 0) return pick(unconditional);
+
+    return pick(
+        authored.filter(
+            (reaction) => reaction.actions.length === 0 && reactionAcceptsValue(reaction, value),
+        ),
+    );
+}
+
+/**
  * Picks the comment a character authored for a settings action.
  *
  * Only that character's reactions are eligible, so the speaker never changes.
- * Entries naming the action are preferred; with none, that character's
- * catch-all entries (empty `actions`) answer instead. `null` means this
+ * `value` is the number the changed setting landed on (a volume percentage, for
+ * example), used by the optional `below` / `above` ranges authored on the
+ * reaction. `null` means the change carries no number; conditioned entries are
+ * then ineligible and the catch-all answers. `null` as a result means this
  * character has nothing to say — the column keeps what it was showing.
  */
 export function pickSettingsReaction(
     characterId: string,
     actionId: string,
+    value: number | null = null,
     rng: () => number = Math.random,
 ): PreviewDialogue | null {
-    const { reactions } = loadPreviewPool();
-    const authored = reactions.filter((reaction) => reaction.characterId === characterId);
-    const named = authored.filter((reaction) => reaction.actions.includes(actionId));
-    const pool = named.length > 0 ? named : authored.filter((reaction) => reaction.actions.length === 0);
-    if (pool.length === 0) return null;
-
-    const picked = pool[Math.floor(rng() * pool.length)];
-    return picked?.dialogue ?? null;
+    return selectSettingsReaction(loadPreviewPool().reactions, characterId, actionId, value, rng);
 }

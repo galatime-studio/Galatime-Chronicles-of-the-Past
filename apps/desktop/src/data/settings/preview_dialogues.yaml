@@ -1,16 +1,5 @@
 # Settings preview pool.
-#
-# Each entry under `characters` is one possible speaker. `dialogues` seeds the
-# preview column when Settings opens: one character, one of their dialogues,
-# picked at random. `reactions` are that same character's comments on a settings
-# change — every character authors its own lines, so the speaker never changes.
-#
-# A reaction's `actions` lists the change ids it speaks to (see
-# `settingsActions.ts` for the full vocabulary). An entry with no `actions` is
-# that character's catch-all, used when nothing names the change. Several
-# entries may share an action — one is picked at random. Reactions play once and
-# then the opening dialogue resumes.
-#
+# 
 # Action ids:
 #   reset
 #   audio.master.up | audio.master.down
@@ -28,8 +17,21 @@
 #   combatAnimations.on | combatAnimations.off
 #   bindings
 #   language
-version: 1
-
+#
+# A reaction may scope itself to the value the change landed on with an
+# optional exclusive range: `below: 30` answers only under 30%, `above: 70`
+# only over 70%. Both together form a band (`above: 30` + `below: 70` answers
+# between them). Audio channels and render scale carry a number; toggles and
+# bindings do not, so a ranged entry never answers them. Entries without a
+# range answer at any value.
+#
+#   reactions:
+#     - actions: [audio.music.down]
+#       below: 30
+#       emotion: sad
+#       lines:
+#         - "..."
+# 
 characters:
   - id: neven
     dialogues:
@@ -42,147 +44,15 @@ characters:
             lines:
               - "..."
     reactions:
-      - actions: [reset]
+      - actions:
+          - reset
         emotion: surprised
         lines:
           - "..."
 
       - actions:
-          - audio.master.up
-          - audio.master.down
-          - audio.music.up
           - audio.music.down
-          - audio.sfx.up
-          - audio.sfx.down
-          - audio.ambient.up
-          - audio.ambient.down
-        emotion: relaxed
-        lines:
-          - "..."
-
-      - actions: [nowPlaying.on, nowPlaying.off]
-        emotion: happy
-        lines:
-          - "..."
-
-      - actions:
-          - fullscreen.on
-          - fullscreen.off
-          - imageRendering
-          - renderScale.up
-          - renderScale.down
-        emotion: thinking
-        lines:
-          - "..."
-
-      - actions: [textSpeed]
-        emotion: neutral
-        lines:
-          - "..."
-
-      - actions:
-          - fightingTips.on
-          - fightingTips.off
-          - actionTips.on
-          - actionTips.off
-          - dialogueTips.on
-          - dialogueTips.off
-        emotion: annoyed
-        lines:
-          - "..."
-
-      - actions: [combatAnimations.on, combatAnimations.off]
-        emotion: surprised
-        lines:
-          - "..."
-
-      - actions: [bindings]
-        emotion: suspicious
-        lines:
-          - "..."
-
-      - actions: [language]
-        emotion: happy
-        lines:
-          - "..."
-
-      # Catch-all: answers any change no entry above names.
-      - emotion: neutral
-        lines:
-          - "..."
-
-  - id: arthur
-    dialogues:
-      - id: dialogue_1
-        segments:
-          - emotion: serious
-            lines:
-              - "..."
-          - emotion: happy
-            lines:
-              - "..."
-    reactions:
-      - actions: [reset]
-        emotion: surprised
-        lines:
-          - "..."
-
-      - actions:
-          - audio.master.up
-          - audio.master.down
-          - audio.music.up
-          - audio.music.down
-          - audio.sfx.up
-          - audio.sfx.down
-          - audio.ambient.up
-          - audio.ambient.down
-        emotion: serious
-        lines:
-          - "..."
-
-      - actions: [nowPlaying.on, nowPlaying.off]
-        emotion: happy
-        lines:
-          - "..."
-
-      - actions:
-          - fullscreen.on
-          - fullscreen.off
-          - imageRendering
-          - renderScale.up
-          - renderScale.down
-        emotion: thinking
-        lines:
-          - "..."
-
-      - actions: [textSpeed]
-        emotion: neutral
-        lines:
-          - "..."
-
-      - actions:
-          - fightingTips.on
-          - fightingTips.off
-          - actionTips.on
-          - actionTips.off
-          - dialogueTips.on
-          - dialogueTips.off
-        emotion: concerned
-        lines:
-          - "..."
-
-      - actions: [combatAnimations.on, combatAnimations.off]
-        emotion: naughty
-        lines:
-          - "..."
-
-      - actions: [bindings]
-        emotion: unsure
-        lines:
-          - "..."
-
-      - actions: [language]
-        emotion: happy
+        emotion: sad
         lines:
           - "..."
 

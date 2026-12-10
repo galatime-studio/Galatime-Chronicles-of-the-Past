@@ -71,3 +71,22 @@ export function detectSettingsAction(previous: GameSettings, next: GameSettings)
 
     return null;
 }
+
+/**
+ * The number a named action landed on, when it carries one.
+ *
+ * Reactions may scope themselves to a percentage range, so the preview needs
+ * the value the change produced, not just its name: the channel's new volume
+ * for `audio.*`, the new scale for `renderScale.*`. Everything else (toggles,
+ * bindings, language, reset) returns `null` — a change with no number.
+ */
+export function settingsActionValue(action: string, settings: GameSettings): number | null {
+    const audio = /^audio\.(master|music|sfx|ambient)\.(?:up|down)$/.exec(action);
+    if (audio) return settings.audio[audio[1] as keyof GameSettings['audio']];
+
+    if (action === 'renderScale.up' || action === 'renderScale.down') {
+        return settings.display.renderScale;
+    }
+
+    return null;
+}

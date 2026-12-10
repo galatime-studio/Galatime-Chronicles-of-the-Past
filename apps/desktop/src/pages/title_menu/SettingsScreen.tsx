@@ -27,7 +27,7 @@ import { SettingsDisplayPanel } from './settings/SettingsDisplayPanel';
 import { SettingsGamePanel } from './settings/SettingsGamePanel';
 import { SettingsLanguagePanel } from './settings/SettingsLanguagePanel';
 import { SettingsSoundPanel } from './settings/SettingsSoundPanel';
-import { detectSettingsAction } from './settings/settingsActions';
+import { detectSettingsAction, settingsActionValue } from './settings/settingsActions';
 
 interface SettingsScreenProps {
     onBack: () => void;
@@ -55,11 +55,16 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     // character's authored reaction to it. The speaker never changes; advancing
     // past the reaction returns to the dialogue the screen opened with.
     const [reaction, setReaction] = useState<PreviewDialogue | null>(null);
+    // Bumped on every reaction so re-triggering the same authored reply (the
+    // same id) still remounts the box and replays the line from the start.
+    const [reactionNonce, setReactionNonce] = useState(0);
     const [beat, setBeat] = useState(0);
-    // The last snapshot the reaction watcher saw, and an action queued by a
-    // handler that changes many settings at once (restore defaults).
+    // The last snapshot the reaction watcher saw, an action queued by a
+    // handler that changes many settings at once (restore defaults), and the
+    // debounce timer a burst of slider steps keeps resetting.
     const previousSettingsRef = useRef(gameState.settings);
     const pendingActionRef = useRef<string | null>(null);
+    const reactionTimerRef = useRef<number | null>(null);
     const reducedMotion = usePrefersReducedMotion();
     // The preview box lives inside this wrapper; the keyboard route for the
     // advance key clicks the panel through it, so the key and the pointer share
@@ -142,28 +147,45 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
      * Watches the settings for a change and asks the pool for the reaction to
      * it. A short trailing delay lets a slider drag settle on one direction
      * instead of restarting the line on every step; the last change of a burst
-     * is the one answered.
+     * is the one answered. The value the change landed on travels with the
+     * action, so a reaction can scope itself with `below` / `above`.
      */
     useEffect(() => {
         const previous = previousSettingsRef.current;
-        if (previous === gameState.settings) return undefined;
+        if (previous === gameState.settings) return;
+
         previousSettingsRef.current = gameState.settings;
 
         const action = pendingActionRef.current ?? detectSettingsAction(previous, gameState.settings);
         pendingActionRef.current = null;
-        if (!action || !preview) return undefined;
+        // A settings write that changed nothing readable — a click landing on
+        // the slider's current step, for example — must not cancel a reaction
+        // already waiting out its debounce.
+        if (!action || !preview) return;
 
-        const timer = window.setTimeout(() => {
+        if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
+
+        const next = gameState.settings;
+        reactionTimerRef.current = window.setTimeout(() => {
+            reactionTimerRef.current = null;
             // Each character authors its own lines for each action, so the
             // speaker stays whoever the screen drew; only the lines change.
-            const nextReaction = pickSettingsReaction(preview.character.id, action);
+            const nextReaction = pickSettingsReaction(
+                preview.character.id,
+                action,
+                settingsActionValue(action, next),
+            );
             if (!nextReaction) return;
             setReaction(nextReaction);
+            setReactionNonce((nonce) => nonce + 1);
             setBeat(0);
         }, 350);
-
-        return () => window.clearTimeout(timer);
     }, [gameState.settings, preview]);
+
+    // Leaving the screen mid-debounce must not write to an unmounted component.
+    useEffect(() => () => {
+        if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
+    }, []);
     //endregion — Helpers
 
     //region — Keyboard Navigation
@@ -316,7 +338,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                                     column. */}
                                 <div ref={previewBoxRef} className="w-full">
                                     <GameDialogue
-                                        key={`${activeDialogue?.id}:${beat}`}
+                                        key={`${activeDialogue?.id}:${beat}:${reactionNonce}`}
                                         speakerName={preview.character.name}
                                         segments={beatSegments}
                                         textSpeed={gameState.settings.dialogueTextSpeed}

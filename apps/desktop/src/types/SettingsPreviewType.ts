@@ -45,5 +45,13 @@ export interface SettingsPreviewSelection {
 export interface PreviewReaction {
     characterId: string;
     actions: string[];
+    /**
+     * Only answers while the value the change landed on is strictly below this
+     * percentage (for example `below: 30` on a volume change). Entries without
+     * `below`/`above` answer at any value.
+     */
+    below?: number;
+    /** Only answers while the changed value is strictly above this percentage. */
+    above?: number;
     dialogue: PreviewDialogue;
 }
