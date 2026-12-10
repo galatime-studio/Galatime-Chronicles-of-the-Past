@@ -284,13 +284,29 @@ export function DialogueCastStage({
      */
     const centres = useMemo(() => resolveCastCentres(cast), [cast]);
 
+    /**
+     * The order the characters are rendered in.
+     *
+     * `cast` is ordered by where everyone stands, so crossing sides would
+     * reorder the keyed children and make React move their DOM nodes. Moving a
+     * node cancels the `left` transition and restarts the motion descendants —
+     * the whole stage appears to blink. Rendering in arrival order keeps the
+     * child list stable; each character still reads its centre and z-index from
+     * the maps above, so the layout is unchanged.
+     */
+    const renderCast = useMemo(
+        () => [...cast].sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0)
+            || a.character_id.localeCompare(b.character_id)),
+        [cast],
+    );
+
     return (
         // Decorative: clicks belong to the dialogue box in front of it. `isolate`
         // contains the per-character layers inside this subtree, so no cast layer
         // can ever paint over the options floating above the stage.
         <div className={`pointer-events-none absolute inset-0 isolate ${className}`}>
             <AnimatePresence>
-                {cast.map((character, index) => {
+                {renderCast.map((character, index) => {
                     const flavour = flavourByCharacter.get(character.character_id)
                         ?? DIALOGUE_DEFAULT_FLAVOUR;
                     const centre = centres.get(character.character_id) ?? slotCentres[index];
