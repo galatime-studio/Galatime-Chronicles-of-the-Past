@@ -17,6 +17,7 @@
 
 import {
     AI_FUTURE_REFERENCE_ROUNDS,
+    AI_HEAL_SELF_PANIC_SCALE,
     AI_MODULATION_MAX,
     AI_MODULATION_MIN,
     AI_MODULATION_NOTE_THRESHOLD,
@@ -129,7 +130,10 @@ function buildFactors(situation: AiSituation): Record<AiConsiderationId, number>
         survival: 1 + 1.1 * ownHp + 0.5 * threat + 0.35 * outnumbered,
         flee: 1,
         heal_ally: (1 + 0.9 * allyHp + 0.3 * outnumbered) * (1 + 0.9 * support),
-        heal_self: 1 + 0.9 * ownHp,
+        // A mild nudge only: the `heal_self` gate already covers emergencies,
+        // and a strong low-health term made healing outbid damage precisely
+        // when the unit was losing.
+        heal_self: 1 + AI_HEAL_SELF_PANIC_SCALE * ownHp,
         defend: 1 + 0.9 * threat + 0.25 * outnumbered,
         rest: 1 + 1.4 * resource,
         reposition: 1 + 0.35 * earlyGame,

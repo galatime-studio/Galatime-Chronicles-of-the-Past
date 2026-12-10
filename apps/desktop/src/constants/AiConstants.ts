@@ -233,6 +233,36 @@ export const AI_MEND_REFERENCE_FRACTION = 0.05;
 export const AI_HEAL_RESCUE_THRESHOLD = 0.5;
 export const AI_HEAL_RESCUE_WEIGHT = 1.5;
 
+/**
+ * Missing-health fraction below which a mend is not worth a turn.
+ *
+ * A 15%-of-max heal on a target missing 5% is almost entirely overheal: it
+ * changes nothing the enemy can see and only spends mana and a turn. The gate
+ * is deliberately the same order as an ordinary heal, so a full mend still
+ * scores at the injury that justifies it.
+ */
+export const AI_HEAL_MIN_INJURY_FRACTION = 0.15;
+
+/**
+ * Health fraction below which a lone survivor may mend itself without an
+ * incoming lethal hit.
+ *
+ * `wounded` alone was still triage at 42% of a bar, which let a solo unit spend
+ * the fight topping itself up. A last ally should wait for a genuinely critical
+ * bar; with allies still standing, only a lethal next round justifies the turn.
+ */
+export const AI_HEAL_SELF_CRITICAL_FRACTION = 0.35;
+
+/**
+ * How much the actor's own missing health inflates `heal_self`.
+ *
+ * Self-healing is already gated by lethality and last-ally status; keeping the
+ * old full-strength panic term made a wounded unit value the mend three to
+ * eight times more than an attack, which turned every losing solo into a heal
+ * loop. The remaining term is a nudge, not an override of the gate.
+ */
+export const AI_HEAL_SELF_PANIC_SCALE = 0.35;
+
 /** Stat-delta magnitude (attack/defense points) that reads as a "full" effect. */
 export const AI_EFFECT_REFERENCE = 40;
 

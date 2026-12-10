@@ -11,7 +11,10 @@
  * shield-adjacent support action visible to the Utility AI.
  */
 
-import { AI_MEND_REFERENCE_FRACTION } from '../../../constants/AiConstants';
+import {
+    AI_HEAL_MIN_INJURY_FRACTION,
+    AI_MEND_REFERENCE_FRACTION,
+} from '../../../constants/AiConstants';
 import type { AiDecisionContext } from '../../../types/AiType';
 import type { CombatAction, CombatUnit } from '../../../types/CombatType';
 import {
@@ -33,6 +36,11 @@ const DEFAULT_EFFECT_TURNS = 3;
  * A heal worth {@link AI_MEND_REFERENCE_FRACTION} of the target's max HP (or
  * more) counts as a full mend; a target at full health scores `0`.
  *
+ * Only the health the target can actually receive counts: a 15% heal on a unit
+ * missing 5% is worth 5%, not 15%. Below
+ * {@link AI_HEAL_MIN_INJURY_FRACTION} the mend scores `0` outright, so the AI
+ * does not spend a turn topping up a bar the enemy is not threatening.
+ *
  * The mend reference is lower than the damage one on purpose: restoring 5% of a
  * health bar should compete with removing 5% of one, otherwise healing is
  * systematically undervalued against attacking and a support never supports.
@@ -48,12 +56,13 @@ export function healScore(
     if (maxHp <= 0) return 0;
 
     const missing = 1 - unitHpFraction(target);
-    if (missing <= 0) return 0;
+    if (missing < AI_HEAL_MIN_INJURY_FRACTION) return 0;
 
     const healed = estimateHealing(action, context.actor, target, context.state.units);
-    if (healed <= 0) return 0;
+    const effective = Math.min(healed, missing * maxHp);
+    if (effective <= 0) return 0;
 
-    const coverage = clamp(healed / (maxHp * AI_MEND_REFERENCE_FRACTION), 0, 1);
+    const coverage = clamp(effective / (maxHp * AI_MEND_REFERENCE_FRACTION), 0, 1);
     return missing * coverage;
 }
 

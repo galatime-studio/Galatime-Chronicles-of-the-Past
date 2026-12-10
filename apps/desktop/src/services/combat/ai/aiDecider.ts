@@ -214,13 +214,12 @@ function repetitionPenalty(context: AiDecisionContext, candidate: AiCandidate): 
  * good as the first cast every turn: Neven alternated `night` and `shadow_step`
  * indefinitely while his dagger went unused. The penalty counts the actor's own
  * recent casts inside a fixed window; after the allowance, each further
- * supportive skill is discounted. Healing is exempt (a healer's repeated mends
- * are triage), and a damaging turn still resets the immediate streak because
- * only supportive skills are counted.
+ * supportive skill is discounted. Healing shares the budget: a mend is triage,
+ * but repeatedly spending turns on upkeep still crowds out damage. A damaging
+ * turn resets the immediate streak because only supportive skills are counted.
  */
 function supportSaturationPenalty(context: AiDecisionContext, candidate: AiCandidate): number {
     if (candidate.action.kind !== 'skill') return 1;
-    if (candidate.action.heals) return 1;
     if (actionIntent(candidate.action) !== 'supportive') return 1;
 
     const casts = recentSupportCasts(context);
@@ -242,7 +241,7 @@ function recentSupportCasts(context: AiDecisionContext): number {
         seen += 1;
 
         const action = context.actor.actions.find((entry) => entry.id === event.actionId);
-        if (action && action.kind === 'skill' && !action.heals && actionIntent(action) === 'supportive') {
+        if (action && action.kind === 'skill' && actionIntent(action) === 'supportive') {
             casts += 1;
         }
     }
