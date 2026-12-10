@@ -95,6 +95,7 @@ export type DialogueAnimationKind =
     | 'idle'
     | 'idle_shake'
     | 'idle_wave'
+    | 'nod'
     | 'stand_up'
     | 'sit_down'
     | 'step_across'
@@ -167,6 +168,13 @@ export const DIALOGUE_ANIMATIONS = [
         kind: 'idle_wave',
         description: 'Sways, as if greeting someone.',
         flavour: { intensity: 1.1, travel: 0.9 },
+    },
+    {
+        id: 'nod',
+        phase: 'action',
+        kind: 'nod',
+        description: 'Dips their head once, as if agreeing.',
+        flavour: { intensity: 0.9, travel: 0.1 },
     },
     {
         id: 'stand_up',
@@ -328,6 +336,7 @@ const FLAVOUR_KEYWORDS: Array<{ keyword: string; flavour: DialogueMotionFlavour 
     { keyword: 'sit', flavour: { intensity: 1, travel: 0.35 } },
     { keyword: 'rummage', flavour: { intensity: 0.9, travel: 0.2 } },
     { keyword: 'squash', flavour: { intensity: 0.8, travel: 0.1 } },
+    { keyword: 'nod', flavour: { intensity: 0.9, travel: 0.1 } },
     { keyword: 'enter', flavour: { intensity: 1, travel: 1.1 } },
     { keyword: 'idle', flavour: { intensity: 1.2, travel: 0.6 } },
 ];
@@ -376,6 +385,10 @@ export function resolveAnimationKind(
 
     if (/squash|stretch/.test(normalized)) {
         return 'squash';
+    }
+
+    if (/nod/.test(normalized)) {
+        return 'nod';
     }
 
     if (/shake|tremor/.test(normalized)) {

@@ -24,6 +24,8 @@ import {
 import {
     DIALOGUE_CHARACTER_EXPRESSION_DURATION,
     DIALOGUE_CHARACTER_VARIANTS,
+    DIALOGUE_NOD_DROP_PERCENT,
+    DIALOGUE_NOD_DURATION,
     DIALOGUE_POSE_CHANGE_DURATION,
     DIALOGUE_RUMMAGE_DURATION,
     DIALOGUE_RUN_OUT_TRAVEL_MULTIPLIER,
@@ -202,6 +204,20 @@ export function DialogueCastStage({
     );
 
     /**
+     * Characters that have already been on stage.
+     *
+     * A reorder must not replay the entrance fade for everyone: only a genuinely
+     * new character should walk in. The ref is updated after each cast change,
+     * so the first render of a character animates and every later render of the
+     * same character starts already visible.
+     */
+    const knownCharacters = useRef<Set<string>>(new Set());
+
+    useEffect(() => {
+        knownCharacters.current = new Set(cast.map((character) => character.character_id));
+    }, [cast]);
+
+    /**
      * Who is drawn in front of whom.
      *
      * The rank is the z-index: depth first, and the order they arrived in
@@ -228,7 +244,7 @@ export function DialogueCastStage({
     const actionMotions = useMemo(() => {
         const motions = new Map<string, { animate: TargetAndTransition; transition: Transition }>();
 
-        for (const kind of ['stand_up', 'sit_down', 'step_across', 'rummage', 'squash']) {
+        for (const kind of ['stand_up', 'sit_down', 'step_across', 'rummage', 'squash', 'nod']) {
             motions.set(kind, resolveActionMotion(kind, reduceMotion));
         }
 
@@ -278,6 +294,8 @@ export function DialogueCastStage({
                     const centre = centres.get(character.character_id) ?? slotCentres[index];
                     const event = eventByCharacter.get(character.character_id);
                     const kind = resolveAnimationKind(event?.animation_id);
+                    const wasKnown = knownCharacters.current.has(character.character_id);
+                    const active = speakerId === null || character.isSpeaker;
 
                     /**
                      * The side the movement crosses, when the author named one.
@@ -354,7 +372,7 @@ export function DialogueCastStage({
                             <motion.div
                                 custom={reduceMotion ? 0 : travelOffset}
                                 variants={DIALOGUE_CHARACTER_VARIANTS}
-                                initial="hidden"
+                                initial={wasKnown ? false : 'hidden'}
                                 animate="visible"
                                 exit="exit"
                                 className="flex h-full w-full flex-col items-center justify-end"
@@ -373,15 +391,19 @@ export function DialogueCastStage({
                                     <div
                                         style={poseStyle}
                                         className={`${spriteLayout.widthClass} ${DIALOGUE_SPRITE_BOX_CLASS} ${
-                                            character.isSpeaker
+                                            active
                                                 ? DIALOGUE_CHARACTER_ACTIVE_CLASS
                                                 : DIALOGUE_CHARACTER_DIM_CLASS
                                         }`}
                                     >
-                                        {/* Keyed by the sprite, so a change of emotion fades the new one in. */}
+                                        {/*
+                                          The sprite is not keyed: remounting it on every
+                                          emotion change blanks the canvas while the new
+                                          image decodes, which reads as a blink. `CommonImage`
+                                          keeps its pixels until the replacement is ready.
+                                        */}
                                         <motion.div
-                                            key={character.portraitUrl ?? 'missing'}
-                                            initial={{ opacity: 0 }}
+                                            initial={wasKnown ? false : { opacity: 0 }}
                                             animate={{ opacity: 1 }}
                                             transition={{ duration: DIALOGUE_CHARACTER_EXPRESSION_DURATION }}
                                             className="h-full w-full"
@@ -419,8 +441,8 @@ export function DialogueCastStage({
  * The movement an action performs, as a framer-motion target.
  *
  * Only the movements that happen while the character stays on stage are here:
- * standing up, sitting down and stepping across. An entrance and an exit are
- * the variants above, and an idle is nothing at all.
+ * standing up, sitting down, stepping across and the small gestures. An
+ * entrance and an exit are the variants above, and an idle is nothing at all.
  */
 function resolveActionMotion(
     kind: string | null,
@@ -466,6 +488,12 @@ function resolveActionMotion(
                     scaleY: [1, DIALOGUE_SQUASH_SCALE_Y, 1.06, 1],
                 },
                 transition: { duration: DIALOGUE_SQUASH_DURATION, ease: 'easeInOut' },
+            };
+
+        case 'nod':
+            return {
+                animate: { y: ['0%', `${DIALOGUE_NOD_DROP_PERCENT}%`, '0%'] },
+                transition: { duration: DIALOGUE_NOD_DURATION, ease: 'easeInOut' },
             };
 
         default:

@@ -360,7 +360,11 @@ export function DialogueView({
                     <DialogueCastStage
                         characters={castCharacters}
                         castEvents={response?.cast_events ?? NO_EVENTS}
-                        speakerId={node?.speaker_id ?? null}
+                        speakerId={
+                            node?.type === 'line' || node?.type === 'choice'
+                                ? node.speaker_id ?? null
+                                : null
+                        }
                         speakerEmotion={node?.type === 'line' || node?.type === 'choice' ? emotion : null}
                         reduceMotion={reduceMotion}
                         maxVisibleCharacters={maxVisibleCharacters}

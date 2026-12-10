@@ -155,6 +155,7 @@ window.DialogueForger = window.DialogueForger || {};
             { value: 'step_across', label: 'Dar um passo' },
             { value: 'rummage', label: 'Remexer (procurar)' },
             { value: 'squash', label: 'Encolher (squash)' },
+            { value: 'nod', label: 'Acenar com a cabeça' },
         ],
         exit: [
             { value: 'none', label: 'Nenhum' },

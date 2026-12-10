@@ -85,7 +85,7 @@ Uma entrada, ação ou saída pode levar uma fala curta que explica o que se pas
 Uma animação não é um nome para decorar: escolhes três coisas e o editor compõe o `animation_id` que o ficheiro leva.
 | O que escolhes | Valores | Onde aparece |
 |---|---|---|
-| **Movimento** | nenhum (em qualquer momento); andar · correr · aparecer (na entrada); repousar · tremer · ondular (na fala); levantar-se · sentar-se · dar um passo · remexer · encolher (na ação); mover · desaparecer (na saída) | sempre |
+| **Movimento** | nenhum (em qualquer momento); andar · correr · aparecer (na entrada); repousar · tremer · ondular (na fala); levantar-se · sentar-se · dar um passo · remexer · encolher · acenar (na ação); mover · desaparecer (na saída) | sempre |
 | **De que lado / Para que lado** | esquerda · direita · centro | entrada, ação e saída |
 | **Velocidade** | lenta · normal · rápida | sempre |
 

@@ -136,9 +136,13 @@ nodes:
   acao_2:
     type: character_action
     character_id: pacci
+    speaker_id: pacci
     position: left
     emotion: neutral
     animation_id: step_across_from_left
+    text:
+      - type: text
+        value: "*moves to the other side*"
     next: fala_11
 
   fala_11:
@@ -702,10 +706,11 @@ nodes:
     next: fala_66
 
   fala_66:
-    type: line
+    type: character_action
+    character_id: neven
     speaker_id: neven
     emotion: thinking
-    animation_id: idle
+    animation_id: nod
     text:
       - type: text
         value: "*nods*"

@@ -421,6 +421,8 @@
             parts.kind = 'rummage';
         } else if (/squash|stretch/.test(value)) {
             parts.kind = 'squash';
+        } else if (/nod/.test(value)) {
+            parts.kind = 'nod';
         } else if (/across|step_across|move/.test(value)) {
             parts.kind = 'step_across';
         } else if (/step_out|leave/.test(value)) {

@@ -69,6 +69,12 @@ export const DIALOGUE_SQUASH_SCALE_X = 1.08;
 /** How short the sprite becomes at the peak of a squash. */
 export const DIALOGUE_SQUASH_SCALE_Y = 0.9;
 
+/** How long a single nod takes. */
+export const DIALOGUE_NOD_DURATION = 0.4;
+
+/** How far the sprite dips at the bottom of a nod, as a percentage of its height. */
+export const DIALOGUE_NOD_DROP_PERCENT = 1.4;
+
 /** How long the whole choice list takes to arrive. */
 export const DIALOGUE_CHOICE_ENTER_DURATION = 0.25;
 
