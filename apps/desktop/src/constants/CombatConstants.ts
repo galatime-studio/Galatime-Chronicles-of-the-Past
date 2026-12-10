@@ -17,6 +17,20 @@ import type { CombatLine, CombatRange, DamageType } from '../types/CombatType';
 import type { ElementRelationKey } from '../types/ElementDataType';
 
 /* ------------------------------------------------------------------------- */
+/* Healing budget                                                            */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Extra cost a team-wide (`allies_all`) heal pays over the same authored heal
+ * on a single target. A team heal multiplies its value by the number of
+ * allies, so it needs a larger resource budget.
+ */
+export const TEAM_HEAL_COST_MULTIPLIER = 1.35;
+
+/** Extra cooldown rounds a team-wide heal pays on top of its authored value. */
+export const TEAM_HEAL_COOLDOWN_BONUS = 1;
+
+/* ------------------------------------------------------------------------- */
 /* Unit baselines                                                            */
 /* ------------------------------------------------------------------------- */
 

@@ -144,6 +144,12 @@ export interface CombatEffectInstance {
     elementId: string | null;
     /** Remaining turns; `null` means "until combat ends". */
     turns: number | null;
+    /**
+     * Clock the remaining duration is measured on. Turn-based statuses tick on
+     * the bearer's own turns; round-based statuses tick at the round boundary,
+     * so a fast bearer cannot burn a stun in half the time.
+     */
+    durationUnit?: 'turn' | 'round';
     /** The authored `apply_to` scope, kept for display. */
     applyTo: string | null;
     /** Stat increases while the effect is live. */

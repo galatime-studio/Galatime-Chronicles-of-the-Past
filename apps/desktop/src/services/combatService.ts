@@ -65,6 +65,7 @@ import {
     preventedDamageChannels,
     readResourceTransferSpec,
     resolveEffectTargets,
+    tickRoundBasedEffects,
     tickUnitEffects,
     tickTurnEndEffects,
 } from './combat/effectResolver';
@@ -409,17 +410,36 @@ function payCosts(actor: CombatUnit, action: CombatAction): CombatEvent[] {
 }
 
 /**
+ * Advances every action cooldown one round.
+ *
+ * Cooldowns are measured in rounds, not in the bearer's own turns: a 3-round
+ * cooldown must cost the same real time to a speed-40 unit and a speed-90 unit.
+ * Suspended units are filtered by the caller so stasis does not refill them.
+ */
+function tickRoundCooldowns(units: CombatUnit[]): void {
+    for (const unit of units) {
+        for (const actionId of Object.keys(unit.cooldowns)) {
+            const remaining = unit.cooldowns[actionId] - 1;
+            if (remaining <= 0) delete unit.cooldowns[actionId];
+            else unit.cooldowns[actionId] = remaining;
+        }
+    }
+}
+
+/**
  * Opens a unit's own turn.
  *
- * The `defending` flag clears, action cooldowns tick, and timed effects expire —
- * which is where a status pays out its `damage_per_turn` and where
- * `on_status_removed` and `turn_start` abilities fire.
+ * The `defending` flag clears and timed effects expire — which is where a
+ * status pays out its `damage_per_turn` and where `on_status_removed` and
+ * `turn_start` abilities fire. Action cooldowns are not ticked here; they run
+ * on the round clock in `advanceToNextUnit`.
  */
 function beginUnitTurn(state: CombatState, unit: CombatUnit, random: CombatRandom): CombatEvent[] {
     unit.defending = false;
 
-    // A suspended unit's turn is skipped whole: cooldowns and timed effects do
-    // not advance (`stasis`, `time_lock`). `advanceToNextUnit` pays the turn.
+    // A suspended unit's turn is skipped whole: timed effects do not advance
+    // (`stasis`, `time_lock`). `advanceToNextUnit` pays the turn; the round
+    // cooldown tick skips suspended units too.
     if (isSuspended(unit)) return [];
 
     const events: CombatEvent[] = [];
@@ -439,12 +459,6 @@ function beginUnitTurn(state: CombatState, unit: CombatUnit, random: CombatRando
     // Idle regen pays FIRST: a status that drains mana this same turn must not
     // also erase the streak the regen was just paid from.
     events.push(...tickResourceRegen(unit));
-
-    for (const actionId of Object.keys(unit.cooldowns)) {
-        const remaining = unit.cooldowns[actionId] - 1;
-        if (remaining <= 0) delete unit.cooldowns[actionId];
-        else unit.cooldowns[actionId] = remaining;
-    }
 
     const ticked = tickUnitEffects(unit, random, state);
     events.push(...ticked);
@@ -524,9 +538,20 @@ function advanceToNextUnit(
             // chip damage and the countdown falls, clearing at zero. A felled
             // unit is reaped on the sweeping pass below.
             events.push(...tickWeather(state));
+
+            // Cooldowns and round-based control (stuns, action locks) share the
+            // slowest-entity clock: they lose one step per round, no matter how
+            // many turns a fast bearer gets.
+            const clocked = state.units.filter((unit) => unit.status === 'alive' && !isSuspended(unit));
+            tickRoundCooldowns(clocked);
+
             // `round_end` statuses (`Gale Force`) drop the moment a new round
-            // is planned, whoever set them.
-            const expired = expireRoundBoundEffects(state.units);
+            // is planned, whoever set them. Round-duration statuses spend one
+            // step on the same boundary.
+            const expired = [
+                ...expireRoundBoundEffects(state.units),
+                ...tickRoundBasedEffects(clocked, random, state),
+            ];
             events.push(...expired);
             for (const event of expired) {
                 if (event.type !== 'effect_expired') continue;

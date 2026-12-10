@@ -18,6 +18,8 @@ import {
     DEFAULT_WEAPON_RANGE,
     FRAGILE_WEAPON_BREAK_CHANCE,
     SWITCH_LINE_STAMINA_COST,
+    TEAM_HEAL_COOLDOWN_BONUS,
+    TEAM_HEAL_COST_MULTIPLIER,
     WEAPON_DAMAGE_TYPE,
 } from '../../constants/CombatConstants';
 import { WEAPON_SFX_ID } from '../../constants/CombatSoundConstants';
@@ -483,6 +485,20 @@ export function createCombatActionFromSkill(skill: PublicAttack): CombatAction {
         || Boolean(asRecord(raw.damage_taken_scaling))
         || Boolean(asRecord(raw.chain));
 
+    const costs = readCosts(asRecord(skill.costs), 0);
+    const targeting = normalizeTargeting(skill.targeting);
+    // Only a non-damaging action can be a *heal*: a damaging attack with a
+    // self-lifesteal effect (Chaoseater) is still an attack, and marking it
+    // `heals` would make the AI aim it at allies.
+    const heals = !dealsDamage && effects.some(effectHeals);
+    // A team heal multiplies its value by the number of allies it touches, so
+    // it pays a larger resource and cooldown budget than a single-target heal.
+    if (heals && targeting === 'allies_all') {
+        costs.mana = Math.round(costs.mana * TEAM_HEAL_COST_MULTIPLIER);
+        costs.stamina = Math.round(costs.stamina * TEAM_HEAL_COST_MULTIPLIER);
+        costs.cooldown += TEAM_HEAL_COOLDOWN_BONUS;
+    }
+
     return {
         id: skill.id,
         skillLevel: skill.level ?? 1,
@@ -500,15 +516,12 @@ export function createCombatActionFromSkill(skill: PublicAttack): CombatAction {
         scatterHits: readScatterHits(skill.scatter_hits),
         canHitAnyEnemy: readBoolean(skill.can_hit_any_enemy, false),
         ignorePositionPenalty: readBoolean(skill.ignore_position_penalty, false),
-        costs: readCosts(asRecord(skill.costs), 0),
-        targeting: normalizeTargeting(skill.targeting),
+        costs,
+        targeting,
         effects,
         damageVariance: readVariance(damage?.damage_variance) ?? readVariance(raw.damage_variance),
         dealsDamage,
-        // Only a non-damaging action can be a *heal*: a damaging attack with a
-        // self-lifesteal effect (Chaoseater) is still an attack, and marking it
-        // `heals` would make the AI aim it at allies.
-        heals: !dealsDamage && effects.some(effectHeals),
+        heals,
         // The traits the skill forger writes and the engine reads.
         solar: readBoolean(skill.solar, false),
         lunar: readBoolean(skill.lunar, false),

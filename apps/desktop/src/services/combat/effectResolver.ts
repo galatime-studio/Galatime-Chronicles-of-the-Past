@@ -1345,11 +1345,23 @@ export function createEffectInstance(
             .filter((entry) => entry !== '')
         : [];
 
+    // Action locks (stuns, silences that prevent actions) are control effects:
+    // they must cost the same real time to every bearer, so they run on the
+    // round clock. A status may still opt in explicitly with `duration_unit`.
+    const preventActions = readPreventActions(effect);
+    const explicitDurationUnit = readString(record.duration_unit, '');
+    const durationUnit: 'turn' | 'round' = explicitDurationUnit === 'round' || explicitDurationUnit === 'turn'
+        ? explicitDurationUnit
+        : preventActions?.some((kind) => kind === 'attack' || kind === 'skill' || kind === 'weapon')
+            ? 'round'
+            : 'turn';
+
     const instance: CombatEffectInstance = {
         effectId: readString(effect.effect_id, `${sourceId}_effect`),        sourceId,
         statusEffect: readString(effect.status_effect, '') || null,
         elementId: readString(effect.element_id, '') || elementId,
         turns: resolveTurns(effect.turns),
+        durationUnit,
         applyTo: readString(effect.apply_to, '') || null,
         buff,
         debuff: mergedDebuff,
@@ -1362,7 +1374,7 @@ export function createEffectInstance(
         selfUpkeep: readStatDelta(record.self_upkeep) as CombatStatDelta | null,
         deferredCost: readStatDelta(record.deferred_cost) as CombatStatDelta | null,
         immunities: immunities.length > 0 ? immunities : null,
-        preventActions: readPreventActions(effect),
+        preventActions,
         preventSkills: readBoolean(record.prevent_skills, false),
         untargetable: readBoolean(record.untargetable, false),
         healBlock: readBoolean(record.heal_block, false),
@@ -2466,7 +2478,7 @@ export function tickUnitEffects(
         // decrement. The tick that would take the counter to zero reaps it
         // without paying again, so the visible count runs N, N-1, … 1.
         // A `turn_start` status ends as the turn opens and never spends a turn.
-        if (effect.turns !== null && effect.expiresMode !== 'turn_start') {
+        if (effect.turns !== null && effect.expiresMode !== 'turn_start' && effect.durationUnit !== 'round') {
             if (!effect.hasTicked) {
                 effect.hasTicked = true;
             } else {
@@ -2511,14 +2523,16 @@ export function tickUnitEffects(
                 if (effect.drainPerTurn.healToSource && state) {
                     const source = state.units.find((candidate) => candidate.id === effect.sourceId);
                     if (source && source.status === 'alive') {
-                        events.push(...changeResource(source, effect.drainPerTurn.resource, amount));
+                        events.push(...(effect.drainPerTurn.resource === 'hp'
+                            ? healResource(source, amount, effect.sourceId, effect.sourceId)
+                            : changeResource(source, effect.drainPerTurn.resource, amount)));
                     }
                 }
             }
         }
 
         if (effect.regenPerTurn) {
-            events.push(...payResourceDelta(unit, effect.regenPerTurn, 1));
+            events.push(...payResourceDelta(unit, effect.regenPerTurn, 1, effect.sourceId, effect.sourceId));
         }
 
         // A HoT authored as a percent of the holder's own maxima (`rain`-family
@@ -2538,13 +2552,13 @@ export function tickUnitEffects(
                 percent.hp = (percent.hp ?? 0)
                     + Math.floor((dotPerTurn / maxHp) * 10) * (effect.regenBonusPerDotPercent ?? 0);
             }
-            events.push(...payPercentOfMaxDelta(unit, percent as CombatStatDelta, isHealBlocked(unit)));
+            events.push(...payPercentOfMaxDelta(unit, percent as CombatStatDelta, isHealBlocked(unit), effect.sourceId, effect.sourceId));
         }
 
         // `cleansing_rain` picks one of the holder's pools at random and pays a
         // percent of its maximum into it.
         if ((effect.randomRegenPerTurnPercent ?? 0) > 0) {
-            events.push(...payRandomResourcePercent(unit, effect.randomRegenPerTurnPercent ?? 0, random, isHealBlocked(unit)));
+            events.push(...payRandomResourcePercent(unit, effect.randomRegenPerTurnPercent ?? 0, random, isHealBlocked(unit), effect.sourceId, effect.sourceId));
         }
 
         // `rain` sheds one named-polarity status per turn from its holder.
@@ -2561,11 +2575,11 @@ export function tickUnitEffects(
         }
 
         if (effect.selfUpkeep) {
-            events.push(...payResourceDelta(unit, effect.selfUpkeep, -1));
+            events.push(...payResourceDelta(unit, effect.selfUpkeep, -1, effect.sourceId, effect.sourceId));
         }
 
         if (effect.deferredCost) {
-            events.push(...payResourceDelta(unit, effect.deferredCost, -1));
+            events.push(...payResourceDelta(unit, effect.deferredCost, -1, effect.sourceId, effect.sourceId));
             // The debt is paid once; the effect keeps living without it.
             remaining.push({ ...effect, deferredCost: null });
         } else {
@@ -2742,6 +2756,65 @@ export function expireRoundBoundEffects(units: CombatUnit[]): CombatEvent[] {
 }
 
 /**
+ * Advances every round-based status at the round boundary.
+ *
+ * A status applied during round R first ticks at the R+1 boundary, matching the
+ * turn-based "the turn it lands does not count" rule. Round-based statuses are
+ * skipped by {@link tickUnitEffects}'s own-turn decrement, so a fast bearer can
+ * no longer burn a stun in half the real time. The per-turn damage/HoT of the
+ * status still resolves on the bearer's own turn.
+ */
+export function tickRoundBasedEffects(
+    units: CombatUnit[],
+    random: CombatRandom = Math.random,
+    state?: Pick<CombatState, 'units'>,
+): CombatEvent[] {
+    const events: CombatEvent[] = [];
+
+    for (const unit of units) {
+        const kept: CombatEffectInstance[] = [];
+        const fossilized: CombatEffectInstance[] = [];
+        for (const effect of unit.effects) {
+            if (effect.durationUnit !== 'round' || effect.turns === null) {
+                kept.push(effect);
+                continue;
+            }
+
+            effect.turns -= 1;
+            if (effect.turns > 0) {
+                kept.push(effect);
+                continue;
+            }
+
+            events.push({ type: 'effect_expired', unitId: unit.id, effectId: effect.effectId });
+            if (effect.chant) releaseChant(unit, effect, events, state, random);
+            resolveRuneStoreOnExpiry(unit, effect, events, state);
+            resolveRuneReturnOnExpiry(unit, effect, events, state, random);
+            events.push(...applyEndCost(unit, effect));
+
+            if ((effect.tripOnAction?.expireDamage ?? 0) > 0) {
+                events.push(...changeResource(unit, 'hp', -(effect.tripOnAction?.expireDamage ?? 0)));
+            }
+
+            applyOnExpiryDamage(unit, effect, events, state);
+            if (effect.fossilizeOnExpiry) fossilized.push(effect);
+
+            if (effect.locksTarget && unit.lockedByEffectId === effect.effectId) {
+                unit.lockedTargetId = null;
+                unit.lockedByEffectId = null;
+            }
+        }
+
+        unit.effects = kept;
+        for (const effect of fossilized) {
+            applyFossilizeOnExpiry(unit, effect, random, events);
+        }
+    }
+
+    return events;
+}
+
+/**
  * Drops the unit's `turn_end` statuses right after its action resolves
  * (`Ranged Veil` veils one lane until each veiled ally acts). Returns the
  * events; the caller fires its own on-removal abilities with them.
@@ -2857,6 +2930,8 @@ function payPercentOfMaxDelta(
     unit: CombatUnit,
     percents: CombatStatDelta,
     healBlocked: boolean,
+    sourceId: string,
+    actionId: string,
 ): CombatEvent[] {
     const events: CombatEvent[] = [];
     const stats = effectiveStats(unit);
@@ -2870,11 +2945,17 @@ function payPercentOfMaxDelta(
             : resource === 'mana'
                 ? stats.maxMana
                 : stats.maxStamina;
-        const amount = Math.round(max * value / 100);
+        const amount = resource === 'hp'
+            ? Math.round(max * value / 100 * missingHpHealScale(unit))
+            : Math.round(max * value / 100);
         if (amount <= 0 && value > 0) continue;
 
         if (resource === 'hp' && healBlocked) continue;
-        events.push(...changeResource(unit, resource as CombatResourceId, amount));
+        if (resource === 'hp') {
+            events.push(...healResource(unit, amount, sourceId, actionId));
+        } else {
+            events.push(...changeResource(unit, resource as CombatResourceId, amount));
+        }
     }
 
     return events;
@@ -2892,6 +2973,8 @@ function payRandomResourcePercent(
     percent: number,
     random: CombatRandom,
     healBlocked: boolean,
+    sourceId: string,
+    actionId: string,
 ): CombatEvent[] {
     const stats = effectiveStats(unit);
     const pools = ([
@@ -2903,10 +2986,15 @@ function payRandomResourcePercent(
     if (pools.length === 0 || percent <= 0) return [];
 
     const pool = pools[Math.min(pools.length - 1, Math.floor(random() * pools.length))];
-    const amount = Math.round(pool.max * Math.min(100, Math.max(0, percent)) / 100);
+    const fraction = Math.min(100, Math.max(0, percent)) / 100;
+    const amount = pool.resource === 'hp'
+        ? Math.round(pool.max * fraction * missingHpHealScale(unit))
+        : Math.round(pool.max * fraction);
     if (amount <= 0) return [];
 
-    return changeResource(unit, pool.resource, amount);
+    return pool.resource === 'hp'
+        ? healResource(unit, amount, sourceId, actionId)
+        : changeResource(unit, pool.resource, amount);
 }
 
 /** Sheds up to `spec.count` statuses of the named polarity from the holder. */
@@ -2937,12 +3025,20 @@ function payResourceDelta(
     unit: CombatUnit,
     delta: CombatStatDelta,
     sign: number,
-): CombatEvent[] {    const events: CombatEvent[] = [];
+    sourceId = '',
+    actionId = '',
+): CombatEvent[] {
+    const events: CombatEvent[] = [];
 
     for (const resource of ['hp', 'mana', 'stamina'] as const) {
         const amount = delta[resource];
         if (typeof amount !== 'number' || !Number.isFinite(amount) || amount === 0) continue;
-        events.push(...changeResource(unit, resource, Math.round(amount * sign)));
+        const rounded = Math.round(amount * sign);
+        if (resource === 'hp' && rounded > 0) {
+            events.push(...healResource(unit, rounded, sourceId, actionId));
+        } else {
+            events.push(...changeResource(unit, resource, rounded));
+        }
     }
 
     return events;
@@ -3025,6 +3121,44 @@ export function changeResource(
 }
 
 /**
+ * Share of the holder's maximum HP that is currently missing, in `[0, 1]`.
+ *
+ * Percent-of-max heals scale by this so they cannot erase sustained chip
+ * damage: at full HP they do nothing, at half HP they pay half, and near zero
+ * they are at their strongest. Flat heals keep their authored value.
+ */
+export function missingHpHealScale(unit: CombatUnit): number {
+    const stats = effectiveStats(unit);
+    if (stats.maxHp <= 0) return 0;
+    return clamp((stats.maxHp - unit.currentHp) / stats.maxHp, 0, 1);
+}
+
+/**
+ * Heals `amount` HP and reports the actual gain as a `healed` event.
+ *
+ * `changeResource` clamps at the maximum, so the reported amount is the HP the
+ * target really gained, never the requested amount. Every HP-restoring path
+ * must go through this helper so the arena, the log and the AI all see heals.
+ */
+export function healResource(
+    unit: CombatUnit,
+    amount: number,
+    sourceId: string,
+    actionId: string,
+): CombatEvent[] {
+    if (amount <= 0) return [];
+    const before = unit.currentHp;
+    const events = changeResource(unit, 'hp', amount);
+    const gained = unit.currentHp - before;
+    if (gained <= 0) return events;
+    events.push({
+        type: 'healed',
+        resolution: { sourceId, targetId: unit.id, actionId, amount: gained, targetHpAfter: unit.currentHp },
+    });
+    return events;
+}
+
+/**
  * Applies an effect's resource swing: flat damage, healing, regen and drain.
  *
  * Stat changes are handled by {@link effectiveStats}, so this only touches the
@@ -3052,6 +3186,10 @@ export function applyEffectResources(
         damageDealt?: number;
         /** Element of the skill that carried the effect (drives the target's modulation). */
         sourceElementId?: string | null;
+        /** The acting unit, for `healed` attribution. */
+        sourceUnitId?: string;
+        /** The action that carried the effect, for `healed` attribution. */
+        actionId?: string;
     } = {},
 ): CombatEvent[] {
     const events: CombatEvent[] = [];
@@ -3063,6 +3201,8 @@ export function applyEffectResources(
         unit,
         readString(effect.element_id, '') || options.sourceElementId || null,
     );
+    const healSourceId = options.sourceUnitId ?? options.transferSource?.id ?? unit.id;
+    const healActionId = options.actionId ?? effect.effect_id;
 
     const flatDamage = readNumber(effect.damage, 0);
     if (flatDamage > 0) {
@@ -3090,7 +3230,7 @@ export function applyEffectResources(
     const drainPercent = clamp(readNumber(record.drain_percent_of_damage, 0), 0, 1);
     if (drainPercent > 0 && options.drainRecipient) {
         const drained = Math.round(Math.max(0, options.damageDealt ?? 0) * drainPercent);
-        if (drained > 0) events.push(...changeResource(options.drainRecipient, 'hp', drained));
+        if (drained > 0) events.push(...healResource(options.drainRecipient, drained, healSourceId, healActionId));
     }
 
     // A siphon authored as a share of the victim's *maximum* pool
@@ -3101,7 +3241,9 @@ export function applyEffectResources(
         const max = maxDrain.resource === 'mana' ? stats.maxMana : stats.maxHp;
         const amount = Math.round(max * maxDrain.percent / 100 * outputMultiplier * phase * elementScale);
         if (amount > 0) {
-            events.push(...changeResource(options.drainRecipient, maxDrain.resource, amount));
+            events.push(...(maxDrain.resource === 'hp'
+                ? healResource(options.drainRecipient, amount, healSourceId, healActionId)
+                : changeResource(options.drainRecipient, maxDrain.resource, amount)));
         }
     }
 
@@ -3119,7 +3261,7 @@ export function applyEffectResources(
                 options.transferSource?.id ?? unit.id,
                 readString(effect.element_id, '') || options.sourceElementId || null,
             )) {
-                events.push(...changeResource(unit, 'hp', amount));
+                events.push(...healResource(unit, amount, healSourceId, healActionId));
             }
             healed = true;
         }
@@ -3130,7 +3272,9 @@ export function applyEffectResources(
     const healPercentOfMax = Math.max(0, readNumber(record.heal_percent_of_max, 0));
     if (healPercentOfMax > 0 && !options.healBlocked) {
         const maxHp = effectiveStats(unit).maxHp;
-        const amount = Math.round(maxHp * healPercentOfMax / 100 * outputMultiplier * phase * elementScale);
+        const amount = Math.round(
+            maxHp * healPercentOfMax / 100 * missingHpHealScale(unit) * outputMultiplier * phase * elementScale,
+        );
         if (amount > 0 && !captureRuneReturn(
             unit,
             amount,
@@ -3138,7 +3282,7 @@ export function applyEffectResources(
             options.transferSource?.id ?? unit.id,
             readString(effect.element_id, '') || options.sourceElementId || null,
         )) {
-            events.push(...changeResource(unit, 'hp', amount));
+            events.push(...healResource(unit, amount, healSourceId, healActionId));
         }
         if (amount > 0) healed = true;
     }
@@ -3157,8 +3301,14 @@ export function applyEffectResources(
                     : effectiveStats(unit).maxStamina;
             if (resource === 'hp' && options.healBlocked) continue;
 
-            const amount = Math.round(max * Math.min(100, percent) / 100 * outputMultiplier * phase * elementScale);
-            if (amount > 0) events.push(...changeResource(unit, resource as CombatResourceId, amount));
+            const amount = resource === 'hp'
+                ? Math.round(max * Math.min(100, percent) / 100 * missingHpHealScale(unit) * outputMultiplier * phase * elementScale)
+                : Math.round(max * Math.min(100, percent) / 100 * outputMultiplier * phase * elementScale);
+            if (amount > 0) {
+                events.push(...(resource === 'hp'
+                    ? healResource(unit, amount, healSourceId, healActionId)
+                    : changeResource(unit, resource as CombatResourceId, amount)));
+            }
         }
     }
 
@@ -3174,8 +3324,14 @@ export function applyEffectResources(
                 { resource: 'stamina' as CombatResourceId, max: stats.maxStamina },
             ]).filter((pool) => !(pool.resource === 'hp' && options.healBlocked));
             const pool = pools[Math.min(pools.length - 1, Math.floor(random() * pools.length))];
-            const amount = Math.round(pool.max * percent / 100 * outputMultiplier * phase * elementScale);
-            if (amount > 0) events.push(...changeResource(unit, pool.resource, amount));
+            const amount = pool.resource === 'hp'
+                ? Math.round(pool.max * percent / 100 * missingHpHealScale(unit) * outputMultiplier * phase * elementScale)
+                : Math.round(pool.max * percent / 100 * outputMultiplier * phase * elementScale);
+            if (amount > 0) {
+                events.push(...(pool.resource === 'hp'
+                    ? healResource(unit, amount, healSourceId, healActionId)
+                    : changeResource(unit, pool.resource, amount)));
+            }
         }
     }
 
@@ -3184,8 +3340,14 @@ export function applyEffectResources(
             const amount = readNumber(value, 0);
             const blocked = resource === 'hp' && options.healBlocked;
             if (blocked) continue;
-            if (amount > 0) events.push(...changeResource(unit, resource as CombatResourceId, Math.round(amount * outputMultiplier * phase * elementScale)));
-            else if (amount !== 0) events.push(...changeResource(unit, resource as CombatResourceId, Math.round(amount * phase * elementScale)));
+            if (amount > 0) {
+                const healedAmount = Math.round(amount * outputMultiplier * phase * elementScale);
+                events.push(...(resource === 'hp'
+                    ? healResource(unit, healedAmount, healSourceId, healActionId)
+                    : changeResource(unit, resource as CombatResourceId, healedAmount)));
+            } else if (amount !== 0) {
+                events.push(...changeResource(unit, resource as CombatResourceId, Math.round(amount * phase * elementScale)));
+            }
         }
     }
 
@@ -3200,7 +3362,9 @@ export function applyEffectResources(
             events.push(...changeResource(unit, resource as CombatResourceId, -amount));
 
             if (recipient && amount > 0) {
-                events.push(...changeResource(recipient, resource as CombatResourceId, amount));
+                events.push(...(resource === 'hp'
+                    ? healResource(recipient, amount, healSourceId, healActionId)
+                    : changeResource(recipient, resource as CombatResourceId, amount)));
             }
         }
     }
@@ -3228,7 +3392,9 @@ export function applyEffectResources(
                     : source.currentStamina;
             const received = Math.min(transfer.amount, max - current, sourceCurrent);
             if (received > 0) {
-                events.push(...changeResource(unit, transfer.resource, received));
+                events.push(...(transfer.resource === 'hp'
+                    ? healResource(unit, received, healSourceId, healActionId)
+                    : changeResource(unit, transfer.resource, received)));
                 events.push(...changeResource(source, transfer.resource, -received));
             }
         }

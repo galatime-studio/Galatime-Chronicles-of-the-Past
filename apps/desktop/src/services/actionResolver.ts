@@ -1065,6 +1065,8 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                         transferSource: actor,
                         phaseMultiplier,
                         sourceElementId: action.elementId,
+                        sourceUnitId: actor.id,
+                        actionId: action.id,
                         damageDealt:
                             (resolutions.get(scopeTarget.id)?.finalDamage ?? 0)
                             + (splashDamage.get(scopeTarget.id) ?? 0),
