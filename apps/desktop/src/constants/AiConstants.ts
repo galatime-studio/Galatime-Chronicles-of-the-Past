@@ -263,6 +263,16 @@ export const AI_HEAL_SELF_CRITICAL_FRACTION = 0.35;
  */
 export const AI_HEAL_SELF_PANIC_SCALE = 0.35;
 
+/**
+ * Discount on a self-only mend when the actor's side is losing the race.
+ *
+ * A heal that cannot buy enough turns to finish the enemy is not progress: it
+ * spends mana and a turn while the enemy keeps landing damage. Team mends are
+ * exempt because saving an ally can keep that ally's output in the fight; the
+ * race read is about the last-ally / solo case where the mend only delays.
+ */
+export const AI_RACE_HEAL_PENALTY = 0.1;
+
 /** Stat-delta magnitude (attack/defense points) that reads as a "full" effect. */
 export const AI_EFFECT_REFERENCE = 40;
 

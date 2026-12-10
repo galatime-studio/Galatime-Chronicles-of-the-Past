@@ -20,6 +20,7 @@ import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
 import { unitHpFraction } from '../../effectResolver';
 import { healScore } from '../aiHealing';
+import { selfHealRacePenalty } from '../aiRace';
 import { estimateThreatAgainst } from '../aiThreat';
 
 export const healSelf: AiConsideration = {
@@ -42,6 +43,10 @@ export const healSelf: AiConsideration = {
 
         if (!lethal && !lastAllyEmergency) return 0;
 
-        return clamp(healScore(context, candidate.action, actor), 0, 1);
+        return clamp(
+            healScore(context, candidate.action, actor) * selfHealRacePenalty(context, candidate),
+            0,
+            1,
+        );
     },
 };
