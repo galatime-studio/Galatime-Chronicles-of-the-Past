@@ -156,6 +156,7 @@ window.DialogueForger = window.DialogueForger || {};
             { value: 'rummage', label: 'Remexer (procurar)' },
             { value: 'squash', label: 'Encolher (squash)' },
             { value: 'nod', label: 'Acenar com a cabeça' },
+            { value: 'shake', label: 'Negar com a cabeça (shakes)' },
         ],
         exit: [
             { value: 'none', label: 'Nenhum' },

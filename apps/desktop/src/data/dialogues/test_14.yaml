@@ -88,7 +88,10 @@ nodes:
     type: character_action
     character_id: tritania
     position: center_left
+    near: neven
     pose: sit
+    depth: back
+    depth_of: pacci
     emotion: thinking
     animation_id: sit_down
     next: fala_7

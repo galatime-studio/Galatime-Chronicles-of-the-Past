@@ -410,7 +410,7 @@
         } else if (/run|leave/.test(value)) {
             parts.kind = /out|leave/.test(value) ? 'run_out' : 'run_in';
         } else if (/shake/.test(value)) {
-            parts.kind = 'idle_shake';
+            parts.kind = /idle|nerv/.test(value) ? 'idle_shake' : 'shake';
         } else if (/wave/.test(value)) {
             parts.kind = 'idle_wave';
         } else if (/stand/.test(value)) {

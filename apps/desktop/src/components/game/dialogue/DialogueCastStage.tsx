@@ -27,6 +27,8 @@ import {
     DIALOGUE_NOD_DROP_PERCENT,
     DIALOGUE_NOD_DURATION,
     DIALOGUE_POSE_CHANGE_DURATION,
+    DIALOGUE_HEAD_SHAKE_DURATION,
+    DIALOGUE_HEAD_SHAKE_TRAVEL_PERCENT,
     DIALOGUE_RUMMAGE_DURATION,
     DIALOGUE_RUN_OUT_TRAVEL_MULTIPLIER,
     DIALOGUE_SLOT_MOVE_TRANSITION,
@@ -244,7 +246,7 @@ export function DialogueCastStage({
     const actionMotions = useMemo(() => {
         const motions = new Map<string, { animate: TargetAndTransition; transition: Transition }>();
 
-        for (const kind of ['stand_up', 'sit_down', 'step_across', 'rummage', 'squash', 'nod']) {
+        for (const kind of ['stand_up', 'sit_down', 'step_across', 'rummage', 'squash', 'nod', 'shake']) {
             motions.set(kind, resolveActionMotion(kind, reduceMotion));
         }
 
@@ -494,6 +496,20 @@ function resolveActionMotion(
             return {
                 animate: { y: ['0%', `${DIALOGUE_NOD_DROP_PERCENT}%`, '0%'] },
                 transition: { duration: DIALOGUE_NOD_DURATION, ease: 'easeInOut' },
+            };
+
+        case 'shake':
+            return {
+                animate: {
+                    x: [
+                        '0%',
+                        `-${DIALOGUE_HEAD_SHAKE_TRAVEL_PERCENT}%`,
+                        `${DIALOGUE_HEAD_SHAKE_TRAVEL_PERCENT}%`,
+                        `-${DIALOGUE_HEAD_SHAKE_TRAVEL_PERCENT * 0.75}%`,
+                        '0%',
+                    ],
+                },
+                transition: { duration: DIALOGUE_HEAD_SHAKE_DURATION, ease: 'easeInOut' },
             };
 
         default:

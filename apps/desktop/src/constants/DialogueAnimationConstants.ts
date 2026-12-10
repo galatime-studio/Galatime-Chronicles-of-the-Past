@@ -75,6 +75,12 @@ export const DIALOGUE_NOD_DURATION = 0.4;
 /** How far the sprite dips at the bottom of a nod, as a percentage of its height. */
 export const DIALOGUE_NOD_DROP_PERCENT = 1.4;
 
+/** How long a single head shake takes. */
+export const DIALOGUE_HEAD_SHAKE_DURATION = 0.5;
+
+/** How far the sprite travels to each side of a head shake, as a percentage. */
+export const DIALOGUE_HEAD_SHAKE_TRAVEL_PERCENT = 1.6;
+
 /** How long the whole choice list takes to arrive. */
 export const DIALOGUE_CHOICE_ENTER_DURATION = 0.25;
 
