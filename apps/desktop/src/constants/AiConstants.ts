@@ -413,3 +413,24 @@ export const AI_SUPPORT_SATURATION_PENALTY = 0.6;
 
 /** The lowest multiplier a saturated support window can reach. */
 export const AI_SUPPORT_SATURATION_FLOOR = 0.15;
+
+/**
+ * How strongly a wounded teammate raises the `item` weight.
+ *
+ * A potion is not only the actor's own stopgap: the team's healer may be the one
+ * carrying it. The term is deliberately smaller than the actor's own wound and
+ * stays inside the modulation clamps.
+ */
+export const AI_ITEM_ALLY_HURT_WEIGHT = 0.45;
+
+/**
+ * How strongly a fallen teammate raises the `item` weight.
+ *
+ * Items are otherwise a stopgap for the actor's own wounds (`1 + 0.8 * ownHp`).
+ * A team on its feet with an ally down still has a reason to open the bag, and
+ * the revive item needs that weight to compete with an ordinary attack. The
+ * factor stays bounded by the modulation clamps and only raises the item
+ * preference; the item consideration itself decides whether a particular item
+ * is worth the turn.
+ */
+export const AI_ITEM_FALLEN_ALLY_WEIGHT = 1.1;

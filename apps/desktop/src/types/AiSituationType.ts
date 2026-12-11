@@ -177,6 +177,8 @@ export interface AiSituationPressure {
     enemyStamina: number;
     /** Living enemies minus living allies, normalised by the ally count. */
     outnumbered: number;
+    /** Share of the actor's side currently defeated, `0` none .. `1` all but the actor. */
+    fallenShare: number;
 }
 
 /**

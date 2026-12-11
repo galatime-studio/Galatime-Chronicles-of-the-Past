@@ -18,6 +18,8 @@
 import {
     AI_FUTURE_REFERENCE_ROUNDS,
     AI_HEAL_SELF_PANIC_SCALE,
+    AI_ITEM_ALLY_HURT_WEIGHT,
+    AI_ITEM_FALLEN_ALLY_WEIGHT,
     AI_MODULATION_MAX,
     AI_MODULATION_MIN,
     AI_MODULATION_NOTE_THRESHOLD,
@@ -80,6 +82,7 @@ function buildFactors(situation: AiSituation): Record<AiConsiderationId, number>
     const allyHp = clamp(pressure.allyHp, 0, 1);
     const threat = clamp(pressure.threat, 0, 1);
     const outnumbered = clamp(pressure.outnumbered, 0, 1);
+    const fallenShare = clamp(pressure.fallenShare, 0, 1);
 
     /** Own pools, weighted toward the actor: it is the one that has to act. */
     const resource = clamp(
@@ -141,7 +144,10 @@ function buildFactors(situation: AiSituation): Record<AiConsiderationId, number>
         resource_share: (1 + 0.8 * clamp(Math.max(pressure.allyMana, pressure.allyStamina), 0, 1))
             * (1 + 0.3 * support),
 
-        // A potion is a stopgap: it matters most when the actor is nearly out.
-        item: 1 + 0.8 * ownHp,
+        // A potion is a stopgap for the actor's own wounds and for a wounded
+        // teammate. A fallen teammate is the team's problem, and the revive item
+        // has to stay in the running even while the actor is untouched.
+        item: (1 + 0.8 * ownHp + AI_ITEM_ALLY_HURT_WEIGHT * allyHp)
+            * (1 + AI_ITEM_FALLEN_ALLY_WEIGHT * fallenShare),
     };
 }

@@ -473,6 +473,7 @@ function buildPressure(
     const livingAllies = allies.filter((unit) => unit.isAlive);
     const livingEnemies = enemies.filter((unit) => unit.isAlive);
     const actorUnit = livingAllies.find((unit) => unit.isActor);
+    const fallen = allies.filter((unit) => !unit.isAlive).length;
 
     return {
         ownHp: actorUnit ? 1 - actorUnit.hpFraction : 1,
@@ -490,6 +491,7 @@ function buildPressure(
             0,
             1,
         ),
+        fallenShare: allies.length > 0 ? fallen / allies.length : 0,
     };
 }
 
