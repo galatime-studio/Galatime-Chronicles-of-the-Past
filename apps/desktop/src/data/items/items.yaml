@@ -242,6 +242,21 @@ items:
     consumed_on_use: true
     max_stack: 99
 
+  - id: phoenix_feather
+    name: Phoenix Feather
+    description: Brings one fallen ally back with 50% of their maximum HP.
+    category: consumable
+    rarity: epic
+    price: 18
+    target: dead_ally
+    effects:
+      - type: revive
+        amount_percent: 50
+    usable_in_combat: true
+    usable_outside_combat: false
+    consumed_on_use: true
+    max_stack: 99
+
   - id: arrow
     name: Arrow
     description: A plain wooden arrow

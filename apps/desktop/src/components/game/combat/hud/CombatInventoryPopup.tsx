@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import type { CombatUnit } from '@/types/CombatType';
+import type { CombatLine, CombatUnit } from '@/types/CombatType';
 import type { CombatInventoryEntry, CombatWeaponEntry } from '@/controllers/combatController';
 import type { ItemDefinition, ItemEffect, ItemResourceId } from '@/types/InventoryType';
 import { getItemDefinition } from '@/services/inventory/itemService';
@@ -42,6 +42,9 @@ import { useControlListener } from '@/context/GameContext';
 
 /** Beads drawn by the durability meter. Display only: the meter is never dragged. */
 const DURABILITY_BEADS = 10;
+
+/** Stand-in portrait for a fallen ally whose sprite the caller cannot resolve. */
+const UNKNOWN_ENTITY_IMAGE = '/images/ui/misc/unknown.png';
 
 /** Colour of a durability meter bead, by remaining fraction. */
 function durabilityTone(percent: number): string {
@@ -312,6 +315,105 @@ function effectRow(effect: ItemEffect, t: TFunction): DetailRow {
     }
 }
 
+/** One fallen ally the revive picker can call back. */
+export interface CombatFallenAlly {
+    id: string;
+    name: string;
+    line: CombatLine;
+    spriteUrl?: string;
+}
+
+interface FallenAllyPickerProps {
+    /** The revive item that opened the picker. */
+    entry: CombatInventoryEntry;
+    allies: readonly CombatFallenAlly[];
+    /** Max-HP percentage the revive restores; 0 when the item authors none. */
+    percent: number;
+    onPick: (unitId: string) => void;
+    onCancel: () => void;
+}
+
+/**
+ * The revive item's target step, drawn in the bag instead of on the board.
+ *
+ * A fallen unit leaves the board (and sinks out of it), so a corpse cannot be
+ * clicked there. This view takes over the bag's body instead: one row per ally
+ * the item can bring back, wearing the same ghost-bracket language as its tiles.
+ */
+function FallenAllyPicker({ entry, allies, percent, onPick, onCancel }: FallenAllyPickerProps) {
+    const { t } = useTranslation('combat');
+
+    return (
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <div className="flex shrink-0 items-center gap-3">
+                <span className="text-2xs uppercase tracking-[0.2em] text-white">
+                    {t('combat.inventory.reviveTitle')}
+                </span>
+                <span className="flex-1 border-t-game border-galatime-line" />
+                <span className="shrink-0 text-2xs tabular-nums tracking-[0.1em] text-galatime-accent">
+                    +{percent}%
+                </span>
+            </div>
+
+            <p className="shrink-0 text-xs leading-6 text-white/90">
+                {t('combat.inventory.reviveIntro', { item: entry.name, percent })}
+            </p>
+
+            {allies.length === 0 ? (
+                <p className="border-game border-galatime-line bg-black/20 px-4 py-3 text-xs leading-6 text-galatime-inkMuted">
+                    {t('combat.inventory.reviveEmpty')}
+                </p>
+            ) : (
+                <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto sm:grid-cols-2">
+                    {allies.map((ally, index) => (
+                        <CommonButton
+                            key={ally.id}
+                            variant="ghost"
+                            autoFocus={index === 0}
+                            aria-label={t('combat.inventory.reviveActionFor', { name: ally.name })}
+                            onPress={() => onPick(ally.id)}
+                            className="common-button-anchor h-20 w-full p-0"
+                        >
+                            <span className="flex h-full w-full items-center gap-3 px-3">
+                                <span className="flex h-14 w-14 shrink-0 items-center justify-center border-game border-galatime-line bg-black/20">
+                                    <CommonImage
+                                        src={ally.spriteUrl || UNKNOWN_ENTITY_IMAGE}
+                                        alt=""
+                                        fallbackSrc={UNKNOWN_ENTITY_IMAGE}
+                                        className="h-12 w-12"
+                                    />
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                                    <span className="max-w-full truncate text-sm tracking-[0.06em]">
+                                        {ally.name}
+                                    </span>
+                                    <span className="text-2xs uppercase tracking-[0.16em] opacity-70">
+                                        {t(`combat.inventory.lane.${ally.line}`)}
+                                    </span>
+                                </span>
+                                <span className="shrink-0 text-2xs uppercase tracking-[0.14em] opacity-80">
+                                    {t('combat.inventory.reviveAction')}
+                                </span>
+                            </span>
+                        </CommonButton>
+                    ))}
+                </div>
+            )}
+
+            <div className="mt-auto flex shrink-0 justify-end pt-2">
+                <CommonButton
+                    variant="ghost"
+                    size="lg"
+                    onPress={onCancel}
+                    className="h-9 min-w-40"
+                >
+                    {t('combat.inventory.reviveBack')}
+                </CommonButton>
+            </div>
+        </div>
+    );
+}
+
 export interface CombatInventoryPopupProps {
     /** The unit whose bag is open. */
     unit: CombatUnit;
@@ -323,6 +425,16 @@ export interface CombatInventoryPopupProps {
     coins?: number;
     /** An item was picked: the caller submits it or starts its target picker. */
     onUseItem: (entry: CombatInventoryEntry) => void;
+    /** A revive item was picked: the caller opens its fallen-ally picker. */
+    onBeginRevive: (entry: CombatInventoryEntry) => void;
+    /** The revive picker is open for this item; `null` shows the bag. */
+    reviveEntry: CombatInventoryEntry | null;
+    /** Every ally the open revive item may call back. */
+    fallenAllies: readonly CombatFallenAlly[];
+    /** A fallen ally was picked: the caller submits the revive at that unit. */
+    onPickReviveTarget: (entry: CombatInventoryEntry, unitId: string) => void;
+    /** The picker backs out to the bag. */
+    onCancelRevive: () => void;
     /** A weapon was picked: the caller swaps it into hand. */
     onEquipWeapon: (entry: CombatWeaponEntry) => void;
     /** The weapon in hand is put away; the caller leaves the unit bare-handed. */
@@ -347,6 +459,11 @@ export function CombatInventoryPopup({
     weapons,
     coins,
     onUseItem,
+    onBeginRevive,
+    reviveEntry,
+    fallenAllies,
+    onPickReviveTarget,
+    onCancelRevive,
     onEquipWeapon,
     onUnequipWeapon,
     onDropItem,
@@ -417,8 +534,12 @@ export function CombatInventoryPopup({
         : selectedWeapon?.description || '';
 
     // The primary verb: potions are drunk, other items used, weapons drawn or put away.
+    // A revive consumable is used, not drunk, even though it shares the potion page.
+    const isReviveTarget = selectedEntry?.kind === 'item'
+        && selectedEntry.item.target === 'dead_ally';
     const isPotion = selectedEntry?.kind === 'item'
-        && selectedEntry.definition?.category === 'consumable';
+        && selectedEntry.definition?.category === 'consumable'
+        && !isReviveTarget;
     const primaryLabel = !selectedEntry
         ? ''
         : selectedEntry.kind === 'weapon'
@@ -429,8 +550,22 @@ export function CombatInventoryPopup({
                 ? t('combat.inventory.drink')
                 : t('combat.inventory.use');
     const primaryDisabled = !selectedEntry
-        || (selectedEntry.kind === 'item' && !selectedEntry.item.usable)
+        || (selectedEntry.kind === 'item' && (
+            !selectedEntry.item.usable
+            || (selectedEntry.item.target === 'dead_ally' && selectedEntry.item.targetIds.length === 0)
+        ))
         || (selectedEntry.kind === 'weapon' && !selectedEntry.weapon.usable);
+
+    // A revive item has no single percentage: the effect is authored per item, so
+    // read it for the picker's heading. Missing effects read as 0 rather than a lie.
+    const revivePercent = useMemo(() => {
+        if (!reviveEntry) return 0;
+        const definition = getItemDefinition(reviveEntry.itemId);
+        const effect = definition?.effects.find(
+            (candidate): candidate is Extract<ItemEffect, { type: 'revive' }> => candidate.type === 'revive',
+        );
+        return effect?.amountPercent ?? 0;
+    }, [reviveEntry]);
     // The primary verb is "Unequip" only for the weapon in hand. That button is held
     // in its active (solid lavender) look so the equipped state reads without hovering.
     const primaryIsUnequip = selectedWeapon?.equipped ?? false;
@@ -441,8 +576,14 @@ export function CombatInventoryPopup({
     };
 
     const handlePrimary = () => {
-        if (!selectedEntry) return;
+        if (!selectedEntry || reviveEntry) return;
         if (selectedEntry.kind === 'item') {
+            // A dead-ally item cannot be aimed at the board (fallen units leave it),
+            // so it swaps the bag's body for its own fallen-ally picker.
+            if (selectedEntry.item.target === 'dead_ally') {
+                onBeginRevive(selectedEntry.item);
+                return;
+            }
             onUseItem(selectedEntry.item);
             return;
         }
@@ -481,7 +622,7 @@ export function CombatInventoryPopup({
     const useItemHeld = useControlHeld('useItem');
     useControlListener({
         useItem: () => {
-            if (!primaryDisabled) handlePrimary();
+            if (!primaryDisabled && !reviveEntry) handlePrimary();
         },
     }, { mutedByModal: true });
 
@@ -565,6 +706,15 @@ export function CombatInventoryPopup({
 
                     <div className="my-4 shrink-0 border-t-game border-galatime-line" />
 
+                    {reviveEntry ? (
+                        <FallenAllyPicker
+                            entry={reviveEntry}
+                            allies={fallenAllies}
+                            percent={revivePercent}
+                            onPick={(unitId) => onPickReviveTarget(reviveEntry, unitId)}
+                            onCancel={onCancelRevive}
+                        />
+                    ) : (
                     <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.65fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:overflow-hidden">
                         {/* Pages: an island of icon-only tabs down the left, as tall as the row. */}
                         <nav
@@ -722,6 +872,14 @@ export function CombatInventoryPopup({
                                         </p>
                                     )}
 
+                                    {selectedEntry.kind === 'item'
+                                        && selectedEntry.item.target === 'dead_ally'
+                                        && selectedEntry.item.targetIds.length === 0 && (
+                                            <p className="text-2xs leading-5 tracking-[0.06em] text-galatime-inkMuted">
+                                                {t('combat.inventory.reviveEmpty')}
+                                            </p>
+                                        )}
+
                                     {selectedWeapon && (
                                         <div className="flex items-center gap-3">
                                             <span className="shrink-0 text-2xs uppercase tracking-[0.14em] text-galatime-inkFaint">
@@ -788,6 +946,7 @@ export function CombatInventoryPopup({
                             ) : null}
                         </aside>
                     </div>
+                    )}
                 </div>
             </motion.div>
 

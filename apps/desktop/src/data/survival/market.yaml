@@ -62,6 +62,9 @@ items:
   - id: team_elixir
     importance: epic
     price: 14
+  - id: phoenix_feather
+    importance: epic
+    price: 18
 
 packs:
   - id: recruit

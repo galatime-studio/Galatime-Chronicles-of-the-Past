@@ -55,7 +55,7 @@ import { useGame, useControlListener } from '../../../context/GameContext';
 import type { ControlId } from '../../../constants/ControlConstants';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { resolveCombatControlAction } from '../../../utils/combatHotkeys';
-import { CombatInventoryPopup } from './hud/CombatInventoryPopup';
+import { CombatInventoryPopup, type CombatFallenAlly } from './hud/CombatInventoryPopup';
 import { buildArenaSequence, type ArenaSequence } from './battle/combatArenaSequence';
 import { CombatBattle } from './battle/CombatBattle';
 import { outcomeForPlayer, selectTurnUnit, toAttackCards } from './battle/combatBattleView';
@@ -188,6 +188,8 @@ export function CombatEncounter({
     const [helpOpen, setHelpOpen] = useState(false);
     /** An item chosen from the inventory that still needs a target on the board. */
     const [pendingItem, setPendingItem] = useState<{ itemId: string; name: string; targetIds: string[] } | null>(null);
+    /** A revive item picked in the bag: its fallen-ally picker takes over the body. */
+    const [pendingRevive, setPendingRevive] = useState<CombatInventoryEntry | null>(null);
     const [pendingFate, setPendingFate] = useState<{ actionId: string; name: string } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     /**
@@ -218,6 +220,28 @@ export function CombatEncounter({
     const busy = sequence !== null;
     const turnUnit = state ? selectTurnUnit(state) : null;
     const playerTurn = !busy && turnUnit?.isPlayerControlled === true;
+
+    /**
+     * Every ally the open revive item may call back, carrying the same sprite
+     * the board would draw for them. The bag lists them because a fallen unit
+     * leaves the board — there is no corpse left there to click.
+     */
+    const fallenAllies = useMemo<CombatFallenAlly[]>(() => {
+        if (!state || !pendingRevive) return [];
+
+        const unitsById = new Map(state.units.map((unit) => [unit.id, unit]));
+        return pendingRevive.targetIds.flatMap((unitId) => {
+            const unit = unitsById.get(unitId);
+            if (!unit) return [];
+
+            return [{
+                id: unit.id,
+                name: unit.name,
+                line: unit.line,
+                spriteUrl: resolveSpriteUrl?.(unit, unit.side === leftSide ? 'left' : 'right')?.url,
+            }];
+        });
+    }, [state, pendingRevive, resolveSpriteUrl, leftSide]);
 
     /** The player's actions, with usability and legal targets, for the HUD. */
     const previews = useMemo(() => {
@@ -254,6 +278,7 @@ export function CombatEncounter({
         setState(null);
         setPending(null);
         setPendingItem(null);
+        setPendingRevive(null);
         setInventoryChoices(null);
         setNotice(null);
         setFailed(false);
@@ -337,6 +362,7 @@ export function CombatEncounter({
         setNotice(null);
         setPending(null);
         setPendingItem(null);
+        setPendingRevive(null);
         setInventoryChoices(null);
 
         const arena = animate
@@ -440,7 +466,7 @@ export function CombatEncounter({
         }
 
         // Same for an item whose target is being picked on the board.
-        if (pendingItem) return;
+        if (pendingItem || pendingRevive) return;
 
         setPendingFate(null);
 
@@ -482,7 +508,7 @@ export function CombatEncounter({
         }
 
         setPending(preview ?? null);
-    }, [pending, pendingItem, previews, submit, inventoryPicker, state, turnUnit, sequence]);
+    }, [pending, pendingItem, pendingRevive, previews, submit, inventoryPicker, state, turnUnit, sequence]);
 
     /**
      * Keyboard shorthand for the HUD cards.
@@ -498,7 +524,11 @@ export function CombatEncounter({
         if (pendingFate) return;
         // The bag is a surface of its own: its key closes it, the other keys wait.
         if (inventoryChoices) {
-            if (controlId === 'inventory') setInventoryChoices(null);
+            if (controlId === 'inventory') {
+                setPendingRevive(null);
+                setHelpOpen(false);
+                setInventoryChoices(null);
+            }
             return;
         }
 
@@ -522,8 +552,18 @@ export function CombatEncounter({
     /**
      * An item was chosen: submit it, or hide the inventory while the player picks
      * its target on the board. Cancelling that target brings the inventory back.
+     *
+     * A revive skips the board: fallen units are already gone from it, so the bag
+     * itself becomes the picker and lists the allies the item may call back.
      */
     const handleInventoryChoice = useCallback((entry: CombatInventoryEntry) => {
+        if (entry.target === 'dead_ally') {
+            if (entry.targetIds.length === 0) return;
+            setPendingItem(null);
+            setPendingRevive(entry);
+            return;
+        }
+
         if (entry.targetIds.length === 0) {
             setInventoryChoices(null);
             submit({ actionId: 'inventory', itemId: entry.itemId });
@@ -531,6 +571,16 @@ export function CombatEncounter({
         }
 
         setPendingItem({ itemId: entry.itemId, name: entry.name, targetIds: entry.targetIds });
+    }, [submit]);
+
+    /** A fallen ally was picked: spend the revive on them and put the bag away. */
+    const handleReviveTarget = useCallback((entry: CombatInventoryEntry, unitId: string) => {
+        if (!entry.targetIds.includes(unitId)) return;
+
+        setPendingRevive(null);
+        setHelpOpen(false);
+        setInventoryChoices(null);
+        submit({ actionId: 'inventory', itemId: entry.itemId, targetId: unitId });
     }, [submit]);
 
     /**
@@ -632,17 +682,23 @@ export function CombatEncounter({
         refreshInventoryChoices(next.sessionId, turnUnit.id);
     }, [state, sequence, pending, pendingItem, turnUnit, refreshInventoryChoices]);
 
-    /** Closing the bag also drops any help layer still stacked over it. */
+    /** Closing the bag also drops any help layer or revive picker still stacked over it. */
     const closeInventory = useCallback(() => {
         setHelpOpen(false);
+        setPendingRevive(null);
         setInventoryChoices(null);
     }, []);
 
     /**
      * Backs out of the current choice: a pending target goes first, then the
-     * inventory itself. Cancelling an item target brings the inventory back.
+     * inventory itself. Cancelling an item target brings the inventory back, and
+     * backing out of the revive picker likewise returns to the bag.
      */
     const cancelSelection = useCallback(() => {
+        if (pendingRevive) {
+            setPendingRevive(null);
+            return;
+        }
         if (pending || pendingItem || pendingFate) {
             setPending(null);
             setPendingItem(null);
@@ -650,7 +706,7 @@ export function CombatEncounter({
             return;
         }
         setInventoryChoices(null);
-    }, [pending, pendingItem, pendingFate]);
+    }, [pending, pendingItem, pendingRevive, pendingFate]);
 
     /**
      * Escape cancels the selection in progress, the same as the ESC button.
@@ -660,7 +716,7 @@ export function CombatEncounter({
      * only gets Escape once nothing here is left to cancel.
      */
     useEffect(() => {
-        if (helpOpen || (!pending && !pendingItem && !pendingFate && !inventoryChoices)) return undefined;
+        if (helpOpen || (!pending && !pendingItem && !pendingRevive && !pendingFate && !inventoryChoices)) return undefined;
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
@@ -674,7 +730,7 @@ export function CombatEncounter({
 
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
-    }, [helpOpen, pending, pendingItem, pendingFate, inventoryChoices, cancelSelection, isModalLayerOpen]);
+    }, [helpOpen, pending, pendingItem, pendingRevive, pendingFate, inventoryChoices, cancelSelection, isModalLayerOpen]);
 
     /** A sprite was clicked: it is a target only while one is being chosen. */
     const handleEntitySelect = useCallback((unitId: string) => {
@@ -764,7 +820,9 @@ export function CombatEncounter({
                 </div>
             )}
             {/* The inventory popup: centred over the board. A targeted item hides
-                it while the board picks the target; cancelling brings it back. */}
+                it while the board picks the target; cancelling brings it back.
+                A revive item keeps the bag and turns its body into the fallen-
+                ally picker, because defeat already took those units off the board. */}
             <AnimatePresence>
                 {inventoryChoices && turnUnit && !pendingItem && (
                     <CombatInventoryPopup
@@ -774,6 +832,11 @@ export function CombatEncounter({
                         weapons={weaponChoices}
                         coins={coins}
                         onUseItem={handleInventoryChoice}
+                        onBeginRevive={handleInventoryChoice}
+                        reviveEntry={pendingRevive}
+                        fallenAllies={fallenAllies}
+                        onPickReviveTarget={handleReviveTarget}
+                        onCancelRevive={() => setPendingRevive(null)}
                         onEquipWeapon={handleWeaponChoice}
                         onUnequipWeapon={handleWeaponUnequip}
                         onDropItem={handleItemDrop}
