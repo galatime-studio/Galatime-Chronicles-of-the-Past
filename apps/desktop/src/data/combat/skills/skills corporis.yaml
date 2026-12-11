@@ -277,7 +277,8 @@ skills:
       - effect_id: guard
         status_effect: Guarded
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 6, magical_defense: 2 }
 
@@ -313,7 +314,8 @@ skills:
       - effect_id: iron_guard
         status_effect: Iron Guard
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 10, magical_defense: 6 }
 
@@ -374,7 +376,8 @@ skills:
       - effect_id: adamant_guard
         status_effect: Adamant Guard
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 18, magical_defense: 12 }
 
@@ -417,7 +420,8 @@ skills:
       - effect_id: steady_breath_acc
         status_effect: Steady Breath
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { accuracy: 5 }
 
@@ -435,7 +439,8 @@ skills:
       - effect_id: rage
         status_effect: Rage
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_attack: 6, magical_attack: 2 }
 
@@ -459,7 +464,8 @@ skills:
       - effect_id: deep_breath_acc
         status_effect: Deep Breath
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { accuracy: 10 }
 
@@ -477,7 +483,8 @@ skills:
       - effect_id: battle_fury
         status_effect: Battle Fury
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_attack: 10, magical_attack: 8 }
 
@@ -513,7 +520,8 @@ skills:
       - effect_id: footwork
         status_effect: Footwork
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { speed: 4, evasion: 5 }
 
@@ -549,7 +557,8 @@ skills:
       - effect_id: adrenaline
         status_effect: Adrenaline
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { evasion: 15 }
         cost_multiplier: { mana: 0.5, stamina: 0.5 }

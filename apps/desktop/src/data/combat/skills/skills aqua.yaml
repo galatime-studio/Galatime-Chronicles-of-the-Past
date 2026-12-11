@@ -394,7 +394,7 @@ skills:
     targeting: any_one
     kind: control
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
@@ -446,14 +446,15 @@ skills:
     targeting: both_teams
     kind: control
     costs:
-      mana: 25
+      mana: 13
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: fog_effect
         status_effect: Fog
         apply_to: both_teams
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: neutral
         buff:
           evasion: 20
@@ -488,14 +489,15 @@ skills:
     targeting: allies_all
     kind: control
     costs:
-      mana: 22
+      mana: 11
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: dew_shroud_effect
         status_effect: Dew Shroud
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           evasion: 15
         debuff:
@@ -614,7 +616,7 @@ skills:
     targeting: any_one
     kind: heal
     costs:
-      mana: 25
+      mana: 13
       stamina: 0
       cooldown: 1
     effects:
@@ -706,14 +708,15 @@ skills:
     targeting: any_one
     kind: control
     costs:
-      mana: 12
+      mana: 6
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: tidal_pull_debuff_effect
         status_effect: Tides
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         debuff:
           accuracy: 10
         polarity: negative
@@ -775,7 +778,7 @@ skills:
         turns: 3
         polarity: positive
         regen_per_turn_percent:
-          hp: 10
+          hp: 12
         upgrade_vs_status:
           status: Wet
           extra_regen_per_turn_percent:
@@ -806,7 +809,7 @@ skills:
           count: 1
           polarity: negative
         regen_per_turn_percent:
-          hp: 7
+          hp: 9
       - effect_id: deluge_of_purity_wet_effect
         status_effect: Wet
         apply_to: allies_all
@@ -1650,14 +1653,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: frost_effect
         status_effect: Frost
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         resource_regen_percent_of_max:
           mana: 15
@@ -1677,14 +1681,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 14
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: hoarfrost_aegis_effect
         status_effect: Hoarfrost Aegis
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         counter_chance: 0.15
         buff:
@@ -1731,14 +1736,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: deep_freeze_effect
         status_effect: Deep Freeze
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 8
@@ -1785,14 +1791,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 12
+      mana: 6
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: frostbite_effect
         status_effect: Frostbite
         apply_to: target
-        turns: 5
+        turns: 7
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 12

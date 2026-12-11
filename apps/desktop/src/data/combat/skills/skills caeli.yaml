@@ -215,14 +215,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 5
+      mana: 3
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: tailwind_effect
         status_effect: Tailwind
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 12
@@ -247,14 +248,15 @@ skills:
     targeting: self
     kind: utility
     costs:
-      mana: 9
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: cloudstep_effect
         status_effect: Cloudstep
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 14
@@ -273,14 +275,15 @@ skills:
     targeting: self
     kind: utility
     costs:
-      mana: 5
+      mana: 3
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: updraft_effect
         status_effect: Updraft
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           evasion: 8
@@ -323,14 +326,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: zephyr_veil_effect
         status_effect: Zephyr Veil
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 8
@@ -354,21 +358,23 @@ skills:
     targeting: both_teams
     kind: buff
     costs:
-      mana: 14
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: slipstream_effect
         status_effect: Slipstream
         apply_to: allies_all
-        turns: 1
+        turns: 3
+        duration_unit: round
         polarity: positive
         buff:
           speed: 14
       - effect_id: slipstream_headwind_effect
         status_effect: Headwind
         apply_to: enemies_all
-        turns: 1
+        turns: 3
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 6
@@ -386,14 +392,15 @@ skills:
     targeting: self
     kind: buff
     costs:
-      mana: 20
+      mana: 10
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: eye_of_the_storm_effect
         status_effect: Eye of the Storm
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           speed: 18
@@ -413,14 +420,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 4
+      mana: 2
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: gust_effect
         status_effect: Swept
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 10
@@ -442,14 +450,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 4
+      mana: 2
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: pressure_edge_effect
         status_effect: Uneven Pressure
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff:
           accuracy: 15
@@ -467,14 +476,15 @@ skills:
     targeting: enemies_all
     kind: debuff
     costs:
-      mana: 8
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: squall_effect
         status_effect: Squall
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff:
           accuracy: 12
@@ -492,7 +502,7 @@ skills:
     targeting: any_one
     kind: control
     costs:
-      mana: 7
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
@@ -506,7 +516,8 @@ skills:
       - effect_id: galeforce_shove_effect
         status_effect: Gale Stance
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 12
@@ -533,21 +544,23 @@ skills:
     targeting: enemies_all
     kind: debuff
     costs:
-      mana: 12
+      mana: 6
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: crosswind_effect
         status_effect: Crosswind
         apply_to: enemies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           accuracy: 12
       - effect_id: crosswind_rear_effect
         status_effect: Beating Winds
         apply_to: enemies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           accuracy: 8
@@ -567,7 +580,7 @@ skills:
     targeting: any_one
     kind: control
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
@@ -581,7 +594,8 @@ skills:
       - effect_id: uproot_sway_effect
         status_effect: Swaying
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 12
@@ -602,7 +616,7 @@ skills:
     targeting: enemies_all
     kind: control
     costs:
-      mana: 18
+      mana: 9
       stamina: 0
       cooldown: 0
     effects:
@@ -625,7 +639,8 @@ skills:
       - effect_id: windfunnel_scuttle_effect
         status_effect: Scattered
         apply_to: enemies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 12
@@ -1010,14 +1025,15 @@ skills:
     targeting: any_one
     kind: utility
     costs:
-      mana: 6
+      mana: 3
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: sky_lift_brace_effect
         status_effect: Updraft
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           evasion: 8
@@ -1097,14 +1113,15 @@ skills:
     targeting: allies_all
     kind: buff
     costs:
-      mana: 18
+      mana: 9
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: gale_resonance_effect
         status_effect: Gale Resonance
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           speed: 10
@@ -1176,14 +1193,15 @@ skills:
     targeting: enemies_all
     kind: debuff
     costs:
-      mana: 16
+      mana: 8
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: pressure_crush_effect
         status_effect: Pressured
         apply_to: enemies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 8

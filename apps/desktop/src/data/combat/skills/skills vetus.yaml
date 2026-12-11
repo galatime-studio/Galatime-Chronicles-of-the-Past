@@ -512,7 +512,7 @@ skills:
       experience_points: 1
     targeting: self
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       hp: 5
       cooldown: 0
@@ -520,7 +520,8 @@ skills:
       - effect_id: oath_of_life_buff
         status_effect: Oath of Life
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           magical_attack: 4

@@ -422,12 +422,13 @@ skills:
     learning_requirements: { required_attack_ids: [shrapnel_storm] }
     learning_cost: { experience_points: 4 }
     targeting: self
-    costs: { mana: 11, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: precision_burst
         status_effect: Precision Burst
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { accuracy: 15 }
 
@@ -440,12 +441,13 @@ skills:
     learning_requirements: { required_attack_ids: [burst] }
     learning_cost: { experience_points: 1 }
     targeting: self
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: overcharge
         status_effect: Overcharged
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { magical_attack: 20 }
         self_upkeep: { hp: 8 }
@@ -459,12 +461,13 @@ skills:
     learning_requirements: { required_attack_ids: [overcharge] }
     learning_cost: { experience_points: 3 }
     targeting: self
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: adrenal_surge
         status_effect: Adrenal Surge
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { magical_attack: 12, speed: 10 }
         self_upkeep: { hp: 5 }
@@ -478,12 +481,13 @@ skills:
     learning_requirements: { required_attack_ids: [overcharge] }
     learning_cost: { experience_points: 3 }
     targeting: self
-    costs: { mana: 16, stamina: 0, cooldown: 0 }
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: recoil_guard
         status_effect: Recoil Guard
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 12 }
         self_upkeep: { hp: 4 }
@@ -498,12 +502,13 @@ skills:
     learning_requirements: { required_attack_ids: [adrenal_surge, recoil_guard] }
     learning_cost: { experience_points: 6 }
     targeting: self
-    costs: { mana: 16, stamina: 0, cooldown: 0 }
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: volatile_core
         status_effect: Volatile Core
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { magical_attack: 20, speed: 12, physical_defense: 10 }
         self_upkeep: { hp: 10 }
@@ -781,12 +786,13 @@ skills:
     learning_requirements: { required_attack_ids: [shock] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: numbing_current
         status_effect: Numbed
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { speed: 12, accuracy: 10 }
       - effect_id: numbing_steal
@@ -883,12 +889,13 @@ skills:
     learning_requirements: { required_attack_ids: [static_field] }
     learning_cost: { experience_points: 3 }
     targeting: self
-    costs: { mana: 20, stamina: 0, cooldown: 0 }
+    costs: { mana: 10, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: conductive_skin
         status_effect: Conductive Skin
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 10 }
         reflect: { power: 16, chance: 1, consume: false }
@@ -903,12 +910,13 @@ skills:
     learning_requirements: { required_attack_ids: [conductive_skin] }
     learning_cost: { experience_points: 4 }
     targeting: self
-    costs: { mana: 15, stamina: 0, cooldown: 0 }
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: capacitor
         status_effect: Capacitor
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { magical_defense: 12, magical_attack: 8 }
         regen_per_turn: { mana: 6 }
@@ -961,12 +969,13 @@ skills:
     learning_requirements: { required_attack_ids: [grounding] }
     learning_cost: { experience_points: 4 }
     targeting: allies_all
-    costs: { mana: 14, stamina: 0, cooldown: 0 }
+    costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: insulating_aura
         status_effect: Insulated
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 8, magical_defense: 8 }
 

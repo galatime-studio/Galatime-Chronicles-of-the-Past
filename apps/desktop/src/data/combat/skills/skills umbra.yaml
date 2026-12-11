@@ -10,14 +10,15 @@ skills:
       required_attack_ids: []
     targeting: self
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: night_effect
         status_effect: Night
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         buff:
           evasion: 6
         polarity: positive
@@ -215,14 +216,15 @@ skills:
         - night
     targeting: self
     costs:
-      mana: 8
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: shadow_step_effect
         status_effect: Shadow Step
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           evasion: 12
         polarity: positive
@@ -238,14 +240,15 @@ skills:
         - shadow_step
     targeting: self
     costs:
-      mana: 11
+      mana: 6
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: veil_walk_effect
         status_effect: Veil Walk
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           evasion: 8
           accuracy: 20
@@ -262,21 +265,23 @@ skills:
         - night
     targeting: any_one
     costs:
-      mana: 9
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: darkness_shroud_effect
         status_effect: Darkness Shroud
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           evasion: 12
         polarity: positive
       - effect_id: darkness_shroud_effect_2
         status_effect: Darkness Shroud
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         debuff:
           accuracy: 10
         polarity: negative
@@ -292,21 +297,23 @@ skills:
         - darkness_shroud
     targeting: self
     costs:
-      mana: 15
+      mana: 8
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: night_veil_effect
         status_effect: Night Veil
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           evasion: 12
         polarity: positive
       - effect_id: night_veil_effect_2
         status_effect: Night Veil
         apply_to: enemies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         debuff:
           accuracy: 10
         polarity: negative
@@ -323,14 +330,15 @@ skills:
         - night_veil
     targeting: self
     costs:
-      mana: 20
+      mana: 10
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: unseen_effect
         status_effect: Unseen
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           evasion: 25
           accuracy: 20
@@ -348,14 +356,15 @@ skills:
     targeting: any_one
     flee_below_hp: 0.3
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: fear_effect
         status_effect: Panicked
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           speed: 12
           accuracy: 12
@@ -373,14 +382,15 @@ skills:
     targeting: enemies_all
     flee_below_hp: 0.3
     costs:
-      mana: 15
+      mana: 8
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: dread_effect
         status_effect: Panicked
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           speed: 10
           accuracy: 10
@@ -398,14 +408,15 @@ skills:
     targeting: any_one
     flee_below_hp: 0.4
     costs:
-      mana: 13
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: wail_effect
         status_effect: Panicked
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           speed: 16
           accuracy: 14
@@ -424,14 +435,15 @@ skills:
     targeting: any_one
     flee_below_hp: 0.5
     costs:
-      mana: 19
+      mana: 10
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: nightmare_effect
         status_effect: Panicked
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           speed: 20
           accuracy: 18
@@ -450,14 +462,15 @@ skills:
     targeting: enemies_all
     flee_below_hp: 0.4
     costs:
-      mana: 24
+      mana: 12
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: mass_terror_effect
         status_effect: Panicked
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           speed: 16
           accuracy: 14
@@ -474,14 +487,15 @@ skills:
         - night
     targeting: self
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: moon_effect
         status_effect: Moon
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           magical_attack: 10
           accuracy: 10
@@ -499,14 +513,15 @@ skills:
         - moon
     targeting: self
     costs:
-      mana: 13
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: keen_focus_effect
         status_effect: Keen Focus
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         locks_target: true
         buff:
           crit_chance: 20
@@ -524,14 +539,15 @@ skills:
         - moon
     targeting: self
     costs:
-      mana: 15
+      mana: 8
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: ruthless_hunt_effect
         status_effect: Ruthless Hunt
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         locks_target: true
         buff:
           crit_chance: 30
@@ -552,14 +568,15 @@ skills:
         - ruthless_hunt
     targeting: self
     costs:
-      mana: 22
+      mana: 11
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: supreme_hunter_effect
         status_effect: Supreme Hunter
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           crit_chance: 40
           magical_attack: 12
@@ -681,14 +698,15 @@ skills:
       required_attack_ids: []
     targeting: any_one
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: darkness_effect
         status_effect: Darkness
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         debuff:
           accuracy: 10
         polarity: negative
@@ -825,14 +843,15 @@ skills:
         - darkness
     targeting: any_one
     costs:
-      mana: 12
+      mana: 6
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: blind_effect
         status_effect: Blinded
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           accuracy: 20
         polarity: negative
@@ -848,14 +867,15 @@ skills:
         - blind
     targeting: enemies_all
     costs:
-      mana: 18
+      mana: 9
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: smother_effect
         status_effect: Blinded
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           accuracy: 10
         polarity: negative
@@ -899,14 +919,15 @@ skills:
         - blind
     targeting: self
     costs:
-      mana: 16
+      mana: 8
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: second_sight_effect
         status_effect: Second Sight
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           accuracy: 15
         status_immunities:
@@ -1149,14 +1170,15 @@ skills:
         - darkness
     targeting: enemies_all
     costs:
-      mana: 30
+      mana: 15
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: total_darkness_effect
         status_effect: Total Darkness
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           accuracy: 30
         confuse: true

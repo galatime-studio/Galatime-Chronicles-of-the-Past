@@ -11,14 +11,15 @@ skills:
     targeting: self
     kind: buff
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: time_effect
         status_effect: Quickened
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 4
@@ -37,14 +38,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 4
+      mana: 2
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: haste_effect
         status_effect: Haste
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 8
@@ -62,14 +64,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 7
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: quickened_pulse_effect
         status_effect: Quickened Pulse
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           speed: 12
@@ -91,14 +94,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: accelerated_rest_effect
         status_effect: Accelerated Rest
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           speed: 14
@@ -122,14 +126,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 4
+      mana: 2
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: slowness_effect
         status_effect: Slowed
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 8
@@ -147,14 +152,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 7
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: dragging_moment_effect
         status_effect: Dragging Moment
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 12
@@ -176,14 +182,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: stolen_rest_effect
         status_effect: Stolen Rest
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 14
@@ -520,14 +527,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 7
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: borrowed_second_effect
         status_effect: Borrowed Second
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           speed: 6
@@ -546,14 +554,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 7
+      mana: 4
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: lagging_step_effect
         status_effect: Lagging Step
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 6
@@ -654,14 +663,15 @@ skills:
     targeting: self
     kind: buff
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: space_effect
         status_effect: Spaced
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff:
           evasion: 8
@@ -959,14 +969,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 6
+      mana: 3
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: gravity_well_effect
         status_effect: Gravity Well
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 6
@@ -985,14 +996,15 @@ skills:
     targeting: any_one
     kind: debuff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: heavy_gravity_effect
         status_effect: Heavy Gravity
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff:
           speed: 10
@@ -1190,7 +1202,7 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 6 }
+        regen_per_turn_percent: { hp: 8 }
         cleanse: 1
 
   - id: rigid_skin
@@ -1206,14 +1218,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 6
+      mana: 3
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: rigid_skin_effect
         status_effect: Rigid Skin
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           physical_defense: 10
@@ -1231,14 +1244,15 @@ skills:
     targeting: any_one
     kind: buff
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: spatial_armor_effect
         status_effect: Spatial Armor
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           physical_defense: 16
@@ -1258,7 +1272,7 @@ skills:
     targeting: any_one
     kind: heal
     costs:
-      mana: 16
+      mana: 8
       stamina: 0
       cooldown: 3
     effects:
@@ -1267,12 +1281,13 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 8 }
+        regen_per_turn_percent: { hp: 10 }
         cleanse: 1
       - effect_id: repair_matrix_armor
         status_effect: Repair Matrix Armor
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff:
           physical_defense: 12

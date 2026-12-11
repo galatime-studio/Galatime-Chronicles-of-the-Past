@@ -8,12 +8,13 @@ skills:
     learning_requirements: { required_attack_ids: [] }
     learning_cost: { experience_points: 1 }
     targeting: any_one
-    costs: { mana: 2, stamina: 0, cooldown: 0 }
+    costs: { mana: 1, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: fire
         status_effect: Inner Flame
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: positive
         buff: { magical_attack: 10 }
 
@@ -442,7 +443,7 @@ skills:
     learning_requirements: { required_attack_ids: [scar] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 8, stamina: 0, cooldown: 1 }
+    costs: { mana: 4, stamina: 0, cooldown: 1 }
     effects:
       - effect_id: searing_mend_heal
         status_effect: Searing Mend
@@ -453,7 +454,8 @@ skills:
       - effect_id: searing_mend_guard
         status_effect: Searing Mend
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 8, magical_defense: 8 }
 
@@ -466,14 +468,15 @@ skills:
     learning_requirements: { required_attack_ids: [searing_mend] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 12, stamina: 0, cooldown: 1 }
+    costs: { mana: 6, stamina: 0, cooldown: 1 }
     consume_stacks:
       - { status: Burn, heal_percent_per_stack: 2 }
     effects:
       - effect_id: ashen_carapace_heal
         status_effect: Ashen Carapace
         apply_to: target
-        turns: 1
+        turns: 3
+        duration_unit: round
         polarity: positive
         heal_percent_of_max: 12
       - effect_id: ashen_carapace_guard
@@ -600,12 +603,13 @@ skills:
     learning_requirements: { required_attack_ids: [] }
     learning_cost: { experience_points: 1 }
     targeting: any_one
-    costs: { mana: 2, stamina: 0, cooldown: 0 }
+    costs: { mana: 1, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: heat
         status_effect: Heat
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: positive
         buff: { magical_defense: 10 }
 
@@ -618,12 +622,13 @@ skills:
     learning_requirements: { required_attack_ids: [heat] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    costs: { mana: 3, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: body_heat
         status_effect: Body Heat
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 8, magical_defense: 8 }
         also_remove_status: [Wet, Freeze]
@@ -637,12 +642,13 @@ skills:
     learning_requirements: { required_attack_ids: [body_heat] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: scalding_aegis
         status_effect: Scalding Aegis
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 12, magical_defense: 12 }
         element_modulation: { aqua: 0.5 }
@@ -657,12 +663,13 @@ skills:
     learning_requirements: { required_attack_ids: [scalding_aegis] }
     learning_cost: { experience_points: 5 }
     targeting: any_one
-    costs: { mana: 12, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: furnace_ward
         status_effect: Furnace Ward
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 16, magical_defense: 16 }
         element_modulation: { aqua: 0.5 }
@@ -698,7 +705,7 @@ skills:
     learning_requirements: { required_attack_ids: [gentle_warmth] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 7, stamina: 0, cooldown: 1 }
+    costs: { mana: 4, stamina: 0, cooldown: 1 }
     effects:
       - effect_id: slow_thaw_heal
         status_effect: Slow Thaw
@@ -711,7 +718,8 @@ skills:
       - effect_id: slow_thaw_speed
         status_effect: Slow Thaw
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { speed: 6 }
 
@@ -724,7 +732,7 @@ skills:
     learning_requirements: { required_attack_ids: [gentle_warmth, body_heat] }
     learning_cost: { experience_points: 4 }
     targeting: allies_all
-    costs: { mana: 12, stamina: 0, cooldown: 1 }
+    costs: { mana: 6, stamina: 0, cooldown: 1 }
     effects:
       - effect_id: hearth_circle_heal
         status_effect: Hearth Circle
@@ -737,7 +745,8 @@ skills:
       - effect_id: hearth_circle_guard
         status_effect: Hearth Circle
         apply_to: allies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 5, magical_defense: 5 }
 
@@ -750,12 +759,13 @@ skills:
     learning_requirements: { required_attack_ids: [heat] }
     learning_cost: { experience_points: 1 }
     targeting: any_one
-    costs: { mana: 3, stamina: 0, cooldown: 0 }
+    costs: { mana: 2, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: kindling
         status_effect: Overheat
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         effect_hit_chance: 0.25
         stacking: { initial: 1, extend_turns: 1 }
@@ -776,12 +786,13 @@ skills:
     learning_requirements: { required_attack_ids: [kindling] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 6, stamina: 0, cooldown: 0 }
+    costs: { mana: 3, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: heat_stroke
         status_effect: Overheat
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: negative
         stacking: { initial: 2, extend_turns: 1 }
         turn_end_stacks: 1
@@ -801,12 +812,13 @@ skills:
     learning_requirements: { required_attack_ids: [heat_stroke] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: stifling_heat
         status_effect: Overheat
         apply_to: target
-        turns: 5
+        turns: 7
+        duration_unit: round
         polarity: negative
         stacking: { initial: 3, extend_turns: 1 }
         turn_end_stacks: 1
@@ -844,12 +856,13 @@ skills:
     learning_requirements: { required_attack_ids: [stifling_heat] }
     learning_cost: { experience_points: 5 }
     targeting: enemies_lane
-    costs: { mana: 12, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: suffocating_dome
         status_effect: Overheat
         apply_to: enemies_lane
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         stacking: { initial: 1, extend_turns: 1 }
         turn_end_stacks: 1
@@ -969,12 +982,13 @@ skills:
     learning_requirements: { required_attack_ids: [heat] }
     learning_cost: { experience_points: 2 }
     targeting: enemies_lane
-    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    costs: { mana: 2, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: smoke_veil
         status_effect: Smoke
         apply_to: enemies_lane
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 10 }
 
@@ -987,12 +1001,13 @@ skills:
     learning_requirements: { required_attack_ids: [smoke_veil] }
     learning_cost: { experience_points: 3 }
     targeting: enemies_lane
-    costs: { mana: 7, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: smokescreen
         status_effect: Smoke
         apply_to: enemies_lane
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 15 }
 
@@ -1005,12 +1020,13 @@ skills:
     learning_requirements: { required_attack_ids: [smokescreen, kindling] }
     learning_cost: { experience_points: 4 }
     targeting: enemies_lane
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: choking_smoke
         status_effect: Choking Smoke
         apply_to: enemies_lane
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 15 }
         turn_end_stacks: 1
@@ -1029,12 +1045,13 @@ skills:
     learning_requirements: { required_attack_ids: [smokescreen, heavy_pitch] }
     learning_cost: { experience_points: 4 }
     targeting: enemies_all
-    costs: { mana: 10, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: black_veil
         status_effect: Smoke
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 12 }
 
@@ -1077,12 +1094,13 @@ skills:
     learning_requirements: { required_attack_ids: [smokescreen, ember_hail] }
     learning_cost: { experience_points: 4 }
     targeting: enemies_lane
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: cinder_screen
         status_effect: Cinder Smoke
         apply_to: enemies_lane
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 15 }
         turn_end_burn: { chance: 0.2, burn_stacks: 1, burn_turns: 2 }

@@ -8,12 +8,13 @@ skills:
     learning_requirements: { required_attack_ids: [] }
     learning_cost: { experience_points: 1 }
     targeting: any_one
-    costs: { mana: 2, stamina: 0, cooldown: 0 }
+    costs: { mana: 1, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: earth_guard
         status_effect: Earthen Guard
         apply_to: target
-        turns: 6
+        turns: 8
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 8, magical_defense: 4 }
         debuff: { speed: 2 }
@@ -27,12 +28,13 @@ skills:
     learning_requirements: { required_attack_ids: [earth] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    costs: { mana: 2, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: mud_seal
         status_effect: Mud Seal
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: positive
         status_resist_chance: 0.35
         expire_on_elements: [aqua]
@@ -69,12 +71,13 @@ skills:
     learning_requirements: { required_attack_ids: [mud] }
     learning_cost: { experience_points: 3 }
     targeting: self
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: mud_bath
         status_effect: Mud Bath
         apply_to: allies_lane
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         status_resist_chance: 0.3
         expire_on_elements: [aqua]
@@ -191,12 +194,13 @@ skills:
     learning_requirements: { required_attack_ids: [dirty_play] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 7, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: sand_cloud
         status_effect: Sand Cloud
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 18 }
 
@@ -233,18 +237,20 @@ skills:
     learning_requirements: { required_attack_ids: [sand_cloud] }
     learning_cost: { experience_points: 4 }
     targeting: enemies_all
-    costs: { mana: 13, stamina: 0, cooldown: 0 }
+    costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: sand_storm_enemy
         status_effect: Sand-Blinded
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { accuracy: 15 }
       - effect_id: sand_storm_ally
         status_effect: Sand-Blinded
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         effect_hit_chance: 0.3
         debuff: { accuracy: 8 }
@@ -276,12 +282,13 @@ skills:
     learning_requirements: { required_attack_ids: [rough_terrain] }
     learning_cost: { experience_points: 4 }
     targeting: enemies_lane
-    costs: { mana: 10, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: quicksand_sink
         status_effect: Quicksand
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: negative
         cost_multiplier: { stamina: 1.6 }
         debuff: { speed: 8, evasion: 8 }
@@ -610,12 +617,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone] }
     learning_cost: { experience_points: 2 }
     targeting: enemies_lane
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: rocky_terrain
         status_effect: Rocky Terrain
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: negative
         debuff: { speed: 6, evasion: 8 }
         trip_on_action:
@@ -678,12 +686,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: stone_wall
         status_effect: Stone Wall
         apply_to: target
-        turns: 5
+        turns: 7
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 14, magical_defense: 8 }
         barrier: { break_on_crit: true, break_on_super_effective: true }
@@ -697,12 +706,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone_wall] }
     learning_cost: { experience_points: 4 }
     targeting: self
-    costs: { mana: 15, stamina: 0, cooldown: 0 }
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: stone_fortress
         status_effect: Stone Fortress
         apply_to: allies_lane
-        turns: 5
+        turns: 7
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 11, magical_defense: 7 }
         barrier: { break_on_crit: true, break_on_super_effective: true }
@@ -716,12 +726,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone_wall, crystal] }
     learning_cost: { experience_points: 5 }
     targeting: any_one
-    costs: { mana: 18, stamina: 0, cooldown: 0 }
+    costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: crystal_wall
         status_effect: Crystal Wall
         apply_to: target
-        turns: 5
+        turns: 7
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 22, magical_defense: 15 }
         status_immunities: ['*']
@@ -761,12 +772,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone_wall] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 11, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: challenger_stance
         status_effect: Challenger Stance
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         taunt: true
         buff: { physical_defense: 10 }
@@ -780,12 +792,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone_wall] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: stone_skin
         status_effect: Stone Skin
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         damage_channel_modulation: { physical: 0.8 }
         debuff: { speed: 3 }
@@ -799,12 +812,13 @@ skills:
     learning_requirements: { required_attack_ids: [stone_skin] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 13, stamina: 0, cooldown: 0 }
+    costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: granite_hide
         status_effect: Granite Hide
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 6 }
         damage_channel_modulation: { physical: 0.65 }
@@ -819,12 +833,13 @@ skills:
     learning_requirements: { required_attack_ids: [crystal] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 11, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: crystal_amplifier
         status_effect: Crystal Amplifier
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         stat_multipliers: { magical_attack: 1.25 }
         element_damage: { lux: 1.5 }
@@ -838,12 +853,13 @@ skills:
     learning_requirements: { required_attack_ids: [crystal_wall, crystal_amplifier] }
     learning_cost: { experience_points: 5 }
     targeting: any_one
-    costs: { mana: 20, stamina: 0, cooldown: 0 }
+    costs: { mana: 10, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: crystal_aegis
         status_effect: Crystal Aegis
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 16, magical_defense: 12 }
         status_immunities: ['*']

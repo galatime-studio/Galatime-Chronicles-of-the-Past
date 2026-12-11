@@ -11,14 +11,15 @@ skills:
         - healing_light
     targeting: any_one
     costs:
-      mana: 5
+      mana: 3
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: blessing_effect
         status_effect: Blessed
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           magical_attack: 10
           physical_defense: 8
@@ -36,14 +37,15 @@ skills:
         - flash
     targeting: any_one
     costs:
-      mana: 13
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: blinding_ray_effect
         status_effect: Blinded
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           accuracy: 20
           speed: 8
@@ -103,14 +105,15 @@ skills:
       required_attack_ids: []
     targeting: self
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: day_effect
         status_effect: Day
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         buff:
           magical_attack: 6
         polarity: positive
@@ -126,14 +129,15 @@ skills:
         - day
     targeting: any_one
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: daybreak_effect
         status_effect: Daybreak
         apply_to: target
-        turns: 5
+        turns: 7
+        duration_unit: round
         debuff:
           speed: 10
         polarity: negative
@@ -149,14 +153,15 @@ skills:
         - flash
     targeting: enemies_all
     costs:
-      mana: 14
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: dazzle_effect
         status_effect: Blinded
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           accuracy: 15
         polarity: negative
@@ -173,14 +178,15 @@ skills:
         - solar_corona
     targeting: allies_all
     costs:
-      mana: 15
+      mana: 8
       stamina: 0
       cooldown: 1
     effects:
       - effect_id: divine_blessing_effect
         status_effect: Divine Blessing
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         heal: 30
         buff:
           physical_attack: 12
@@ -224,14 +230,15 @@ skills:
         - healing_light
     targeting: any_one
     costs:
-      mana: 30
+      mana: 15
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: divine_protection_effect
         status_effect: Divine Protection
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           magical_defense: 10
         polarity: positive
@@ -276,14 +283,15 @@ skills:
         - light
     targeting: any_one
     costs:
-      mana: 9
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: flash_effect
         status_effect: Blinded
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         debuff:
           accuracy: 20
         polarity: negative
@@ -354,14 +362,15 @@ skills:
       required_attack_ids: []
     targeting: self
     costs:
-      mana: 2
+      mana: 1
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: light_effect
         status_effect: Light
         apply_to: self
-        turns: 2
+        turns: 4
+        duration_unit: round
         buff:
           accuracy: 6
         polarity: positive
@@ -463,7 +472,7 @@ skills:
         apply_to: target
         turns: 3
         regen_per_turn:
-          hp: 6
+          hp: 18
           mana: 6
           stamina: 6
         polarity: positive
@@ -479,14 +488,15 @@ skills:
         - blessing
     targeting: allies_all
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: morning_blessing_effect
         status_effect: Morning Blessing
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           magical_attack: 8
           physical_defense: 6
@@ -667,14 +677,15 @@ skills:
     targeting: enemies_all
     only_during_day: true
     costs:
-      mana: 14
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: radiant_sun_effect
         status_effect: Radiant Sun
         apply_to: enemies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         effect_hit_chance: 0.5
         debuff:
           accuracy: 8
@@ -747,14 +758,15 @@ skills:
         - flash
     targeting: any_one
     costs:
-      mana: 10
+      mana: 5
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: signal_light_effect
         status_effect: Signal Light
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         debuff:
           magical_defense: 10
           physical_defense: 10
@@ -902,14 +914,15 @@ skills:
     targeting: enemies_all
     only_during_day: true
     costs:
-      mana: 20
+      mana: 10
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: solar_exorcism_effect
         status_effect: Solar Exorcism
         apply_to: enemies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         invert_buffs: true
         debuff:
           magical_attack: 12
@@ -1056,14 +1069,15 @@ skills:
         - cleanse
     targeting: allies_all
     costs:
-      mana: 14
+      mana: 7
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: veil_of_light_effect
         status_effect: Veil Of Light
         apply_to: allies_all
-        turns: 2
+        turns: 4
+        duration_unit: round
         buff:
           magical_defense: 8
         polarity: positive
@@ -1080,14 +1094,15 @@ skills:
         - purify
     targeting: allies_all
     costs:
-      mana: 15
+      mana: 8
       stamina: 0
       cooldown: 0
     effects:
       - effect_id: ward_of_light_effect
         status_effect: Ward Of Light
         apply_to: allies_all
-        turns: 3
+        turns: 5
+        duration_unit: round
         buff:
           physical_defense: 8
           magical_defense: 12

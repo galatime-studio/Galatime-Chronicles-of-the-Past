@@ -46,7 +46,7 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 7 }
+        regen_per_turn_percent: { hp: 8 }
   - id: efficient_recall
     name: Efficient Recall
     description: "The caster guides mana back with less waste; spends 18 MN and restores exactly 18 MN, up to the target's maximum."
