@@ -63,8 +63,9 @@ export const effectValue: AiConsideration = {
 
             const damagePerTurn = readNumber(record.damage_per_turn, 0);
             if (damagePerTurn > 0) {
+                const stacks = Math.max(1, Math.round(readNumber(asRecord(record.stacking)?.initial, 1)));
                 effectScore += clamp(
-                    (damagePerTurn * turns) / referenceHp / AI_DAMAGE_REFERENCE_FRACTION,
+                    (damagePerTurn * stacks * turns) / referenceHp / AI_DAMAGE_REFERENCE_FRACTION,
                     0,
                     1,
                 );

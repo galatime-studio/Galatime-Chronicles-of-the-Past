@@ -41,7 +41,7 @@ skills:
         turns: 2
         polarity: negative
         effect_hit_chance: 0.35
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]

@@ -1310,7 +1310,7 @@ export function createBurnEffect(stacks: number, turns: number): AttackEffect {
         status_effect: 'Burn',
         turns,
         polarity: 'negative',
-        damage_per_turn: 4,
+        damage_per_turn: 6,
         damage_timing: 'turn_end',
         stacking: { extend_turns: 1, initial: stacks },
     };
@@ -2708,15 +2708,7 @@ export function tickTurnEndEffects(
                     events.push(...changeResource(unit, 'hp', -burst.damage));
                 }
                 if (burst.burnStacks > 0 && burst.burnTurns > 0) {
-                    const burn: AttackEffect = {
-                        effect_id: 'burn',
-                        status_effect: 'Burn',
-                        turns: burst.burnTurns,
-                        polarity: 'negative',
-                        damage_per_turn: 4,
-                        damage_timing: 'turn_end',
-                        stacking: { extend_turns: 1 },
-                    };
+                    const burn = createBurnEffect(burst.burnStacks, burst.burnTurns);
                     const applied = applyEffectToUnit(unit, burn, effect.sourceId, effect.elementId, random);
                     if (applied) events.push(applied);
                 }

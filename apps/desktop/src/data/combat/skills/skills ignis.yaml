@@ -19,7 +19,7 @@ skills:
 
   - id: ember_dart
     name: Ember Dart
-    description: "The caster fires a small ember that deals magical damage to one enemy."
+    description: "The caster fires a small ember at one enemy. Deals 20% more damage and ignores 10% more defense against burning targets."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -27,13 +27,14 @@ skills:
     learning_cost: { experience_points: 1 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 18 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 100
     hit_count: 1
     costs: { mana: 3, stamina: 0, cooldown: 0 }
 
   - id: fireball
     name: Fireball
-    description: "The caster launches a fireball that deals magical damage to one enemy."
+    description: "The caster launches a fireball at one enemy. Deals 20% more damage and ignores 10% more defense against burning targets."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -41,13 +42,14 @@ skills:
     learning_cost: { experience_points: 2 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 42 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 95
     hit_count: 1
     costs: { mana: 6, stamina: 0, cooldown: 0 }
 
   - id: flame_break
     name: Flame Break
-    description: "The caster blasts an enemy with fire, dealing magical damage and lowering PDEF and MDEF by 10% for 2 turns."
+    description: "The caster blasts an enemy with fire, dealing magical damage and lowering PDEF and MDEF by 10% for 2 turns. Deals 20% more damage and ignores 10% more defense against burning targets."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -55,6 +57,7 @@ skills:
     learning_cost: { experience_points: 3 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 36 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 90
     hit_count: 1
     costs: { mana: 8, stamina: 0, cooldown: 0 }
@@ -68,7 +71,7 @@ skills:
 
   - id: molten_lance
     name: Molten Lance
-    description: "The caster strikes with molten flame that pierces part of the target's defenses;"
+    description: "The caster strikes with molten flame that pierces part of the target's defenses; against a burning target it deals 20% more damage and ignores 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -77,13 +80,14 @@ skills:
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 39 } }
     defense_pierce: 0.25
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 90
     hit_count: 1
     costs: { mana: 8, stamina: 0, cooldown: 0 }
 
   - id: sunder_lance
     name: Sunder Lance
-    description: "A piercing flame strike that pierces some of the target's defenses and lowers PDEF and MDEF by 10% for 2 turns."
+    description: "A piercing flame strike that ignores part of the target's defenses and lowers PDEF and MDEF by 10% for 2 turns; against a burning target it deals 20% more damage and ignores 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -92,6 +96,7 @@ skills:
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 48 } }
     defense_pierce: 0.50
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 85
     hit_count: 1
     costs: { mana: 12, stamina: 0, cooldown: 0 }
@@ -105,7 +110,7 @@ skills:
 
   - id: ember_hail
     name: Ember Hail
-    description: "Three burning embers, each with a 10% chance to apply 1 Burn stack."
+    description: "Three burning embers scorch one enemy and leave 1 Burn stack. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -113,6 +118,7 @@ skills:
     learning_cost: { experience_points: 2 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 12 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 90
     hit_count: 3
     costs: { mana: 6, stamina: 0, cooldown: 0 }
@@ -122,15 +128,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.1
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: ember_tempest
     name: Ember Tempest
-    description: "Four burning embers, each with a 15% chance to apply 1 Burn stack."
+    description: "Four burning embers scorch one enemy and leave 1 Burn stack. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -138,6 +143,7 @@ skills:
     learning_cost: { experience_points: 4 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 15 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 85
     hit_count: 4
     costs: { mana: 9, stamina: 0, cooldown: 0 }
@@ -147,15 +153,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.15
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: starfall
     name: Starfall
-    description: "Deals magical damage to the target, then 60% of the same damage to one enemy directly behind them."
+    description: "Deals magical damage to the target, then 60% of the same damage to one enemy directly behind them. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -163,6 +168,7 @@ skills:
     learning_cost: { experience_points: 4 }
     targeting: any_one
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 48 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 90
     hit_count: 1
     costs: { mana: 11, stamina: 0, cooldown: 0 }
@@ -170,7 +176,7 @@ skills:
 
   - id: flame
     name: Flame
-    description: "Scorches all enemies; each has a 25% chance to catch 1 Burn stack."
+    description: "Scorches all enemies and leaves 1 Burn stack on each. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -178,6 +184,7 @@ skills:
     learning_cost: { experience_points: 2 }
     targeting: enemies_all
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 15 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 90
     hit_count: 1
     costs: { mana: 7, stamina: 0, cooldown: 0 }
@@ -187,15 +194,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.25
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: flame_sweep
     name: Flame Sweep
-    description: "A sweeping wave of fire damages all enemies; each has a 30% chance to catch 1 Burn stack."
+    description: "A sweeping wave of fire damages all enemies and leaves 1 Burn stack on each. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -203,6 +209,7 @@ skills:
     learning_cost: { experience_points: 3 }
     targeting: enemies_all
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 24 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 90
     hit_count: 1
     costs: { mana: 10, stamina: 0, cooldown: 0 }
@@ -212,15 +219,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.3
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: fire_tide
     name: Fire Tide
-    description: "Engulfs all enemies, lowering PDEF and MDEF by 8% for 2 turns; each has a 30% chance to Burn."
+    description: "Engulfs all enemies, lowering PDEF and MDEF by 8% for 2 turns and leaving 1 Burn stack. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -228,6 +234,7 @@ skills:
     learning_cost: { experience_points: 5 }
     targeting: enemies_all
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 30 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 85
     hit_count: 1
     costs: { mana: 15, stamina: 0, cooldown: 0 }
@@ -243,15 +250,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.3
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: piercing_flare
     name: Piercing Flare
-    description: "Damages all enemies while ignoring a bit of their defenses; each has a 30% chance to Burn."
+    description: "Damages all enemies while ignoring part of their defenses and leaves 1 Burn stack. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -260,6 +266,7 @@ skills:
     targeting: enemies_all
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 30 } }
     defense_pierce: 0.1
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 85
     hit_count: 1
     costs: { mana: 15, stamina: 0, cooldown: 0 }
@@ -269,15 +276,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.3
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: firestorm
     name: Firestorm
-    description: "Three waves of burning hail strike all enemies; each wave has a 20% chance to apply 1 Burn stack."
+    description: "Three waves of burning hail strike all enemies and leave 1 Burn stack. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -285,6 +291,7 @@ skills:
     learning_cost: { experience_points: 6 }
     targeting: enemies_all
     damage: { kind: magical, damage_type: magical, power: { kind: fixed, value: 12 } }
+    bonus_vs_status: { status: Burn, multiplier: 1.2, defense_pierce: 0.1 }
     accuracy: 85
     hit_count: 3
     costs: { mana: 18, stamina: 0, cooldown: 0 }
@@ -294,15 +301,14 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.2
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: burn
     name: Burn
-    description: "25% chance to ignite one enemy for 1 Burn stack lasting 2 turns."
+    description: "Ignites one enemy for 1 Burn stack lasting 2 turns."
     element_id: ignis
     sfx: ignis
     kind: debuff
@@ -316,8 +322,7 @@ skills:
         apply_to: target
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.25
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
@@ -338,7 +343,7 @@ skills:
         apply_to: target
         turns: 5
         polarity: negative
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
@@ -359,14 +364,14 @@ skills:
         apply_to: target
         turns: null
         polarity: negative
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: wildfire
     name: Wildfire
-    description: "Ignites for 3 Burn stacks lasting 4 turns; every enemy in the target's lane has a 35% chance to catch 1 Burn stack for 2 turns."
+    description: "Ignites for 3 Burn stacks lasting 4 turns; every enemy in the target's lane also catches 1 Burn stack for 2 turns."
     element_id: ignis
     sfx: ignis
     kind: debuff
@@ -380,7 +385,7 @@ skills:
         apply_to: target
         turns: 4
         polarity: negative
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 3, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
@@ -389,15 +394,14 @@ skills:
         apply_to: enemies_lane
         turns: 2
         polarity: negative
-        effect_hit_chance: 0.35
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
 
   - id: flash_point
     name: Flash Point
-    description: "Consumes every Burn stack on the target for 4 defense-ignoring damage per stack, then deals the base hit."
+    description: "Consumes every Burn stack on the target for 9 defense-ignoring damage per stack, then deals the base hit."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -409,7 +413,7 @@ skills:
     hit_count: 1
     costs: { mana: 13, stamina: 0, cooldown: 0 }
     consume_stacks:
-      - { status: Burn, per_stack: 4, ignore_defense: true }
+      - { status: Burn, per_stack: 9, ignore_defense: true }
 
   - id: scar
     name: Scar
@@ -925,7 +929,7 @@ skills:
 
   - id: melt_down
     name: Melt Down
-    description: "Consumes every Overheat and Fuel stack for 4 and 3 damage per stack, ignites 1 Burn for 3 turns, and lowers PDEF by 10 for 3 turns."
+    description: "Consumes every Overheat and Fuel stack for 6 and 5 damage per stack, ignites 1 Burn for 3 turns, and lowers PDEF by 10 for 3 turns."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -937,15 +941,15 @@ skills:
     hit_count: 1
     costs: { mana: 14, stamina: 0, cooldown: 0 }
     consume_stacks:
-      - { status: Overheat, per_stack: 4, ignore_defense: true }
-      - { status: Fuel, per_stack: 3, ignore_defense: true }
+      - { status: Overheat, per_stack: 6, ignore_defense: true }
+      - { status: Fuel, per_stack: 5, ignore_defense: true }
     effects:
       - effect_id: melt_down_burn
         status_effect: Burn
         apply_to: target
         turns: 3
         polarity: negative
-        damage_per_turn: 4
+        damage_per_turn: 6
         damage_timing: turn_end
         stacking: { initial: 1, extend_turns: 1 }
         expire_on_elements: [aqua, caeli]
