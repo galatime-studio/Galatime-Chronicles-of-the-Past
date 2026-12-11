@@ -66,6 +66,25 @@ skills:
         move: { who: self, to_line: front }
 
 weapon:
+  id: ember_scepter
+  name: Ember Scepter
+  description: "A smouldering rod that leaves sparks under the skin; struck foes may keep burning."
+  element: ignis
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 9
+  stamina_cost: 1
+  effects:
+    - effect_id: ember_scepter_scorch
+      status_effect: Burn
+      apply_to: target
+      turns: 2
+      polarity: negative
+      effect_hit_chance: 0.4
+      damage_per_turn: 4
+  display:
+    summary: "40% chance to Burn the target for 4 damage per turn over 2 turns."
 
 loot:
   - item_id: gold_coin

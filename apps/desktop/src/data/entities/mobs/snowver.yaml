@@ -23,10 +23,102 @@ base_stats:
   speed: 35
 
 skills:
-  - ice_cube
-  - roll
+  - id: ice_cube
+    name: Ice Cube
+    description: "Frost from its coat seals the target in a block of ice: power 14 physical damage at 90% accuracy, with a 35% chance to leave a Freezing charge (3 charges freeze)."
+    element_id: aqua
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: physical
+      damage_type: physical
+      power: { kind: fixed, value: 14 }
+    accuracy: 90
+    hit_count: 1
+    costs: { mana: 2, stamina: 4, cooldown: 0 }
+    effects:
+      - effect_id: ice_cube_freezing
+        status_effect: Freezing
+        apply_to: target
+        turns: 2
+        polarity: negative
+        effect_hit_chance: 0.35
+        debuff: { speed: 4, evasion: 3 }
+        prevent_actions: [switch_line]
+        charges:
+          max: 3
+          release:
+            status_effect: Frozen
+            turns: 1
+            prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
+        expire_on_elements: [ignis]
+
+  - id: roll
+    name: Snow Roll
+    description: "It curls into a snowball and rolls to the front line, slamming for power 18 physical damage at 95% accuracy and leaving the target 6 slower for 2 turns."
+    element_id: corporis
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: physical
+      damage_type: physical
+      power: { kind: fixed, value: 18 }
+    accuracy: 95
+    hit_count: 1
+    costs: { mana: 0, stamina: 8, cooldown: 0 }
+    effects:
+      - effect_id: roll_move
+        apply_to: self
+        move: { who: self, to_line: front }
+      - effect_id: roll_stagger
+        status_effect: Staggered
+        apply_to: target
+        turns: 2
+        polarity: negative
+        debuff: { speed: 6 }
+
+  - id: snow_guide
+    name: Snow Guide
+    description: "The trust it never gives hunters, offered to its pack: allies gain +8 Evasion and cross lanes freely for 2 turns."
+    element_id: aqua
+    kind: buff
+    targeting: allies_all
+    costs: { mana: 3, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: snow_guide
+        status_effect: Snow Guide
+        apply_to: allies_all
+        turns: 2
+        polarity: positive
+        buff: { evasion: 8 }
+        lane_change_free: true
 
 weapon:
+  id: frost_claws
+  name: Frost Claws
+  description: "Claws rimed with mountain frost."
+  element: aqua
+  damage_type: physical
+  target: any_one
+  range: short
+  power: 12
+  accuracy: 95
+  hits: 2
+  stamina_cost: 2
+  damage_variance: [0.85, 1.15]
+  stats: { speed: 2 }
+  effects:
+    - effect_id: frost_claws_chill
+      status_effect: Chilled
+      apply_to: target
+      turns: 1
+      polarity: negative
+      effect_hit_chance: 0.2
+      debuff: { speed: 4 }
+  display:
+    summary: "Twin frost-rimed claws: +2 SPD while carried, 20% chance to slow on each hit."
 
 loot:
   - item_id: gold_coin

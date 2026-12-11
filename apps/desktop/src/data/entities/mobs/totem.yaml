@@ -2,9 +2,7 @@ name: Totem
 rarity: common
 height: "110 cm"
 weight: "45 kg"
-description: >
-  A carved relic left in forgotten shrines. The totem's body is made of
-  cracked wood, but its core glows mending its cracks.
+description: These sentries have been in this temple for eons. The others said that no matter how much we destroy them, sooner or later they'll reconstruct.
 
 elements:
   - lux
@@ -20,11 +18,68 @@ base_stats:
   speed: 14
 
 skills:
-  - light_ball
-  - light_energy
-  - light_heal
+  - id: light_beam
+    name: Light Beam
+    description: "A thin lance of temple light: power 26 magical lux damage at 95% accuracy, 50% stronger against umbra, with a 40% chance to lower the target's accuracy by 12 for 2 turns."
+    element_id: lux
+    kind: attack
+    targeting: any_one
+    range: medium
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 26 }
+    accuracy: 95
+    hit_count: 1
+    bonus_vs_elements: { umbra: 1.5 }
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: light_beam_dazzle
+        status_effect: Dazzled
+        apply_to: target
+        turns: 2
+        polarity: negative
+        effect_hit_chance: 0.4
+        debuff: { accuracy: 12 }
+
+  - id: reconstruct
+    name: Reconstruct
+    description: "The shattered stones knit back together: restores 20% of max HP and clears one negative status."
+    element_id: lux
+    kind: buff
+    targeting: self
+    costs: { mana: 10, stamina: 0, cooldown: 1 }
+    effects:
+      - effect_id: reconstruct_mend
+        status_effect: Reconstructing
+        apply_to: self
+        turns: 1
+        polarity: positive
+        heal_percent_of_max: 20
+        cleanse: 1
 
 weapon:
+  id: moss
+  name: Moss
+  description: "Eons of temple moss drink from whoever it touches and feed the life back into the Totem."
+  element: florere
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 22
+  accuracy: 95
+  hits: 1
+  stamina_cost: 1
+  damage_variance: [0.9, 1.1]
+  effects:
+    - effect_id: moss_drain
+      status_effect: Moss-fed
+      apply_to: target
+      turns: 1
+      polarity: neutral
+      drain_percent_of_damage: 0.3
+  display:
+    summary: "Old temple moss: drains 30% of the damage it deals back as HP."
 
 loot:
   - item_id: gold_coin

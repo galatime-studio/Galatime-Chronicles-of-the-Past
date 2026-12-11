@@ -61,7 +61,28 @@ skills:
           chaos: 2
         expire_on_elements: [ignis]
 
-weapon: 
+weapon:
+  id: gel_crown
+  name: Gel Crown
+  description: "A heavy bulge of royal gel that keeps trickling mana back into its wielder."
+  element: aqua
+  damage_type: magical
+  target: any_one
+  range: short
+  power: 9
+  accuracy: 100
+  stamina_cost: 2
+  cooldown: 0
+  effects:
+    - effect_id: gel_crown_replenish
+      status_effect: Gel Replenish
+      apply_to: self
+      turns: 2
+      polarity: positive
+      regen_per_turn:
+        mana: 3
+  display:
+    summary: "Regenerates 3 mana per turn for 2 turns." 
 
 loot:
   - item_id: gold_coin

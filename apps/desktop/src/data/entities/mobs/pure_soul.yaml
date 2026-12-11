@@ -66,6 +66,36 @@ skills:
         heal: 34
         polarity: positive
 
+weapon:
+  id: crown_of_purity
+  name: Crown of Purity
+  description: "A purified crown-focus: it washes its allies clean, guards their minds and restores them."
+  element: lux
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 9
+  stamina_cost: 2
+  effects:
+    - effect_id: crown_of_purity_grace
+      status_effect: Grace
+      apply_to: allies_all
+      turns: 1
+      polarity: positive
+      resource_regen:
+        hp: 14
+    - effect_id: crown_of_purity_aegis
+      status_effect: Purity
+      apply_to: allies_all
+      turns: 2
+      polarity: positive
+      buff:
+        magical_defense: 4
+        evasion: 3
+      cleanse: 1
+  display:
+    summary: "Heals allies 14 HP, cleanses 1 status and grants MDEF +4 / EVA +3 for 2 turns."
+
 loot:
   - item_id: gold_coin
     quantity: 8

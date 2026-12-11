@@ -17,11 +17,83 @@ base_stats:
   magical_attack: 47
   physical_defense: 88
   magical_defense: 51
-  speed: 18
+  speed: 38
 
 skills:
+  - id: voltantu_erupt
+    name: Erupt
+    description: "The molten core under Voltantu's shell bursts out: power 24 magical damage at 90% accuracy, 35% stronger against a burning target, with a 60% chance to leave 1 Burn stack for 2 turns."
+    element_id: ignis
+    kind: attack
+    targeting: any_one
+    range: medium
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 24 }
+    accuracy: 90
+    hit_count: 1
+    bonus_vs_status:
+      status: Burn
+      multiplier: 1.35
+    costs: { mana: 7, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: erupt_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        effect_hit_chance: 0.6
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
+
+  - id: voltantu_heat
+    name: Heat
+    description: "Voltantu vents the heat of its blood: +12 MDEF for 3 turns, Wet and Freeze are burned away, and melee attackers have a 50% chance to catch 1 Burn stack for 2 turns."
+    element_id: ignis
+    kind: buff
+    targeting: self
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: voltantu_heat
+        status_effect: Heat
+        apply_to: self
+        turns: 3
+        polarity: positive
+        buff: { magical_defense: 12 }
+        also_remove_status: [Wet, Freeze]
+        ignite_attacker_on_hit:
+          damage_types: [physical]
+          chance: 0.5
+          burn_stacks: 1
+          burn_turns: 2
 
 weapon:
+  id: voltantu_rollout
+  name: Rollout
+  description: "Voltantu tucks into its shell and rolls over the target."
+  element: lapis
+  damage_type: physical
+  target: any_one
+  range: short
+  power: 30
+  accuracy: 95
+  hits: 1
+  stamina_cost: 2
+  damage_variance: [0.8, 1.2]
+  stats: { physical_defense: 6, speed: -3 }
+  effects:
+    - effect_id: rollout_stagger
+      status_effect: Staggered
+      apply_to: target
+      turns: 1
+      polarity: negative
+      effect_hit_chance: 0.25
+      debuff: { speed: 6 }
+  display:
+    summary: "Heavy shell slam: +6 PDEF and -3 SPD while carried, with a 25% chance to slow the target."
 
 loot:
   - item_id: gold_coin
@@ -30,3 +102,6 @@ loot:
   - item_id: shell_shard
     quantity: 1
     chance: 0.6
+
+ai:
+  style: balanced

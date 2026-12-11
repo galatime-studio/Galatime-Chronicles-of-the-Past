@@ -67,6 +67,34 @@ skills:
         heal: 18
         polarity: positive
 
+weapon:
+  id: alms_staff
+  name: Alms Staff
+  description: "Every strike is an offering: it mends the wielder's side and steadies their guard."
+  element: lux
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 5
+  stamina_cost: 1
+  effects:
+    - effect_id: alms_staff_succour
+      status_effect: Alms
+      apply_to: allies_all
+      turns: 1
+      polarity: positive
+      resource_regen:
+        hp: 8
+    - effect_id: alms_staff_ward
+      status_effect: Alms Ward
+      apply_to: allies_all
+      turns: 2
+      polarity: positive
+      buff:
+        physical_defense: 2
+  display:
+    summary: "Heals allies 8 HP and grants PDEF +2 for 2 turns."
+
 loot:
   - item_id: gold_coin
     quantity: 4

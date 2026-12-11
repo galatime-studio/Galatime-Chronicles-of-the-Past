@@ -22,11 +22,99 @@ base_stats:
   speed: 51
 
 skills:
-  - dark_ball
-  - hunger
-  - fear
+  - id: dark_ember
+    name: Dark Ember
+    description: "A burning ball of dark fire: power 18 magical ignis damage at 90% accuracy, with a 50% chance to leave 1 Burn stack for 2 turns."
+    element_id: ignis
+    kind: attack
+    targeting: any_one
+    range: medium
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 18 }
+    accuracy: 90
+    hit_count: 1
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: dark_ember_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        effect_hit_chance: 0.5
+        damage_per_turn: 5
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
+
+  - id: pain_feast
+    name: Pain Feast
+    description: "It bites into the suffering it was born from: power 14 magical ignis damage at 95% accuracy, healing itself for 20% of the damage dealt and dealing 25% more to a burning target."
+    element_id: ignis
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 14 }
+    accuracy: 95
+    hit_count: 1
+    bonus_vs_status:
+      status: Burn
+      multiplier: 1.25
+    costs: { mana: 4, stamina: 3, cooldown: 0 }
+    effects:
+      - effect_id: pain_feast_drain
+        status_effect: Pain Feast
+        apply_to: target
+        turns: 1
+        drain_percent_of_damage: 0.2
+        polarity: negative
+
+  - id: smoke_shroud
+    name: Smoke Shroud
+    description: "It folds its dark flame into a cloud of smoke: +10 Evasion and +6 MDEF for 2 turns."
+    element_id: umbra
+    kind: buff
+    targeting: self
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: smoke_shroud
+        status_effect: Smoke Shroud
+        apply_to: self
+        turns: 2
+        polarity: positive
+        buff: { evasion: 10, magical_defense: 6 }
 
 weapon:
+  id: cinder_core
+  name: Cinder Core
+  description: "The burning dark heart of an imp, lashing out with tongues of black flame."
+  element: ignis
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 12
+  accuracy: 95
+  hits: 1
+  stamina_cost: 2
+  damage_variance: [0.85, 1.15]
+  stats: { magical_attack: 2 }
+  effects:
+    - effect_id: cinder_core_burn
+      status_effect: Burn
+      apply_to: target
+      turns: 1
+      polarity: negative
+      effect_hit_chance: 0.2
+      damage_per_turn: 4
+      damage_timing: turn_end
+      stacking: { initial: 1, extend_turns: 1 }
+      expire_on_elements: [aqua, caeli]
+  display:
+    summary: "A wisp of black flame: +2 MATK while carried, 20% chance to leave 1 Burn stack."
 
 loot:
   - item_id: gold_coin

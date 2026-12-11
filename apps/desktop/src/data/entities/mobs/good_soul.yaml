@@ -66,6 +66,34 @@ skills:
         heal: 26
         polarity: positive
 
+weapon:
+  id: virtue_scepter
+  name: Virtue Scepter
+  description: "A radiant rod whose light mends its allies and quickens their step."
+  element: lux
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 7
+  stamina_cost: 1
+  effects:
+    - effect_id: virtue_scepter_mend
+      status_effect: Virtue
+      apply_to: allies_all
+      turns: 1
+      polarity: positive
+      resource_regen:
+        hp: 10
+    - effect_id: virtue_scepter_zeal
+      status_effect: Zeal
+      apply_to: allies_all
+      turns: 2
+      polarity: positive
+      buff:
+        speed: 3
+  display:
+    summary: "Heals allies 10 HP and grants SPD +3 for 2 turns."
+
 loot:
   - item_id: gold_coin
     quantity: 6

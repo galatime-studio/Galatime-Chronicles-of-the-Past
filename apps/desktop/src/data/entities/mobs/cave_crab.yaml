@@ -19,10 +19,77 @@ base_stats:
   speed: 20
 
 skills:
+  - id: ceiling_mimicry
+    name: Ceiling Mimicry
+    description: "The crab settles into the ceiling and lets its shell pass for a stalagmite: +10 Evasion, untargetable at long range and +30% lapis damage for 2 turns, but it cannot change lines meanwhile."
+    element_id: lapis
+    kind: utility
+    targeting: self
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: ceiling_mimicry
+        status_effect: Stalagmite Mimicry
+        apply_to: self
+        turns: 2
+        polarity: positive
+        buff: { evasion: 10 }
+        element_damage: { lapis: 1.3 }
+        prevent_actions: [switch_line]
+        untargetable_ranges: [long]
+
+  - id: ceiling_drop
+    name: Ceiling Drop
+    description: "It drops from the ceiling onto the target for power 26 physical damage, ignoring Evasion and lane position penalties, with a 30% chance to leave it Stunned for 1 turn."
+    element_id: lapis
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: physical
+      damage_type: physical
+      power: { kind: fixed, value: 26 }
+    accuracy: 100
+    hit_count: 1
+    ignore_evasion: true
+    ignore_position_penalty: true
+    costs: { mana: 0, stamina: 6, cooldown: 0 }
+    effects:
+      - effect_id: ceiling_drop_stun
+        status_effect: Stun
+        apply_to: target
+        turns: 1
+        polarity: negative
+        effect_hit_chance: 0.3
+        prevent_actions: [attack]
 
 weapon:
+  id: stalagmite_shell
+  name: Stalagmite Shell
+  description: "A shell grown into a jagged stalagmite; the crab slams it down and raises its spikes."
+  element: lapis
+  damage_type: physical
+  target: any_one
+  range: short
+  power: 22
+  accuracy: 95
+  hits: 1
+  stamina_cost: 2
+  damage_variance: [0.85, 1.15]
+  stats: { physical_defense: 5 }
+  effects:
+    - effect_id: spiked_shell
+      status_effect: Spiked Shell
+      apply_to: self
+      turns: 1
+      polarity: positive
+      reflect: { power: 6, chance: 1, consume: false, charges: 2 }
+  display:
+    summary: "Shell slam: +5 PDEF while carried, and the swing raises spikes that reflect 6 damage for 2 hits."
 
 loot:
   - item_id: gold_coin
     quantity: 1
     chance: 0.9
+
+ai:
+  style: balanced

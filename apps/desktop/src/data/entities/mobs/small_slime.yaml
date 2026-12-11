@@ -61,7 +61,28 @@ skills:
           chaos: 2
         expire_on_elements: [ignis]
 
-weapon: 
+weapon:
+  id: gel_bead
+  name: Gel Bead
+  description: "A wobbling bead of living gel that gives back a little of its caster's mana with every splash."
+  element: aqua
+  damage_type: magical
+  target: any_one
+  range: short
+  hits: 2
+  accuracy: 100
+  power: 3
+  stamina_cost: 1
+  effects:
+    - effect_id: gel_bead_replenish
+      status_effect: Gel Replenish
+      apply_to: self
+      turns: 1
+      polarity: positive
+      resource_regen:
+        mana: 2
+  display:
+    summary: "Two splashes: restores 2 mana to the wielder." 
 
 loot:
   - item_id: gold_coin

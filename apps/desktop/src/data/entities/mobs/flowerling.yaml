@@ -54,6 +54,28 @@ skills:
     costs: { mana: 3, stamina: 0, cooldown: 0 }
 
 weapon:
+  id: thorn_whip
+  name: Thorn Whip
+  description: "A braided vine studded with thorns; it wraps the target and slows its escape."
+  element: florere
+  damage_type: physical
+  target: any_one
+  range: short
+  hits: 2
+  accuracy: 95
+  power: 4
+  stamina_cost: 1
+  effects:
+    - effect_id: thorn_whip_snare
+      status_effect: Snared
+      apply_to: target
+      turns: 2
+      polarity: negative
+      debuff:
+        speed: 2
+        evasion: 2
+  display:
+    summary: "Two lashes: lowers SPD and EVA by 2 for 2 turns."
 
 loot:
   - item_id: gold_coin

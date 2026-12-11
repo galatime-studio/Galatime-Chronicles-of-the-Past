@@ -19,15 +19,115 @@ base_stats:
   speed: 45
 
 skills:
-- ice_cube
-- roll
+  - id: pilfer
+    name: Pilfer
+    description: "A quick snatch at whatever you carry: power 8 magical umbra damage at 95% accuracy, stripping 1 positive status and stealing 30% (max 10) of the victim's next mana spend for 2 turns."
+    element_id: umbra
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 8 }
+    accuracy: 95
+    hit_count: 1
+    costs: { mana: 0, stamina: 2, cooldown: 0 }
+    effects:
+      - effect_id: pilfer_steal
+        status_effect: Pilfered
+        apply_to: target
+        turns: 2
+        polarity: negative
+        dispel: 1
+        spend_steal: { resource: mana, percent: 0.3, max: 10 }
+
+  - id: cowardly_fade
+    name: Cowardly Fade
+    description: "It ducks into the shadows: +16 Evasion for 2 turns and it slips to the rear line."
+    element_id: umbra
+    kind: buff
+    targeting: self
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: cowardly_fade_evasion
+        status_effect: Cowardly Fade
+        apply_to: self
+        turns: 2
+        polarity: positive
+        buff: { evasion: 16 }
+      - effect_id: cowardly_fade_move
+        status_effect: Cowardly Fade
+        apply_to: self
+        turns: 1
+        polarity: positive
+        move: { who: self, to_line: rear }
 
 weapon:
+  id: greedy_claw
+  name: Greedy Claw
+  description: "Small, fast claws that grab more than they slash."
+  element: umbra
+  damage_type: magical
+  target: any_one
+  range: short
+  power: 5
+  accuracy: 100
+  hits: 2
+  stamina_cost: 1
+  damage_variance: [0.9, 1.1]
+  stats: { speed: 4 }
+  effects:
+    - effect_id: greedy_claw_darkness
+      status_effect: Dim Sight
+      apply_to: target
+      turns: 1
+      polarity: negative
+      effect_hit_chance: 0.25
+      debuff: { accuracy: 6 }
+  display:
+    summary: "Quick little claws: +4 SPD while carried, 25% chance to lower ACC by 6 for 1 turn."
 
 loot:
   - item_id: gold_coin
     quantity: 1
     chance: 0.9
+
+abilities:
+  - id: red_eye_bolt
+    name: Red Eye Bolt
+    description: "That big red eye gives it away up close, but from farther off it slips into the shadows: medium- and long-range attacks have a 50% chance to miss."
+    trigger:
+      event: before_damage
+      scope: self
+    condition:
+      all:
+        - not:
+            range:
+              value: short
+        - chance: 0.5
+    action:
+      type: force_miss
+      target: self
+    display:
+      visible: true
+      priority: 70
+
+  - id: shadow_spite
+    name: Shadow Spite
+    description: "When a blow finally lands, its shadow lashes back at the attacker for 30% of the damage."
+    trigger:
+      event: after_damage
+      scope: self
+    action:
+      type: reflect_damage
+      target: attacker
+      parameters:
+        fraction: 0.3
+        accuracy: 100
+    display:
+      visible: true
+      priority: 60
 
 ai:
   style: coward

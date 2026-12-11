@@ -56,6 +56,25 @@ skills:
         damage_channel_modulation: { physical: 0.75 }
 
 weapon:
+  id: crystal_staff
+  name: Crystal Staff
+  description: "A faceted lapis focus that folds light into a thin prism of shielding around its caster."
+  element: lapis
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 10
+  stamina_cost: 2
+  effects:
+    - effect_id: crystal_staff_prism
+      status_effect: Prism Guard
+      apply_to: self
+      turns: 2
+      polarity: positive
+      shield:
+        percent_of_max_hp: 8
+  display:
+    summary: "Shields the wielder for 8% of max HP for 2 turns."
 
 loot:
   - item_id: gold_coin

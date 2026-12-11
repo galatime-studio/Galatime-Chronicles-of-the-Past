@@ -78,6 +78,7 @@ interface StatusSpec {
     buff: CombatStatDelta | null;
     multipliers: CombatStatDelta | null;
     preventActions: string[] | null;
+    untargetable: boolean;
     damagePerTurn: number;
     stacks: number;
     stacking: AbilityStacking;
@@ -110,6 +111,7 @@ function writeStatus(unit: CombatUnit, spec: StatusSpec): EffectAppliedEvent | n
         statMultipliers: spec.multipliers,
         polarity: spec.polarity,
         preventActions: spec.preventActions,
+        untargetable: spec.untargetable,
         damagePerTurn: spec.damagePerTurn,
         stacks: spec.stacks,
         canStack: spec.stacking === 'stack',
@@ -168,6 +170,7 @@ function applyStatusToTargets(
         buff,
         multipliers,
         preventActions: readStringList(parameters.prevent_actions),
+        untargetable: parameters.untargetable === true,
         damagePerTurn: Math.max(0, readNumber(parameters.damage_per_turn, 0)),
         stacks: Math.max(1, Math.round(readNumber(parameters.stacks, 1))),
         stacking: definition.action.stacking ?? 'replace',

@@ -15,15 +15,126 @@ base_stats:
   stamina: 86
   physical_attack: 81
   magical_attack: 60
-  physical_defense: 43
-  magical_defense: 58
+  physical_defense: 33
+  magical_defense: 48
   speed: 70
 
 skills:
+  - id: razor_winds_iii
+    name: Razor Winds III
+    description: "A shriek that sharpens the air into blades: power 12 magical caeli damage to a whole lane at 100% accuracy, lowering ACC by 8 for 2 turns."
+    element_id: caeli
+    kind: attack
+    targeting: enemies_lane
+    range: long
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 12 }
+    accuracy: 100
+    hit_count: 1
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: razor_winds_iii_buffeted
+        status_effect: Buffeted III
+        apply_to: target
+        turns: 2
+        polarity: negative
+        debuff: { accuracy: 8 }
+
+  - id: talon_dive_iv
+    name: Talon Dive IV
+    description: "A stoop from above, power 26 physical corporis damage at 95% accuracy that cannot be evaded or penalised by position, leaving the target bleeding for 2 turns."
+    element_id: corporis
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: physical
+      damage_type: physical
+      power: { kind: fixed, value: 26 }
+    accuracy: 95
+    hit_count: 1
+    ignore_evasion: true
+    ignore_position_penalty: true
+    costs: { mana: 0, stamina: 5, cooldown: 0 }
+    effects:
+      - effect_id: talon_dive_iv_rend
+        status_effect: Rended
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 5
+        damage_timing: turn_end
+
+  - id: wingbeat_ii
+    name: Wingbeat II
+    description: "One beat of her wings: +12 Evasion and +6 Speed for 2 turns, and she repositions for free."
+    element_id: caeli
+    kind: buff
+    targeting: self
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: wingbeat_ii_buff
+        status_effect: Wingbeat II
+        apply_to: self
+        turns: 2
+        polarity: positive
+        buff: { evasion: 12, speed: 6 }
+        lane_change_free: true
 
 weapon:
+  id: talon_rake_iii
+  name: Talon Rake III
+  description: "Three raking talons that leave the wound open."
+  element: corporis
+  damage_type: physical
+  target: any_one
+  range: short
+  power: 8
+  accuracy: 100
+  hits: 3
+  stamina_cost: 2
+  damage_variance: [0.9, 1.1]
+  stats: { speed: 4 }
+  effects:
+    - effect_id: talon_rake_iii_bleed
+      status_effect: Bleeding
+      apply_to: target
+      turns: 2
+      polarity: negative
+      effect_hit_chance: 0.25
+      damage_per_turn: 4
+      damage_timing: turn_end
+  display:
+    summary: "Three quick talons: +4 SPD while carried and 25% chance to bleed the target for 4 damage per turn over 2 turns."
 
 loot:
   - item_id: gold_coin
     quantity: 1
     chance: 0.9
+
+abilities:
+  - id: skyward_shelter
+    name: Skyward Shelter
+    description: "Every fourth turn she climbs above the battlefield and cannot be targeted for a round."
+    trigger:
+      event: turn_start
+      cooldown: { turns: 4 }
+    action:
+      type: add_status
+      target: self
+      parameters:
+        status_id: skyward_shelter
+        status_label: Skyward
+        polarity: positive
+        untargetable: true
+    duration:
+      type: turns
+      value: 1
+    display:
+      visible: true
+      priority: 70
+
+ai:
+  style: balanced

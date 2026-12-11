@@ -55,7 +55,28 @@ skills:
         untargetable_ranges: [short]
         untargetable_elements: [corporis]
 
-weapon: 
+weapon:
+  id: chitin_mandibles
+  name: Chitin Mandibles
+  description: "Serrated mandibles that worry at armour; every bite leaves the target's shell weaker."
+  element: lapis
+  damage_type: physical
+  target: any_one
+  range: short
+  hits: 2
+  accuracy: 95
+  power: 6
+  stamina_cost: 2
+  effects:
+    - effect_id: chitin_mandibles_crush
+      status_effect: Crushed Shell
+      apply_to: target
+      turns: 2
+      polarity: negative
+      debuff:
+        physical_defense: 3
+  display:
+    summary: "Two bites: lowers the target's PDEF by 3 for 2 turns." 
 
 loot:
   - item_id: gold_coin

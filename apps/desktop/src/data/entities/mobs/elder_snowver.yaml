@@ -22,11 +22,102 @@ base_stats:
   speed: 16
 
 skills:
-  - ice_thorns
-  - iceberg
-  - water_absorption
+  - id: ice_cube_ii
+    name: Ice Cube II
+    description: "The frost it once shed from its coat now answers its will: power 18 magical aqua damage at 90% accuracy from medium range, with a 40% chance to leave a Freezing charge (3 charges freeze)."
+    element_id: aqua
+    kind: attack
+    targeting: any_one
+    range: medium
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 18 }
+    accuracy: 90
+    hit_count: 1
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: ice_cube_ii_freezing
+        status_effect: Freezing
+        apply_to: target
+        turns: 2
+        polarity: negative
+        effect_hit_chance: 0.4
+        debuff: { speed: 5, evasion: 3 }
+        prevent_actions: [switch_line]
+        charges:
+          max: 3
+          release:
+            status_effect: Frozen
+            turns: 1
+            prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
+        expire_on_elements: [ignis]
+
+  - id: snow_guide_ii
+    name: Snow Guide II
+    description: "The trust it gives its pack, grown with age: allies gain +12 Evasion and +4 Speed, and cross lanes freely for 2 turns."
+    element_id: aqua
+    kind: buff
+    targeting: allies_all
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: snow_guide_ii
+        status_effect: Snow Guide II
+        apply_to: allies_all
+        turns: 2
+        polarity: positive
+        buff: { evasion: 12, speed: 4 }
+        lane_change_free: true
+
+  - id: blizzard_ward_iii
+    name: Blizzard Ward III
+    description: "A storm called from afar to shield the young: power 10 magical aqua damage to a whole lane at long range, leaving them Frostbitten (-5 Speed, 4 damage at the end of each turn) for 2 turns."
+    element_id: aqua
+    kind: attack
+    targeting: enemies_lane
+    range: long
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 10 }
+    accuracy: 100
+    hit_count: 1
+    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: blizzard_ward_iii_frostbite
+        status_effect: Frostbitten
+        apply_to: target
+        turns: 2
+        polarity: negative
+        debuff: { speed: 5 }
+        damage_per_turn: 4
+        damage_timing: turn_end
+        expire_on_elements: [ignis]
 
 weapon:
+  id: glacial_staff
+  name: Glacial Staff
+  description: "A staff of mountain ice, carried where claws once were."
+  element: aqua
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 10
+  accuracy: 95
+  hits: 1
+  stamina_cost: 3
+  damage_variance: [0.9, 1.1]
+  stats: { magical_attack: 6, speed: -2 }
+  effects:
+    - effect_id: glacial_staff_chill
+      status_effect: Chilled
+      apply_to: target
+      turns: 2
+      polarity: negative
+      effect_hit_chance: 0.3
+      debuff: { speed: 5 }
+  display:
+    summary: "A frost staff: +6 MATK and -2 SPD while carried, 30% chance to slow the target by 5 for 2 turns."
 
 loot:
   - item_id: gold_coin

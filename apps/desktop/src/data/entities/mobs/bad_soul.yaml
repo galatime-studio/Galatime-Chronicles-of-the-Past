@@ -64,6 +64,38 @@ skills:
         polarity: negative
         drain_percent_of_damage: 0.45
 
+weapon:
+  id: spite_needle
+  name: Spite Needle
+  description: "Each prick drains a little life and frays the target's mind."
+  element: umbra
+  damage_type: magical
+  target: any_one
+  range: short
+  hits: 2
+  accuracy: 95
+  power: 7
+  stamina_cost: 1
+  damage_variance: [0.8, 1.2]
+  effects:
+    - effect_id: spite_needle_drain
+      status_effect: Spite
+      apply_to: target
+      turns: 1
+      polarity: negative
+      resource_drain:
+        hp: 3
+      drain_to: caster
+    - effect_id: spite_needle_fray
+      status_effect: Frayed Mind
+      apply_to: target
+      turns: 2
+      polarity: negative
+      debuff:
+        magical_defense: 2
+  display:
+    summary: "Two quick pricks: drains 3 HP into the wielder and frays MDEF by 2 for 2 turns."
+
 loot:
   - item_id: gold_coin
     quantity: 1

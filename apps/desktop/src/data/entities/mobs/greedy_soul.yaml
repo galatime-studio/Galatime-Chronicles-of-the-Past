@@ -65,6 +65,31 @@ skills:
         polarity: negative
         drain_percent_of_damage: 0.4
 
+weapon:
+  id: greedy_fang
+  name: Greedy Fang
+  description: "It bites deeper than it should, drinking life and mana to feed its own hunger."
+  element: umbra
+  damage_type: magical
+  target: any_one
+  range: short
+  hits: 1
+  accuracy: 100
+  power: 6
+  stamina_cost: 1
+  effects:
+    - effect_id: greedy_fang_drain
+      status_effect: Greed
+      apply_to: target
+      turns: 1
+      polarity: negative
+      resource_drain:
+        hp: 2
+        mana: 3
+      drain_to: caster
+  display:
+    summary: "Drains 2 HP and 3 mana into the wielder."
+
 loot:
   - item_id: gold_coin
     quantity: 1

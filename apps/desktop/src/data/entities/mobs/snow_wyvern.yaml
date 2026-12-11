@@ -23,11 +23,97 @@ base_stats:
   speed: 50
 
 skills:
-  - freeze_ii
-  - icy_wind
-  - frost
+  - id: frost_breath
+    name: Frost Breath
+    description: "A long plume of freezing breath: power 22 magical aqua damage at 90% accuracy, with a 40% chance to add a Freezing charge (3 charges freeze)."
+    element_id: aqua
+    kind: attack
+    targeting: any_one
+    range: medium
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 22 }
+    accuracy: 90
+    hit_count: 1
+    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: frost_breath_freezing
+        status_effect: Freezing
+        apply_to: target
+        turns: 2
+        polarity: negative
+        effect_hit_chance: 0.4
+        debuff: { speed: 4, evasion: 3 }
+        charges:
+          max: 3
+          release:
+            status_effect: Frozen
+            turns: 1
+            prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
+        expire_on_elements: [ignis]
+
+  - id: blizzard_gale
+    name: Blizzard Gale
+    description: "It beats its snowflake tail and drives a freezing gale down the enemy lane: power 12 magical caeli damage at 100% accuracy, with -10 Accuracy and -6 Speed for 2 turns."
+    element_id: caeli
+    kind: attack
+    targeting: enemies_lane
+    range: long
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 12 }
+    accuracy: 100
+    hit_count: 1
+    costs: { mana: 9, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: blizzard_gale_buffet
+        status_effect: Buffeted
+        apply_to: target
+        turns: 2
+        polarity: negative
+        debuff: { accuracy: 10, speed: 6 }
+
+  - id: snowflake_compass
+    name: Snowflake Compass
+    description: "The giant snowflake in its tail turns to read the blizzard: +12 Accuracy and +8 Evasion for 3 turns."
+    element_id: caeli
+    kind: buff
+    targeting: self
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: snowflake_compass
+        status_effect: Snowflake Compass
+        apply_to: self
+        turns: 3
+        polarity: positive
+        buff: { accuracy: 12, evasion: 8 }
 
 weapon:
+  id: snowflake_tail
+  name: Snowflake Tail
+  description: "The crystal snowflake at the end of its tail, swung like a razor-edged fan."
+  element: caeli
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 20
+  accuracy: 90
+  hits: 1
+  stamina_cost: 3
+  damage_variance: [0.85, 1.15]
+  stats: { speed: 3 }
+  effects:
+    - effect_id: snowflake_tail_chill
+      status_effect: Chilled
+      apply_to: target
+      turns: 2
+      polarity: negative
+      effect_hit_chance: 0.3
+      debuff: { speed: 5 }
+  display:
+    summary: "Crystal tail fan: +3 SPD while carried, 30% chance to slow on hit."
 
 loot:
   - item_id: gold_coin

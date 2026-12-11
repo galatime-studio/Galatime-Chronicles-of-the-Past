@@ -24,11 +24,11 @@ const WEAPON_EFFECT_PREFIX = 'weapon:';
 /**
  * The attack every entity keeps when it carries no weapon.
  *
- * Most mobs are authored with an empty `weapon:` — their natural attacks live in
- * `skills:` — so a missing, empty or unresolvable weapon would leave the unit
- * with nothing but defend and rest. Bare hands are a Corporis technique instead:
- * physical, short reach, stamina-priced and deliberately feeble, so a unit that
- * lost its weapon can still take a turn without becoming a threat.
+ * An empty, missing or unresolvable `weapon:` would leave the unit with
+ * nothing but defend and rest, and a weapon can be put away mid-fight. Bare
+ * hands are a Corporis technique instead: physical, short reach,
+ * stamina-priced and deliberately feeble, so a unit that lost its weapon can
+ * still take a turn without becoming a threat.
  *
  * It carries no `durability`, so it never breaks and is always usable.
  */

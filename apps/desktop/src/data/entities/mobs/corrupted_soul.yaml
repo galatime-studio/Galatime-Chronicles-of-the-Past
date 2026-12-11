@@ -63,6 +63,35 @@ skills:
         polarity: negative
         drain_percent_of_damage: 0.35
 
+weapon:
+  id: corrupted_soulfang
+  name: Corrupted Soulfang
+  description: "A jagged focus that drinks from the wounded and leaves its victims withered."
+  element: umbra
+  damage_type: magical
+  target: any_one
+  range: medium
+  power: 11
+  stamina_cost: 2
+  effects:
+    - effect_id: corrupted_soulfang_drain
+      status_effect: Corruption
+      apply_to: target
+      turns: 1
+      polarity: negative
+      resource_drain:
+        hp: 6
+      drain_to: caster
+    - effect_id: corrupted_soulfang_wither
+      status_effect: Wither
+      apply_to: target
+      turns: 2
+      polarity: negative
+      debuff:
+        magical_defense: 4
+  display:
+    summary: "Drains 6 HP into the wielder and withers MDEF by 4 for 2 turns."
+
 loot:
   - item_id: gold_coin
     quantity: 1

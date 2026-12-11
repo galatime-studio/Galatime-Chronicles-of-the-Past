@@ -61,7 +61,28 @@ skills:
           chaos: 2
         expire_on_elements: [ignis]
 
-weapon: 
+weapon:
+  id: gel_core
+  name: Gel Core
+  description: "The dense heart of a slime: every blow squeezes out a trickle of mana for its wielder."
+  element: aqua
+  damage_type: magical
+  target: any_one
+  range: short
+  hits: 1
+  accuracy: 100
+  power: 6
+  stamina_cost: 1
+  effects:
+    - effect_id: gel_core_replenish
+      status_effect: Gel Replenish
+      apply_to: self
+      turns: 1
+      polarity: positive
+      resource_regen:
+        mana: 4
+  display:
+    summary: "Restores 4 mana to the wielder." 
 
 loot:
   - item_id: gold_coin

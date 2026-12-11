@@ -1551,6 +1551,7 @@ export interface StatusEffectInit {
     statMultipliers?: CombatStatDelta | null;
     polarity?: CombatEffectPolarity;
     preventActions?: string[] | null;
+    untargetable?: boolean;
     damagePerTurn?: number;
     stacks?: number;
     canStack?: boolean;
@@ -1582,7 +1583,7 @@ export function createStatusEffect(init: StatusEffectInit): CombatEffectInstance
         immunities: null,
         preventActions: init.preventActions ?? null,
         preventSkills: false,
-        untargetable: false,
+        untargetable: init.untargetable ?? false,
         healBlock: false,
         counter: false,
         turnOffset: 0,

@@ -54,7 +54,28 @@ skills:
     hit_count: 1
     costs: { mana: 10, stamina: 0, cooldown: 0 }
 
-weapon: 
+weapon:
+  id: gnarled_branch
+  name: Gnarled Branch
+  description: "A thick, twisted limb; each swing sheds bark that hardens its wielder's own hide."
+  element: florere
+  damage_type: physical
+  target: any_one
+  range: short
+  power: 12
+  accuracy: 85
+  stamina_cost: 3
+  cooldown: 0
+  effects:
+    - effect_id: gnarled_branch_bark
+      status_effect: Bark Ward
+      apply_to: self
+      turns: 2
+      polarity: positive
+      buff:
+        physical_defense: 5
+  display:
+    summary: "Grants the wielder PDEF +5 for 2 turns." 
 
 loot:
   - item_id: gold_coin

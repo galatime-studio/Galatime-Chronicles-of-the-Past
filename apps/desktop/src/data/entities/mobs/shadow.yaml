@@ -13,19 +13,137 @@ base_stats:
   mana: 35
   stamina: 48
   physical_attack: 30
-  magical_attack: 41
+  magical_attack: 81
   physical_defense: 37
   magical_defense: 41
   speed: 70
 
 skills:
+  - id: pilfer_ii
+    name: Pilfer II
+    description: "A grown shade's snatch: power 14 magical umbra damage at 95% accuracy, stripping 2 positive statuses and stealing 40% (max 15) of the victim's next mana spend for 2 turns."
+    element_id: umbra
+    kind: attack
+    targeting: any_one
+    range: short
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 14 }
+    accuracy: 95
+    hit_count: 1
+    costs: { mana: 0, stamina: 3, cooldown: 0 }
+    effects:
+      - effect_id: pilfer_ii_steal
+        status_effect: Pilfered II
+        apply_to: target
+        turns: 2
+        polarity: negative
+        dispel: 2
+        spend_steal: { resource: mana, percent: 0.4, max: 15 }
+
+  - id: cowardly_fade_ii
+    name: Cowardly Fade II
+    description: "It melts further into the dark: +22 Evasion for 2 turns and it slips to the rear line."
+    element_id: umbra
+    kind: buff
+    targeting: self
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: cowardly_fade_ii_evasion
+        status_effect: Cowardly Fade II
+        apply_to: self
+        turns: 2
+        polarity: positive
+        buff: { evasion: 22 }
+      - effect_id: cowardly_fade_ii_move
+        status_effect: Cowardly Fade II
+        apply_to: self
+        turns: 1
+        polarity: positive
+        move: { who: self, to_line: rear }
+
+  - id: red_eye_glare_ii
+    name: Red Eye Glare II
+    description: "The red eye no longer only gives it away: it fires a beam of umbra light, power 18 at 90% accuracy, lowering the target's ACC by 10 for 2 turns."
+    element_id: umbra
+    kind: attack
+    targeting: any_one
+    range: medium
+    damage:
+      kind: magical
+      damage_type: magical
+      power: { kind: fixed, value: 18 }
+    accuracy: 90
+    hit_count: 1
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: red_eye_glare_ii_dim
+        status_effect: Dimmed II
+        apply_to: target
+        turns: 2
+        polarity: negative
+        debuff: { accuracy: 10 }
 
 weapon:
+  id: greedy_claw_ii
+  name: Greedy Claw II
+  description: "The shade's claw, grown hungrier: it drinks what it scratches."
+  element: umbra
+  damage_type: magical
+  target: any_one
+  range: short
+  power: 7
+  accuracy: 100
+  hits: 3
+  stamina_cost: 2
+  damage_variance: [0.9, 1.1]
+  stats: { speed: 6 }
+  effects:
+    - effect_id: greedy_claw_ii_drain
+      status_effect: Drained
+      apply_to: target
+      turns: 1
+      polarity: negative
+      drain_percent_of_damage: 0.25
+    - effect_id: greedy_claw_ii_dim
+      status_effect: Dim Sight II
+      apply_to: target
+      turns: 1
+      polarity: negative
+      effect_hit_chance: 0.3
+      debuff: { accuracy: 8 }
+  display:
+    summary: "Three quick claws: +6 SPD while carried, drains 25% of the damage dealt and 30% chance to lower ACC by 8 for 1 turn."
 
 loot:
   - item_id: gold_coin
     quantity: 1
     chance: 0.9
+
+abilities:
+  - id: clinging_night
+    name: Clinging Night
+    description: "The dark it throws sticks to whoever it touches: on hit, the target is Shrouded for 2 turns, losing 8 ACC and taking 6 damage at the start of each turn."
+    trigger:
+      event: on_hit
+    action:
+      type: add_status
+      target: defender
+      parameters:
+        status_id: clinging_night
+        status_label: Shrouded
+        damage_per_turn: 6
+        effects:
+          - type: modify_stat
+            stat: accuracy
+            value: -8
+    duration:
+      type: turns
+      value: 2
+    display:
+      visible: true
+      priority: 65
 
 ai:
   style: coward
