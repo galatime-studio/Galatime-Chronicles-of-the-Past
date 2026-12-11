@@ -1,6 +1,7 @@
 {
 	"titleMenu": {
 		"newGame": "New Game",
+		"continue": "Continue",
 		"settings": "Settings",
 		"credits": "Credits",
 		"playground": "Test Playground",

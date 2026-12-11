@@ -1,21 +1,21 @@
-﻿import { Fragment } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
-import { BackButton } from '../../components/common/BackButton';
 import { gtStudioLogoUrl } from '../../assets/GalatimeIcon';
 import CommonImage from '../../components/common/CommonImage';
+import { TitleMenuHeader } from './TitleMenuHeader';
 
+/** One credited role and the names under it. A role without a label stands for itself. */
 interface CreditEntry {
     role?: string;
     names: string[];
 }
 
+/** One column of the sheet: a category and the roles it gathers. */
 interface CreditGroup {
     key: string;
     title: string;
     entries: CreditEntry[];
-    wide?: boolean;
 }
 
 interface CreditsScreenProps {
@@ -25,26 +25,26 @@ interface CreditsScreenProps {
 function CreditSection({ group, className = '' }: { group: CreditGroup; className?: string }) {
     return (
         <section className={className}>
-            <div className="flex items-center justify-center mb-4">
-                <h2 className="whitespace-nowrap text-xs uppercase tracking-[0.28em] text-galatime-warning sm:text-sm">
-                    {group.title}
-                </h2>
-            </div>
+            <h2 className="pl-[0.3em] text-center text-xs uppercase tracking-[0.3em] text-galatime-inkMuted">
+                {group.title}
+            </h2>
 
-            <ul className="space-y-3 text-center">
+            <div aria-hidden="true" className="mt-2 border-t-game border-galatime-lineStrong" />
+
+            {/* Each name on its own line under its role, the way the sheet lists them. */}
+            <ul className="mt-4 space-y-4">
                 {group.entries.map((entry) => (
-                    <li key={entry.role ?? entry.names.join(', ')} className="flex flex-col items-center gap-0.5">
-                        {entry.role && <span className="text-xs tracking-wide text-galatime-inkFaint">{entry.role}</span>}
-                        <span className="flex flex-wrap items-center justify-center gap-x-2.5 text-base text-galatime-ink sm:text-sm">
-                            {entry.names.map((name, i) => (
-                                <Fragment key={name}>
-                                    {i > 0 && (
-                                        <span className="size-1 rotate-45 bg-galatime-warning/60" aria-hidden="true" />
-                                    )}
-                                    <span className="whitespace-nowrap">{name}</span>
-                                </Fragment>
-                            ))}
-                        </span>
+                    <li key={entry.role ?? entry.names.join(', ')} className="text-center">
+                        {entry.role && (
+                            <h3 className="mb-1 pl-[0.18em] text-2xs uppercase tracking-[0.18em] text-galatime-inkFaint">
+                                {entry.role}
+                            </h3>
+                        )}
+                        {entry.names.map((name) => (
+                            <p key={name} className="text-sm text-white">
+                                {name}
+                            </p>
+                        ))}
                     </li>
                 ))}
             </ul>
@@ -55,52 +55,47 @@ function CreditSection({ group, className = '' }: { group: CreditGroup; classNam
 export function CreditsScreen({ onBack }: CreditsScreenProps) {
     const { t } = useTranslation('credits');
 
+    // Names are literals rather than copy: a person's name is never translated.
     const groups: CreditGroup[] = [
         {
             key: 'story',
             title: t('credits.groups.story'),
             entries: [
-                { role: t('credits.roles.narrativeWriter'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
-                { role: t('credits.roles.storyWriter'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.narrativeWriter'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.storyWriter'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
             ],
         },
         {
-            key: 'art',
-            title: t('credits.groups.art'),
+            key: 'artDesign',
+            title: t('credits.groups.artDesign'),
             entries: [
-                { role: t('credits.roles.environment'), names: ['SÃ©rgio Gabriel'] },
-                { role: t('credits.roles.visualEffects'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
-                { role: t('credits.roles.extras'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
-                { role: t('credits.roles.characterDesigner'), names: ['SÃ©rgio Gabriel', 'GamerKnight64', 'Mr Sann'] },
+                { role: t('credits.roles.environment'), names: ['Sérgio Gabriel'] },
+                { role: t('credits.roles.visualEffects'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.extras'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
+                { role: t('credits.roles.characterDesign'), names: ['Sérgio Gabriel', 'GamerKnight64', 'Mr Sann'] },
+                { role: t('credits.roles.gameEnvironmentDesigner'), names: ['Sérgio Gabriel', 'GamerKnight64'] },
             ],
         },
         {
-            key: 'code',
-            title: t('credits.groups.code'),
-            entries: [
-                { role: t('credits.roles.coder'), names: ['SÃ©rgio Gabriel'] },
-                { role: t('credits.roles.gameEnvironmentDesigner'), names: ['SÃ©rgio Gabriel', 'GamerKnight64'] },
-            ],
+            key: 'development',
+            title: t('credits.groups.development'),
+            entries: [{ role: t('credits.roles.programmer'), names: ['Sérgio Gabriel'] }],
         },
         {
             key: 'sound',
             title: t('credits.groups.sound'),
             entries: [
-                { role: t('credits.roles.soundtrackComposer'), names: ['Nihhiu', 'Lukas R'] },
-                { role: t('credits.roles.soundtrackProducer'), names: ['Nihhiu'] },
+                { role: t('credits.roles.composer'), names: ['Nihhiu', 'Lukas R'] },
+                { role: t('credits.roles.producer'), names: ['Nihhiu'] },
                 { role: t('credits.roles.soundEffects'), names: ['Nihhiu', 'Lukas R'] },
             ],
         },
         {
-            key: 'thanks',
-            title: t('credits.groups.thanks'),
-            wide: true,
-            entries: [{ names: [t('credits.thanks.playtesters'), t('credits.thanks.contributors')] }],
+            key: 'localization',
+            title: t('credits.groups.localization'),
+            entries: [{ names: ['Sérgio Gabriel'] }],
         },
     ];
-
-    const columns = groups.filter((group) => !group.wide);
-    const finale = groups.filter((group) => group.wide);
 
     return (
         <motion.main
@@ -110,32 +105,37 @@ export function CreditsScreen({ onBack }: CreditsScreenProps) {
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
             <div className="relative z-10 mx-auto flex min-h-full w-full max-w-7xl flex-col px-6 py-5 sm:px-10 sm:py-6">
-                <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
-                    <div className="justify-self-start">
-                        <BackButton label={t('back')} onClick={onBack} />
-                    </div>
-                    <div className="text-center">
-                        <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
-                            {t('credits.title')}
-                        </h1>
-                    </div>
-                    <span aria-hidden="true" />
-                </header>
+                <TitleMenuHeader title={t('credits.title')} onBack={onBack} />
 
-                <div className="flex flex-1 flex-col justify-center gap-8 py-6">
-                    <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-0 lg:gap-y-0">
-                        {columns.map((group) => (
+                {/* The grid reads its own width rather than the window's, so a render scale
+                    other than 100% still lays the columns out on what is really visible. */}
+                <div className="@container flex flex-1 flex-col justify-center gap-8 py-6">
+                    <div className="grid gap-x-8 gap-y-8 @lg:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-5 @6xl:gap-x-0">
+                        {groups.map((group) => (
                             <CreditSection
                                 key={group.key}
                                 group={group}
-                                className="lg:border-l-game lg:border-galatime-line lg:px-4 lg:first:border-l-0"
+                                className="@6xl:border-l-game @6xl:border-galatime-lineStrong @6xl:first:border-l-0"
                             />
                         ))}
                     </div>
 
-                    {finale.map((group) => (
-                        <CreditSection key={group.key} group={group} className="mx-auto w-full max-w-2xl" />
-                    ))}
+                    {/* Special Thanks — the closing block, its title set into a full-width rule. */}
+                    <section>
+                        <div className="flex items-center gap-4">
+                            <span aria-hidden="true" className="flex-1 border-t-game border-galatime-lineStrong" />
+                            <h2 className="shrink-0 pl-[0.3em] text-xs uppercase tracking-[0.3em] text-galatime-inkMuted">
+                                {t('credits.groups.thanks')}
+                            </h2>
+                            <span aria-hidden="true" className="flex-1 border-t-game border-galatime-lineStrong" />
+                        </div>
+                        <p className="mt-4 text-center text-sm text-white">
+                            {t('credits.thanks.playtesters')}
+                        </p>
+                        <p className="mt-1 text-center text-sm text-white">
+                            {t('credits.thanks.contributors')}
+                        </p>
+                    </section>
                 </div>
 
                 <footer className="shrink-0 border-t-game border-galatime-line pt-4 text-center">

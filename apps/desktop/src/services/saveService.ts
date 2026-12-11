@@ -110,6 +110,19 @@ export async function readSave(slot: SaveSlot): Promise<SaveData | null> {
   }
 }
 
+/**
+ * Whether at least one slot holds a save the game can read.
+ *
+ * Stops at the first one found, so the main menu can tell "Continue" from
+ * "New Game" without reading every slot.
+ */
+export async function hasAnySave(): Promise<boolean> {
+  for (const slot of SAVE_SLOTS) {
+    if ((await readSave(slot)) !== null) return true;
+  }
+  return false;
+}
+
 export async function createSave(slot: SaveSlot, data: SaveData): Promise<void> {
   const contents = JSON.stringify(data);
   try {

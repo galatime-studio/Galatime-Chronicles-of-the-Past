@@ -10,7 +10,7 @@ import { TitleMenuLayout } from './pages/title_menu/layout';
 import { NowPlayingCard } from './components/common/NowPlayingCard';
 import { useControlListener, useGame } from './context/GameContext';
 
-type Screen = 'splash' | 'title' | 'newGame' | 'settings' | 'credits' | 'playground';
+type Screen = 'splash' | 'title' | 'newGame' | 'loadGame' | 'settings' | 'credits' | 'playground';
 
 function App() {
   const [screen, setScreen] = useState<Screen>('splash');
@@ -56,8 +56,10 @@ function App() {
   }, []);
 
     const titleScreens = {
-        title: <TitleMenu key="title" onNewGame={() => setScreen('newGame')} onSettings={() => setScreen('settings')} onCredits={() => setScreen('credits')} onPlayground={() => setScreen('playground')} />,
-        newGame: <NewGameScreen key="newGame" onBack={() => setScreen('title')} />,
+        title: <TitleMenu key="title" onNewGame={() => setScreen('newGame')} onContinue={() => setScreen('loadGame')} onSettings={() => setScreen('settings')} onCredits={() => setScreen('credits')} onPlayground={() => setScreen('playground')} />,
+        // New Game goes straight to the setup wizard; Continue opens the slot list to pick a save.
+        newGame: <NewGameScreen key="newGame" startInSetup onBack={() => setScreen('title')} />,
+        loadGame: <NewGameScreen key="loadGame" onBack={() => setScreen('title')} />,
         settings: <SettingsScreen key="settings" onBack={() => setScreen('title')} />,
         credits: <CreditsScreen key="credits" onBack={() => setScreen('title')} />,
         playground: <TestPlaygroundScreen key="playground" onBack={() => setScreen('title')} />,

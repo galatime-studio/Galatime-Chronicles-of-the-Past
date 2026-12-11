@@ -10,7 +10,6 @@ import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/Ani
 import { playSfx } from '../../controllers/audioController';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import CommonButton from '../../components/common/CommonButton';
-import { BackButton } from '../../components/common/BackButton';
 import DialogueFrame from '../../components/common/DialogueFrame';
 import GameDialogue from '../../components/game/dialogue/GameDialogue';
 import DialogueSurface from '../../components/game/dialogue/DialogueSurface';
@@ -18,10 +17,11 @@ import { DialogueCastStage } from '../../components/game/dialogue/DialogueCastSt
 import { CheckIcon, CloseIcon, ImportantIcon, ReloadIcon } from '../../assets/GalatimeIcon';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { pickSettingsPreviewDialogue, pickSettingsReaction } from '../../services/settingsPreviewService';
+import { revealSettingsFolder } from '../../services/settingsService';
 import type { DialogueCastEvent, DialogueCastMemberView, DialogueSegment } from '../../types/DialogueType';
 import type { PreviewDialogue } from '../../types/SettingsPreviewType';
 import { SettingsSidebar, type SettingsTab } from './settings/SettingsSidebar';
-import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
+import { TitleMenuHeader } from './TitleMenuHeader';
 import { SettingsControlsPanel } from './settings/SettingsControlsPanel';
 import { SettingsDisplayPanel } from './settings/SettingsDisplayPanel';
 import { SettingsGamePanel } from './settings/SettingsGamePanel';
@@ -141,6 +141,12 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     const selectTab = (tab: SettingsTab) => {
         playSfx('click');
         setActiveTab(tab);
+    };
+
+    /** The title's folder shortcut: opens the OS folder that stores `settings.json`. */
+    const openFolder = async () => {
+        playSfx('click');
+        await revealSettingsFolder();
     };
 
     /**
@@ -271,10 +277,11 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                 {/* Header — the chevron at the leading edge leaves the sheet, the title
                     carries the folder shortcut and DONE closes it from the footer's right
                     edge. */}
-                <header className="flex shrink-0 items-center gap-3 border-b-game border-galatime-line px-2 pb-3">
-                    <BackButton label={t('back')} onClick={onBack} />
-                    <SettingsHeaderTitle />
-                </header>
+                <TitleMenuHeader
+                    title={t('settings.title')}
+                    onBack={onBack}
+                    folder={{ label: t('settings.openFolder'), onOpen: openFolder }}
+                />
 
                 {/* Body — rail · options · preview. From lg on the preview holds a fixed
                     2/5 of the sheet's width (no wider share at xl — the user corrected

@@ -2,7 +2,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
-import { BackButton } from '../../components/common/BackButton';
+import { TitleMenuHeader } from './TitleMenuHeader';
 import { TestPlaygroundSidebar } from './test_playground/TestPlaygroundSidebar';
 import type { PlaygroundTab } from './test_playground/types';
 import { TestMusicPanel } from './test_playground/TestMusicPanel';
@@ -58,14 +58,9 @@ export function TestPlaygroundScreen({ onBack }: TestPlaygroundScreenProps) {
             exit={{ opacity: 0, transition: PAGE_FADE_TRANSITION }}
         >
             <div className="relative z-10 mx-auto flex h-full w-full flex-col overflow-hidden px-6 py-5 sm:px-10 sm:py-6">
-                {/* Header — the Settings sheet's strip: the way back on a square at the
-                    leading edge, then the title on a hairline. */}
-                <header className="flex shrink-0 items-center gap-3 border-b-game border-galatime-line px-2 pb-3">
-                    <BackButton label={t('back')} onClick={onBack} />
-                    <h1 className="pl-[0.18em] text-xl uppercase text-white sm:text-2xl">
-                        {t('playground.title')}
-                    </h1>
-                </header>
+                {/* Header — the shared strip: the way back on a square at the leading
+                    edge, then the title on a rule. */}
+                <TitleMenuHeader title={t('playground.title')} onBack={onBack} />
 
                 {/* Content — the Settings sheet's two columns: rail on the left, panel on the right. */}
                 <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-0">

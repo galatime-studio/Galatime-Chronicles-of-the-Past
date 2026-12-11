@@ -5,7 +5,6 @@ import { ALLY_CONTROLS } from '../../constants/AllyControlConstants';
 import { DIFFICULTIES } from '../../constants/DifficultyConstants';
 import { GAME_MODES } from '../../constants/GameModeConstants';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
-import { BackButton } from '../../components/common/BackButton';
 import CommonButton from '../../components/common/CommonButton';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { useGame } from '../../context/GameContext';
@@ -16,7 +15,7 @@ import { createNewGameDraft } from './new_game/newGameFlowModel';
 import { NewGameFlow } from './new_game/NewGameFlow';
 import { EditSaveScreen } from './new_game/EditSaveScreen';
 import { SurvivalRunScreen } from './survival/SurvivalRunScreen';
-import { SettingsHeaderTitle } from './settings/SettingsHeaderTitle';
+import { TitleMenuHeader } from './TitleMenuHeader';
 import { AnalogClock } from './AnalogClock';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
@@ -53,12 +52,22 @@ function formatCreatedAt(iso: string): string {
     return `${dd}/${mm} · ${hh}:${mi}`;
 }
 
-export function NewGameScreen({ onBack }: { onBack: () => void }) {
+interface NewGameScreenProps {
+    onBack: () => void;
+    /**
+     * Open on the setup wizard instead of the slot list. The main menu's "New Game" takes this
+     * path: it only shows while no chronicle exists, so there is nothing to pick from yet.
+     * Leaving the setup then leaves the screen.
+     */
+    startInSetup?: boolean;
+}
+
+export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenProps) {
     const { t } = useTranslation(['newGame', 'game', 'common']);
     const { gameState, setGameState } = useGame();
     const reducedMotion = usePrefersReducedMotion();
     const [saves, setSaves] = useState<Record<SaveSlot, SaveData | null>>(EMPTY_SLOTS);
-    const [flow, setFlow] = useState<FlowState | null>(null);
+    const [flow, setFlow] = useState<FlowState | null>(() => (startInSetup ? { slot: 1, save: null } : null));
     const [run, setRun] = useState<RunState | null>(null);
     const [deleteSlot, setDeleteSlot] = useState<SaveSlot | null>(null);
     const [focusedSlot, setFocusedSlot] = useState<SaveSlot>(1);
@@ -79,10 +88,16 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
         let active = true;
         void Promise.all(SAVE_SLOTS.map(async (slot) => [slot, await readSave(slot)] as const)).then((entries) => {
             if (!active) return;
-            setSaves(Object.fromEntries(entries) as Record<SaveSlot, SaveData | null>);
+            const loaded = Object.fromEntries(entries) as Record<SaveSlot, SaveData | null>;
+            setSaves(loaded);
+            // The setup a screen opens with starts before the slots were read, so it settles
+            // on the first free one once they are: never on a chronicle that already exists.
+            if (!startInSetup) return;
+            const freeSlot = SAVE_SLOTS.find((slot) => loaded[slot] === null) ?? 1;
+            setFlow((previous) => (previous && previous.save === null ? { ...previous, slot: freeSlot } : previous));
         });
         return () => { active = false; };
-    }, []);
+    }, [startInSetup]);
 
     const removeSave = async () => {
         if (deleteSlot === null) return;
@@ -126,6 +141,12 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
             : SAVE_SLOTS.find((slot) => saves[slot] === null) ?? 1;
         setFlow({ slot: emptySlot, save: null });
     };
+
+    /**
+     * Leaving the setup returns to the slot list — except when the setup is the page the
+     * screen opened on, in which case there is no list behind it and the player goes back.
+     */
+    const leaveSetup = () => (startInSetup ? onBack() : setFlow(null));
 
     /** Writes a run's progress back to its slot without leaving the run. */
     const saveRun = async (data: SaveData) => {
@@ -250,7 +271,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                             key="new-game-flow"
                             initialDraft={createNewGameDraft(gameState.settings)}
                             onSubmit={completeFlow}
-                            onCancel={() => setFlow(null)}
+                            onCancel={leaveSetup}
                         />
                     )
                 ) : (
@@ -262,14 +283,13 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                         exit={{ opacity: 0 }}
                         transition={PAGE_FADE_TRANSITION}
                     >
-                        {/* Header — the title carries the folder shortcut, exactly like Settings. */}
-                        <header className="flex shrink-0 items-center border-b-game border-galatime-line px-2 pb-3">
-                            <SettingsHeaderTitle
-                                title={t('newGame.title')}
-                                openFolderLabel={t('newGame.openFolder')}
-                                onOpenFolder={openFolder}
-                            />
-                        </header>
+                        {/* Header — the way back on the square, the title carrying the folder
+                            shortcut, exactly like Settings. */}
+                        <TitleMenuHeader
+                            title={t('newGame.title')}
+                            onBack={onBack}
+                            folder={{ label: t('newGame.openFolder'), onOpen: openFolder }}
+                        />
 
                         {/* Body — save island on the left, clock on the right, no separator line. */}
                         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 overflow-hidden py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] md:grid-rows-1 lg:gap-x-6">
@@ -392,10 +412,9 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
                             </aside>
                         </div>
 
-                        {/* Footer — Back on the left, contextual save actions on the right. */}
-                        <footer className="flex shrink-0 items-center gap-x-6 pt-3">
-                            <BackButton label={t('common:back')} onClick={onBack} />
-
+                        {/* Footer — only the contextual save actions, kept at the right edge;
+                            the way back is the header's square. */}
+                        <footer className="flex shrink-0 items-center pt-3">
                             <div className="ml-auto flex items-center">
                                 <AnimatePresence mode="wait" initial={false}>
                                     {selectedSave ? (

@@ -16,10 +16,12 @@ import { CommonPopup } from '../../components/common/CommonPopup';
 import { ArrowRight, CloseIcon } from '../../assets/GalatimeIcon';
 import { useKonamiCode } from '../../hooks/useKonamiCode';
 import { useGame, useControlListener } from '../../context/GameContext';
+import { hasAnySave } from '../../services/saveService';
 import { invoke } from '@tauri-apps/api/core';
 
 interface TitleMenuProps {
     onNewGame: () => void;
+    onContinue: () => void;
     onSettings: () => void;
     onCredits: () => void;
     onPlayground: () => void;
@@ -51,7 +53,7 @@ async function exitGame(): Promise<void> {
  */
 let titleRevealed = false;
 
-export function TitleMenu({ onNewGame, onSettings, onCredits, onPlayground }: TitleMenuProps) {
+export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlayground }: TitleMenuProps) {
     const { t } = useTranslation(['titleMenu', 'common']);
     const [confirmExit, setConfirmExit] = useState(false);
     const { gameState, setGameState, settingsHydrated } = useGame();
@@ -111,10 +113,41 @@ export function TitleMenu({ onNewGame, onSettings, onCredits, onPlayground }: Ti
     //endregion — Music Hooks
 
     //region — Menu Data
-    const menuItems: { label: string; onClick: () => void; disabled?: boolean }[] = [
-        { label: t('titleMenu.newGame'), onClick: onNewGame },
-        { label: t('titleMenu.settings'), onClick: onSettings },
-        { label: t('titleMenu.credits'), onClick: onCredits },
+    // Whether any slot holds a save decides what the first entry says, and that is only
+    // known once the slots have been read: `null` keeps the entry unseen until then, so a
+    // player who has saves never sees "New Game" flash before "Continue".
+    const [hasSave, setHasSave] = useState<boolean | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        void hasAnySave()
+            .then((found) => {
+                if (active) setHasSave(found);
+            })
+            .catch(() => {
+                if (active) setHasSave(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const menuItems: {
+        id: string;
+        label: string;
+        onClick: () => void;
+        disabled?: boolean;
+        /** Keeps the entry's space while its label is still being decided. */
+        pending?: boolean;
+    }[] = [
+        {
+            id: 'start',
+            label: hasSave ? t('titleMenu.continue') : t('titleMenu.newGame'),
+            onClick: hasSave ? onContinue : onNewGame,
+            pending: hasSave === null,
+        },
+        { id: 'settings', label: t('titleMenu.settings'), onClick: onSettings },
+        { id: 'credits', label: t('titleMenu.credits'), onClick: onCredits },
     ];
 
     // The Konami code reveals the Test Playground for the rest of the session. The sound and
@@ -159,7 +192,11 @@ export function TitleMenu({ onNewGame, onSettings, onCredits, onPlayground }: Ti
                 {/* Menu Buttons */}
                 <div className="flex flex-col items-stretch gap-2">
                     {menuItems.map((item) => (
-                        <motion.div key={item.label} variants={SPLASH_TITLE_ITEM_VARIANTS}>
+                        <motion.div
+                            key={item.id}
+                            variants={SPLASH_TITLE_ITEM_VARIANTS}
+                            className={item.pending ? 'invisible' : undefined}
+                        >
                             <CommonButton
                                 variant="ghost"
                                 size="lg"

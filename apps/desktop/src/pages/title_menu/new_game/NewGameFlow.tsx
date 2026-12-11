@@ -309,7 +309,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                     </div>
                     <div className="text-center">
                         <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
-                            {t('newGame.title')}
+                            {t('newGame.setupTitle')}
                         </h1>
                     </div>
                     <span aria-hidden="true" />

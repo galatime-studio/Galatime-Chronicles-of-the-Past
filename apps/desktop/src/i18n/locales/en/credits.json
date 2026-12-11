@@ -4,9 +4,10 @@
 		"madeWith": "GalaTime by GT Studio - Developed with: Tauri, React & Tailwind",
 		"groups": {
 			"story": "Story",
-			"art": "Art",
-			"code": "Code",
+			"artDesign": "Art & Design",
+			"development": "Development",
 			"sound": "Sound",
+			"localization": "Localization",
 			"thanks": "Special Thanks"
 		},
 		"roles": {
@@ -15,11 +16,11 @@
 			"environment": "Environment",
 			"visualEffects": "Visual Effects",
 			"extras": "Extras",
-			"characterDesigner": "Character Designer",
-			"coder": "Coder / Programmer",
+			"characterDesign": "Character Design",
 			"gameEnvironmentDesigner": "Game Environment Designer",
-			"soundtrackComposer": "Soundtrack Composer",
-			"soundtrackProducer": "Soundtrack Producer",
+			"programmer": "Programmer",
+			"composer": "Composer",
+			"producer": "Producer",
 			"soundEffects": "Sound Effects"
 		},
 		"thanks": {

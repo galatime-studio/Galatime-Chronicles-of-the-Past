@@ -1,6 +1,7 @@
 {
 	"newGame": {
 		"title": "Load Save",
+		"setupTitle": "New Game",
 		"openFolder": "Open the saves folder",
 		"saveSlots": "Save Slots",
 		"playtime": "Playtime",
