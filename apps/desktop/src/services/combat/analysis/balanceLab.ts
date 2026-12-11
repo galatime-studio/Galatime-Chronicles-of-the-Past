@@ -13,6 +13,12 @@
  * 3. **Stats vs power**: deterministic damage sweeps that isolate the elasticity of
  *    attack, power and defence, and prove whether `+10% ATK` and `+10% PW` are
  *    interchangeable.
+ * 4. **Support economics**: whether a support cast repays the turn it costs at its
+ *    authored window and strength, and the cheapest mana it could charge — the
+ *    question the AI's own appetite cannot answer.
+ * 5. **Stats models**: four candidate damage formulas evaluated against the real
+ *    character/mob roster, so a change to stat weight is compared on paper before
+ *    it touches every fight.
  *
  * The module is deliberately free of test-framework imports; the gated runner in
  * `balanceLab.runner.test.ts` drives it. It lives under `src/` (not `__tests__/`,
@@ -29,6 +35,7 @@ import { createStatusEffect, effectiveStats } from '@/services/combat/effectReso
 import { createCombatUnit } from '@/services/combat/unitFactory';
 import type { CombatEntitySource } from '@/services/combat/unitFactory';
 import { getAllElementsDataService } from '@/services/elementService';
+import { getAllCharactersData, getAllMobsData } from '@/services/entityService';
 import { resolveWeapon } from '@/services/weaponCatalogService';
 import type {
     AiGeneratedUnitSpec,
@@ -825,6 +832,8 @@ export interface BalanceLabReport {
     heal: HealReport;
     buffs: BuffKitReport[];
     stats: StatsDuelReport[];
+    support: SupportEconomicsReport;
+    models: StatsModelReport;
 }
 
 function seedRange(count: number): number[] {
@@ -950,6 +959,334 @@ async function runHealReport(seeds: readonly number[], maxTurns: number): Promis
     return { kits: kitReports, control };
 }
 
+/* ------------------------------------------------------------------ */
+/* 3b. Support economics — does a cast pay for the turn it costs?      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Mana a typical damaging skill costs. Buffs are read against it because the
+ * question is not "is 22 mana a lot" but "is it more than an attack".
+ */
+const REFERENCE_ATTACK_MANA = 6;
+
+/** Defence the debuff/defence-buff gain is computed against. */
+const REFERENCE_SUPPORT_DEFENSE = 60;
+
+export type SupportKind = 'heal' | 'buff' | 'debuff';
+
+export interface SupportValueRow {
+    id: string;
+    kind: SupportKind;
+    /**
+     * Output of one cast measured in turns of its own action.
+     *
+     * Buffs/debuffs: `1 / gain` — the number of empowered turns needed to win
+     * back the turn spent casting. Heals: enemy attack actions one cast offsets
+     * (`damage per enemy action / heal per cast`); below 1 is already a profit.
+     */
+    paybackTurns: number;
+    /** Authored duration in own turns (1 for an instant heal). */
+    windowTurns: number;
+    /**
+     * `gain x window` for buffs/debuffs, `heal / damage per enemy action` for
+     * heals. At or above 1 the cast repays the turn; below 1 it loses tempo.
+     */
+    windowValue: number;
+    /** Duration the effect needs at its authored strength. */
+    requiredWindowTurns: number;
+    /** Strength needed if the window stays as authored (0.33 = +33%). */
+    requiredMagnitude: number;
+    manaCost: number;
+    /** Authored mana over a reference attack's mana. */
+    costVsAttack: number;
+    /** Mana the effect could charge and still be a fair trade at this window. */
+    maxRationalMana: number;
+    verdict: 'pays' | 'short' | 'loses';
+    note: string;
+}
+
+export interface SupportEconomicsReport {
+    rows: SupportValueRow[];
+    referenceAttackMana: number;
+}
+
+interface SupportSpec {
+    id: string;
+    kind: SupportKind;
+    mana: number;
+    turns: number;
+    /** Authored offensive gain, as a fraction (`0.12` = +12% damage). */
+    gain?: number;
+    /** Defence delta read against `REFERENCE_SUPPORT_DEFENSE`. */
+    defenseDelta?: number;
+    note?: string;
+}
+
+const SUPPORT_SPECS: SupportSpec[] = [
+    { id: 'regrowth', kind: 'heal', mana: 8, turns: 1, note: '14% instant' },
+    { id: 'bloom', kind: 'heal', mana: 6, turns: 3, note: '22 HP/turn' },
+    { id: 'enduring_bloom', kind: 'heal', mana: 14, turns: 5, note: '8%/turn' },
+    { id: 'garden_of_renewal', kind: 'heal', mana: 28, turns: 3, note: '9% + 3%/turn' },
+    { id: 'verdant_rite', kind: 'buff', mana: 22, turns: 3, gain: 0.12, note: '+12% ATK' },
+    { id: 'greenfire_focus', kind: 'buff', mana: 14, turns: 3, gain: 0.15, note: '+15% ATK' },
+    { id: 'erosion', kind: 'debuff', mana: 6, turns: 4, defenseDelta: 8, note: '-8 PDEF' },
+    { id: 'ironbark', kind: 'buff', mana: 8, turns: 3, defenseDelta: 16, note: '+16 PDEF (prevention)' },
+];
+
+/**
+ * Builds the "is this worth a turn?" table from authored numbers plus the
+ * measured heal throughput.
+ *
+ * The turn is the price: a buff that lifts damage by 12% for three turns returns
+ * 0.36 of one attack, so it cannot repay its own cast inside its window no matter
+ * how cheap it is. The table therefore reports the window (or the strength) the
+ * effect would need, and the most mana it could charge at the authored window.
+ */
+export function buildSupportEconomics(heal: HealReport): SupportEconomicsReport {
+    const rows = SUPPORT_SPECS.map((spec): SupportValueRow => {
+        const costVsAttack = spec.mana / REFERENCE_ATTACK_MANA;
+
+        if (spec.kind === 'heal') {
+            const kit = heal.kits.find((entry) => entry.kit.skillIds.includes(spec.id));
+            const perCast = kit?.healingPerHealAction ?? 0;
+            const perEnemyAction = kit?.damagePerEnemyAction ?? 0;
+            const throughput = perEnemyAction <= 0 ? 0 : perCast / perEnemyAction;
+            return {
+                id: spec.id,
+                kind: spec.kind,
+                paybackTurns: perCast <= 0 ? Infinity : perEnemyAction / perCast,
+                windowTurns: spec.turns,
+                windowValue: throughput,
+                requiredWindowTurns: 0,
+                requiredMagnitude: throughput <= 0 ? Infinity : 1 / throughput,
+                manaCost: spec.mana,
+                costVsAttack,
+                maxRationalMana: REFERENCE_ATTACK_MANA * Math.min(1, throughput),
+                verdict: throughput >= 1 ? 'pays' : throughput >= 0.75 ? 'short' : 'loses',
+                note: spec.note ?? '',
+            };
+        }
+
+        const gain = supportGain(spec);
+        const windowValue = gain * spec.turns;
+        return {
+            id: spec.id,
+            kind: spec.kind,
+            paybackTurns: gain <= 0 ? Infinity : 1 / gain,
+            windowTurns: spec.turns,
+            windowValue,
+            requiredWindowTurns: gain <= 0 ? Infinity : Math.ceil(1 / gain),
+            requiredMagnitude: 1 / Math.max(1, spec.turns),
+            manaCost: spec.mana,
+            costVsAttack,
+            maxRationalMana: REFERENCE_ATTACK_MANA * Math.min(1, windowValue),
+            verdict: windowValue >= 1 ? 'pays' : windowValue >= 0.75 ? 'short' : 'loses',
+            note: spec.note ?? '',
+        };
+    });
+
+    return { rows, referenceAttackMana: REFERENCE_ATTACK_MANA };
+}
+
+/**
+ * Offensive gain of a non-heal support cast, as a fraction.
+ *
+ * A buff lifts damage by its authored percentage; a debuff lifts it by cutting
+ * the defender's defence (`def/(def - delta) - 1`); a defensive buff lifts the
+ * *effective* HP pool by `1 - def/(def + delta)`.
+ */
+function supportGain(spec: SupportSpec): number {
+    if (spec.gain !== undefined) return spec.gain;
+    if (spec.defenseDelta === undefined) return 0;
+    if (spec.kind === 'debuff') {
+        return REFERENCE_SUPPORT_DEFENSE / Math.max(1, REFERENCE_SUPPORT_DEFENSE - spec.defenseDelta) - 1;
+    }
+    return 1 - REFERENCE_SUPPORT_DEFENSE / (REFERENCE_SUPPORT_DEFENSE + spec.defenseDelta);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3c. Stats models over the real roster                               */
+/* ------------------------------------------------------------------ */
+
+export type StatsModelId = 'current' | 'atk125' | 'atk125cap8' | 'pwBounded';
+
+interface StatsModel {
+    id: StatsModelId;
+    label: string;
+    /** Highest mitigation the model allows. */
+    cap: number;
+    /** Attack/defence factor after the model's shape, before the clamp. */
+    rawMitigation(attack: number, defense: number): number;
+    /** Multiplier the authored power becomes. */
+    powerFactor(power: number): number;
+}
+
+function clampRatio(raw: number, cap: number): number {
+    return Math.min(cap, Math.max(0.15, raw));
+}
+
+/** `PW 40` stays 1.0 so a benchmark weapon keeps its damage scale. */
+const PW_REFERENCE = 40;
+
+const STATS_MODELS: StatsModel[] = [
+    {
+        id: 'current',
+        label: 'current     ratio^1.0 cap 5',
+        cap: 5,
+        rawMitigation: (attack, defense) => attack / Math.max(1, defense),
+        powerFactor: (power) => power,
+    },
+    {
+        id: 'atk125',
+        label: 'ATK^1.25    ratio^1.25 cap 5',
+        cap: 5,
+        rawMitigation: (attack, defense) => Math.max(0, attack / Math.max(1, defense)) ** 1.25,
+        powerFactor: (power) => power,
+    },
+    {
+        id: 'atk125cap8',
+        label: 'ATK^1.25    ratio^1.25 cap 8',
+        cap: 8,
+        rawMitigation: (attack, defense) => Math.max(0, attack / Math.max(1, defense)) ** 1.25,
+        powerFactor: (power) => power,
+    },
+    {
+        id: 'pwBounded',
+        label: 'bounded PW  ratio^1.0 cap 5',
+        cap: 5,
+        rawMitigation: (attack, defense) => attack / Math.max(1, defense),
+        // A 3x power skill lands ~1.38x, so attributes outweigh skills.
+        powerFactor: (power) => PW_REFERENCE * (1 + 0.35 * Math.log(Math.max(1, power) / PW_REFERENCE)),
+    },
+];
+
+export interface StatsModelRow {
+    id: StatsModelId;
+    label: string;
+    cap: number;
+    /** `+1 ATK` against PDEF 35, PWR 40, at three attack levels. */
+    marginal: Array<{ attack: number; gainPct: number; absolute: number; atCap: boolean }>;
+    /** ATK 120 / PWR 40 versus ATK 40 / PWR 120, both against PDEF 60. */
+    symmetry: { attackHeavy: number; powerHeavy: number; ratio: number };
+    /** Share of the character x mob pairs already pinned at the cap. */
+    saturationPct: number;
+    /** Strongest character hit against the weakest mob. */
+    decimation: { attacker: string; defender: string; damage: number; hpPct: number };
+    /** Damage removed by `+10 PDEF` at three defence levels (ATK 80, PWR 40). */
+    defenseValue: Array<{ defense: number; reductionPct: number }>;
+}
+
+export interface StatsModelReport {
+    characters: number;
+    mobs: number;
+    characterAttack: { min: number; median: number; max: number };
+    mobDefense: { min: number; median: number; max: number };
+    mobHealth: { min: number; median: number; max: number };
+    ratio: { median: number; p90: number };
+    models: StatsModelRow[];
+}
+
+interface RosterEntity {
+    name: string;
+    hp: number;
+    attack: number;
+    defense: number;
+}
+
+function band(values: number[]): { min: number; median: number; max: number } {
+    const sorted = [...values].sort((a, b) => a - b);
+    if (sorted.length === 0) return { min: 0, median: 0, max: 0 };
+    return {
+        min: sorted[0],
+        median: sorted[Math.floor(sorted.length / 2)],
+        max: sorted[sorted.length - 1],
+    };
+}
+
+/** Evaluates every candidate formula against the authored roster. */
+export async function runStatsModels(): Promise<StatsModelReport> {
+    const [characters, mobs] = await Promise.all([getAllCharactersData(), getAllMobsData()]);
+    const charRows: RosterEntity[] = characters.map((entry) => ({
+        name: entry.name ?? entry.id,
+        hp: entry.base_stats.hp,
+        attack: entry.base_stats.physical_attack,
+        defense: entry.base_stats.physical_defense,
+    }));
+    const mobRows: RosterEntity[] = mobs.map((entry) => ({
+        name: entry.name ?? entry.id,
+        hp: entry.base_stats.hp,
+        attack: entry.base_stats.physical_attack,
+        defense: entry.base_stats.physical_defense,
+    }));
+
+    const ratios: number[] = [];
+    for (const character of charRows) {
+        for (const mob of mobRows) {
+            ratios.push(character.attack / Math.max(1, mob.defense));
+        }
+    }
+    ratios.sort((a, b) => a - b);
+
+    const strongest = charRows.reduce((best, entry) => (entry.attack > best.attack ? entry : best), charRows[0]);
+    const frailest = mobRows.reduce((worst, entry) => (entry.hp < worst.hp ? entry : worst), mobRows[0]);
+
+    const models = STATS_MODELS.map((model): StatsModelRow => {
+        const damage = (attack: number, defense: number, power: number): number =>
+            clampRatio(model.rawMitigation(attack, defense), model.cap) * model.powerFactor(power);
+
+        const marginal = [40, 80, 120].map((attack) => {
+            const before = damage(attack, 35, 40);
+            const after = damage(attack + 1, 35, 40);
+            return {
+                attack,
+                gainPct: before <= 0 ? 0 : ((after - before) / before) * 100,
+                absolute: after - before,
+                atCap: model.rawMitigation(attack, 35) >= model.cap,
+            };
+        });
+
+        const saturation = ratios.filter((ratio) => ratio >= model.cap).length;
+        const hit = damage(strongest.attack, frailest.defense, 40);
+
+        return {
+            id: model.id,
+            label: model.label,
+            cap: model.cap,
+            marginal,
+            symmetry: {
+                attackHeavy: damage(120, 60, 40),
+                powerHeavy: damage(40, 60, 120),
+                ratio: damage(40, 60, 120) <= 0 ? Infinity : damage(120, 60, 40) / damage(40, 60, 120),
+            },
+            saturationPct: ratios.length === 0 ? 0 : (saturation / ratios.length) * 100,
+            decimation: {
+                attacker: strongest.name,
+                defender: frailest.name,
+                damage: hit,
+                hpPct: frailest.hp <= 0 ? 0 : (hit / frailest.hp) * 100,
+            },
+            defenseValue: [20, 60, 110].map((defense) => {
+                const before = damage(80, defense, 40);
+                const after = damage(80, defense + 10, 40);
+                return { defense, reductionPct: before <= 0 ? 0 : (1 - after / before) * 100 };
+            }),
+        };
+    });
+
+    return {
+        characters: charRows.length,
+        mobs: mobRows.length,
+        characterAttack: band(charRows.map((entry) => entry.attack)),
+        mobDefense: band(mobRows.map((entry) => entry.defense)),
+        mobHealth: band(mobRows.map((entry) => entry.hp)),
+        ratio: {
+            median: ratios[Math.floor(ratios.length / 2)] ?? 0,
+            p90: ratios[Math.floor(ratios.length * 0.9)] ?? 0,
+        },
+        models,
+    };
+}
+
 async function runBuffReport(seeds: readonly number[], maxTurns: number): Promise<BuffKitReport[]> {
     const reports: BuffKitReport[] = [];
     for (const kit of BUFF_KITS) {
@@ -1037,7 +1374,13 @@ export async function runBalanceLab(options: LabOptions = {}): Promise<BalanceLa
     log(`[balanceLab] stat duels...`);
     const stats = await runStatsReport(seeds, maxTurns);
 
-    return { damage, effects, heal, buffs, stats };
+    log(`[balanceLab] support economics...`);
+    const support = buildSupportEconomics(heal);
+
+    log(`[balanceLab] stats models over the roster...`);
+    const models = await runStatsModels();
+
+    return { damage, effects, heal, buffs, stats, support, models };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1178,6 +1521,54 @@ export function formatBalanceLabReport(report: BalanceLabReport): string[] {
             + ` | per attack ${allyHit.toFixed(1)} vs ${enemyHit.toFixed(1)}`
             + ` (${(allyHit / Math.max(1e-9, enemyHit)).toFixed(2)}x)`);
     }
+
+    push('');
+    push('--- 6. SUPPORT ECONOMICS (does a cast pay for its turn?) ---');
+    push(`Reference attack mana ${report.support.referenceAttackMana}.`);
+    push('window value >= 1 repays the cast turn; below 0.75 the cast loses tempo outright.');
+    push('heals: value = heal / damage per enemy action. buffs/debuffs: value = gain x duration.');
+    push('');
+    push('  id                    kind    window  value  needs   mana  vsAtk  maxMana  verdict');
+    for (const row of report.support.rows) {
+        const needs = Number.isFinite(row.requiredWindowTurns) ? `${row.requiredWindowTurns}t` : '--';
+        push(`  ${row.id.padEnd(20)}  ${row.kind.padEnd(6)}  ${`${row.windowTurns}t`.padStart(5)}`
+            + `  ${row.windowValue.toFixed(2).padStart(5)}`
+            + `  ${needs.padStart(5)}`
+            + `  ${String(row.manaCost).padStart(4)}`
+            + `  ${`${row.costVsAttack.toFixed(1)}x`.padStart(5)}`
+            + `  ${row.maxRationalMana.toFixed(1).padStart(6)}`
+            + `  ${row.verdict.padEnd(6)} ${row.note}`);
+    }
+    push('  needs = duration the effect would require at its authored strength.');
+    push('  maxMana = most mana it could charge and still be a fair trade at this window.');
+
+    push('');
+    push('--- 7. STATS MODELS OVER THE ROSTER ---');
+    const models = report.models;
+    push(`Roster: ${models.characters} characters, ${models.mobs} mobs.`);
+    push(`  char ATK ${models.characterAttack.min}/${models.characterAttack.median}/${models.characterAttack.max}`
+        + ` | mob PDEF ${models.mobDefense.min}/${models.mobDefense.median}/${models.mobDefense.max}`
+        + ` | mob HP ${models.mobHealth.min}/${models.mobHealth.median}/${models.mobHealth.max}`);
+    push(`  ATK/PDEF ratio: median ${models.ratio.median.toFixed(2)}, p90 ${models.ratio.p90.toFixed(2)}`);
+    push('');
+    push('  model                             +1ATK@40   @80    @120   ATK-heavy/PW-heavy  cap%  decimation');
+    for (const row of models.models) {
+        const [at40, at80, at120] = row.marginal;
+        const mark = (value: { gainPct: number; atCap: boolean }) =>
+            `${value.gainPct.toFixed(2)}${value.atCap ? '*' : ' '}`.padStart(8);
+        const defense = row.defenseValue
+            .map((entry) => `+10@${entry.defense} -${entry.reductionPct.toFixed(1)}%`)
+            .join(' ');
+        push(`  ${row.label.padEnd(32)} ${mark(at40)} ${mark(at80)} ${mark(at120)}`
+            + `  ${row.symmetry.ratio.toFixed(2)}x`.padEnd(10)
+            + `  ${row.saturationPct.toFixed(0).padStart(4)}`
+            + `  ${row.decimation.defender} ${row.decimation.hpPct.toFixed(0)}% HP`);
+        push(`    ATK heavy ${row.symmetry.attackHeavy.toFixed(0)} vs PW heavy ${row.symmetry.powerHeavy.toFixed(0)}`
+            + ` | decimation ${row.decimation.attacker} -> ${row.decimation.damage.toFixed(0)} dmg`
+            + ` | ${defense}`);
+    }
+    push('  * = already at the mitigation cap: further attack is worth nothing.');
+    push('  ATK-heavy/PW-heavy = ATK 120 + PWR 40 over ATK 40 + PWR 120 (1.00 = interchangeable).');
 
     push('');
     push('==============================================================');
