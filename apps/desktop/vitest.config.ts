@@ -21,6 +21,9 @@ export default defineConfig({
     },
     test: {
         environment: 'node',
-        include: ['__tests__/**/*.test.ts'],
+        // `__tests__/` holds the untracked exploratory suites; `*.runner.test.ts`
+        // under `src/` holds tracked, opt-in harnesses (skipped unless their env
+        // flag is set) so analysis tooling survives in version control.
+        include: ['__tests__/**/*.test.ts', 'src/**/*.runner.test.ts'],
     },
 });
