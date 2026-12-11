@@ -16,7 +16,7 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn: { hp: 22 }
+        regen_per_turn: { hp: 66 }
 
   - id: cleansing_pollen
     name: Cleansing Pollen
@@ -71,7 +71,7 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 8 }
+        regen_per_turn_percent: { hp: 10 }
         regen_bonus_per_negative: 2
 
   - id: deep_rooted_remedy
@@ -90,7 +90,7 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 6 }
+        regen_per_turn_percent: { hp: 8 }
         regen_bonus_per_dot_percent: 4
 
   - id: enduring_bloom
@@ -109,7 +109,7 @@ skills:
         apply_to: target
         turns: 5
         polarity: positive
-        regen_per_turn_percent: { hp: 8 }
+        regen_per_turn_percent: { hp: 10 }
 
   - id: flore
     name: Flore
@@ -133,7 +133,7 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 6 }
+        regen_per_turn_percent: { hp: 8 }
         cleanse_on_heal: { count: 1, element: florere, max_triggers: 3 }
 
   - id: pollen_ward
@@ -145,12 +145,13 @@ skills:
     learning_requirements: { required_attack_ids: [cleansing_pollen] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 12, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: pollen_ward
         status_effect: Pollen Ward
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         cleanse: 1
         damage_reduction: { percent: 0.15, charges: 2, heal_adjacent_percent: 6 }
@@ -178,7 +179,7 @@ skills:
         apply_to: allies_all
         turns: 2
         polarity: positive
-        regen_per_turn_percent: { hp: 3 }
+        regen_per_turn_percent: { hp: 5 }
 
   - id: life_from_decay
     name: Life From Decay
@@ -252,12 +253,13 @@ skills:
     learning_requirements: { required_attack_ids: [bloom] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 6, stamina: 0, cooldown: 0 }
+    costs: { mana: 3, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: binding_vine
         status_effect: Bound
         apply_to: target
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: negative
         debuff: { speed: 6, evasion: 6 }
 
@@ -270,12 +272,13 @@ skills:
     learning_requirements: { required_attack_ids: [binding_vine] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 10, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: strangling_vine
         status_effect: Strangled
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { speed: 10, evasion: 10 }
         prevent_actions: [switch_line]
@@ -315,12 +318,13 @@ skills:
     learning_requirements: { required_attack_ids: [bloom] }
     learning_cost: { experience_points: 2 }
     targeting: self
-    costs: { mana: 6, stamina: 0, cooldown: 0 }
+    costs: { mana: 3, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: photosynthesis
         status_effect: Photosynthesis
         apply_to: self
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         regen_per_turn_percent: { mana: 4, stamina: 4 }
 
@@ -333,12 +337,13 @@ skills:
     learning_requirements: { required_attack_ids: [photosynthesis] }
     learning_cost: { experience_points: 4 }
     targeting: self
-    costs: { mana: 10, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: radiant_reserve
         status_effect: Radiant Reserve
         apply_to: self
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: positive
         regen_per_turn_percent: { mana: 6, stamina: 6 }
 
@@ -423,12 +428,13 @@ skills:
     learning_requirements: { required_attack_ids: [photosynthesis] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 14, stamina: 0, cooldown: 0 }
+    costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: greenfire_focus
         status_effect: Greenfire Focus
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         stat_multipliers: { physical_attack: 1.15, magical_attack: 1.15 }
         refund_spent: { percent: 0.25, resources: [mana, stamina] }
@@ -442,12 +448,13 @@ skills:
     learning_requirements: { required_attack_ids: [greenfire_focus] }
     learning_cost: { experience_points: 6 }
     targeting: any_one
-    costs: { mana: 22, stamina: 0, cooldown: 0 }
+    costs: { mana: 11, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: verdant_rite
         status_effect: Verdant Rite
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         stat_multipliers: { physical_attack: 1.12, magical_attack: 1.12 }
         refund_spent: { percent: 0.4, resources: [mana, stamina] }
@@ -505,7 +512,7 @@ skills:
         apply_to: allies_all
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 6 }
+        regen_per_turn_percent: { hp: 8 }
 
   - id: world_bloom
     name: World Bloom
@@ -530,7 +537,7 @@ skills:
         apply_to: allies_all
         turns: 3
         polarity: positive
-        regen_per_turn_percent: { hp: 8 }
+        regen_per_turn_percent: { hp: 10 }
       - effect_id: world_bloom_shield
         status_effect: World Bloom
         apply_to: allies_all
@@ -606,12 +613,13 @@ skills:
     learning_requirements: { required_attack_ids: [venom] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: corrosive_venom
         status_effect: Corrosive Poison
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         damage_per_turn: 5
         debuff: { physical_defense: 4, magical_defense: 4 }
@@ -625,12 +633,13 @@ skills:
     learning_requirements: { required_attack_ids: [rot] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 6, stamina: 0, cooldown: 0 }
+    costs: { mana: 3, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: erosion
         status_effect: Eroded
         apply_to: target
-        turns: 4
+        turns: 6
+        duration_unit: round
         polarity: negative
         debuff: { physical_defense: 8, magical_defense: 8 }
 
@@ -643,12 +652,13 @@ skills:
     learning_requirements: { required_attack_ids: [erosion] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 12, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: deep_erosion
         status_effect: Deep Erosion
         apply_to: target
-        turns: 5
+        turns: 7
+        duration_unit: round
         polarity: negative
         debuff: { physical_defense: 12, magical_defense: 12 }
 
@@ -661,7 +671,7 @@ skills:
     learning_requirements: { required_attack_ids: [deep_erosion] }
     learning_cost: { experience_points: 6 }
     targeting: any_one
-    costs: { mana: 18, stamina: 0, cooldown: 0 }
+    costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: endless_erosion
         status_effect: Endless Erosion
@@ -679,12 +689,13 @@ skills:
     learning_requirements: { required_attack_ids: [rot] }
     learning_cost: { experience_points: 2 }
     targeting: any_one
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: thornskin
         status_effect: Thornskin
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 10 }
         reflect: { power: 8, chance: 1, consume: false, charges: 2 }
@@ -698,12 +709,13 @@ skills:
     learning_requirements: { required_attack_ids: [thornskin] }
     learning_cost: { experience_points: 4 }
     targeting: any_one
-    costs: { mana: 18, stamina: 0, cooldown: 0 }
+    costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: briar_barrier
         status_effect: Briar Barrier
         apply_to: allies_lane
-        turns: 2
+        turns: 4
+        duration_unit: round
         polarity: positive
         damage_reduction: { percent: 0.1, charges: 4 }
         reflect: { power: 6, chance: 1, consume: false, charges: 4 }
@@ -717,12 +729,13 @@ skills:
     learning_requirements: { required_attack_ids: [thornskin] }
     learning_cost: { experience_points: 3 }
     targeting: any_one
-    costs: { mana: 12, stamina: 0, cooldown: 0 }
+    costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: ironbark
         status_effect: Ironbark
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 16, magical_defense: 10 }
 
@@ -780,12 +793,13 @@ skills:
     learning_requirements: { required_attack_ids: [briar_barrier] }
     learning_cost: { experience_points: 6 }
     targeting: any_one
-    costs: { mana: 22, stamina: 0, cooldown: 0 }
+    costs: { mana: 11, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: briar_wall
         status_effect: Briar Wall
         apply_to: allies_lane
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         damage_reduction: { percent: 0.15, charges: 6 }
         reflect: { power: 10, chance: 1, consume: false, charges: 6 }
@@ -799,12 +813,13 @@ skills:
     learning_requirements: { required_attack_ids: [ironbark, rose_mirror] }
     learning_cost: { experience_points: 7 }
     targeting: any_one
-    costs: { mana: 24, stamina: 0, cooldown: 0 }
+    costs: { mana: 12, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: bark_aegis
         status_effect: Bark Aegis
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: positive
         buff: { physical_defense: 20, magical_defense: 12 }
         shield: { percent_of_max_hp: 12 }
@@ -1008,12 +1023,13 @@ skills:
     learning_requirements: { required_attack_ids: [erosion, spore_cloud] }
     learning_cost: { experience_points: 5 }
     targeting: enemies_all
-    costs: { mana: 18, stamina: 0, cooldown: 0 }
+    costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
       - effect_id: spore_erosion
         status_effect: Spore Erosion
         apply_to: target
-        turns: 3
+        turns: 5
+        duration_unit: round
         polarity: negative
         debuff: { physical_defense: 6, magical_defense: 6 }
 

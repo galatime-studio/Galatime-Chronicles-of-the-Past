@@ -863,13 +863,13 @@ const BUFF_KITS: DuelKit[] = [
  */
 const AUTHORED_HEAL_FRACTION: Record<string, number> = {
     regrowth: 0.14,
-    enduring_bloom: 0.08 * 5,
-    garden_of_renewal: 0.09 + 0.03 * 2,
+    enduring_bloom: 0.10 * 5,
+    garden_of_renewal: 0.09 + 0.05 * 2,
 };
 
 /** Authored flat output of one cast, for a skill whose heal is not a percentage. */
 const AUTHORED_HEAL_FLAT: Record<string, number> = {
-    bloom: 22 * 3,
+    bloom: 66 * 3,
 };
 
 async function runHealReport(seeds: readonly number[], maxTurns: number): Promise<HealReport> {
@@ -1024,13 +1024,13 @@ interface SupportSpec {
 
 const SUPPORT_SPECS: SupportSpec[] = [
     { id: 'regrowth', kind: 'heal', mana: 8, turns: 1, note: '14% instant' },
-    { id: 'bloom', kind: 'heal', mana: 6, turns: 3, note: '22 HP/turn' },
-    { id: 'enduring_bloom', kind: 'heal', mana: 14, turns: 5, note: '8%/turn' },
-    { id: 'garden_of_renewal', kind: 'heal', mana: 28, turns: 3, note: '9% + 3%/turn' },
-    { id: 'verdant_rite', kind: 'buff', mana: 22, turns: 3, gain: 0.12, note: '+12% ATK' },
-    { id: 'greenfire_focus', kind: 'buff', mana: 14, turns: 3, gain: 0.15, note: '+15% ATK' },
-    { id: 'erosion', kind: 'debuff', mana: 6, turns: 4, defenseDelta: 8, note: '-8 PDEF' },
-    { id: 'ironbark', kind: 'buff', mana: 8, turns: 3, defenseDelta: 16, note: '+16 PDEF (prevention)' },
+    { id: 'bloom', kind: 'heal', mana: 6, turns: 3, note: '66 HP/turn' },
+    { id: 'enduring_bloom', kind: 'heal', mana: 14, turns: 5, note: '10%/turn' },
+    { id: 'garden_of_renewal', kind: 'heal', mana: 28, turns: 3, note: '9% + 5%/turn' },
+    { id: 'verdant_rite', kind: 'buff', mana: 11, turns: 5, gain: 0.12, note: '+12% ATK' },
+    { id: 'greenfire_focus', kind: 'buff', mana: 7, turns: 5, gain: 0.15, note: '+15% ATK' },
+    { id: 'erosion', kind: 'debuff', mana: 3, turns: 6, defenseDelta: 8, note: '-8 PDEF' },
+    { id: 'ironbark', kind: 'buff', mana: 6, turns: 5, defenseDelta: 16, note: '+16 PDEF (prevention)' },
 ];
 
 /**
