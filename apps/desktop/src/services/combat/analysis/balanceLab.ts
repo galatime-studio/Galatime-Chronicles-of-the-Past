@@ -30,7 +30,7 @@ import type { AiScoredCandidate } from '@/services/combat/ai/aiDecider';
 import { utilityAiPolicy } from '@/services/combat/ai/training/baselinePolicies';
 import { resetHeadlessSessions, runHeadlessCombat } from '@/services/combat/ai/training/headlessRunner';
 import { createCombatActionFromWeapon } from '@/services/combat/actionFactory';
-import { buildElementDamageIndex, resolveDamage } from '@/services/combat/damageCalculator';
+import { buildElementDamageIndex, boundedPower, resolveDamage } from '@/services/combat/damageCalculator';
 import { createStatusEffect, effectiveStats } from '@/services/combat/effectResolver';
 import { createCombatUnit } from '@/services/combat/unitFactory';
 import type { CombatEntitySource } from '@/services/combat/unitFactory';
@@ -1108,7 +1108,7 @@ function supportGain(spec: SupportSpec): number {
 /* 3c. Stats models over the real roster                               */
 /* ------------------------------------------------------------------ */
 
-export type StatsModelId = 'current' | 'atk125' | 'atk125cap8' | 'pwBounded';
+export type StatsModelId = 'current' | 'linearPower' | 'atk125' | 'atk125cap8';
 
 interface StatsModel {
     id: StatsModelId;
@@ -1125,13 +1125,17 @@ function clampRatio(raw: number, cap: number): number {
     return Math.min(cap, Math.max(0.15, raw));
 }
 
-/** `PW 40` stays 1.0 so a benchmark weapon keeps its damage scale. */
-const PW_REFERENCE = 40;
-
 const STATS_MODELS: StatsModel[] = [
     {
         id: 'current',
-        label: 'current     ratio^1.0 cap 5',
+        label: 'current     ratio^1.0 bounded',
+        cap: 5,
+        rawMitigation: (attack, defense) => attack / Math.max(1, defense),
+        powerFactor: boundedPower,
+    },
+    {
+        id: 'linearPower',
+        label: 'linear PW   ratio^1.0 cap 5',
         cap: 5,
         rawMitigation: (attack, defense) => attack / Math.max(1, defense),
         powerFactor: (power) => power,
@@ -1141,22 +1145,14 @@ const STATS_MODELS: StatsModel[] = [
         label: 'ATK^1.25    ratio^1.25 cap 5',
         cap: 5,
         rawMitigation: (attack, defense) => Math.max(0, attack / Math.max(1, defense)) ** 1.25,
-        powerFactor: (power) => power,
+        powerFactor: boundedPower,
     },
     {
         id: 'atk125cap8',
         label: 'ATK^1.25    ratio^1.25 cap 8',
         cap: 8,
         rawMitigation: (attack, defense) => Math.max(0, attack / Math.max(1, defense)) ** 1.25,
-        powerFactor: (power) => power,
-    },
-    {
-        id: 'pwBounded',
-        label: 'bounded PW  ratio^1.0 cap 5',
-        cap: 5,
-        rawMitigation: (attack, defense) => attack / Math.max(1, defense),
-        // A 3x power skill lands ~1.38x, so attributes outweigh skills.
-        powerFactor: (power) => PW_REFERENCE * (1 + 0.35 * Math.log(Math.max(1, power) / PW_REFERENCE)),
+        powerFactor: boundedPower,
     },
 ];
 

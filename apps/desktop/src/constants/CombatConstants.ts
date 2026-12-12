@@ -195,6 +195,26 @@ export const WEAPON_DAMAGE_TYPE: DamageType = 'physical';
 export const POWER_DIVISOR = 1;
 
 /**
+ * Power the bounded skill curve keeps at 1:1.
+ *
+ * Damage stays linear in the number that reaches the chain (`POWER_DIVISOR = 1`),
+ * but the catalogue authors skills from 6 to 135 power. Linear power would make
+ * that authored number matter as much as the character's attack stat: at equal
+ * stats a 135-power finisher would hit 22.5x a 6-power cantrip. The curve below
+ * compresses the spread so stats lead and power still separates skills.
+ */
+export const POWER_CURVE_REFERENCE = 40;
+
+/**
+ * Logarithmic slope of the skill-power curve.
+ *
+ * At the reference, `+10%` power is worth ~`3.5%` damage while `+10%` attack
+ * stays `+10%`, so a character's quality reads through its stats and the skill
+ * number remains an accent rather than the main driver.
+ */
+export const POWER_CURVE_SLOPE = 0.35;
+
+/**
  * Weight of the attacker's stat in the damage mitigation ratio.
  *
  * The hit scales by `WEIGHT x ATK / DEF`. With the weight at `1` the ratio is

@@ -362,7 +362,7 @@ export const AI_THREAT_REALISM_DISCOUNT = 0.5;
 export const AI_STAT_TURN_VALUE = 0.25;
 
 /** Ceiling for a single effect's stat payload, so one huge buff cannot dominate. */
-export const AI_STAT_EFFECT_CAP = 0.4;
+export const AI_STAT_EFFECT_CAP = 0.5;
 
 /**
  * How much more a wounded unit values protection.

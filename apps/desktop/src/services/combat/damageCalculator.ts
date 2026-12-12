@@ -3,7 +3,7 @@
  *
  * The authored formula is:
  *
- *     dano = MITIGATION x EFFECT x (PWR / POWER_DIVISOR) x VARIANCE
+ *     dano = MITIGATION x EFFECT x (BOUNDED_POWER(PWR) / POWER_DIVISOR) x VARIANCE
  *
  * `MITIGATION` is `ATTACK_DEFENSE_WEIGHT x ATK / DEF`, clamped between
  * {@link ATTACK_DEFENSE_MIN_FACTOR} and {@link ATTACK_DEFENSE_MAX_FACTOR}. The
@@ -14,6 +14,11 @@
  * mismatches only, so a stat gap reads through to the damage instead of being
  * flattened toward the middle. `attackDefenseFactor` is the exported helper for
  * previews and diagnostics.
+ *
+ * `BOUNDED_POWER` is {@link boundedPower}: a logarithmic curve around
+ * `POWER_CURVE_REFERENCE` so the character's attack stat leads the hit and the
+ * skill's authored power remains an accent. At the reference the curved value
+ * equals the authored one, so the benchmark and weapon scale do not move.
  *
  * `POWER_DIVISOR` is the constant in `CombatConstants` (currently `1`); read it
  * before reasoning about balance — this comment used to hard-code `/5`, which
@@ -61,6 +66,8 @@ import {
     LUNAR_DAY_MULTIPLIER,
     LUNAR_NIGHT_MULTIPLIER,
     POWER_DIVISOR,
+    POWER_CURVE_REFERENCE,
+    POWER_CURVE_SLOPE,
     RANDOMIZE_POWER_RANGE,
     SOLAR_DAY_MULTIPLIER,
     SOLAR_NIGHT_MULTIPLIER,
@@ -165,6 +172,25 @@ export function attackDefenseFactor(attackValue: number, defenseValue: number): 
     const defense = Math.max(MINIMUM_DEFENSE, defenseValue);
     const ratio = (ATTACK_DEFENSE_WEIGHT * attack) / defense;
     return clamp(ratio, ATTACK_DEFENSE_MIN_FACTOR, ATTACK_DEFENSE_MAX_FACTOR);
+}
+
+/**
+ * The bounded power of one action.
+ *
+ * Skill power spans `6 … 135` in the catalogue while character attack spans
+ * roughly `3x`. Feeding power linearly into the hit makes the skill number as
+ * important as the character's stats, so the chain reads this logarithmic
+ * curve instead: `PW 40` stays `40`, `PW 135` becomes `~57` (only ~`1.4x` a
+ * fireball's `42`), and low powers are lifted off the floor (`PW 6` becomes
+ * `~13`). Stats keep their full elasticity; power still separates a cantrip
+ * from a finisher. A non-positive or malformed power deals nothing.
+ */
+export function boundedPower(power: number): number {
+    if (!Number.isFinite(power) || power <= 0) return 0;
+
+    const curved = POWER_CURVE_REFERENCE
+        * (1 + POWER_CURVE_SLOPE * Math.log(power / POWER_CURVE_REFERENCE));
+    return Math.max(1, curved);
 }
 
 /**
@@ -436,14 +462,17 @@ interface DamageBreakdown {
 }
 
 /**
- * The damage chain: `MITIGATION x EFFECT x (PWR / POWER_DIVISOR)`, then the
- * skill's traits, the lane and the bracing, then the variance, then rounded.
+ * The damage chain: `MITIGATION x EFFECT x (BOUNDED_POWER(PWR) / POWER_DIVISOR)`,
+ * then the skill's traits, the lane and the bracing, then the variance, then
+ * rounded.
  *
  * `MITIGATION` is {@link attackDefenseFactor}: the pure attack/defense ratio,
  * clamped between its authored bounds. It keeps the 2:1 benchmark at `x2` while
  * letting the difference between attack and defense show. Defence is clamped
- * to {@link MINIMUM_DEFENSE} before the ratio. A hit that lands always deals at
- * least {@link MINIMUM_DAMAGE} — except against an immune target (effect `x0`),
+ * to {@link MINIMUM_DEFENSE} before the ratio. The authored power is read
+ * through {@link boundedPower}, so the character's stats lead the hit while a
+ * stronger skill still lands harder. A hit that lands always deals at least
+ * {@link MINIMUM_DAMAGE} — except against an immune target (effect `x0`),
  * which takes nothing.
  */
 function calculateDamage(params: BaseDamageParams): DamageBreakdown {
@@ -451,7 +480,7 @@ function calculateDamage(params: BaseDamageParams): DamageBreakdown {
     if (power <= 0) return { base: 0, positioned: 0, varied: 0, final: 0 };
 
     const mitigation = attackDefenseFactor(attackValue, defenseValue);
-    const base = mitigation * effect * (power / POWER_DIVISOR);
+    const base = mitigation * effect * (boundedPower(power) / POWER_DIVISOR);
     const reduction = 1 - clamp(params.defenseReduction, 0, 0.9);
     const positioned = base * (params.traits ?? 1) * params.positionModifier * reduction;
     // A `royal` weapon (John II) applies the same mitigation factor again.
