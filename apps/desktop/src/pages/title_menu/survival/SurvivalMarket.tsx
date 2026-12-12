@@ -11,7 +11,7 @@ import type { ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression } from '@/types/ProgressionType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
-import { canBuySurvivalItem, type SurvivalMarketOffer } from './survivalModel';
+import { canBuySurvivalItem, isSurvivalOfferPurchased, type SurvivalMarketOffer } from './survivalModel';
 import { SurvivalCharacter } from './SurvivalCharacter';
 import { SurvivalTeam } from './SurvivalTeam';
 import { RARITY_CLASS, survivalPackContentLines } from './survivalPresentation';
@@ -180,20 +180,23 @@ export function SurvivalMarket({
     // A stale selection (the shelf rolled over) falls back to the first slot.
     const selected = stock.find((offer) => offer.key === selectedKey) ?? stock[0] ?? null;
     const selectedOwned = selected?.kind === 'item' ? run.inventory[selected.item.id] ?? 0 : 0;
-    const selectedCanBuy = selected !== null && ready && (
+    const selectedPurchased = selected !== null && isSurvivalOfferPurchased(run, selected.key);
+    const selectedCanBuy = selected !== null && ready && !selectedPurchased && (
         selected.kind === 'item'
             ? canBuySurvivalItem(run, selected.item, selected.price)
             : run.coins >= selected.price
     );
     const buyHint = !selected
         ? undefined
-        : run.coins < selected.price
-            ? t('survival.shop.needCoins')
-            : selected.kind === 'item'
-                && selected.item.max_stack !== null
-                && selectedOwned >= selected.item.max_stack
-                ? t('survival.shop.stackFull')
-                : undefined;
+        : selectedPurchased
+            ? t('survival.shop.bought')
+            : run.coins < selected.price
+                ? t('survival.shop.needCoins')
+                : selected.kind === 'item'
+                    && selected.item.max_stack !== null
+                    && selectedOwned >= selected.item.max_stack
+                    ? t('survival.shop.stackFull')
+                    : undefined;
 
     const healthFull = currentHp >= maxHp;
     const healHint = healthFull
@@ -466,6 +469,7 @@ export function SurvivalMarket({
                                         <div className="grid auto-rows-fr grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:h-full">
                                             {stock.map((offer) => {
                                                 const active = offer.key === selected?.key;
+                                                const purchased = isSurvivalOfferPurchased(run, offer.key);
                                                 const name = offer.kind === 'item' ? offer.item.name : offer.pack.name;
                                                 return (
                                                     <button
@@ -483,12 +487,18 @@ export function SurvivalMarket({
                                                         }}
                                                         className={`relative flex min-h-40 flex-col border-game bg-galatime-darkHover/70 p-2 text-left outline-offset-2 transition-colors duration-200 focus-visible:outline focus-visible:outline-game focus-visible:outline-galatime-primary ${active
                                                             ? 'border-galatime-warning outline outline-game outline-galatime-warning/40'
-                                                            : 'border-galatime-line hover:border-galatime-primary/70'}`}
+                                                            : 'border-galatime-line hover:border-galatime-primary/70'} ${purchased ? 'opacity-60' : ''}`}
                                                     >
                                                         <span className="absolute right-2 top-2 z-10 flex items-center gap-1 border-game border-galatime-warning/50 bg-galatime-background px-1.5 py-0.5 text-xs text-galatime-warning">
                                                             <CommonImage src="/images/ui/coin.png" alt="" className="size-3" />
                                                             {offer.price}
                                                         </span>
+
+                                                        {purchased && (
+                                                            <span className="absolute left-2 top-2 z-10 border-game border-galatime-success/50 bg-galatime-background px-1.5 py-0.5 text-xs uppercase tracking-[0.12em] text-galatime-success">
+                                                                {t('survival.shop.bought')}
+                                                            </span>
+                                                        )}
 
                                                         {offer.kind === 'item' ? <ShelfItemArt /> : <ShelfPackArt />}
 
@@ -526,6 +536,11 @@ export function SurvivalMarket({
                                             <span className={`text-xs uppercase tracking-[0.16em] ${RARITY_CLASS[selected.importance]}`}>
                                                 {t(`survival.rarity.${selected.importance}`)}
                                             </span>
+                                            {selectedPurchased && (
+                                                <span className="text-xs uppercase tracking-[0.12em] text-galatime-success">
+                                                    {t('survival.shop.bought')}
+                                                </span>
+                                            )}
                                             {selectedOwned > 0 && (
                                                 <span className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
                                                     {t('survival.inventory.quantity', { quantity: selectedOwned })}

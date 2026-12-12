@@ -3,14 +3,19 @@ import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import type { SurvivalRoundKind } from './survivalModel';
 
 export interface SurvivalVictorySummary {
     round: number;
+    /** Whether the cleared round was a mini-boss or boss. */
+    roundKind: SurvivalRoundKind;
     /** Enemies left defeated when the wave ended. */
     defeated: number;
     /** Coins found in the fight's loot log. */
     loot: number;
-    /** The purse after the loot gains. */
+    /** Coins awarded by a mini-boss or boss round, on top of the loot. */
+    bonus: number;
+    /** The purse after the loot and round bonus. */
     coins: number;
     /** Experience earned from the enemies defeated in the wave. */
     xpGained: number;
@@ -146,6 +151,21 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                             +{summary.loot}
                         </p>
                     </div>
+                    {summary.bonus > 0 && (
+                        <div className="flex items-center justify-between gap-4 border-game border-galatime-success/40 bg-galatime-dark p-4">
+                            <div>
+                                <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
+                                    {summary.roundKind === 'boss'
+                                        ? t('survival.victory.bossBonus')
+                                        : t('survival.victory.miniBossBonus')}
+                                </p>
+                                <p className="mt-1 text-2xl text-galatime-success">
+                                    +{summary.bonus}
+                                </p>
+                            </div>
+                            <CommonImage src="/images/ui/coin.png" alt="" className="size-8" />
+                        </div>
+                    )}
                     <div className="border-game border-galatime-line bg-galatime-dark p-4">
                         <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
                             {t('survival.victory.experience')}

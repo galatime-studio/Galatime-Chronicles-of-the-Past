@@ -155,7 +155,6 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
         const slot = run.slot;
         await createSave(slot, data);
         setSaves((previous) => ({ ...previous, [slot]: data }));
-        setRun({ slot, save: data });
     };
 
     /**

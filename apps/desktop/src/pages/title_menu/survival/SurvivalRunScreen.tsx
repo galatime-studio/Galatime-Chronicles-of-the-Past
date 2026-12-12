@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
-import { SURVIVAL_CHARACTER_ID } from '@/constants/SurvivalConstants';
+import { SURVIVAL_CHARACTER_ID, SURVIVAL_PLAYTIME_TICK_MS } from '@/constants/SurvivalConstants';
 import { fetchCombatInventory } from '@/controllers/combatController';
 import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController';
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
@@ -37,16 +37,21 @@ import {
     countGoldCoins,
     createSurvivalEncounter,
     healSurvivalRun,
+    isSurvivalOfferPurchased,
+    markSurvivalOfferPurchased,
     openSurvivalPack,
     raiseSurvivalMaxHp,
     resolveSurvivalDefeat,
     resolveSurvivalVictory,
+    rollSurvivalArthurStats,
     sellSurvivalEntity,
     setSurvivalTeamSlot,
     survivalCurrentHp,
     survivalMaxHp,
     survivalPackPool,
     survivalRoundHour,
+    survivalRoundKind,
+    survivalRoundReward,
     survivalShopStock,
     type SurvivalMarketOffer,
 } from './survivalModel';
@@ -95,6 +100,12 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const packOpening = useRef(false);
     /** Enemies authored into the current wave, fixed before any split can add units. */
     const waveEnemiesPlaced = useRef(0);
+    /** Latest run record, readable by the playtime checkpoint without a render. */
+    const recordRef = useRef(record);
+    /** Latest parent save callback, so the checkpoint never closes over a stale one. */
+    const onSaveRef = useRef(onSave);
+    /** Moment the previous playtime checkpoint was stamped. */
+    const lastTickRef = useRef(Date.now());
 
     const run = record.survival;
 
@@ -116,29 +127,91 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         return () => { active = false; };
     }, []);
 
-    const persist = useCallback(async (next: SaveData) => {
-        setRecord(next);
-        await onSave(next);
+    useEffect(() => {
+        onSaveRef.current = onSave;
     }, [onSave]);
+
+    const persist = useCallback(async (next: SaveData) => {
+        const now = Date.now();
+        const elapsed = Math.max(0, now - lastTickRef.current);
+        lastTickRef.current = now;
+
+        const previous = recordRef.current;
+        const stamped: SaveData = {
+            ...next,
+            playtimeMs: Math.max(previous.playtimeMs, next.playtimeMs) + elapsed,
+        };
+        recordRef.current = stamped;
+        setRecord(stamped);
+        await onSaveRef.current(stamped);
+    }, []);
+
+    // Accumulate the save's clock while the run is open. A regular checkpoint
+    // keeps the value close to real time even if the process dies mid-run; the
+    // cleanup flushes the last seconds without touching state after unmount.
+    useEffect(() => {
+        const checkpoint = () => {
+            const now = Date.now();
+            const elapsed = Math.max(0, now - lastTickRef.current);
+            if (elapsed <= 0) return;
+
+            lastTickRef.current = now;
+            const current = recordRef.current;
+            const stamped: SaveData = {
+                ...current,
+                playtimeMs: current.playtimeMs + elapsed,
+            };
+            recordRef.current = stamped;
+            void onSaveRef.current(stamped);
+        };
+
+        const interval = window.setInterval(checkpoint, SURVIVAL_PLAYTIME_TICK_MS);
+        return () => {
+            window.clearInterval(interval);
+            checkpoint();
+        };
+    }, []);
+
+    // Arthur begins every chronicle weakened; the roll is derived from the save
+    // seed, so it is stable across reloads and differs between saves.
+    const rolledArthurBaseStats = useMemo(
+        () => (arthurBaseStats ? rollSurvivalArthurStats(arthurBaseStats, record.seed) : null),
+        [arthurBaseStats, record.seed],
+    );
 
     // Levels travel with Arthur into the arena but the health pool also lives on
     // the run, so the camp bar survives between waves. The overlay carries the
     // whole scaled stat block, not only the delta.
     const characterStats = useMemo(
-        () => (arthurBaseStats
-            ? levelStatOverlay(arthurBaseStats, record.progression.level, record.progression.statBonuses)
+        () => (rolledArthurBaseStats
+            ? levelStatOverlay(
+                rolledArthurBaseStats,
+                record.progression.level,
+                record.progression.statBonuses,
+            )
             : {}),
-        [arthurBaseStats, record.progression.level, record.progression.statBonuses],
+        [rolledArthurBaseStats, record.progression.level, record.progression.statBonuses],
     );
     const baseMaxHp = typeof characterStats.maxHp === 'number'
         ? characterStats.maxHp
-        : (arthurBaseStats?.hp ?? 0);
+        : (rolledArthurBaseStats?.hp ?? 0);
     const maxHp = survivalMaxHp(run, Math.max(1, baseMaxHp));
     const currentHp = survivalCurrentHp(run, maxHp);
-    const ready = arthurBaseStats !== null
+    const ready = rolledArthurBaseStats !== null
         && waveMobs !== null
         && waveMobs.length > 0
         && characters !== null;
+    const bossCharacters = useMemo(
+        () => (characters ?? []).filter((character) => (
+            character.id !== SURVIVAL_CHARACTER_ID
+            && getEntityImages({
+                type: 'character',
+                id: character.id,
+                name: character.name,
+            }).length > 0
+        )),
+        [characters],
+    );
     const packPool = useMemo(
         () => survivalPackPool(characters ?? [], waveMobs ?? []),
         [characters, waveMobs],
@@ -162,10 +235,15 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     }), [record.difficulty, record.seed, run.round]);
 
     const buyOffer = useCallback((offer: SurvivalMarketOffer) => {
+        if (isSurvivalOfferPurchased(run, offer.key)) return;
+
         if (offer.kind === 'item') {
             const nextRun = buySurvivalItem(run, offer.item, offer.price);
             if (nextRun === run) return;
-            void persist({ ...record, survival: nextRun });
+            void persist({
+                ...record,
+                survival: markSurvivalOfferPurchased(nextRun, offer.key),
+            });
             return;
         }
 
@@ -185,7 +263,10 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
 
         packOpening.current = true;
         setPackReveal(display);
-        void persist({ ...record, survival: result.run });
+        void persist({
+            ...record,
+            survival: markSurvivalOfferPurchased(result.run, offer.key),
+        });
     }, [
         run,
         record,
@@ -216,20 +297,20 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
 
     const levelUpCharacter = useCallback(() => {
         const improvement = improveLevel(record.progression);
-        if (!improvement.improved || !arthurBaseStats) return;
+        if (!improvement.improved || !rolledArthurBaseStats) return;
 
         // The health pool is also carried on the run, so a level has to raise
         // the camp maximum and the current health, not only the combat unit.
         const oldMaxHp = levelStatOverlay(
-            arthurBaseStats,
+            rolledArthurBaseStats,
             record.progression.level,
             record.progression.statBonuses,
-        ).maxHp ?? arthurBaseStats.hp;
+        ).maxHp ?? rolledArthurBaseStats.hp;
         const newMaxHp = levelStatOverlay(
-            arthurBaseStats,
+            rolledArthurBaseStats,
             improvement.level,
             record.progression.statBonuses,
-        ).maxHp ?? arthurBaseStats.hp;
+        ).maxHp ?? rolledArthurBaseStats.hp;
         const nextRun = raiseSurvivalMaxHp(
             run,
             newMaxHp - oldMaxHp,
@@ -241,7 +322,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             progression: improvement.progression,
             survival: nextRun,
         });
-    }, [record, run, arthurBaseStats, persist]);
+    }, [record, run, rolledArthurBaseStats, persist]);
 
     const startRound = useCallback(() => {
         if (!ready || !waveMobs) return;
@@ -256,12 +337,19 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         setClearedRound(null);
         setSummary(null);
         setVictory(null);
+        const kind = survivalRoundKind(nextRun.round);
+        const arenaName = kind === 'boss'
+            ? t('survival.bossArena')
+            : kind === 'miniBoss'
+                ? t('survival.miniBossArena')
+                : t('survival.arena');
         const nextEncounter = createSurvivalEncounter({
             round: nextRun.round,
             run: nextRun,
             mobs: waveMobs,
-            name: t('survival.arena'),
+            name: arenaName,
             characterStats,
+            characters: bossCharacters,
             allyControl: record.allyControl,
             random: createSeededCombatRandom(`survival-wave:${record.seed}:${nextRun.round}`),
         });
@@ -269,7 +357,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         setEncounter(nextEncounter);
         setPhase('combat');
         void persist(nextRecord);
-    }, [ready, waveMobs, run, maxHp, characterStats, record, t, persist]);
+    }, [ready, waveMobs, run, maxHp, characterStats, bossCharacters, record, t, persist]);
 
     // A fresh run opens directly on round 1; later rounds open on the market.
     useEffect(() => {
@@ -312,8 +400,10 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             const gain = gainExperience(record.progression, defeatedEnemyExperience(state));
             setVictory({
                 round: run.round,
+                roundKind: survivalRoundKind(run.round),
                 defeated: enemiesPlaced,
                 loot: countGoldCoins(state),
+                bonus: survivalRoundReward(run.round),
                 coins: nextRun.coins,
                 nextRound: nextRun.round,
                 xpGained: gain.xpGained,
@@ -478,7 +568,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 clearedRound={clearedRound}
                 stock={shopStock}
                 progression={record.progression}
-                baseStats={arthurBaseStats}
+                baseStats={rolledArthurBaseStats}
                 characters={characters ?? []}
                 mobs={waveMobs ?? []}
                 onHeal={heal}

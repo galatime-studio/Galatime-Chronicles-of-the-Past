@@ -58,7 +58,6 @@ function normalizeImportance(raw: unknown[] | undefined): SurvivalMarketImportan
 
         importance.push({
             id,
-            weight: Math.max(0, readNumber(record.weight, 0)),
             minRound: Math.max(1, Math.round(readNumber(record.min_round, 1))),
         });
     }

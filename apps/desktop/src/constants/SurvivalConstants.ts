@@ -42,6 +42,42 @@ export const SURVIVAL_WAVE_BUDGET_GROWTH = 3;
 /** Threat points that make up one wave difficulty point. */
 export const SURVIVAL_WAVE_COST_DIVISOR = 50;
 
+/** How often the run checkpoints its accumulated playtime while mounted. */
+export const SURVIVAL_PLAYTIME_TICK_MS = 15_000;
+
+/** Lowest per-stat multiplier rolled for Arthur at the start of a run. */
+export const SURVIVAL_ARTHUR_STAT_MIN = 0.35;
+
+/** Highest per-stat multiplier rolled for Arthur at the start of a run. */
+export const SURVIVAL_ARTHUR_STAT_MAX = 0.65;
+
+/** First round that fields a mini boss. */
+export const SURVIVAL_FIRST_MINI_BOSS_ROUND = 4;
+
+/** How many rounds separate one mini boss from the next. */
+export const SURVIVAL_MINI_BOSS_INTERVAL = 3;
+
+/** First round that fields a full boss. */
+export const SURVIVAL_FIRST_BOSS_ROUND = 13;
+
+/** How many rounds separate one full boss from the next. */
+export const SURVIVAL_BOSS_INTERVAL = 12;
+
+/** Stats multiplier applied to the mini boss mob on top of round scaling. */
+export const SURVIVAL_MINI_BOSS_STAT_SCALE = 1.5;
+
+/** Flat coin reward for clearing a mini-boss round. */
+export const SURVIVAL_MINI_BOSS_REWARD_BASE = 40;
+
+/** Extra coins per round on top of the mini-boss flat reward. */
+export const SURVIVAL_MINI_BOSS_REWARD_PER_ROUND = 5;
+
+/** Flat coin reward for clearing a full boss round. */
+export const SURVIVAL_BOSS_REWARD_BASE = 150;
+
+/** Extra coins per round on top of the boss flat reward. */
+export const SURVIVAL_BOSS_REWARD_PER_ROUND = 10;
+
 /** A run that has not started yet. */
 export function createDefaultSurvivalRun(): SurvivalRun {
     return {
@@ -59,9 +95,20 @@ export function createDefaultSurvivalRun(): SurvivalRun {
         ],
         team: [{ uid: SURVIVAL_ARTHUR_UID, line: 'front' }],
         packPulls: 0,
+        purchased: [],
         bestRound: 0,
         active: false,
     };
+}
+
+function normalizePurchased(raw: unknown): string[] {
+    if (!Array.isArray(raw)) return [];
+
+    const keys = new Set<string>();
+    for (const value of raw) {
+        if (typeof value === 'string' && value.trim()) keys.add(value.trim());
+    }
+    return [...keys];
 }
 
 function wholeNumber(value: unknown, fallback: number, minimum = 0): number {
@@ -171,6 +218,7 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
         roster,
         team: normalizeTeam(data.team, roster),
         packPulls: wholeNumber(data.packPulls, 0),
+        purchased: normalizePurchased(data.purchased),
         bestRound: wholeNumber(data.bestRound, 0),
         active: data.active === true,
     };

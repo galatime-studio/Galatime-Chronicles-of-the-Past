@@ -52,6 +52,8 @@ export interface SurvivalRun {
     team: SurvivalTeamSlot[];
     /** Packs opened in this run, used as the deterministic draw counter. */
     packPulls: number;
+    /** Offer keys (`item:<id>`, `pack:<id>`) already bought this round. */
+    purchased: string[];
     /** Highest round reached in any run on this save. */
     bestRound: number;
     /** Whether a run has been started; a fresh save opens on its first camp. */
@@ -65,12 +67,11 @@ export interface SurvivalRun {
 /**
  * One rung of the market's importance ladder.
  *
- * Items and packs share it: `weight` is relative to the other eligible offers,
- * and `minRound` keeps a rung out of the opening rounds.
+ * Items and packs share it: `minRound` keeps a rung out of the opening rounds.
+ * Every unlocked offer is equally likely in a round.
  */
 export interface SurvivalMarketImportance {
     id: ItemRarity;
-    weight: number;
     minRound: number;
 }
 

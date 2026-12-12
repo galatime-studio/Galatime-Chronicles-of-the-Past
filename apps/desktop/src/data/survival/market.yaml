@@ -4,19 +4,14 @@ packs_per_shelf: 1
 
 importance:
   - id: common
-    weight: 60
     min_round: 1
   - id: uncommon
-    weight: 25
     min_round: 1
   - id: rare
-    weight: 10
     min_round: 2
   - id: epic
-    weight: 4
     min_round: 4
   - id: legendary
-    weight: 1
     min_round: 6
 
 items:
