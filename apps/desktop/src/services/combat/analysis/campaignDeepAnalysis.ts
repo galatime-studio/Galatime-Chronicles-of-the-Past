@@ -1,6 +1,6 @@
 /**
- * Deep campaign analysis — 50 real chapter runs per difficulty plus the
- * isolated Kelly fight, exported as CSVs for inspection.
+ * Deep campaign analysis — 200 real chapter runs per difficulty plus the
+ * isolated Kelly fight, exported as CSVs and an automatic Markdown report.
  *
  * The engine is `campaignRunSim`: this module only drives it, aggregates the
  * per-unit traces and writes them out. The campaign arm is the run a player
@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Difficulty } from '@/constants/DifficultyConstants';
+import { renderCampaignDeepMarkdown } from './campaignDeepMarkdown';
 import { CAMPAIGN_LADDER } from './campaignSim';
 import {
     BOSS_PROFILES,
@@ -33,6 +34,9 @@ import {
     type RunArmSummary,
     type RunTrace,
 } from './campaignRunSim';
+
+/** Seeds per difficulty used by the opt-in runner unless overridden. */
+export const DEFAULT_DEEP_SEEDS = 200;
 
 /** The real chapter run: authored stats plus the levels the XP actually buys. */
 export const DEEP_RUN_ARM: RunArm = {
@@ -749,6 +753,14 @@ export async function runCampaignDeepAnalysis(
         const readme = path.join(outputDir, 'README.md');
         writeFileSync(readme, deepReadme(seeds, options.difficulties), 'utf8');
         files.push(readme);
+
+        const reportPath = path.join(outputDir, 'REPORT.md');
+        writeFileSync(reportPath, renderCampaignDeepMarkdown({
+            seeds,
+            difficulties: runs,
+        }), 'utf8');
+        files.push(reportPath);
+
         log(`deep run: wrote ${files.length} files to ${outputDir}`);
     }
 
@@ -787,6 +799,7 @@ function deepReadme(seeds: number, difficulties: readonly Difficulty[]): string 
 | \`boss_actions.csv\` | unit + action in the boss fight | action usage |
 | \`boss_hero_summary.csv\` | unit across all isolated boss runs | heroes and Kelly/escorts side by side |
 | \`summary.csv\` | difficulty | campaign and isolated win rates, averages |
+| \`REPORT.md\` | — | automatic Markdown tables: headline, heroes, Kelly, route, actions, paired McNemar, readings |
 
 HP/fractions are percentages (0–100). \`damageDealt\` and \`damageTaken\` are post-mitigation HP loss; \`healingDone\` is attributed to the acting unit and \`healingReceived\` to the target. Reflect damage is attributed to its source and target.
 `;
@@ -796,7 +809,7 @@ export function formatCampaignDeepReport(report: CampaignDeepReport): string[] {
     const lines: string[] = [];
     lines.push('');
     lines.push('=======================================================================');
-    lines.push(' CAMPAIGN DEEP ANALYSIS — heroes and Kelly, 50 real runs per difficulty');
+    lines.push(` CAMPAIGN DEEP ANALYSIS — heroes and Kelly, ${report.seeds} real runs per difficulty`);
     lines.push('=======================================================================');
     lines.push(`  seeds per difficulty: ${report.seeds}`
         + ` | campaign: authored + XP levels / gauntlet`

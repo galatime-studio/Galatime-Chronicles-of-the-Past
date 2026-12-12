@@ -1,12 +1,12 @@
 /**
- * Opt-in deep campaign analysis: 50 real runs per difficulty plus the isolated
- * Kelly fight, written to CSVs.
+ * Opt-in deep campaign analysis: 200 real runs per difficulty plus the isolated
+ * Kelly fight, written to CSVs and an automatic Markdown report.
  *
  * Skipped unless `CAMPAIGN_DEEP=1`:
  *
  * ```powershell
  * cd apps/desktop
- * $env:CAMPAIGN_DEEP="1"; $env:CAMPAIGN_DEEP_SEEDS="50"
+ * $env:CAMPAIGN_DEEP="1"; $env:CAMPAIGN_DEEP_SEEDS="200"
  * npx vitest run src/services/combat/analysis/campaignDeepAnalysis.runner.test.ts --reporter=verbose --silent=false
  * ```
  *
@@ -19,13 +19,14 @@
 import { describe, expect, it } from 'vitest';
 import { isDifficulty, type Difficulty } from '../../../constants/DifficultyConstants';
 import {
+    DEFAULT_DEEP_SEEDS,
     formatCampaignDeepReport,
     runCampaignDeepAnalysis,
 } from './campaignDeepAnalysis';
 
 const enabled = process.env.CAMPAIGN_DEEP === '1';
-const parsedSeeds = Number(process.env.CAMPAIGN_DEEP_SEEDS ?? '50');
-const seeds = Number.isFinite(parsedSeeds) ? Math.max(1, Math.round(parsedSeeds)) : 50;
+const parsedSeeds = Number(process.env.CAMPAIGN_DEEP_SEEDS ?? String(DEFAULT_DEEP_SEEDS));
+const seeds = Number.isFinite(parsedSeeds) ? Math.max(1, Math.round(parsedSeeds)) : DEFAULT_DEEP_SEEDS;
 const difficulties = (process.env.CAMPAIGN_DEEP_DIFFICULTIES ?? 'easy,normal,hard')
     .split(',')
     .map((value) => value.trim())
