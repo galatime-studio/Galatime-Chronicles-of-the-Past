@@ -478,7 +478,7 @@ skills:
         polarity: positive
   - id: morning_blessing
     name: Morning Blessing
-    description: "The rays of the sun bless the team. Highly variable 5-10% Heal, PATK +8 and PDEF +6 for 3 turns."
+    description: "The rays of the sun bless the team: heals 5% of each ally's max HP, MATK +8 and PDEF +6 for 5 rounds."
     element_id: lux
     sfx: lux
     learning_cost:
@@ -497,6 +497,7 @@ skills:
         apply_to: allies_all
         turns: 5
         duration_unit: round
+        heal_percent_of_max: 5
         buff:
           magical_attack: 8
           physical_defense: 6
@@ -644,7 +645,7 @@ skills:
       cooldown: 0
   - id: radiant_mend
     name: Radiant Mend
-    description: "The rays of the sun mend the three lowest resources of the casters team. Check HP, MN, SN percentage and the lowest one restores partly."
+    description: "The rays of the sun mend the whole team, restoring 18% of each ally's max HP. The amount scales with the caster's MATK and with the target's missing health."
     element_id: lux
     sfx: lux
     learning_cost:
@@ -662,7 +663,7 @@ skills:
         status_effect: Radiant Mend
         apply_to: allies_all
         turns: 1
-        heal: 18
+        heal_percent_of_max: 18
         polarity: positive
   - id: radiant_sun
     name: Radiant Sun
@@ -1084,7 +1085,7 @@ skills:
         cleanse: 1
   - id: ward_of_light
     name: Ward Of Light
-    description: "A ward of light protects all allies from negative effects; PDEF +8 and MDEF +8 and the effect lasts for 3 turns."
+    description: "A ward of light protects all allies from negative effects; PDEF +8 and MDEF +12 and the effect lasts for 5 rounds."
     element_id: lux
     sfx: lux
     learning_cost:
