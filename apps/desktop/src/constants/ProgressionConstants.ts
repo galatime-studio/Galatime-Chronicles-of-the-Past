@@ -17,8 +17,15 @@ export const PLAYER_XP_BASE_THRESHOLD = 60;
 /** How much the bar's limit grows after each skill point is earned. */
 export const PLAYER_XP_THRESHOLD_GROWTH = 1.2;
 
-/** Threat points that buy one experience point. */
-export const PLAYER_XP_THREAT_DIVISOR = 2;
+/**
+ * Threat points that buy one experience point.
+ *
+ * `7` keeps a ten-fight chapter worth five skill points before its boss: the
+ * party reaches Kelly, the first of the campaign's four bosses, at level five
+ * (62.5% of the authored block). Paying faster funds several extra levels per
+ * chapter and turns the boss into a formality.
+ */
+export const PLAYER_XP_THREAT_DIVISOR = 7;
 
 /** How many skill points one stat increase costs. */
 export const PLAYER_STAT_COST = 1;
@@ -26,9 +33,9 @@ export const PLAYER_STAT_COST = 1;
 /**
  * How much of each authored base stat one progression level adds.
  *
- * `0.025` means level 28 reaches +70% from a 30% campaign start, which is the
- * authored block. The first boss (Kelly) is expected around level 8 (50%) so
- * the rest of the campaign has room to grow. Because the increase is
+ * `0.025` means level 20 reaches the authored block from a 50% campaign start.
+ * The campaign has four bosses: the first (Kelly) is fought at level five
+ * (62.5%), and the last closes the route at 100%. Because the increase is
  * proportional, a level can never turn into a health bar with paper offence:
  * every stat moves by the same percentage.
  */

@@ -55,6 +55,14 @@ interface BattleEnemy {
     type: 'mob' | 'character';
     line: Line;
     slot: number;
+    /**
+     * Fraction of the entity sheet this encounter actually fields.
+     *
+     * A mob sheet is reused across the ladder and across the rest of the game,
+     * so an early encounter that should not yet meet the full body scales it
+     * here instead of editing the sheet everywhere.
+     */
+    scale?: number;
 }
 
 export interface CampaignBattle {
@@ -167,11 +175,11 @@ export const CAMPAIGN_LADDER: readonly CampaignBattle[] = [
     {
         id: 'kelly',
         label: '10. Kelly (boss)',
-        note: 'The boss and two escorts: the last fight is the one the ladder is for.',
+        note: 'The boss and two escorts at 85% bulk and damage: the last fight is the one the ladder is for.',
         enemies: [
-            { id: 'kelly', type: 'character', line: 'front', slot: 0 },
-            { id: 'shadow', type: 'mob', line: 'front', slot: 1 },
-            { id: 'corrupted_soul', type: 'mob', line: 'rear', slot: 0 },
+            { id: 'kelly', type: 'character', line: 'front', slot: 0, scale: 0.85 },
+            { id: 'shadow', type: 'mob', line: 'front', slot: 1, scale: 0.85 },
+            { id: 'corrupted_soul', type: 'mob', line: 'rear', slot: 0, scale: 0.85 },
         ],
     },
 ];

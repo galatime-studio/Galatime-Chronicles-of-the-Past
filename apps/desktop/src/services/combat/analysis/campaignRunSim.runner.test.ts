@@ -27,6 +27,12 @@ const parsedTurns = Number(process.env.CAMPAIGN_RUN_SIM_MAX_TURNS ?? '300');
 const maxTurns = Number.isFinite(parsedTurns) ? Math.max(10, Math.round(parsedTurns)) : 300;
 const armMode = process.env.CAMPAIGN_RUN_SIM_ARMS ?? 'default';
 
+/** Optional comma-separated party scales for the isolated boss profiles. */
+const bossPartyScales = (process.env.CAMPAIGN_RUN_SIM_BOSS_SCALES ?? '')
+    .split(',')
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isFinite(value) && value > 0);
+
 /** The target curve against the boss shapes that looked promising in isolation. */
 const BOSS_ARMS: readonly RunArm[] = [
     { mode: 'target', bossEntry: 'gauntlet', bossProfileId: 'bulwark_corrupt_strong' },
@@ -52,11 +58,15 @@ describe.skipIf(!enabled)('campaign run sim', () => {
         const report = await runCampaignRunReport({
             seeds,
             maxTurns,
+            ...(bossPartyScales.length > 0 ? { bossPartyScales } : {}),
             ...(customArms ? { arms: customArms, bossProfiles: [] } : {}),
             log: verbose ? (line) => console.log(line) : () => undefined,
         });
         console.log(formatCampaignRunReport(report).join('\n'));
+        const expectedBosses = customArms
+            ? 0
+            : 8 * (bossPartyScales.length > 0 ? bossPartyScales.length : 2);
         expect(report.arms).toHaveLength(customArms ? customArms.length : 5);
-        expect(report.bosses).toHaveLength(customArms ? 0 : 16);
+        expect(report.bosses).toHaveLength(expectedBosses);
     }, 3_600_000);
 });

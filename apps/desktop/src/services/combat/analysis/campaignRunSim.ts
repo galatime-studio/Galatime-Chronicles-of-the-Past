@@ -1,15 +1,15 @@
 /**
- * Campaign Run Sim — a whole journey, not a ladder of isolated fights.
+ * Campaign Run Sim â€” a whole journey, not a ladder of isolated fights.
  *
  * `campaignSim` measures each authored encounter on its own. This module asks
  * the question that actually decides whether a chapter feels like a JRPG: can a
  * party walk from the first chaff fight to the boss on one tank of health, a
  * finite bag of potions and the skill points it earned on the way?
  *
- * The model is deliberately close to Pokémon's route + town rhythm:
+ * The model is deliberately close to PokÃ©mon's route + town rhythm:
  *
- * - **Stretches and hubs.** Battles 1–3, 4–6 and 7–9 are stretches; the party
- *   is fully healed before each one. The last stretch is the gauntlet 7 → 10:
+ * - **Stretches and hubs.** Battles 1â€“3, 4â€“6 and 7â€“9 are stretches; the party
+ *   is fully healed before each one. The last stretch is the gauntlet 7 â†’ 10:
  *   whatever health is left after the ninth fight is what enters Kelly's arena.
  *   A `fresh` arm heals before the boss instead, for comparison.
  * - **Attrition.** Current HP is carried through `CombatEncounterMember.currentHp`.
@@ -20,9 +20,9 @@
  *   from a shared stock; every party member can reach the bag, but the wrapper
  *   policy refuses to spend more than the shared stock holds.
  * - **Progression.** Three arms separate the questions:
- *   - `fixed`    — authored stats from the first fight (the old baseline);
- *   - `target`   — a clean 37.5% → 100% ramp, to test the intended curve itself;
- *   - `authored` — 37.5% of stats plus the skill points the actual XP awards buy
+ *   - `fixed`    â€” authored stats from the first fight (the old baseline);
+ *   - `target`   â€” a clean 37.5% â†’ 100% ramp, to test the intended curve itself;
+ *   - `authored` â€” 37.5% of stats plus the skill points the actual XP awards buy
  *                  with today's gains. This is the run a player actually has.
  *
  * A defeat ends the run. A party member defeated in a won fight is treated as
@@ -81,15 +81,18 @@ import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 type Line = CombatLine;
 type Side = 'allies' | 'enemies';
 
-/** The party starts at 30% of its authored stat block. */
-export const RUN_START_SCALE = 0.30;
+/**
+ * The party starts at 50% of its authored stat block. The campaign has four
+ * bosses, so 100% is reached only after the last one; the first chapter is the
+ * second quarter of the block.
+ */
+export const RUN_START_SCALE = 0.50;
 
 /**
- * Kelly is the first boss. The chapter is expected to end around half of the
- * authored block; the remaining half is for later chapters and bosses. The
- * 100% target is an endgame reference, not the first-boss expectation.
+ * Kelly is the first of four bosses. The chapter ends at 62% of the authored
+ * block; the remaining 38% is for the later chapters and bosses.
  */
-export const RUN_CHAPTER_END_SCALE = 0.50;
+export const RUN_CHAPTER_END_SCALE = 0.62;
 
 /** Battles whose index starts a stretch; the party is healed before these. */
 const HUB_BATTLES: ReadonlySet<number> = new Set([0, 3, 6]);
@@ -176,7 +179,7 @@ export interface RunArm {
     /**
      * How a skill point is spent. `cycle` buys one stat at a time (the current
      * Character-tab model); `level` buys the whole stat spread, which is the
-     * candidate replacement for the 37.5 → 100 curve.
+     * candidate replacement for the 37.5 â†’ 100 curve.
      */
     spendPlan?: 'cycle' | 'level';
     /**
@@ -840,6 +843,26 @@ interface EnemyBuild {
     members: CombatEncounterMember[];
 }
 
+/**
+ * Fields an encounter scale is allowed to touch: a weaker body has less bulk
+ * and hits softer, but keeps the sheet's defences and turn order. Scaling speed
+ * in particular reorders the whole fight rather than weakening one body.
+ */
+const ENCOUNTER_SCALED_FIELDS: readonly (keyof CombatStats)[] = [
+    'maxHp',
+    'physicalAttack',
+    'magicalAttack',
+];
+
+function scaleEncounter(stats: CombatStats, scale: number): CombatStats {
+    if (scale === 1) return stats;
+    const result: CombatStats = { ...stats };
+    for (const field of ENCOUNTER_SCALED_FIELDS) {
+        result[field] = Math.max(1, Math.round(stats[field] * scale));
+    }
+    return result;
+}
+
 function buildLadderEnemies(
     battle: (typeof CAMPAIGN_LADDER)[number],
     context: RunContext,
@@ -856,7 +879,7 @@ function buildLadderEnemies(
             'enemies',
             enemy.line,
             enemy.slot,
-            buildCombatStats(source),
+            scaleEncounter(buildCombatStats(source), enemy.scale ?? 1),
         );
     });
 
@@ -884,7 +907,7 @@ function buildProfileEnemies(profile: BossProfile, context: RunContext): EnemyBu
             ? context.characters.get(enemy.id)
             : context.mobs.get(enemy.id);
         if (!source) throw new Error(`[campaignRunSim] unknown ${enemy.type} "${enemy.id}"`);
-        const baseStats = buildCombatStats(source);
+        const baseStats = scaleEncounter(buildCombatStats(source), enemy.scale ?? 1);
         const isKelly = enemy.id === 'kelly';
         let stats = isKelly
             ? { ...baseStats, maxHp: Math.round(baseStats.maxHp * profile.hpMultiplier) }
@@ -940,7 +963,8 @@ function buildProfileEnemies(profile: BossProfile, context: RunContext): EnemyBu
     if (profile.clone && !profile.extraEscort) {
         const source = context.characters.get('kelly');
         if (source) {
-            const baseStats = buildCombatStats(source);
+            const kellyScale = battle.enemies.find((enemy) => enemy.id === 'kelly')?.scale ?? 1;
+            const baseStats = scaleEncounter(buildCombatStats(source), kellyScale);
             const stats: CombatStats = {
                 ...baseStats,
                 maxHp: Math.round(baseStats.maxHp * profile.hpMultiplier * profile.clone.hpMultiplier),
@@ -1210,7 +1234,7 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
         log(
             `  seed ${seed} ${mode}/${bossEntry}${gainMultiplier !== 1 ? ` g${gainMultiplier}` : ''} ${battle.label.padEnd(20)}`
             + ` ${outcome === 'win' ? 'win  ' : outcome === 'defeat' ? 'WIPE ' : 'STALL'}`
-            + ` hp ${pct(startHpPct)}→${pct(endHpPct)}`
+            + ` hp ${pct(startHpPct)}â†’${pct(endHpPct)}`
             + ` pots ${battlePotions} gold ${gold} sp ${progression.skillPoints}`
             + ` stats ${pct(statsFraction)}`
             + (detail ? ` | ${detail}` : ''),
@@ -1325,7 +1349,7 @@ function buildBossScenario(
         split: 'test',
         encounter: {
             id: `boss_${profile.id}`,
-            name: 'Kelly — boss profile',
+            name: 'Kelly â€” boss profile',
             allies: partyMembers,
             enemies: enemyBuild.members,
         },
@@ -1575,10 +1599,10 @@ export async function runCampaignRunReport(
 
 function armTitle(arm: RunArmSummary): string {
     const mode = arm.mode === 'fixed'
-        ? 'FIXED — endgame authored stats (100%)'
+        ? 'FIXED â€” endgame authored stats (100%)'
         : arm.mode === 'target'
-            ? `TARGET — ${Math.round(RUN_START_SCALE * 100)}% → ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% chapter ramp`
-            : `AUTHORED — ${Math.round(RUN_START_SCALE * 100)}% + XP levels`;
+            ? `TARGET â€” ${Math.round(RUN_START_SCALE * 100)}% â†’ ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% chapter ramp`
+            : `AUTHORED â€” ${Math.round(RUN_START_SCALE * 100)}% + XP levels`;
     const boss = arm.bossProfileId ? ` | boss: ${arm.bossProfileId}` : '';
     const plan = arm.spendPlan === 'level' ? ' | levels' : ' | single-stat';
     const gains = arm.gainMultiplier !== 1 ? ` | gains x${arm.gainMultiplier}` : '';
@@ -1589,7 +1613,7 @@ export function formatCampaignRunReport(report: CampaignRunReport): string[] {
     const lines: string[] = [];
     lines.push('');
     lines.push('=======================================================================');
-    lines.push(' CAMPAIGN RUN SIM — one chapter, hubs, potions and a boss');
+    lines.push(' CAMPAIGN RUN SIM â€” one chapter, hubs, potions and a boss');
     lines.push('=======================================================================');
     lines.push('');
     lines.push('Party (authored stats):');
@@ -1643,14 +1667,14 @@ export function formatCampaignRunReport(report: CampaignRunReport): string[] {
                 + ` ${battle.avgHealing.toFixed(0).padStart(7)}`
                 + `  ${battle.stops}`,
             );
-            if (battle.stallDetail) lines.push(`    ↳ ${battle.stallDetail}`);
+            if (battle.stallDetail) lines.push(`    â†³ ${battle.stallDetail}`);
         }
         lines.push('');
     }
 
     if (report.bosses.length > 0) {
         lines.push('-----------------------------------------------------------------------');
-        lines.push(' BOSS PROFILES — party at the chapter end and at 100%, full HP, boss kit');
+        lines.push(' BOSS PROFILES â€” party at the chapter end and at 100%, full HP, boss kit');
         lines.push('-----------------------------------------------------------------------');
         lines.push(
             `  kit: ${Object.entries(BOSS_KIT).map(([item, count]) => `${item} x${count}`).join(', ')}`
