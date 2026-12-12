@@ -13,10 +13,10 @@ import { loadItemCatalogue } from '@/services/inventory/itemService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
 import type { SaveData } from '@/services/saveService';
 import {
-    combatStatBonuses,
     defeatedEnemyExperience,
     gainExperience,
-    improveStat,
+    improveLevel,
+    levelStatOverlay,
 } from '@/services/progressionService';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type {
@@ -24,7 +24,6 @@ import type {
     CombatOutcome,
     CombatState,
 } from '@/types/CombatType';
-import type { PlayerStatKey } from '@/types/ProgressionType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { useControlListener } from '@/context/GameContext';
 import { SettingsScreen } from '../SettingsScreen';
@@ -122,13 +121,18 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         await onSave(next);
     }, [onSave]);
 
-    // Bought increases travel with Arthur into the arena but the health pool
-    // also lives on the run, so the camp bar survives between waves.
+    // Levels travel with Arthur into the arena but the health pool also lives on
+    // the run, so the camp bar survives between waves. The overlay carries the
+    // whole scaled stat block, not only the delta.
     const characterStats = useMemo(
-        () => combatStatBonuses(record.progression.statBonuses),
-        [record.progression.statBonuses],
+        () => (arthurBaseStats
+            ? levelStatOverlay(arthurBaseStats, record.progression.level, record.progression.statBonuses)
+            : {}),
+        [arthurBaseStats, record.progression.level, record.progression.statBonuses],
     );
-    const baseMaxHp = (arthurBaseStats?.hp ?? 0) + (record.progression.statBonuses.maxHp ?? 0);
+    const baseMaxHp = typeof characterStats.maxHp === 'number'
+        ? characterStats.maxHp
+        : (arthurBaseStats?.hp ?? 0);
     const maxHp = survivalMaxHp(run, Math.max(1, baseMaxHp));
     const currentHp = survivalCurrentHp(run, maxHp);
     const ready = arthurBaseStats !== null
@@ -210,15 +214,27 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         void persist({ ...record, survival: nextRun });
     }, [run, record, persist]);
 
-    const improveCharacterStat = useCallback((stat: PlayerStatKey) => {
-        const improvement = improveStat(record.progression, stat);
-        if (!improvement.improved) return;
+    const levelUpCharacter = useCallback(() => {
+        const improvement = improveLevel(record.progression);
+        if (!improvement.improved || !arthurBaseStats) return;
 
-        // The health pool is also carried on the run, so a health purchase has
-        // to raise the camp maximum and the current health, not only the unit.
-        const nextRun = stat === 'maxHp'
-            ? raiseSurvivalMaxHp(run, improvement.amount, Math.max(1, arthurBaseStats?.hp ?? 0))
-            : run;
+        // The health pool is also carried on the run, so a level has to raise
+        // the camp maximum and the current health, not only the combat unit.
+        const oldMaxHp = levelStatOverlay(
+            arthurBaseStats,
+            record.progression.level,
+            record.progression.statBonuses,
+        ).maxHp ?? arthurBaseStats.hp;
+        const newMaxHp = levelStatOverlay(
+            arthurBaseStats,
+            improvement.level,
+            record.progression.statBonuses,
+        ).maxHp ?? arthurBaseStats.hp;
+        const nextRun = raiseSurvivalMaxHp(
+            run,
+            newMaxHp - oldMaxHp,
+            Math.max(1, oldMaxHp),
+        );
 
         void persist({
             ...record,
@@ -469,7 +485,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 onBuy={buyOffer}
                 onSetTeamSlot={setTeamSlot}
                 onSell={sellEntity}
-                onImproveStat={improveCharacterStat}
+                onLevelUp={levelUpCharacter}
                 onStart={startRound}
                 onSettings={() => setSettingsOpen(true)}
             />

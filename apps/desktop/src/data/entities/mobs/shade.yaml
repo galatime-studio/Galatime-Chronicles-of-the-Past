@@ -44,18 +44,18 @@ skills:
 
   - id: cowardly_fade
     name: Cowardly Fade
-    description: "It ducks into the shadows: +16 Evasion for 2 turns and it slips to the rear line."
+    description: "It ducks into the shadows: +10 Evasion for 2 turns and it slips to the rear line. It cannot fade again for 2 rounds."
     element_id: umbra
     kind: buff
     targeting: self
-    costs: { mana: 4, stamina: 0, cooldown: 0 }
+    costs: { mana: 4, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: cowardly_fade_evasion
         status_effect: Cowardly Fade
         apply_to: self
         turns: 2
         polarity: positive
-        buff: { evasion: 16 }
+        buff: { evasion: 10 }
       - effect_id: cowardly_fade_move
         status_effect: Cowardly Fade
         apply_to: self
@@ -96,7 +96,7 @@ loot:
 abilities:
   - id: red_eye_bolt
     name: Red Eye Bolt
-    description: "That big red eye gives it away up close, but from farther off it slips into the shadows: medium- and long-range attacks have a 50% chance to miss."
+    description: "That big red eye gives it away up close, but from farther off it slips into the shadows: medium- and long-range attacks have a 35% chance to miss."
     trigger:
       event: before_damage
       scope: self
@@ -105,7 +105,7 @@ abilities:
         - not:
             range:
               value: short
-        - chance: 0.5
+        - chance: 0.35
     action:
       type: force_miss
       target: self

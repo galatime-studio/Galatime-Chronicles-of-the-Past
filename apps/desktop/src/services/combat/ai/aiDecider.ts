@@ -86,7 +86,7 @@ interface Scored {
  * The copy is local to this call, so the caller's context is never written.
  */
 export function decideCombatAction(context: AiDecisionContext): AiDecision {
-    const candidates = buildAiCandidates(context);
+    const candidates = finishFightCandidates(context, buildAiCandidates(context));
     if (candidates.length === 0) {
         return { request: braceFallback(context), ranking: [] };
     }
@@ -111,6 +111,57 @@ export function decideCombatAction(context: AiDecisionContext): AiDecision {
         situation,
         modulation,
     };
+}
+
+/**
+ * Cleanup rule: with one living enemy and nobody in rescue range, spend the
+ * turn damaging it.
+ *
+ * The Utility score has no terminal value, so a party at full health can settle
+ * into rest/buff rotations against a lone evasive enemy. The fight then never
+ * ends even though every actor has a legal attack. This is not a headless
+ * "stall" (actions are submitted), so it has to be handled in the decider. If an
+ * ally is below the rescue threshold the normal pool is kept, because triage
+ * still outranks cleanup. An actor with no legal damaging candidate (a support
+ * without a weapon) also keeps the full pool.
+ */
+function finishFightCandidates(
+    context: AiDecisionContext,
+    candidates: readonly AiCandidate[],
+): AiCandidate[] {
+    const livingEnemies = context.state.units.filter(
+        (unit) => unit.side !== context.actor.side && unit.status === 'alive',
+    );
+    if (livingEnemies.length !== 1) return [...candidates];
+
+    // Setup is allowed to happen first. Only a fight that has already run for
+    // several rounds and in which this actor has spent its recent turns on
+    // non-damage actions is in the cleanup loop.
+    if (context.state.round < 6) return [...candidates];
+    const recent = context.history?.recentEvents ?? [];
+    let nonDamageTurns = 0;
+    for (let index = recent.length - 1; index >= 0; index -= 1) {
+        const event = recent[index];
+        if (event.type !== 'action_used' || event.actorId !== context.actor.id) continue;
+        const action = context.actor.actions.find((entry) => entry.id === event.actionId);
+        if (action?.dealsDamage) break;
+        nonDamageTurns += 1;
+        if (nonDamageTurns >= 2) break;
+    }
+    if (nonDamageTurns < 2) return [...candidates];
+
+    const enemy = livingEnemies[0];
+    const allyInDanger = context.state.units.some((unit) => (
+        unit.side === context.actor.side
+        && unit.status === 'alive'
+        && unit.currentHp / Math.max(1, unit.stats.maxHp) < 0.35
+    ));
+    if (allyInDanger) return [...candidates];
+
+    const damaging = candidates.filter((candidate) => (
+        candidate.action.dealsDamage && candidate.targetIds.includes(enemy.id)
+    ));
+    return damaging.length > 0 ? damaging : [...candidates];
 }
 
 /** `Σ (weight × consideration)`, then the target bias. */

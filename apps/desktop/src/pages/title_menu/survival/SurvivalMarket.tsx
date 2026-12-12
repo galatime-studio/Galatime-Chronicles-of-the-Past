@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
@@ -8,7 +8,7 @@ import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type { ItemDefinition } from '@/types/InventoryType';
-import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
+import type { PlayerProgression } from '@/types/ProgressionType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
 import { canBuySurvivalItem, type SurvivalMarketOffer } from './survivalModel';
@@ -37,7 +37,7 @@ interface SurvivalMarketProps {
     onBuy: (offer: SurvivalMarketOffer) => void;
     onSetTeamSlot: (uid: string, line: SurvivalLine | null) => void;
     onSell: (uid: string, price: number) => void;
-    onImproveStat: (stat: PlayerStatKey) => void;
+    onLevelUp: () => void;
     onStart: () => void;
     onSettings: () => void;
 }
@@ -155,7 +155,7 @@ export function SurvivalMarket({
     onBuy,
     onSetTeamSlot,
     onSell,
-    onImproveStat,
+    onLevelUp,
     onStart,
     onSettings,
 }: SurvivalMarketProps) {
@@ -354,7 +354,7 @@ export function SurvivalMarket({
                             baseStats={baseStats}
                             currentHp={currentHp}
                             maxHp={maxHp}
-                            onImproveStat={onImproveStat}
+                            onLevelUp={onLevelUp}
                         />
                     ) : activeTab === 'fountain' ? (
                         <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">

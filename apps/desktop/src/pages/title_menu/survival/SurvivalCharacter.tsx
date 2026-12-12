@@ -1,10 +1,11 @@
-﻿import { useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import {
+    PLAYER_LEVEL_STAT_GROWTH,
     PLAYER_STAT_COST,
     PLAYER_STAT_ORDER,
 } from '@/constants/ProgressionConstants';
-import { canImproveStat, statGain } from '@/services/progressionService';
+import { canImproveStat, levelStatOverlay } from '@/services/progressionService';
 import type { BaseStats } from '@/types/EntityDataType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 
@@ -13,46 +14,49 @@ interface SurvivalCharacterProps {
     baseStats: BaseStats | null;
     currentHp: number;
     maxHp: number;
-    onImproveStat: (stat: PlayerStatKey) => void;
+    onLevelUp: () => void;
 }
-
-/** Where each bought bonus lands on Arthur's authored stat block. */
-const BASE_STAT_KEY: Record<PlayerStatKey, keyof BaseStats> = {
-    maxHp: 'hp',
-    maxMana: 'mana',
-    maxStamina: 'stamina',
-    physicalAttack: 'physical_attack',
-    magicalAttack: 'magical_attack',
-    physicalDefense: 'physical_defense',
-    magicalDefense: 'magical_defense',
-    speed: 'speed',
-};
 
 /**
  * The character page opened from the marketplace.
  *
- * It shows the experience bar, the skill points still unspent and Arthur's
- * eight combat stats. Every improvement is one skill point; the health pool is
- * printed as current over maximum because the run carries its own wound.
+ * One skill point buys one level: every combat stat rises by the same
+ * proportion, so a level can never become a health-only purchase. Skill
+ * learning spends the same points, which is why the page presents a single
+ * choice instead of eight stat buttons. The flat legacy bonuses still show up
+ * in the values for saves made before levels existed.
  */
 export function SurvivalCharacter({
     progression,
     baseStats,
     currentHp,
     maxHp,
-    onImproveStat,
+    onLevelUp,
 }: SurvivalCharacterProps) {
     const { t } = useTranslation(['survival']);
     const canImprove = canImproveStat(progression);
     const xpProgress = progression.xpToNext > 0
         ? Math.max(0, Math.min(100, (progression.xp / progression.xpToNext) * 100))
         : 0;
+    const overlay = baseStats
+        ? levelStatOverlay(baseStats, progression.level, progression.statBonuses)
+        : {};
+    const levelPercent = Math.round(PLAYER_LEVEL_STAT_GROWTH * 1000) / 10;
+    const combatKey: Record<PlayerStatKey, keyof typeof overlay> = {
+        maxHp: 'maxHp',
+        maxMana: 'maxMana',
+        maxStamina: 'maxStamina',
+        physicalAttack: 'physicalAttack',
+        magicalAttack: 'magicalAttack',
+        physicalDefense: 'physicalDefense',
+        magicalDefense: 'magicalDefense',
+        speed: 'speed',
+    };
 
     const statValue = (stat: PlayerStatKey): string => {
         if (stat === 'maxHp') return `${currentHp} / ${maxHp}`;
-        if (!baseStats) return 'â€”';
-        const value = baseStats[BASE_STAT_KEY[stat]] + (progression.statBonuses[stat] ?? 0);
-        return value.toLocaleString();
+        const value = overlay[combatKey[stat]];
+        return typeof value === 'number' ? Math.round(value).toLocaleString() : '-';
     };
 
     return (
@@ -96,11 +100,38 @@ export function SurvivalCharacter({
                     </div>
                 </div>
 
-                <p className="mt-3 text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
-                    {canImprove
-                        ? t('survival.characterPage.hint', { cost: PLAYER_STAT_COST })
-                        : t('survival.characterPage.noPoints')}
-                </p>
+                <div className="mt-3 border-game border-galatime-line bg-galatime-darkHover/40 p-3">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-xs uppercase tracking-[0.16em] text-galatime-inkFaint">
+                                {t('survival.characterPage.level', { level: progression.level })}
+                            </p>
+                            <p className="mt-1 text-base leading-none text-white">
+                                {t('survival.characterPage.levelGain', { percent: levelPercent })}
+                            </p>
+                        </div>
+                        <CommonButton
+                            variant="outline"
+                            size="sm"
+                            className="shrink-0 justify-center"
+                            disabled={!canImprove}
+                            title={canImprove
+                                ? t('survival.characterPage.levelUpAria', {
+                                    cost: PLAYER_STAT_COST,
+                                    percent: levelPercent,
+                                })
+                                : t('survival.characterPage.noPoints')}
+                            onPress={onLevelUp}
+                        >
+                            {t('survival.characterPage.levelUp', { cost: PLAYER_STAT_COST })}
+                        </CommonButton>
+                    </div>
+                    <p className="mt-3 text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
+                        {canImprove
+                            ? t('survival.characterPage.hint', { cost: PLAYER_STAT_COST })
+                            : t('survival.characterPage.noPoints')}
+                    </p>
+                </div>
 
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                     {PLAYER_STAT_ORDER.map((stat) => {
@@ -108,37 +139,14 @@ export function SurvivalCharacter({
                         return (
                             <li
                                 key={stat}
-                                className="flex flex-col gap-2 border-game border-galatime-line bg-galatime-darkHover/40 p-2.5"
+                                className="flex flex-col gap-1 border-game border-galatime-line bg-galatime-darkHover/40 p-2.5"
                             >
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="truncate text-xs uppercase tracking-[0.16em] text-galatime-inkFaint">
-                                            {label}
-                                        </p>
-                                        <p className="mt-1 text-base leading-none text-white">
-                                            {statValue(stat)}
-                                        </p>
-                                    </div>
-                                    <span className="shrink-0 text-xs uppercase tracking-[0.12em] text-galatime-success">
-                                        +{statGain(stat)}
-                                    </span>
-                                </div>
-
-                                <CommonButton
-                                    variant="outline"
-                                    size="sm"
-                                    className="w-full justify-center"
-                                    disabled={!canImprove}
-                                    title={canImprove
-                                        ? t('survival.characterPage.improveAria', {
-                                            stat: label,
-                                            cost: PLAYER_STAT_COST,
-                                        })
-                                        : t('survival.characterPage.noPoints')}
-                                    onPress={() => onImproveStat(stat)}
-                                >
-                                    {t('survival.characterPage.improve', { cost: PLAYER_STAT_COST })}
-                                </CommonButton>
+                                <p className="truncate text-xs uppercase tracking-[0.16em] text-galatime-inkFaint">
+                                    {label}
+                                </p>
+                                <p className="mt-1 text-base leading-none text-white">
+                                    {statValue(stat)}
+                                </p>
                             </li>
                         );
                     })}

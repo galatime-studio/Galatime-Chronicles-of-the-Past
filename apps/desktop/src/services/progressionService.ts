@@ -8,6 +8,7 @@
  */
 
 import {
+    PLAYER_LEVEL_STAT_GROWTH,
     PLAYER_STAT_COST,
     PLAYER_STAT_GAINS,
     PLAYER_STAT_ORDER,
@@ -15,7 +16,8 @@ import {
     xpThresholdAfter,
 } from '../constants/ProgressionConstants';
 import type { CombatState, CombatStats } from '../types/CombatType';
-import type { PlayerProgression, PlayerStatKey } from '../types/ProgressionType';
+import type { BaseStats } from '../types/EntityDataType';
+import type { PlayerProgression, PlayerStatKey, PlayerStatBonuses } from '../types/ProgressionType';
 import { threatScore } from './combat/threatScore';
 
 /** What one award of experience did to the bar. */
@@ -38,6 +40,16 @@ export interface StatImprovement {
     stat: PlayerStatKey;
     /** How much the stat rose. */
     amount: number;
+}
+
+/** What one whole-level purchase did. */
+export interface LevelImprovement {
+    /** The progression after the purchase. */
+    progression: PlayerProgression;
+    /** Whether a skill point was actually spent. */
+    improved: boolean;
+    /** The level reached; unchanged when the purchase was refused. */
+    level: number;
 }
 
 /** How much one skill point raises the given stat. */
@@ -78,10 +90,75 @@ export function improveStat(progression: PlayerProgression, stat: PlayerStatKey)
 }
 
 /**
- * The bought stat increases as a combat-unit overlay.
+ * Spends one skill point on a whole level.
+ *
+ * A level is the progression unit the player chooses instead of a skill: it
+ * raises every authored stat by `PLAYER_LEVEL_STAT_GROWTH`, so the curve cannot
+ * drift into a health-only build. The refusal path mirrors `improveStat`.
+ */
+export function improveLevel(progression: PlayerProgression): LevelImprovement {
+    if (!canImproveStat(progression)) {
+        return { progression, improved: false, level: progression.level };
+    }
+
+    const level = progression.level + 1;
+    return {
+        progression: {
+            ...progression,
+            skillPoints: progression.skillPoints - PLAYER_STAT_COST,
+            level,
+        },
+        improved: true,
+        level,
+    };
+}
+
+/**
+ * The combat-stat overlay a character gets from its progression level.
+ *
+ * The overlay carries the full authored values scaled by the level, not just
+ * the delta, so the encounter can merge it over the entity's base stats.
+ * `startScale` is the campaign's opening fraction of the authored block
+ * (`0.375`); Survival uses the default `1`, because its protagonist already
+ * starts at the authored stats. At `startScale = 0.375`, level 25 reaches the
+ * authored block exactly. Legacy flat `statBonuses` from old saves are added on
+ * top. Accuracy, evasion and crit are intentionally not scaled: they are combat
+ * modifiers, not the eight pool stats a level trains.
+ */
+export function levelStatOverlay(
+    base: BaseStats,
+    level: number,
+    bonuses: PlayerStatBonuses = {},
+    startScale = 1,
+): Partial<CombatStats> {
+    const factor = Math.max(0, startScale + Math.max(0, level) * PLAYER_LEVEL_STAT_GROWTH);
+    const overlay: Partial<CombatStats> = {
+        maxHp: Math.max(1, Math.round(base.hp * factor)),
+        maxMana: Math.max(0, Math.round(base.mana * factor)),
+        maxStamina: Math.max(0, Math.round(base.stamina * factor)),
+        physicalAttack: Math.max(0, Math.round(base.physical_attack * factor)),
+        magicalAttack: Math.max(0, Math.round(base.magical_attack * factor)),
+        physicalDefense: Math.max(0, Math.round(base.physical_defense * factor)),
+        magicalDefense: Math.max(0, Math.round(base.magical_defense * factor)),
+        speed: Math.max(0, Math.round(base.speed * factor)),
+    };
+
+    for (const [key, amount] of Object.entries(bonuses)) {
+        if (typeof amount !== 'number' || amount <= 0) continue;
+        const stat = key as keyof CombatStats;
+        const current = overlay[stat];
+        if (typeof current === 'number') overlay[stat] = current + amount;
+    }
+
+    return overlay;
+}
+
+/**
+ * The legacy flat stat increases as a combat-unit overlay.
  *
  * `PlayerStatKey` uses the same names as the matching `CombatStats` fields, so
  * the overlay is the bonuses themselves; only positive entries are carried.
+ * New levels use {@link levelStatOverlay} instead.
  */
 export function combatStatBonuses(bonuses: PlayerProgression['statBonuses']): Partial<CombatStats> {
     const overlay: Partial<CombatStats> = {};
