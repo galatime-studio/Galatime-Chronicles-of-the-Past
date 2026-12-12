@@ -262,7 +262,10 @@ export function instantiateUnit(
  * a soul that turns back), bounded by {@link MAX_BLUEPRINT_HOPS} and de-duplicated
  * by entity id.
  */
-export async function preloadAbilityBlueprints(units: readonly CombatUnit[]): Promise<void> {
+export async function preloadAbilityBlueprints(
+    units: readonly CombatUnit[],
+    blueprints: readonly UnitBlueprint[] = [],
+): Promise<void> {
     const pending: Array<{ entityId: string; entityType: CombatEntityType; depth: number }> = [];
     const visited = new Set<string>();
 
@@ -274,6 +277,12 @@ export async function preloadAbilityBlueprints(units: readonly CombatUnit[]): Pr
     };
 
     for (const unit of units) enqueueFrom(unit.abilities, 0);
+    // Entities that are not on the field yet (a boss's minion wave) still need
+    // their own summon targets in the cache before a threshold can call them.
+    for (const blueprint of blueprints) {
+        enqueueFrom(blueprint.abilities, 0);
+        for (const weapon of blueprint.weapons) enqueueFrom(weapon.abilities, 0);
+    }
 
     while (pending.length > 0) {
         const next = pending.shift();

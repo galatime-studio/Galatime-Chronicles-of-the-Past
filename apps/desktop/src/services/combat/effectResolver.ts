@@ -1387,6 +1387,7 @@ export function createEffectInstance(
         preventActions,
         preventSkills: readBoolean(record.prevent_skills, false),
         untargetable: readBoolean(record.untargetable, false),
+        invulnerable: readBoolean(record.invulnerable, false),
         healBlock: readBoolean(record.heal_block, false),
         counter: readBoolean(record.counter, false),
         locksTarget: readBoolean(record.locks_target, false),
@@ -1552,6 +1553,7 @@ export interface StatusEffectInit {
     polarity?: CombatEffectPolarity;
     preventActions?: string[] | null;
     untargetable?: boolean;
+    invulnerable?: boolean;
     damagePerTurn?: number;
     stacks?: number;
     canStack?: boolean;
@@ -1584,6 +1586,7 @@ export function createStatusEffect(init: StatusEffectInit): CombatEffectInstance
         preventActions: init.preventActions ?? null,
         preventSkills: false,
         untargetable: init.untargetable ?? false,
+        invulnerable: init.invulnerable ?? false,
         healBlock: false,
         counter: false,
         turnOffset: 0,
@@ -1731,6 +1734,7 @@ function hasOngoingStatusClause(instance: CombatEffectInstance): boolean {
         || instance.preventActions
         || instance.preventSkills
         || instance.untargetable
+        || instance.invulnerable
         || instance.healBlock
         || instance.immunities
         || instance.counter
@@ -3628,7 +3632,14 @@ export function areSkillsPrevented(unit: CombatUnit): boolean {
 
 /** Whether a unit cannot be chosen as a target. */
 export function isUntargetable(unit: CombatUnit): boolean {
+    // A phased boss is off-limits even if its lock status was somehow removed.
+    if (unit.flags.bossPhased === true) return true;
     return unit.effects.some((effect) => effect.untargetable);
+}
+
+/** Whether a unit takes no health damage while a status holds it. */
+export function isInvulnerable(unit: CombatUnit): boolean {
+    return unit.effects.some((effect) => effect.invulnerable);
 }
 
 /** Whether a unit reflects the next hit it takes. */

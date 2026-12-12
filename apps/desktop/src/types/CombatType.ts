@@ -13,6 +13,7 @@
 import type { AttackEffect, PublicAttack } from './AttackDataType';
 import type { CombatAbilityInstance } from './AbilityType';
 import type { AiProfile, AiStyleId } from './AiType';
+import type { CombatBossPhaseState } from './BossMechanicType';
 import type { Difficulty } from '../constants/DifficultyConstants';
 import type { EntitiesData, WeaponEntry } from './EntityDataType';
 import type { WeaponActionSpec, WeaponRuntimeState, WeaponStatDelta } from './WeaponType';
@@ -184,6 +185,14 @@ export interface CombatEffectInstance {
     preventSkills: boolean;
     /** The holder cannot be chosen as a target while the effect lives. */
     untargetable: boolean;
+    /**
+     * The holder takes no health damage while the effect lives.
+     *
+     * Targeting already avoids an untargetable unit; invulnerability is the
+     * harder guard for damage that reaches it anyway (aftershocks, weather,
+     * scripted effects).
+     */
+    invulnerable: boolean;
     /** The holder cannot be healed by anybody else while the effect lives. */
     healBlock: boolean;
     /** The holder reflects the next hit it takes. */
@@ -1512,6 +1521,14 @@ export interface CombatState {
      * untouchable. Missing on hand-built states and older fixtures.
      */
     holdLanes?: CombatHoldLane[];
+    /**
+     * Live boss-fight mechanics, one entry per boss that authored a `boss:` block.
+     *
+     * The party is not fighting a normal roster: the boss can step behind a
+     * minion wave and come back when it is cleared. Missing on hand-built states
+     * and older fixtures.
+     */
+    bossMechanics?: CombatBossPhaseState[];
     phase: CombatPhase;
     outcome: CombatOutcome | null;
     /** Most recent feedback, oldest first, capped while the fight runs. */
@@ -1551,6 +1568,14 @@ export interface CombatEncounterMember {
      * rear together. Absent members stand in `line` from the opening.
      */
     hold?: number;
+    /**
+     * Marks this member as the encounter's boss.
+     *
+     * A boss mechanic authored on the entity (`boss:` in its YAML) is dormant
+     * otherwise — a Kelly encounter without this flag is a normal fight. The
+     * flag belongs to the battle, not to the character.
+     */
+    boss?: boolean;
     /** Marks the unit as played by the player rather than the AI. */
     isPlayerControlled?: boolean;
     /** Display override (a "Corrupted Slime" that is still `slime.yaml`). */

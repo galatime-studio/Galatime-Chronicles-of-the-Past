@@ -1,5 +1,6 @@
 import type { AbilityDefinition } from './AbilityType';
 import type { AiProfileDefinition } from './AiType';
+import type { BossMechanicData } from './BossMechanicType';
 import type { AttackSkill } from './AttackDataType';
 import type { EntityInventoryState, ItemRarity } from './InventoryType';
 import type { WeaponDefinition, WeaponReference } from './WeaponType';
@@ -73,6 +74,14 @@ export interface EntitiesData {
      * default (balanced) profile. See `docs/ai/PLANO_DESENVOLVIMENTO_IA_COMBATE.md`.
      */
     ai?: AiProfileDefinition;
+    /**
+     * A boss-fight mechanic authored on the boss itself.
+     *
+     * It is not an action or a passive: the combat engine reads it when the
+     * fight starts and watches it for threshold transitions. See
+     * `types/BossMechanicType.ts`.
+     */
+    boss?: BossMechanicData;
     /** Items this entity carries. Key is item id, value is quantity. */
     inventory?: EntityInventoryState;
 }

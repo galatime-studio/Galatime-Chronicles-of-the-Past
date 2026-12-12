@@ -117,6 +117,7 @@ export function describeCombatEffect(effect: CombatEffectInstance, t: TFunction<
     if (effect.preventActions?.length) lines.push(t('combat.effect.cannotAct'));
     if (effect.preventSkills) lines.push(t('combat.effect.cannotUseSkills'));
     if (effect.untargetable) lines.push(t('combat.effect.untargetable'));
+    if (effect.invulnerable) lines.push(t('combat.effect.invulnerable'));
     if (effect.healBlock) lines.push(t('combat.effect.healBlocked'));
     if (effect.counter) lines.push(t('combat.effect.reflect'));
     if (effect.locksTarget) lines.push(t('combat.effect.locksTarget'));

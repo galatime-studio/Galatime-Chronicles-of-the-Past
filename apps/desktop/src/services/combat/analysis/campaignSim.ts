@@ -63,6 +63,11 @@ interface BattleEnemy {
      * here instead of editing the sheet everywhere.
      */
     scale?: number;
+    /**
+     * Marks this enemy as the fight's boss, activating the mechanic authored on
+     * its entity. The ladder's Kelly is the first user.
+     */
+    boss?: boolean;
 }
 
 export interface CampaignBattle {
@@ -177,7 +182,7 @@ export const CAMPAIGN_LADDER: readonly CampaignBattle[] = [
         label: '10. Kelly (boss)',
         note: 'The boss and two escorts at 85% bulk and damage: the last fight is the one the ladder is for.',
         enemies: [
-            { id: 'kelly', type: 'character', line: 'front', slot: 0, scale: 0.85 },
+            { id: 'kelly', type: 'character', line: 'front', slot: 0, scale: 0.85, boss: true },
             { id: 'shadow', type: 'mob', line: 'front', slot: 1, scale: 0.85 },
             { id: 'corrupted_soul', type: 'mob', line: 'rear', slot: 0, scale: 0.85 },
         ],
@@ -349,11 +354,12 @@ function buildScenario(
                 line: unit.line,
                 isPlayerControlled: false,
             })),
-            enemies: enemyUnits.map((unit) => ({
+            enemies: enemyUnits.map((unit, index) => ({
                 entityId: unit.entityId,
                 entityType: unit.entityType,
                 line: unit.line,
                 isPlayerControlled: false,
+                ...(battle.enemies[index]?.boss ? { boss: true } : {}),
             })),
         },
         units: [...partyUnits, ...enemyUnits],

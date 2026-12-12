@@ -13,7 +13,9 @@
 import type { CombatEvent, CombatRandom, CombatUnit } from '../../types/CombatType';
 import {
     captureRuneReturn,
+    effectiveStats,
     interruptChantOnDamage,
+    isInvulnerable,
     recordRuneDamage,
 } from './effectResolver';
 import { deferSuspendedDamage, recordEchoDamage } from './spatiumMechanics';
@@ -49,6 +51,13 @@ export function applyHealthDamage(
     let damage = Math.max(0, Math.round(amount));
     if (damage <= 0 || target.status !== 'alive') return { damage: 0, events: [] };
 
+    // A phased boss (and any invulnerable bearer) takes nothing. Targeting
+    // already avoids untargetable units; this guard catches battlefield-wide
+    // damage that reaches them anyway (aftershocks, weather, echoes).
+    if (target.flags.bossPhased === true || isInvulnerable(target)) {
+        return { damage: 0, events: [] };
+    }
+
     const random = options.random ?? Math.random;
 
     if (options.deferSuspension !== false && deferSuspendedDamage(target, damage)) {
@@ -62,6 +71,15 @@ export function applyHealthDamage(
         options.elementId ?? null,
     )) {
         return { damage: 0, events: [] };
+    }
+
+    // A boss mechanic can hold the health floor at its next threshold, so a
+    // burst cannot skip a phase. Report only the health the target really lost.
+    const floor = target.flags.bossDamageFloor;
+    if (typeof floor === 'number' && Number.isFinite(floor)) {
+        const floorHp = Math.max(1, Math.ceil(effectiveStats(target).maxHp * floor));
+        damage = Math.min(damage, Math.max(0, target.currentHp - floorHp));
+        if (damage <= 0) return { damage: 0, events: [] };
     }
 
     target.currentHp = Math.max(0, target.currentHp - damage);

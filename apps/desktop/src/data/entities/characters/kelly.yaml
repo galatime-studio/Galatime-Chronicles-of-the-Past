@@ -44,3 +44,21 @@ weapon:
   stamina_cost: 1
   damage_variance: [0.8, 1.2]
   durability: { max: 150, wear: 1 }
+
+# A boss-fight mechanic, not an ability: Kelly steps behind a minion wave at
+# 65% and again at 35% health, recovering a sliver of health each round while
+# the party clears the field. The last phase is fought to the death.
+boss:
+  regen_percent_per_round: 0.5
+  phases:
+    - threshold: 0.65
+      minions:
+        - entity_id: harpy
+          entity_type: mob
+          count: 3
+    - threshold: 0.35
+      minions:
+        - entity_id: big_slime
+          entity_type: mob
+          count: 3
+

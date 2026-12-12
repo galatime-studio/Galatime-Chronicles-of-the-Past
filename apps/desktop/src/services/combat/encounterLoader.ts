@@ -52,6 +52,8 @@ function normalizeMember(raw: unknown): CombatEncounterMember | null {
     const name = readString(record.name, '');
     if (name) member.name = name;
 
+    if (record.boss === true) member.boss = true;
+
     if (typeof record.is_player_controlled === 'boolean') {
         member.isPlayerControlled = record.is_player_controlled;
     }

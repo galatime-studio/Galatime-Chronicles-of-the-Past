@@ -107,7 +107,7 @@ function planFlankingSlots(state: CombatState, summoner: CombatUnit, count: numb
 }
 
 /** The derived id, with a numeric suffix when another unit already holds it. */
-function uniqueUnitId(state: CombatState, base: string): string {
+export function uniqueUnitId(state: CombatState, base: string): string {
     if (!state.units.some((unit) => unit.id === base)) return base;
 
     let suffix = 2;

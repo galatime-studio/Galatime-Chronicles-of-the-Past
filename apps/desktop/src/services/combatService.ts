@@ -39,6 +39,7 @@ import type { LootEntry } from '../types/EntityDataType';
 import { resolveCombatAction } from './actionResolver';
 import { createUniversalActions } from './combat/actionFactory';
 import { passiveTriggerContext } from './combat/abilityContext';
+import { advanceBossMechanics, prepareBossMechanics, tickBossRegen } from './combat/bossMechanics';
 import {
     resolveAbilityEvent,
     resolveBattleStartAbilities,
@@ -567,6 +568,11 @@ function advanceToNextUnit(
                 }
             }
             tickAftershocks(state, events, random);
+            // Boss mechanics share the round clock: regeneration pays first,
+            // then a threshold crossed by the sweep above opens or closes a
+            // phase before the next turn is handed out.
+            tickBossRegen(state, events);
+            advanceBossMechanics(state, events);
         }
 
         if (!advance.unit) return { events, unit: null };
@@ -791,6 +797,10 @@ async function buildUnits(
                     : undefined,
             });
 
+            // The boss mechanic is opt-in per encounter: the same entity fights
+            // normally unless this member was marked as the fight's boss.
+            if (member.boss) unit.flags.bossFight = true;
+
             if (holdLane === undefined) {
                 units.push(unit);
             } else {
@@ -841,6 +851,11 @@ export async function startCombat(
     const units = built.data.units;
     const holdUnits = built.data.holdLanes.flatMap((lane) => lane.units);
     await preloadAbilityBlueprints([...units, ...holdUnits]);
+
+    // Boss mechanics are armed before the state exists: the first health floor
+    // must hold from the opening hit, and every wave's minions must be loadable
+    // synchronously when a threshold is crossed.
+    const bossMechanics = await prepareBossMechanics([...units, ...holdUnits]);
 
     const elements = await getAllElementsDataService();
     const elementIndex = buildElementDamageIndex(elements);
@@ -902,6 +917,7 @@ export async function startCombat(
         turnGauges: {},
         units,
         ...(built.data.holdLanes.length > 0 ? { holdLanes: built.data.holdLanes } : {}),
+        ...(bossMechanics.length > 0 ? { bossMechanics } : {}),
         hour,
         timePhase,
         phaseOverride: null,
@@ -921,6 +937,8 @@ export async function startCombat(
     // A side that authored every member off the field opens with its first wave
     // already standing; nothing about the trigger changes at battle start.
     deployHoldLanes(state, opening);
+    // An authored boss that already starts below a threshold phases at once.
+    advanceBossMechanics(state, opening);
 
     const plan = planTurnOrder(state.units);
     state.order = plan.order;
@@ -1621,6 +1639,10 @@ export function submitCombatAction(
         events.push(...expireTurnEndEffects(actor));
     }
 
+    // A phase transition must resolve before the outcome: a wave called in by a
+    // threshold keeps the fight alive, and a cleared wave brings the boss back
+    // instead of leaving it warded in the rear.
+    advanceBossMechanics(state, events);
     const outcome = actionOutcome ?? evaluateOutcome(state);
     events.push({ type: 'turn_ended', unitId: actor.id });
 
@@ -1698,6 +1720,9 @@ function submitInventoryAction(
         events.push(...expireTurnEndEffects(actor));
     }
 
+    // Item heals can cross a boss threshold too; resolve the phase before the
+    // outcome so the wave is already on the field when the turn is checked.
+    advanceBossMechanics(state, events);
     const outcome = evaluateOutcome(state);
     events.push({ type: 'turn_ended', unitId: actor.id });
 

@@ -976,11 +976,12 @@ function buildLadderEnemies(
 
     return {
         units,
-        members: units.map((unit) => ({
+        members: units.map((unit, index) => ({
             entityId: unit.entityId,
             entityType: unit.entityType,
             line: unit.line,
             isPlayerControlled: false,
+            ...(battle.enemies[index]?.boss ? { boss: true } : {}),
         })),
     };
 }
@@ -1026,6 +1027,7 @@ function buildProfileEnemies(profile: BossProfile, context: RunContext): EnemyBu
             line: enemy.line,
             isPlayerControlled: false,
             ...(isKelly ? { hp: stats.maxHp } : {}),
+            ...(enemy.boss ? { boss: true } : {}),
         });
     }
 

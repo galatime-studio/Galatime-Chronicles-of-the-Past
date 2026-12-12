@@ -46,6 +46,7 @@
 			"cannotAct": "Cannot act",
 			"cannotUseSkills": "Cannot use skills",
 			"untargetable": "Cannot be targeted",
+			"invulnerable": "Cannot be damaged",
 			"healBlocked": "Cannot be healed",
 			"reflect": "Reflects the next hit",
 			"locksTarget": "Attacks are forced on a single target",
