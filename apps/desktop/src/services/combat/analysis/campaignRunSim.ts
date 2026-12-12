@@ -296,6 +296,32 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
 export type BattleOutcome = 'win' | 'defeat' | 'stall';
 export type RunEndReason = 'boss' | 'defeat' | 'stall' | null;
 
+/** One unit's contribution to a single battle, allies and enemies alike. */
+export interface BattleUnitTrace {
+    unitId: string;
+    entityId: string;
+    entityType: string;
+    name: string;
+    side: Side;
+    line: Line;
+    slot: number;
+    maxHp: number;
+    endHp: number;
+    hpFraction: number;
+    survived: boolean;
+    /** Round the unit fell, or `null` when it never went down. */
+    defeatedRound: number | null;
+    damageDealt: number;
+    damageTaken: number;
+    /** Healing the unit produced for anybody. */
+    healingDone: number;
+    /** Healing the unit received, including its own. */
+    healingReceived: number;
+    actions: number;
+    items: number;
+    actionCounts: Record<string, number>;
+}
+
 export interface BattleTrace {
     battleId: string;
     label: string;
@@ -313,6 +339,8 @@ export interface BattleTrace {
     skillPointsGained: number;
     xpGained: number;
     statFraction: number;
+    /** Per-unit read of the battle, for deep analysis and CSV export. */
+    units: BattleUnitTrace[];
     /** Compact survivor report, filled for a non-victory that is not a wipe. */
     stallDetail?: string;
 }
@@ -344,6 +372,7 @@ export interface RunBattleSummary {
     avgEndHpPct: number;
     avgPotions: number;
     avgRounds: number;
+    avgDamageDealt: number;
     avgDamageTaken: number;
     avgHealing: number;
     stops: string;
@@ -388,6 +417,8 @@ export interface BossRun {
     damageDealt: number;
     damageTaken: number;
     healingDone: number;
+    /** Per-unit read of the boss fight, so Kelly and her escorts can be compared. */
+    units: BattleUnitTrace[];
 }
 
 export interface BossSummary {
@@ -406,6 +437,8 @@ export interface BossSummary {
     wipes: number;
     stalls: number;
     stops: string;
+    /** Every individual run, with per-unit detail. */
+    traces: BossRun[];
 }
 
 export interface CampaignRunOptions {
@@ -767,31 +800,82 @@ function goldFromHistory(history: readonly AiTurnHistoryEntry[]): number {
     return gold;
 }
 
-function damageTotals(
+function unitTotals(
     units: readonly CombatUnit[],
     history: readonly AiTurnHistoryEntry[],
-): { dealt: number; taken: number; healing: number } {
-    const byId = new Map(units.map((unit) => [unit.id, unit]));
-    let dealt = 0;
-    let taken = 0;
-    let healing = 0;
+): BattleUnitTrace[] {
+    const traces = new Map<string, BattleUnitTrace>();
+    for (const unit of units) {
+        traces.set(unit.id, {
+            unitId: unit.id,
+            entityId: unit.entityId,
+            entityType: unit.entityType,
+            name: unit.name,
+            side: unit.side,
+            line: unit.line,
+            slot: unit.slot,
+            maxHp: unit.stats.maxHp,
+            endHp: Math.max(0, Math.round(unit.currentHp)),
+            hpFraction: Math.max(0, Math.min(1, unit.currentHp / Math.max(1, unit.stats.maxHp))),
+            survived: unit.status === 'alive',
+            defeatedRound: null,
+            damageDealt: 0,
+            damageTaken: 0,
+            healingDone: 0,
+            healingReceived: 0,
+            actions: 0,
+            items: 0,
+            actionCounts: {},
+        });
+    }
 
     for (const entry of history) {
         for (const event of entry.events) {
             if (event.type === 'attack_resolved') {
                 const { attackerId, targetId, finalDamage } = event.resolution;
-                const attacker = byId.get(attackerId);
-                if (attacker?.side === 'allies') dealt += finalDamage;
-                else if (byId.get(targetId)) taken += finalDamage;
+                const attacker = traces.get(attackerId);
+                if (attacker) attacker.damageDealt += finalDamage;
+                const target = traces.get(targetId);
+                if (target) target.damageTaken += finalDamage;
             } else if (event.type === 'damage_reflected') {
-                const source = byId.get(event.sourceId);
-                if (source?.side === 'allies') dealt += event.amount;
-                else taken += event.amount;
+                const source = traces.get(event.sourceId);
+                if (source) source.damageDealt += event.amount;
+                const target = traces.get(event.targetId);
+                if (target) target.damageTaken += event.amount;
             } else if (event.type === 'healed') {
-                const target = byId.get(event.resolution.targetId);
-                if (target?.side === 'allies') healing += event.resolution.amount;
+                const caster = traces.get(entry.actorId);
+                if (caster) caster.healingDone += event.resolution.amount;
+                const target = traces.get(event.resolution.targetId);
+                if (target) target.healingReceived += event.resolution.amount;
+            } else if (event.type === 'action_used') {
+                const actor = traces.get(event.actorId);
+                if (actor) {
+                    actor.actions += 1;
+                    if (event.kind === 'inventory') actor.items += 1;
+                    actor.actionCounts[event.actionName] = (actor.actionCounts[event.actionName] ?? 0) + 1;
+                }
+            } else if (event.type === 'unit_defeated') {
+                const fallen = traces.get(event.unitId);
+                if (fallen && fallen.defeatedRound === null) fallen.defeatedRound = entry.round;
             }
         }
+    }
+
+    return [...traces.values()];
+}
+
+function damageTotals(
+    traces: readonly BattleUnitTrace[],
+): { dealt: number; taken: number; healing: number } {
+    let dealt = 0;
+    let taken = 0;
+    let healing = 0;
+
+    for (const trace of traces) {
+        if (trace.side !== 'allies') continue;
+        dealt += trace.damageDealt;
+        taken += trace.damageTaken;
+        healing += trace.healingReceived;
     }
 
     return { dealt, taken, healing };
@@ -1193,7 +1277,8 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
         const earned = goldFromHistory(result.history);
         goldEarned += earned;
         gold += earned;
-        const totals = damageTotals(result.state.units, result.history);
+        const unitTraces = unitTotals(result.state.units, result.history);
+        const totals = damageTotals(unitTraces);
         const endHpPct = hpFraction(result.state.units, 'allies');
         const detail = outcome === 'win' ? undefined : stallDetail(result.state.units, result.history);
 
@@ -1237,6 +1322,7 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
             skillPointsGained,
             xpGained,
             statFraction: statsFraction,
+            units: unitTraces,
             ...(detail ? { stallDetail: detail } : {}),
         });
 
@@ -1393,7 +1479,8 @@ async function runBossProfile(
         });
         resetHeadlessSessions();
 
-        const totals = damageTotals(result.state.units, result.history);
+        const unitTraces = unitTotals(result.state.units, result.history);
+        const totals = damageTotals(unitTraces);
         const uses = itemUsesFromHistory(result.state.units, result.history);
         const units = result.state.units;
         runs.push({
@@ -1407,6 +1494,7 @@ async function runBossProfile(
             damageDealt: totals.dealt,
             damageTaken: totals.taken,
             healingDone: totals.healing,
+            units: unitTraces,
         });
     }
 
@@ -1428,6 +1516,7 @@ async function runBossProfile(
         wipes: runs.filter((run) => run.stoppedReason === 'combat_ended' && !run.won).length,
         stalls: runs.filter((run) => run.stoppedReason !== 'combat_ended').length,
         stops: Object.entries(stops).map(([reason, count]) => `${reason} ${count}`).join(', '),
+        traces: runs,
     };
 }
 
@@ -1458,6 +1547,7 @@ function summariseArm(
                 avgEndHpPct: 0,
                 avgPotions: 0,
                 avgRounds: 0,
+                avgDamageDealt: 0,
                 avgDamageTaken: 0,
                 avgHealing: 0,
                 stops: 'not reached',
@@ -1482,6 +1572,7 @@ function summariseArm(
             avgEndHpPct: avg(traces.map((trace) => trace.endHpPct)),
             avgPotions: avg(traces.map((trace) => trace.potionsUsed)),
             avgRounds: avg(traces.map((trace) => trace.rounds)),
+            avgDamageDealt: avg(traces.map((trace) => trace.damageDealt)),
             avgDamageTaken: avg(traces.map((trace) => trace.damageTaken)),
             avgHealing: avg(traces.map((trace) => trace.healingDone)),
             stops: Object.entries(stops).map(([reason, count]) => `${reason} ${count}`).join(', '),
