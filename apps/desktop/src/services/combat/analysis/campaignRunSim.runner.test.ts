@@ -10,10 +10,13 @@
  * ```
  *
  * `CAMPAIGN_RUN_SIM_SEEDS` defaults to 6; `CAMPAIGN_RUN_SIM_MAX_TURNS` defaults
- * to 300, and the boss profiles get at least 480.
+ * to 300, and the boss profiles get at least 480. `CAMPAIGN_RUN_SIM_DIFFICULTY`
+ * picks easy/normal/hard/hardcore for the opponents; the party's AI is always at
+ * full strength.
  */
 
 import { describe, expect, it } from 'vitest';
+import { isDifficulty } from '../../../constants/DifficultyConstants';
 import {
     formatCampaignRunReport,
     runCampaignRunReport,
@@ -26,6 +29,8 @@ const seeds = Number.isFinite(parsedSeeds) ? Math.max(1, Math.round(parsedSeeds)
 const parsedTurns = Number(process.env.CAMPAIGN_RUN_SIM_MAX_TURNS ?? '300');
 const maxTurns = Number.isFinite(parsedTurns) ? Math.max(10, Math.round(parsedTurns)) : 300;
 const armMode = process.env.CAMPAIGN_RUN_SIM_ARMS ?? 'default';
+const difficultyEnv = process.env.CAMPAIGN_RUN_SIM_DIFFICULTY ?? 'hard';
+const difficulty = isDifficulty(difficultyEnv) ? difficultyEnv : 'hard';
 
 /** Optional comma-separated party scales for the isolated boss profiles. */
 const bossPartyScales = (process.env.CAMPAIGN_RUN_SIM_BOSS_SCALES ?? '')
@@ -58,6 +63,7 @@ describe.skipIf(!enabled)('campaign run sim', () => {
         const report = await runCampaignRunReport({
             seeds,
             maxTurns,
+            difficulty,
             ...(bossPartyScales.length > 0 ? { bossPartyScales } : {}),
             ...(customArms ? { arms: customArms, bossProfiles: [] } : {}),
             log: verbose ? (line) => console.log(line) : () => undefined,

@@ -305,8 +305,10 @@ function recentSupportCasts(context: AiDecisionContext): number {
  *
  * `targetNoise` occasionally ignores the read entirely (an easy unit acting on a
  * whim); otherwise `noise` blurs the scores and `topK` widens the pick to the
- * top candidates. With `noise: 0` and `topK: 1` the best candidate always wins,
- * so `hard`/`hardcore` are fully deterministic.
+ * combines the scores with `noise` and widens the pick to the top `topK`
+ * candidates. With `noise: 0` and `topK: 1` the best candidate always wins;
+ * `hard`/`hardcore` keep a little noise for the opponents, while the party's
+ * `AI_BEST_TUNING` is the fully deterministic case.
  */
 function pickWithDifficulty(context: AiDecisionContext, scored: readonly Scored[]): Scored {
     const { tuning, random } = context;

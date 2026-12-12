@@ -161,6 +161,22 @@ export const AI_DIFFICULTY_TUNING: Record<Difficulty, AiTuning> = {
 export const AI_DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 /**
+ * How the player's own side plays, at every difficulty.
+ *
+ * Difficulty describes the opponents, never the party: a lower level must not
+ * make the heroes read the board worse. The party therefore always gets the
+ * hard tuning with no noise and no top-k slack, while `AI_DIFFICULTY_TUNING`
+ * governs only the units on the other side.
+ */
+export const AI_BEST_TUNING: AiTuning = {
+    noise: 0,
+    disabled: [],
+    topK: 1,
+    thresholds: { wounded: 0.55, restMana: 0.35 },
+    targetNoise: 0,
+};
+
+/**
  * Two-ply tactical planning.
  *
  * Only the best few Utility candidates are planned, so the cost stays bounded

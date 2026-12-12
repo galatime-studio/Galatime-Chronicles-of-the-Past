@@ -9,6 +9,7 @@
  */
 
 import { MAX_CARRIED_WEAPONS, MAX_LOG_ENTRIES, MAX_UNITS_PER_LINE } from '../constants/CombatConstants';
+import { AI_BEST_TUNING } from '../constants/AiConstants';
 import type {
     CombatAction,
     CombatActionImpact,
@@ -157,6 +158,11 @@ interface CombatSession {
     persistInventories: boolean;
     /** How well the opponents play; read by `getCombatDecisionContext`. */
     difficulty: Difficulty;
+    /**
+     * The side the player commands. The party always plays at full strength;
+     * only the other side reads `difficulty`.
+     */
+    playerSide: CombatSide;
 }
 
 const sessions = new Map<string, CombatSession>();
@@ -935,6 +941,7 @@ export async function startCombat(
         loot,
         persistInventories: options.persistInventories ?? true,
         difficulty: options.difficulty ?? 'normal',
+        playerSide: state.units.find((unit) => unit.isPlayerControlled)?.side ?? 'allies',
     });
     return combatOk(state);
 }
@@ -1355,13 +1362,14 @@ export function submitWeaponDrop(
 }
 
 /**
- * Everything the opponent AI needs to decide one turn.
+ * Everything an AI unit needs to decide one turn.
  *
  * The session's `elementIndex` and `random` are module-private, so this seam is
  * what lets the decider (`services/combat/combatAi`) stay a pure function while
  * still reading the same maths and the same RNG stream the real fight uses. It
  * also folds the profile and the difficulty knobs in, so a consideration never
- * has to re-derive them.
+ * has to re-derive them. The player's side always gets `AI_BEST_TUNING`; the
+ * difficulty only degrades the opponents.
  */
 export function getCombatDecisionContext(
     sessionId: string,
@@ -1372,13 +1380,13 @@ export function getCombatDecisionContext(
         return combatFail(createCombatError('session_not_found', `Session "${sessionId}" was not found.`, { sessionId }));
     }
 
-    const { state, elementIndex, random, difficulty } = session;
+    const { state, elementIndex, random, difficulty, playerSide } = session;
     const actor = unitId ? findUnit(state, unitId) : currentUnit(state);
     if (!actor) {
         return combatFail(createCombatError('unit_not_found', `Unit "${unitId ?? 'active'}" was not found.`, { unitId }));
     }
 
-    const tuning = resolveAiTuning(difficulty);
+    const tuning = actor.side === playerSide ? AI_BEST_TUNING : resolveAiTuning(difficulty);
     return combatOk({
         state,
         actor,

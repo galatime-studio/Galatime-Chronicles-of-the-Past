@@ -21,9 +21,12 @@
  *   policy refuses to spend more than the shared stock holds.
  * - **Progression.** Three arms separate the questions:
  *   - `fixed`    â€” authored stats from the first fight (the old baseline);
- *   - `target`   â€” a clean 37.5% â†’ 100% ramp, to test the intended curve itself;
- *   - `authored` â€” 37.5% of stats plus the skill points the actual XP awards buy
+ *   - `target`   â€” the chapter's own 50% â†’ 62% ramp, to test that curve;
+ *   - `authored` â€” 50% of stats plus the skill points the actual XP awards buy
  *                  with today's gains. This is the run a player actually has.
+ *
+ * Only the opponents read the `difficulty` option: the party's AI always plays
+ * at full strength, exactly as it does in the real combat service.
  *
  * A defeat ends the run. A party member defeated in a won fight is treated as
  * getting back up at 25% max HP for the next one; a hub heals everyone fully.
@@ -56,6 +59,7 @@ import {
     createDefaultProgression,
     PLAYER_LEVEL_STAT_GROWTH,
 } from '@/constants/ProgressionConstants';
+import type { Difficulty } from '@/constants/DifficultyConstants';
 import { CAMPAIGN_LADDER, CAMPAIGN_PARTY, type PartySlot } from './campaignSim';
 import type {
     AiCandidate,
@@ -411,6 +415,8 @@ export interface CampaignRunOptions {
     bossMaxTurns?: number;
     /** Party stat fractions used by the isolated boss profiles. */
     bossPartyScales?: readonly number[];
+    /** How well the opponents play. The party always uses the best tuning. */
+    difficulty?: Difficulty;
     arms?: readonly RunArm[];
     bossProfiles?: readonly BossProfile[];
     log?: (line: string) => void;
@@ -418,6 +424,7 @@ export interface CampaignRunOptions {
 
 export interface CampaignRunReport {
     seeds: number;
+    difficulty: Difficulty;
     party: { id: string; line: Line; slot: number; stats: CombatStats }[];
     arms: RunArmSummary[];
     bosses: BossSummary[];
@@ -1077,6 +1084,7 @@ interface RunSeedInput {
     spendPlan: 'cycle' | 'level';
     gainMultiplier: number;
     maxTurns: number;
+    difficulty: Difficulty;
     bases: readonly PartyBase[];
     context: RunContext;
     log: (line: string) => void;
@@ -1091,6 +1099,7 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
         spendPlan,
         gainMultiplier,
         maxTurns,
+        difficulty,
         bases,
         context,
         log,
@@ -1168,7 +1177,7 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
             policy,
             protagonistId: 'party_arthur',
             seed: seed * 1000 + index,
-            difficulty: 'hard',
+            difficulty,
         });
         resetHeadlessSessions();
 
@@ -1366,6 +1375,7 @@ async function runBossProfile(
     context: RunContext,
     seeds: number,
     maxTurns: number,
+    difficulty: Difficulty,
     partyScale: number,
 ): Promise<BossSummary> {
     const runs: BossRun[] = [];
@@ -1379,7 +1389,7 @@ async function runBossProfile(
             policy,
             protagonistId: 'party_arthur',
             seed: seed * 5000 + 1,
-            difficulty: 'hard',
+            difficulty,
         });
         resetHeadlessSessions();
 
@@ -1525,6 +1535,7 @@ export async function runCampaignRunReport(
     const arms = options.arms ?? DEFAULT_RUN_ARMS;
     const bossProfiles = options.bossProfiles ?? BOSS_PROFILES;
     const bossPartyScales = options.bossPartyScales ?? [RUN_CHAPTER_END_SCALE, 1];
+    const difficulty = options.difficulty ?? 'hard';
     const log = options.log ?? (() => undefined);
 
     const characters = await getAllCharactersData();
@@ -1559,6 +1570,7 @@ export async function runCampaignRunReport(
                 spendPlan: arm.spendPlan ?? 'cycle',
                 gainMultiplier: arm.gainMultiplier ?? 1,
                 maxTurns,
+                difficulty,
                 bases,
                 context,
                 log,
@@ -1578,6 +1590,7 @@ export async function runCampaignRunReport(
                     context,
                     seeds,
                     bossMaxTurns,
+                    difficulty,
                     partyScale,
                 ));
             }
@@ -1586,6 +1599,7 @@ export async function runCampaignRunReport(
 
     return {
         seeds,
+        difficulty,
         party: bases.map((base) => ({
             id: base.member.id,
             line: base.member.line,
@@ -1627,7 +1641,7 @@ export function formatCampaignRunReport(report: CampaignRunReport): string[] {
         );
     }
     lines.push(
-        `  seeds: ${report.seeds} | start bag: ${Object.entries(RUN_START_STOCK)
+        `  seeds: ${report.seeds} | difficulty: ${report.difficulty} | start bag: ${Object.entries(RUN_START_STOCK)
             .map(([item, count]) => `${item} x${count}`).join(', ')} | start gold: ${RUN_START_GOLD}`,
     );
     lines.push('  hubs before battles 1, 4 and 7; the gauntlet reaches Kelly with whatever HP is left.');
