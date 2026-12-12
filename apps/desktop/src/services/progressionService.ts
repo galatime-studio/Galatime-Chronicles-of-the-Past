@@ -119,9 +119,10 @@ export function improveLevel(progression: PlayerProgression): LevelImprovement {
  * The overlay carries the full authored values scaled by the level, not just
  * the delta, so the encounter can merge it over the entity's base stats.
  * `startScale` is the campaign's opening fraction of the authored block
- * (`0.375`); Survival uses the default `1`, because its protagonist already
- * starts at the authored stats. At `startScale = 0.375`, level 25 reaches the
- * authored block exactly. Legacy flat `statBonuses` from old saves are added on
+ * (`0.30`); Survival uses the default `1`, because its protagonist already
+ * starts at the authored stats. At `startScale = 0.30`, level 28 reaches the
+ * authored block exactly; the first boss is expected around level 8 (50%).
+ * Legacy flat `statBonuses` from old saves are added on
  * top. Accuracy, evasion and crit are intentionally not scaled: they are combat
  * modifiers, not the eight pool stats a level trains.
  */

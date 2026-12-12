@@ -26,10 +26,11 @@ export const PLAYER_STAT_COST = 1;
 /**
  * How much of each authored base stat one progression level adds.
  *
- * `0.025` means level 25 reaches +62.5% of the authored block; a party that
- * starts at 37.5% of its stats therefore reaches 100% at level 25. Because the
- * increase is proportional, a level can never turn into a health bar with
- * paper offence: every stat moves by the same percentage.
+ * `0.025` means level 28 reaches +70% from a 30% campaign start, which is the
+ * authored block. The first boss (Kelly) is expected around level 8 (50%) so
+ * the rest of the campaign has room to grow. Because the increase is
+ * proportional, a level can never turn into a health bar with paper offence:
+ * every stat moves by the same percentage.
  */
 export const PLAYER_LEVEL_STAT_GROWTH = 0.025;
 

@@ -81,8 +81,15 @@ import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 type Line = CombatLine;
 type Side = 'allies' | 'enemies';
 
-/** The party starts at just over a third of its authored stat block. */
-export const RUN_START_SCALE = 0.375;
+/** The party starts at 30% of its authored stat block. */
+export const RUN_START_SCALE = 0.30;
+
+/**
+ * Kelly is the first boss. The chapter is expected to end around half of the
+ * authored block; the remaining half is for later chapters and bosses. The
+ * 100% target is an endgame reference, not the first-boss expectation.
+ */
+export const RUN_CHAPTER_END_SCALE = 0.50;
 
 /** Battles whose index starts a stretch; the party is healed before these. */
 const HUB_BATTLES: ReadonlySet<number> = new Set([0, 3, 6]);
@@ -378,6 +385,8 @@ export interface BossRun {
 
 export interface BossSummary {
     profile: BossProfile;
+    /** Fraction of the authored party stats used for this run. */
+    partyScale: number;
     runs: number;
     winRate: number;
     avgRounds: number;
@@ -397,6 +406,8 @@ export interface CampaignRunOptions {
     maxTurns?: number;
     /** Boss profiles need more actions than a route fight to resolve a 4v4. */
     bossMaxTurns?: number;
+    /** Party stat fractions used by the isolated boss profiles. */
+    bossPartyScales?: readonly number[];
     arms?: readonly RunArm[];
     bossProfiles?: readonly BossProfile[];
     log?: (line: string) => void;
@@ -544,7 +555,9 @@ function partyStatsFor(
     const factor = mode === 'fixed'
         ? 1
         : mode === 'target'
-            ? RUN_START_SCALE + (1 - RUN_START_SCALE) * (battleIndex / Math.max(1, battleCount - 1))
+            ? RUN_START_SCALE
+                + (RUN_CHAPTER_END_SCALE - RUN_START_SCALE)
+                * (battleIndex / Math.max(1, battleCount - 1))
             : RUN_START_SCALE + progression.level * PLAYER_LEVEL_STAT_GROWTH * gainMultiplier;
     const scaled = scaleStats(base, factor);
     return mode === 'authored'
@@ -1278,11 +1291,13 @@ function buildBossScenario(
     maxTurns: number,
     stock: Readonly<Record<string, number>>,
     seed: number,
+    partyScale: number,
 ): AiTrainingScenario {
     const partyUnits: AiGeneratedUnitSpec[] = [];
     const partyMembers: CombatEncounterMember[] = [];
 
     for (const base of bases) {
+        const stats = scaleStats(base.stats, partyScale);
         partyUnits.push(unitSpec(
             `party_${base.member.id}`,
             base.member.id,
@@ -1290,14 +1305,14 @@ function buildBossScenario(
             'allies',
             base.member.line,
             base.member.slot,
-            base.stats,
+            stats,
         ));
         partyMembers.push({
             entityId: base.member.id,
             entityType: 'character',
             line: base.member.line,
             isPlayerControlled: false,
-            currentHp: base.stats.maxHp,
+            currentHp: stats.maxHp,
             inventory: partyInventory(base.character, stock),
         });
     }
@@ -1327,6 +1342,7 @@ async function runBossProfile(
     context: RunContext,
     seeds: number,
     maxTurns: number,
+    partyScale: number,
 ): Promise<BossSummary> {
     const runs: BossRun[] = [];
 
@@ -1335,7 +1351,7 @@ async function runBossProfile(
         const used: Record<string, number> = {};
         const policy = createRunPolicy(stock, used);
         const result = await runHeadlessCombat({
-            scenario: buildBossScenario(profile, bases, context, maxTurns, stock, seed),
+            scenario: buildBossScenario(profile, bases, context, maxTurns, stock, seed, partyScale),
             policy,
             protagonistId: 'party_arthur',
             seed: seed * 5000 + 1,
@@ -1365,6 +1381,7 @@ async function runBossProfile(
 
     return {
         profile,
+        partyScale,
         runs: runs.length,
         winRate: runs.filter((run) => run.won).length / Math.max(1, runs.length),
         avgRounds: avg(runs.map((run) => run.rounds)),
@@ -1483,6 +1500,7 @@ export async function runCampaignRunReport(
     const bossMaxTurns = Math.max(maxTurns, Math.round(options.bossMaxTurns ?? 480));
     const arms = options.arms ?? DEFAULT_RUN_ARMS;
     const bossProfiles = options.bossProfiles ?? BOSS_PROFILES;
+    const bossPartyScales = options.bossPartyScales ?? [RUN_CHAPTER_END_SCALE, 1];
     const log = options.log ?? (() => undefined);
 
     const characters = await getAllCharactersData();
@@ -1529,7 +1547,16 @@ export async function runCampaignRunReport(
     if (bossProfiles.length > 0) {
         log('boss profiles');
         for (const profile of bossProfiles) {
-            bosses.push(await runBossProfile(profile, bases, context, seeds, bossMaxTurns));
+            for (const partyScale of bossPartyScales) {
+                bosses.push(await runBossProfile(
+                    profile,
+                    bases,
+                    context,
+                    seeds,
+                    bossMaxTurns,
+                    partyScale,
+                ));
+            }
         }
     }
 
@@ -1548,10 +1575,10 @@ export async function runCampaignRunReport(
 
 function armTitle(arm: RunArmSummary): string {
     const mode = arm.mode === 'fixed'
-        ? 'FIXED — authored stats from the start'
+        ? 'FIXED — endgame authored stats (100%)'
         : arm.mode === 'target'
-            ? `TARGET — ${Math.round(RUN_START_SCALE * 100)}% → 100% ramp`
-            : `AUTHORED — ${Math.round(RUN_START_SCALE * 100)}% + XP purchases`;
+            ? `TARGET — ${Math.round(RUN_START_SCALE * 100)}% → ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% chapter ramp`
+            : `AUTHORED — ${Math.round(RUN_START_SCALE * 100)}% + XP levels`;
     const boss = arm.bossProfileId ? ` | boss: ${arm.bossProfileId}` : '';
     const plan = arm.spendPlan === 'level' ? ' | levels' : ' | single-stat';
     const gains = arm.gainMultiplier !== 1 ? ` | gains x${arm.gainMultiplier}` : '';
@@ -1623,16 +1650,16 @@ export function formatCampaignRunReport(report: CampaignRunReport): string[] {
 
     if (report.bosses.length > 0) {
         lines.push('-----------------------------------------------------------------------');
-        lines.push(' BOSS PROFILES — authored party, full HP, boss kit');
+        lines.push(' BOSS PROFILES — party at the chapter end and at 100%, full HP, boss kit');
         lines.push('-----------------------------------------------------------------------');
         lines.push(
             `  kit: ${Object.entries(BOSS_KIT).map(([item, count]) => `${item} x${count}`).join(', ')}`
             + ` | ${report.seeds} seeds | hard AI`,
         );
-        lines.push('  profile                                      win  rounds  hpLeft  fallen   pots   dealt   taken  healed  stops');
+        lines.push('  party  profile                                      win  rounds  hpLeft  fallen   pots   dealt   taken  healed  stops');
         for (const boss of report.bosses) {
             lines.push(
-                `  ${boss.profile.label.padEnd(43)}`
+                `  ${pct(boss.partyScale)}  ${boss.profile.label.padEnd(43)}`
                 + ` ${pct(boss.winRate)}`
                 + ` ${boss.avgRounds.toFixed(1).padStart(6)}`
                 + ` ${pct(boss.avgHpLeftPct)}`

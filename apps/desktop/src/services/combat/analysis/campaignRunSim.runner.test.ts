@@ -57,6 +57,6 @@ describe.skipIf(!enabled)('campaign run sim', () => {
         });
         console.log(formatCampaignRunReport(report).join('\n'));
         expect(report.arms).toHaveLength(customArms ? customArms.length : 5);
-        expect(report.bosses).toHaveLength(customArms ? 0 : 8);
+        expect(report.bosses).toHaveLength(customArms ? 0 : 16);
     }, 3_600_000);
 });
