@@ -40,6 +40,7 @@ export function transformUnit(
         line: unit.line,
         slot: unit.slot,
         isPlayerControlled: unit.isPlayerControlled,
+        isProtagonist: unit.isProtagonist,
         name,
         hpRatio,
     });

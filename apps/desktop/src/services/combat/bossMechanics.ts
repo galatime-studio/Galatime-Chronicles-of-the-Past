@@ -5,7 +5,9 @@
  * authored on the entity (`boss:` in the YAML), prepared when the fight starts
  * and then watched by the turn pipeline. When the boss falls to a threshold it
  * steps behind a minion wave — untargetable, invulnerable and unable to act —
- * and returns to the front line once that wave (and every other enemy) is gone.
+ * and returns to the front line once that summoned wave is gone. The wave, not
+ * the encounter's escorts, is the shield: the phase turns on the bodies it
+ * called in.
  *
  * The health floor set here is what makes the sequence reliable: damage is
  * clamped at the next threshold, so a burst cannot skip a phase and kill the
@@ -20,7 +22,7 @@ import type {
     BossMechanicPhase,
     CombatBossPhaseState,
 } from '../../types/BossMechanicType';
-import { asRecord, readNumber, readString } from '../../utils/combatUtils';
+import { asRecord, clamp, readNumber, readString } from '../../utils/combatUtils';
 import { findSummonPlacement, uniqueUnitId } from './abilitySummon';
 import {
     createStatusEffect,
@@ -29,6 +31,7 @@ import {
     unitHpFraction,
 } from './effectResolver';
 import { unitsInLine } from './positionRules';
+import { buildCombatStats } from './unitFactory';
 import { getUnitBlueprint, instantiateUnit, loadUnitBlueprint, preloadAbilityBlueprints } from './unitBlueprint';
 import type { UnitBlueprint } from './unitBlueprint';
 
@@ -132,9 +135,8 @@ export async function prepareBossMechanics(
         const key = mechanicKey(unit);
         mechanicCache.set(key, mechanic);
 
-        // A phase resolves its summons synchronously; every blueprint it can
-        // reach must already be in the cache, including the brood a wave mob
-        // splits into when it dies.
+        // A phase resolves its summons synchronously, so every blueprint it can
+        // reach must already be in the cache before the threshold opens.
         const waveBlueprints: UnitBlueprint[] = [];
         for (const phase of mechanic.phases) {
             for (const minion of phase.minions) {
@@ -145,11 +147,25 @@ export async function prepareBossMechanics(
         await preloadAbilityBlueprints([], waveBlueprints);
 
         unit.flags.bossDamageFloor = mechanic.phases[0].threshold;
+        // The encounter scale lives on the boss's own stat block: use the ratio
+        // back to its authored HP so a wave body enters at the same bulk as the
+        // boss it is shielding, instead of at full authored strength. An
+        // encounter may lower the wave quality further without touching the
+        // boss, which is what `bossMinionScale` is for.
+        const baseHp = buildCombatStats(blueprint.entity).maxHp;
+        const encounterScale = baseHp > 0
+            ? clamp(unit.stats.maxHp / baseHp, 0.05, 3)
+            : 1;
+        const minionScale = typeof unit.flags.bossMinionScale === 'number'
+            ? unit.flags.bossMinionScale
+            : 1;
+        const summonScale = clamp(encounterScale * minionScale, 0.05, 3);
         prepared.push({
             unitId: unit.id,
             mechanicId: key,
             phaseIndex: 0,
             state: 'engaged',
+            summonScale,
         });
     }
 
@@ -159,6 +175,33 @@ export async function prepareBossMechanics(
 /** The lowest HP the boss may fall to while the current threshold holds. */
 function thresholdFloorHp(boss: CombatUnit, threshold: number): number {
     return Math.max(1, Math.ceil(effectiveStats(boss).maxHp * threshold));
+}
+
+/** Bulk fields scaled with the encounter; accuracy and crit are modifiers, not bulk. */
+const SUMMON_SCALED_FIELDS: readonly (keyof CombatUnit['stats'])[] = [
+    'maxHp',
+    'physicalAttack',
+    'magicalAttack',
+    'physicalDefense',
+    'magicalDefense',
+    'speed',
+];
+
+/**
+ * Brings a summoned wave body down (or up) to the encounter's scale.
+ *
+ * The wave is instantiated before this runs, so its pools start at the authored
+ * maxima. Scaling the bulk fields and refilling HP is enough: mana and stamina
+ * are authored costs, not bulk, and stay untouched.
+ */
+function applySummonScale(unit: CombatUnit, scale: number | undefined): void {
+    if (scale === undefined || !Number.isFinite(scale) || scale <= 0) return;
+    if (Math.abs(scale - 1) < 1e-6) return;
+
+    for (const field of SUMMON_SCALED_FIELDS) {
+        unit.stats[field] = Math.max(1, Math.round(unit.stats[field] * scale));
+    }
+    unit.currentHp = unit.stats.maxHp;
 }
 
 /** First slot without a unit (the boss itself excluded) in one line. */
@@ -237,6 +280,12 @@ function enterPhase(
                 isPlayerControlled: boss.isPlayerControlled,
             });
 
+            applySummonScale(unit, runtime.summonScale);
+            // The wave is the phase's shield, and a wave body must not multiply
+            // into a second wave through its own death split.
+            unit.flags.bossWave = boss.id;
+            unit.flags.bossWaveNoSummon = true;
+
             state.units.push(unit);
             events.push({
                 type: 'unit_summoned',
@@ -312,15 +361,19 @@ export function advanceBossMechanics(state: CombatState, events: CombatEvent[]):
             continue;
         }
 
-        // The wave is the boss's shield: the phase ends only when no other
-        // enemy — wave, escort or waiting hold lane — is still standing.
-        const otherEnemies = state.units.some((unit) => (
-            unit.side === boss.side && unit.id !== boss.id && unit.status === 'alive'
+        // The wave is the boss's shield: the phase ends once the bodies it
+        // summoned are gone. Encounter escorts are a separate fight and do not
+        // hold the phase open; a waiting hold lane still counts as wave.
+        const waveAlive = state.units.some((unit) => (
+            unit.side === boss.side
+            && unit.id !== boss.id
+            && unit.status === 'alive'
+            && unit.flags.bossWave === boss.id
         ));
         const waitingWave = state.holdLanes?.some((lane) => (
             lane.side === boss.side && lane.units.some((unit) => unit.status === 'alive')
         )) ?? false;
-        if (otherEnemies || waitingWave) continue;
+        if (waveAlive || waitingWave) continue;
 
         completePhase(state, boss, runtime, mechanic, events);
     }

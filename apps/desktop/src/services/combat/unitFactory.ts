@@ -69,6 +69,8 @@ export interface CreateUnitParams {
      */
     abilities?: CombatAbilityInstance[];
     isPlayerControlled?: boolean;
+    /** Marks the player's character for the AI's target preference. */
+    isProtagonist?: boolean;
     /** Display override. */
     name?: string;
     /** Max-HP override; defaults to the entity's `base_stats.hp`. */
@@ -152,6 +154,7 @@ export function createCombatUnit(params: CreateUnitParams): CombatUnit {
         line: params.line,
         slot: params.slot,
         isPlayerControlled: params.isPlayerControlled ?? false,
+        isProtagonist: params.isProtagonist ?? false,
         status: 'alive',
         elementIds,
         stats: resolved,

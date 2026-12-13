@@ -784,6 +784,7 @@ async function buildUnits(
                 isPlayerControlled: override?.isPlayerControlled
                     ?? member.isPlayerControlled
                     ?? side === 'allies',
+                isProtagonist: override?.isProtagonist ?? member.isProtagonist ?? false,
                 name: override?.name ?? member.name,
                 hp: member.hp,
                 currentHp: member.currentHp,
@@ -800,6 +801,9 @@ async function buildUnits(
             // The boss mechanic is opt-in per encounter: the same entity fights
             // normally unless this member was marked as the fight's boss.
             if (member.boss) unit.flags.bossFight = true;
+            if (member.bossMinionScale !== undefined) {
+                unit.flags.bossMinionScale = member.bossMinionScale;
+            }
 
             if (holdLane === undefined) {
                 units.push(unit);

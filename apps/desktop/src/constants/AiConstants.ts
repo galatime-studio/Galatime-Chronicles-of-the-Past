@@ -48,11 +48,14 @@ export const DEFAULT_AI_THRESHOLDS: AiThresholds = {
 };
 
 /**
- * Prefer the weakest enemy and never waste a turn on a target the hit cannot
- * touch — the old AI's behaviour, now a bias instead of a hard rule.
+ * Prefer the enemy that is both dangerous and actually reachable, never waste a
+ * turn on a target the hit cannot touch. `priority` multiplies the target's
+ * threat against the actor by how much of the actor's own hit would land on it,
+ * so a low-damage backliner behind a front-liner stops outranking the bruiser in
+ * front of her.
  */
 export const DEFAULT_AI_TARGETING: AiTargeting = {
-    prefer: ['weakest'],
+    prefer: ['priority'],
     avoid: ['immune', 'reflect'],
 };
 
@@ -117,37 +120,55 @@ export const AI_STYLE_PRESETS: Record<AiStyleId, AiStylePreset> = {
  *
  * The AI never cheats: same actions, same costs. Only its read of the board gets
  * blurrier (noise), narrower (disabled considerations, top-k) or jumpier
- * (targetNoise). `hardcore` instead plays *cautiously* — a higher `wounded`
- * threshold means it heals earlier.
+ * (targetNoise). The lower levels also keep the crowd bias, so they spread
+ * damage across the legal aims; hard turns it off and focuses fire. `hardcore`
+ * is the same AI as `hard`; it only removes the player's retries.
+ *
+ * `protagonistBias` keeps the player's character from becoming the default
+ * punching bag: easy and normal barely consider singling them out, while hard
+ * treats them much closer to any other target. It scales the score only while
+ * another aim exists, so a lone protagonist is still attacked normally.
  */
 export const AI_DIFFICULTY_TUNING: Record<Difficulty, AiTuning> = {
     easy: {
         noise: 0.3,
         disabled: ['kill_secure', 'element_edge'],
         topK: 3,
-        thresholds: { wounded: 0.3 },
+        thresholds: {},
         targetNoise: 0.4,
+        crowdBias: true,
+        protagonistBias: 0.2,
     },
     normal: {
-        noise: 0.12,
+        // A real step below hard: the same considerations, but a blurrier read
+        // (noise), a wider shortlist (top-k) and the occasional outright
+        // misjudged turn (target noise). Hard keeps the same kit but reads the
+        // board cleanly and focuses fire.
+        noise: 0.2,
         disabled: [],
-        topK: 2,
+        topK: 3,
         thresholds: {},
-        targetNoise: 0,
+        targetNoise: 0.12,
+        crowdBias: true,
+        protagonistBias: 0.35,
     },
     hard: {
         noise: 0.04,
         disabled: [],
         topK: 1,
-        thresholds: { wounded: 0.55, restMana: 0.35 },
+        thresholds: {},
         targetNoise: 0,
+        crowdBias: false,
+        protagonistBias: 0.65,
     },
     hardcore: {
         noise: 0.04,
         disabled: [],
         topK: 1,
-        thresholds: { wounded: 0.55, restMana: 0.35 },
+        thresholds: {},
         targetNoise: 0,
+        crowdBias: false,
+        protagonistBias: 0.65,
     },
 };
 
@@ -165,15 +186,19 @@ export const AI_DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'normal', 'h
  *
  * Difficulty describes the opponents, never the party: a lower level must not
  * make the heroes read the board worse. The party therefore always gets the
- * hard tuning with no noise and no top-k slack, while `AI_DIFFICULTY_TUNING`
- * governs only the units on the other side.
+ * deterministic best tuning with its own resource threshold, while
+ * `AI_DIFFICULTY_TUNING` governs only the units on the other side. The party
+ * also turns the crowd bias off: it should finish the target it chooses, not
+ * spread damage because an ally already hit it.
  */
 export const AI_BEST_TUNING: AiTuning = {
     noise: 0,
     disabled: [],
     topK: 1,
-    thresholds: { wounded: 0.55, restMana: 0.35 },
+    thresholds: { restMana: 0.35 },
     targetNoise: 0,
+    crowdBias: false,
+    protagonistBias: 1,
 };
 
 /**
@@ -292,8 +317,15 @@ export const AI_RACE_HEAL_PENALTY = 0.1;
 /** Stat-delta magnitude (attack/defense points) that reads as a "full" effect. */
 export const AI_EFFECT_REFERENCE = 40;
 
-/** How far a disliked-but-legal target's score is scaled down (never to zero). */
-export const AI_TARGET_BIAS_FLOOR = 0.5;
+/**
+ * How far a disliked-but-legal target's score is scaled down (never to zero).
+ *
+ * A 0.75 floor keeps the preference a nudge: the worst aim still fights at three
+ * quarters value, so a strong action on a disliked target can beat a weak one on
+ * the favourite. It is high enough that reachability and threat can reorder a
+ * choice the old 0.5 floor used to flip outright.
+ */
+export const AI_TARGET_BIAS_FLOOR = 0.75;
 
 /**
  * How far apart two aims must score before the preference reads as a choice.

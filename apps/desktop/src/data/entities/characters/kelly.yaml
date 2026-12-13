@@ -55,10 +55,10 @@ boss:
       minions:
         - entity_id: harpy
           entity_type: mob
-          count: 3
+          count: 2
     - threshold: 0.35
       minions:
         - entity_id: big_slime
           entity_type: mob
-          count: 3
+          count: 2
 

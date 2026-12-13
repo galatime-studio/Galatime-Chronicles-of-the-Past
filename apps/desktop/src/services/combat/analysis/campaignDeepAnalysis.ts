@@ -6,7 +6,8 @@
  * per-unit traces and writes them out. The campaign arm is the run a player
  * actually gets (`authored` stats + XP levels, gauntlet into the boss), and the
  * isolated arm is the boss profile at the chapter-end party scale
- * ({@link RUN_CHAPTER_END_SCALE}), full HP and the boss kit.
+ * ({@link RUN_CHAPTER_END_SCALE}) with Raphael at his story scale, full HP and
+ * the boss kit.
  *
  * The party always plays at `AI_BEST_TUNING`; only the opponents read the
  * difficulty, exactly like the game (`ai-difficulty` spec).
@@ -20,9 +21,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Difficulty } from '@/constants/DifficultyConstants';
 import { renderCampaignDeepMarkdown } from './campaignDeepMarkdown';
-import { CAMPAIGN_LADDER } from './campaignSim';
+import { BOSS_MINION_SCALE, CAMPAIGN_LADDER } from './campaignSim';
 import {
     BOSS_PROFILES,
+    RAPHAEL_BOSS_SCALE,
     RUN_CHAPTER_END_SCALE,
     runCampaignRunReport,
     type BattleTrace,
@@ -75,6 +77,12 @@ export interface CampaignDeepOptions {
     outputDir?: string;
     maxTurns?: number;
     bossMaxTurns?: number;
+    /** Overrides the default Raphael boss scale (1 = authored stats). */
+    raphaelBossScale?: number;
+    /** Overrides the boss wave minion quality (1 = authored stats). */
+    bossMinionScale?: number;
+    /** Nicima sits out the Kelly fight only. */
+    withoutNicima?: boolean;
     log?: (line: string) => void;
     /** Set to false to run without writing files (tests). */
     writeFiles?: boolean;
@@ -88,6 +96,12 @@ export interface DifficultyDeepRun {
 
 export interface CampaignDeepReport {
     seeds: number;
+    /** Fraction of Raphael's authored stats used in the Kelly fight. */
+    raphaelBossScale: number;
+    /** Quality of the boss wave minions (1 = authored stats). */
+    bossMinionScale: number;
+    /** Whether Nicima sat out the Kelly fight. */
+    withoutNicima: boolean;
     outputDir: string | null;
     difficulties: DifficultyDeepRun[];
     files: string[];
@@ -562,6 +576,9 @@ export async function runCampaignDeepAnalysis(
     const seeds = Math.max(1, Math.round(options.seeds));
     const maxTurns = Math.max(10, Math.round(options.maxTurns ?? 300));
     const bossMaxTurns = Math.max(maxTurns, Math.round(options.bossMaxTurns ?? 480));
+    const raphaelBossScale = options.raphaelBossScale ?? RAPHAEL_BOSS_SCALE;
+    const bossMinionScale = options.bossMinionScale ?? BOSS_MINION_SCALE;
+    const withoutNicima = options.withoutNicima ?? false;
     const log = options.log ?? (() => undefined);
     const writeFiles = options.writeFiles ?? true;
     const outputDir = options.outputDir
@@ -580,6 +597,9 @@ export async function runCampaignDeepAnalysis(
             arms: [DEEP_RUN_ARM],
             bossProfiles: [DEEP_BOSS_PROFILE],
             bossPartyScales: [RUN_CHAPTER_END_SCALE],
+            raphaelBossScale,
+            bossMinionScale,
+            withoutNicima,
             log: (line) => log(`  ${line}`),
         });
         const campaign = report.arms[0];
@@ -751,12 +771,19 @@ export async function runCampaignDeepAnalysis(
             files.push(target);
         }
         const readme = path.join(outputDir, 'README.md');
-        writeFileSync(readme, deepReadme(seeds, options.difficulties), 'utf8');
+        writeFileSync(
+            readme,
+            deepReadme(seeds, options.difficulties, raphaelBossScale, bossMinionScale, withoutNicima),
+            'utf8',
+        );
         files.push(readme);
 
         const reportPath = path.join(outputDir, 'REPORT.md');
         writeFileSync(reportPath, renderCampaignDeepMarkdown({
             seeds,
+            raphaelBossScale,
+            bossMinionScale,
+            withoutNicima,
             difficulties: runs,
         }), 'utf8');
         files.push(reportPath);
@@ -764,7 +791,15 @@ export async function runCampaignDeepAnalysis(
         log(`deep run: wrote ${files.length} files to ${outputDir}`);
     }
 
-    return { seeds, outputDir: writeFiles ? outputDir : null, difficulties: runs, files };
+    return {
+        seeds,
+        raphaelBossScale,
+        bossMinionScale,
+        withoutNicima,
+        outputDir: writeFiles ? outputDir : null,
+        difficulties: runs,
+        files,
+    };
 }
 
 function bossSectionWins(summary: BossSummary): number {
@@ -775,13 +810,19 @@ function bossSectionWins(summary: BossSummary): number {
 // Report
 // ---------------------------------------------------------------------------
 
-function deepReadme(seeds: number, difficulties: readonly Difficulty[]): string {
+function deepReadme(
+    seeds: number,
+    difficulties: readonly Difficulty[],
+    raphaelBossScale: number,
+    bossMinionScale: number,
+    withoutNicima: boolean,
+): string {
     return `# Campaign deep analysis
 
 - Seeds per difficulty: ${seeds}
 - Difficulties: ${difficulties.join(', ')}
-- Campaign arm: authored stats + XP levels (gauntlet into Kelly), the party always on \`AI_BEST_TUNING\`.
-- Isolated Kelly: \`base\` profile (authored Kelly + 2 escorts at 0.85 bulk) at ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% party stats, full HP, boss kit.
+- Campaign arm: authored stats + XP levels (gauntlet into Kelly); before Kelly, Duha leaves and Raphael joins at ${Math.round(raphaelBossScale * 100)}%${withoutNicima ? ', and Nicima sits out the Kelly fight' : ''}. The party always plays on \`AI_BEST_TUNING\`.
+- Isolated Kelly: \`base\` profile (Kelly at 100%, waves at ${Math.round(bossMinionScale * 100)}%, no escorts) with the party at ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% and Raphael at ${Math.round(raphaelBossScale * 100)}%, full HP, boss kit.
 - Only the opponents read the difficulty; the party never downgrades.
 
 ## Files
@@ -812,8 +853,9 @@ export function formatCampaignDeepReport(report: CampaignDeepReport): string[] {
     lines.push(` CAMPAIGN DEEP ANALYSIS — heroes and Kelly, ${report.seeds} real runs per difficulty`);
     lines.push('=======================================================================');
     lines.push(`  seeds per difficulty: ${report.seeds}`
-        + ` | campaign: authored + XP levels / gauntlet`
-        + ` | isolated Kelly at ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% party stats`);
+        + ` | campaign: authored + XP levels / gauntlet${report.withoutNicima ? ' / no Nicima at Kelly' : ''}`
+        + ` | isolated Kelly at ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% party stats + Raphael ${Math.round(report.raphaelBossScale * 100)}%`
+        + ` | waves ${Math.round(report.bossMinionScale * 100)}%`);
     lines.push('');
     lines.push('  difficulty  campaign boss wins   wipes  stalls  cleared  boss entry hp  boss rounds  isolated Kelly  rounds  hp left  fallen  potions');
     for (const { difficulty, campaign, boss } of report.difficulties) {

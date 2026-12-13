@@ -136,7 +136,7 @@ ai:
   thresholds:
     wounded: 0.2
   targeting:
-    prefer: [weakest]
+    prefer: [priority]
   pace: 1200
 
 

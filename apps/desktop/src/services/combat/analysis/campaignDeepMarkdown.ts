@@ -286,7 +286,10 @@ function isMonotonic(rates: readonly number[]): boolean {
 // ---------------------------------------------------------------------------
 
 export function renderCampaignDeepMarkdown(
-    report: Pick<CampaignDeepReport, 'seeds' | 'difficulties'>,
+    report: Pick<
+        CampaignDeepReport,
+        'seeds' | 'raphaelBossScale' | 'bossMinionScale' | 'withoutNicima' | 'difficulties'
+    >,
 ): string {
     const entries = report.difficulties;
     const byDifficulty = new Map<DifficultyDeepRun['difficulty'], DifficultyDeepRun>(
@@ -302,8 +305,8 @@ export function renderCampaignDeepMarkdown(
     lines.push(`- **Data:** ${new Date().toISOString()}`);
     lines.push(`- **Runs:** ${report.seeds} de campanha + ${report.seeds} de Kelly isolada por dificuldade.`);
     lines.push(`- **Dificuldades:** ${entries.map((entry) => entry.difficulty).join(', ')}`);
-    lines.push(`- **Campanha:** stats authored + XP, entrada na Kelly via gauntlet; a party joga sempre em \`AI_BEST_TUNING\`.`);
-    lines.push(`- **Kelly isolada:** perfil \`base\` a ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% de stats da party, HP cheio e boss kit.`);
+    lines.push(`- **Campanha:** stats authored + XP; na Kelly Duha sai e Raphael entra a ${Math.round(report.raphaelBossScale * 100)}%${report.withoutNicima ? ', e a Nicima fica de fora apenas da luta da Kelly' : ''}; a party joga sempre em \`AI_BEST_TUNING\`.`);
+    lines.push(`- **Kelly isolada:** perfil \`base\` (Kelly a 100%, ondas a ${Math.round(report.bossMinionScale * 100)}%, sem escoltas) com a party a ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% e Raphael a ${Math.round(report.raphaelBossScale * 100)}%, HP cheio e boss kit.`);
     lines.push('- **Fonte:** as tabelas abaixo são geradas automaticamente a partir das mesmas traces que alimentam os CSVs; não há análise manual.');
     lines.push('');
 

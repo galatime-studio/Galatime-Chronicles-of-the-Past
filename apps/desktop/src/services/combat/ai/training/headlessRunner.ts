@@ -106,6 +106,7 @@ export async function runHeadlessCombat(
             startingEffects: unit.startingEffects,
             aiStyle: unit.personality,
             isPlayerControlled: unit.isPlayerControlled,
+            isProtagonist: unit.isProtagonist,
         })),
         hour: 12,
         timePhase: 'day',

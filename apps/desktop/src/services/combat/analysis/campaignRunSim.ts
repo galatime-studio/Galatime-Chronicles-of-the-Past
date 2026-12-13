@@ -60,7 +60,13 @@ import {
     PLAYER_LEVEL_STAT_GROWTH,
 } from '@/constants/ProgressionConstants';
 import type { Difficulty } from '@/constants/DifficultyConstants';
-import { CAMPAIGN_LADDER, CAMPAIGN_PARTY, type PartySlot } from './campaignSim';
+import {
+    BOSS_MINION_SCALE,
+    CAMPAIGN_LADDER,
+    CAMPAIGN_PARTY,
+    KELLY_STORY_PARTY,
+    type PartySlot,
+} from './campaignSim';
 import type {
     AiCandidate,
 } from '@/types/AiType';
@@ -97,6 +103,13 @@ export const RUN_START_SCALE = 0.50;
  * block; the remaining 38% is for the later chapters and bosses.
  */
 export const RUN_CHAPTER_END_SCALE = 0.62;
+
+/**
+ * Raphael joins the Kelly fight at this fraction of his authored stats. The
+ * story has him replace Duha at full strength; this knob exists so later
+ * passes can compare a weaker or stronger arrival.
+ */
+export const RAPHAEL_BOSS_SCALE = 1;
 
 /** Battles whose index starts a stretch; the party is healed before these. */
 const HUB_BATTLES: ReadonlySet<number> = new Set([0, 3, 6]);
@@ -228,7 +241,7 @@ export interface BossProfile {
 export const BOSS_PROFILES: readonly BossProfile[] = [
     {
         id: 'base',
-        label: 'authored Kelly + 2 escorts',
+        label: 'authored Kelly, no escorts',
         hpMultiplier: 1,
         escortScale: 1,
         extraEscort: false,
@@ -236,7 +249,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'bulwark',
-        label: 'Kelly 2x HP + 2 escorts',
+        label: 'Kelly 2x HP',
         hpMultiplier: 2,
         escortScale: 1,
         extraEscort: false,
@@ -244,7 +257,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'bulwark_corrupt',
-        label: 'Kelly 2x HP + 2 escorts + dmg x1.25',
+        label: 'Kelly 2x HP + dmg x1.25',
         hpMultiplier: 2,
         escortScale: 1,
         extraEscort: false,
@@ -252,7 +265,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'bulwark_corrupt_strong',
-        label: 'Kelly 2x HP + 2 escorts + dmg x1.5',
+        label: 'Kelly 2x HP + dmg x1.5',
         hpMultiplier: 2,
         escortScale: 1,
         extraEscort: false,
@@ -260,7 +273,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'court',
-        label: 'Kelly 2x HP + 4 enemies (escorts x1.5)',
+        label: 'Kelly 2x HP + shade x1.5',
         hpMultiplier: 2,
         escortScale: 1.5,
         extraEscort: true,
@@ -268,7 +281,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'court_corrupt',
-        label: 'Kelly 2x HP + 4 enemies (x1.5) + dmg x1.25',
+        label: 'Kelly 2x HP + shade x1.5 + dmg x1.25',
         hpMultiplier: 2,
         escortScale: 1.5,
         extraEscort: true,
@@ -276,7 +289,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'court_base',
-        label: 'Kelly 2x HP + 4 authored escorts + dmg x1.25',
+        label: 'Kelly 2x HP + shade + dmg x1.25',
         hpMultiplier: 2,
         escortScale: 1,
         extraEscort: true,
@@ -284,7 +297,7 @@ export const BOSS_PROFILES: readonly BossProfile[] = [
     },
     {
         id: 'clone',
-        label: 'Kelly 2x HP + 0.5x clone + 2 escorts',
+        label: 'Kelly 2x HP + 0.5x clone',
         hpMultiplier: 2,
         escortScale: 1,
         extraEscort: false,
@@ -448,6 +461,12 @@ export interface CampaignRunOptions {
     bossMaxTurns?: number;
     /** Party stat fractions used by the isolated boss profiles. */
     bossPartyScales?: readonly number[];
+    /** Overrides {@link RAPHAEL_BOSS_SCALE} for this report (sweeps). */
+    raphaelBossScale?: number;
+    /** Overrides {@link BOSS_MINION_SCALE} for this report (sweeps). */
+    bossMinionScale?: number;
+    /** Nicima sits out the Kelly fight only, to price the healer slot. */
+    withoutNicima?: boolean;
     /** How well the opponents play. The party always uses the best tuning. */
     difficulty?: Difficulty;
     arms?: readonly RunArm[];
@@ -472,6 +491,11 @@ interface PartyBase {
     member: PartySlot;
     character: CharacterData;
     stats: CombatStats;
+    /**
+     * When set, the member fights at this fraction of its authored stats and
+     * ignores the chapter's party scale. Raphael uses it to arrive at 100%.
+     */
+    absoluteScale?: number;
 }
 
 interface BattleSetup {
@@ -606,6 +630,21 @@ function partyStatsFor(
     return mode === 'authored'
         ? applyBonuses(scaled, scaledStatBonuses(progression.statBonuses, gainMultiplier))
         : scaled;
+}
+
+/** Resolves a party member, honouring a member that arrives outside the chapter scale. */
+function statsForBase(
+    base: PartyBase,
+    mode: RunMode,
+    battleIndex: number,
+    battleCount: number,
+    progression: PlayerProgression,
+    gainMultiplier = 1,
+): CombatStats {
+    if (base.absoluteScale !== undefined) {
+        return scaleStats(base.stats, base.absoluteScale);
+    }
+    return partyStatsFor(mode, battleIndex, battleCount, base.stats, progression, gainMultiplier);
 }
 
 // ---------------------------------------------------------------------------
@@ -909,6 +948,7 @@ function unitSpec(
     line: Line,
     slot: number,
     stats: CombatStats,
+    isProtagonist = false,
 ): AiGeneratedUnitSpec {
     return {
         key,
@@ -918,6 +958,7 @@ function unitSpec(
         line,
         slot,
         isPlayerControlled: false,
+        isProtagonist,
         stats,
     };
 }
@@ -957,6 +998,7 @@ function scaleEncounter(stats: CombatStats, scale: number): CombatStats {
 function buildLadderEnemies(
     battle: (typeof CAMPAIGN_LADDER)[number],
     context: RunContext,
+    bossMinionScale: number,
 ): EnemyBuild {
     const units = battle.enemies.map((enemy) => {
         const source = enemy.type === 'character'
@@ -976,18 +1018,26 @@ function buildLadderEnemies(
 
     return {
         units,
-        members: units.map((unit, index) => ({
-            entityId: unit.entityId,
-            entityType: unit.entityType,
-            line: unit.line,
-            isPlayerControlled: false,
-            ...(battle.enemies[index]?.boss ? { boss: true } : {}),
-        })),
+        members: units.map((unit, index) => {
+            const enemy = battle.enemies[index];
+            return {
+                entityId: unit.entityId,
+                entityType: unit.entityType,
+                line: unit.line,
+                isPlayerControlled: false,
+                ...(enemy?.boss ? { boss: true } : {}),
+                ...(enemy?.minionScale !== undefined ? { bossMinionScale } : {}),
+            };
+        }),
     };
 }
 
 /** The boss body and its escorts after a profile has been applied. */
-function buildProfileEnemies(profile: BossProfile, context: RunContext): EnemyBuild {
+function buildProfileEnemies(
+    profile: BossProfile,
+    context: RunContext,
+    bossMinionScale: number,
+): EnemyBuild {
     const battle = CAMPAIGN_LADDER[BOSS_INDEX];
     if (!battle) throw new Error('[campaignRunSim] boss battle is missing');
 
@@ -1028,6 +1078,7 @@ function buildProfileEnemies(profile: BossProfile, context: RunContext): EnemyBu
             isPlayerControlled: false,
             ...(isKelly ? { hp: stats.maxHp } : {}),
             ...(enemy.boss ? { boss: true } : {}),
+            ...(enemy.minionScale !== undefined ? { bossMinionScale } : {}),
         });
     }
 
@@ -1099,6 +1150,7 @@ function buildBattleSetup(
     gainMultiplier: number,
     maxTurns: number,
     battleCount: number,
+    bossMinionScale: number,
 ): BattleSetup {
     const battle = CAMPAIGN_LADDER[battleIndex];
     if (!battle) throw new Error(`[campaignRunSim] unknown battle index ${battleIndex}`);
@@ -1108,7 +1160,7 @@ function buildBattleSetup(
     const partyMembers: CombatEncounterMember[] = [];
 
     for (const base of bases) {
-        const stats = partyStatsFor(mode, battleIndex, battleCount, base.stats, progression, gainMultiplier);
+        const stats = statsForBase(base, mode, battleIndex, battleCount, progression, gainMultiplier);
         partyStats.set(base.member.id, stats);
         const maxHp = stats.maxHp;
         const currentHp = Math.min(maxHp, Math.max(1, Math.round(hpByMember[base.member.id] ?? maxHp)));
@@ -1122,20 +1174,22 @@ function buildBattleSetup(
             base.member.line,
             base.member.slot,
             stats,
+            base.member.id === 'arthur',
         ));
         partyMembers.push({
             entityId: base.member.id,
             entityType: 'character',
             line: base.member.line,
             isPlayerControlled: false,
+            isProtagonist: base.member.id === 'arthur',
             currentHp,
             inventory,
         });
     }
 
     const enemyBuild = battleIndex === BOSS_INDEX && bossProfile
-        ? buildProfileEnemies(bossProfile, context)
-        : buildLadderEnemies(battle, context);
+        ? buildProfileEnemies(bossProfile, context, bossMinionScale)
+        : buildLadderEnemies(battle, context, bossMinionScale);
 
     return {
         partyStats,
@@ -1170,8 +1224,11 @@ interface RunSeedInput {
     spendPlan: 'cycle' | 'level';
     gainMultiplier: number;
     maxTurns: number;
+    bossMaxTurns: number;
     difficulty: Difficulty;
     bases: readonly PartyBase[];
+    bossBases: readonly PartyBase[];
+    bossMinionScale: number;
     context: RunContext;
     log: (line: string) => void;
 }
@@ -1185,8 +1242,11 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
         spendPlan,
         gainMultiplier,
         maxTurns,
+        bossMaxTurns,
         difficulty,
         bases,
+        bossBases,
+        bossMinionScale,
         context,
         log,
     } = input;
@@ -1205,11 +1265,13 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
     for (let index = 0; index < CAMPAIGN_LADDER.length; index += 1) {
         const battle = CAMPAIGN_LADDER[index];
         const isHub = HUB_BATTLES.has(index);
-        const isFreshBoss = index === BOSS_INDEX && bossEntry === 'fresh';
+        const isBoss = index === BOSS_INDEX;
+        const isFreshBoss = isBoss && bossEntry === 'fresh';
+        const battleBases = isBoss ? bossBases : bases;
 
         if (isHub) {
-            for (const base of bases) {
-                const stats = partyStatsFor(mode, index, CAMPAIGN_LADDER.length, base.stats, progression, gainMultiplier);
+            for (const base of battleBases) {
+                const stats = statsForBase(base, mode, index, CAMPAIGN_LADDER.length, progression, gainMultiplier);
                 hpByMember[base.member.id] = stats.maxHp;
             }
             if (index > 0) {
@@ -1219,8 +1281,8 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
             }
         }
         if (isFreshBoss) {
-            for (const base of bases) {
-                const stats = partyStatsFor(mode, index, CAMPAIGN_LADDER.length, base.stats, progression, gainMultiplier);
+            for (const base of battleBases) {
+                const stats = statsForBase(base, mode, index, CAMPAIGN_LADDER.length, progression, gainMultiplier);
                 hpByMember[base.member.id] = stats.maxHp;
             }
             const purchase = buyPotions(gold, stock);
@@ -1234,23 +1296,24 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
             hpByMember,
             stock,
             progression,
-            bases,
+            battleBases,
             context,
             bossEntry,
             bossProfile,
             gainMultiplier,
-            maxTurns,
+            isBoss ? bossMaxTurns : maxTurns,
             CAMPAIGN_LADDER.length,
+            bossMinionScale,
         );
         const statsFraction = avg(
-            bases.map((base) => {
+            battleBases.map((base) => {
                 const stats = setup.partyStats.get(base.member.id) ?? base.stats;
                 return statFraction(stats, base.stats);
             }),
         );
         lastStatFraction = statsFraction;
 
-        const startHpPct = avg(bases.map((base) => {
+        const startHpPct = avg(battleBases.map((base) => {
             const stats = setup.partyStats.get(base.member.id) ?? base.stats;
             const hp = Math.min(stats.maxHp, Math.max(1, Math.round(hpByMember[base.member.id] ?? stats.maxHp)));
             return hp / Math.max(1, stats.maxHp);
@@ -1413,12 +1476,15 @@ function buildBossScenario(
     stock: Readonly<Record<string, number>>,
     seed: number,
     partyScale: number,
+    bossMinionScale: number,
 ): AiTrainingScenario {
     const partyUnits: AiGeneratedUnitSpec[] = [];
     const partyMembers: CombatEncounterMember[] = [];
 
     for (const base of bases) {
-        const stats = scaleStats(base.stats, partyScale);
+        const stats = base.absoluteScale !== undefined
+            ? scaleStats(base.stats, base.absoluteScale)
+            : scaleStats(base.stats, partyScale);
         partyUnits.push(unitSpec(
             `party_${base.member.id}`,
             base.member.id,
@@ -1427,18 +1493,20 @@ function buildBossScenario(
             base.member.line,
             base.member.slot,
             stats,
+            base.member.id === 'arthur',
         ));
         partyMembers.push({
             entityId: base.member.id,
             entityType: 'character',
             line: base.member.line,
             isPlayerControlled: false,
+            isProtagonist: base.member.id === 'arthur',
             currentHp: stats.maxHp,
             inventory: partyInventory(base.character, stock),
         });
     }
 
-    const enemyBuild = buildProfileEnemies(profile, context);
+    const enemyBuild = buildProfileEnemies(profile, context, bossMinionScale);
 
     return {
         id: `boss:${profile.id}`,
@@ -1465,6 +1533,7 @@ async function runBossProfile(
     maxTurns: number,
     difficulty: Difficulty,
     partyScale: number,
+    bossMinionScale: number,
 ): Promise<BossSummary> {
     const runs: BossRun[] = [];
 
@@ -1473,7 +1542,7 @@ async function runBossProfile(
         const used: Record<string, number> = {};
         const policy = createRunPolicy(stock, used);
         const result = await runHeadlessCombat({
-            scenario: buildBossScenario(profile, bases, context, maxTurns, stock, seed, partyScale),
+            scenario: buildBossScenario(profile, bases, context, maxTurns, stock, seed, partyScale, bossMinionScale),
             policy,
             protagonistId: 'party_arthur',
             seed: seed * 5000 + 1,
@@ -1628,6 +1697,9 @@ export async function runCampaignRunReport(
     const arms = options.arms ?? DEFAULT_RUN_ARMS;
     const bossProfiles = options.bossProfiles ?? BOSS_PROFILES;
     const bossPartyScales = options.bossPartyScales ?? [RUN_CHAPTER_END_SCALE, 1];
+    const raphaelBossScale = options.raphaelBossScale ?? RAPHAEL_BOSS_SCALE;
+    const bossMinionScale = options.bossMinionScale ?? BOSS_MINION_SCALE;
+    const withoutNicima = options.withoutNicima ?? false;
     const difficulty = options.difficulty ?? 'hard';
     const log = options.log ?? (() => undefined);
 
@@ -1638,11 +1710,22 @@ export async function runCampaignRunReport(
         mobs: new Map(mobs.map((mob) => [mob.id, mob])),
     };
 
-    const bases: PartyBase[] = CAMPAIGN_PARTY.map((member) => {
+    const makeBases = (party: readonly PartySlot[], raphaelScale: number): PartyBase[] => party.map((member) => {
         const character = context.characters.get(member.id);
         if (!character) throw new Error(`[campaignRunSim] unknown character "${member.id}"`);
-        return { member, character, stats: buildCombatStats(character) };
+        return {
+            member,
+            character,
+            stats: buildCombatStats(character),
+            ...(member.id === 'raphael' ? { absoluteScale: raphaelScale } : {}),
+        };
     });
+    const campaignParty = CAMPAIGN_PARTY;
+    const storyParty = withoutNicima
+        ? KELLY_STORY_PARTY.filter((member) => member.id !== 'nicima')
+        : KELLY_STORY_PARTY;
+    const bases = makeBases(campaignParty, raphaelBossScale);
+    const bossBases = makeBases(storyParty, raphaelBossScale);
 
     const summaries: RunArmSummary[] = [];
     for (const arm of arms) {
@@ -1663,8 +1746,11 @@ export async function runCampaignRunReport(
                 spendPlan: arm.spendPlan ?? 'cycle',
                 gainMultiplier: arm.gainMultiplier ?? 1,
                 maxTurns,
+                bossMaxTurns,
                 difficulty,
                 bases,
+                bossBases,
+                bossMinionScale,
                 context,
                 log,
             }));
@@ -1679,12 +1765,13 @@ export async function runCampaignRunReport(
             for (const partyScale of bossPartyScales) {
                 bosses.push(await runBossProfile(
                     profile,
-                    bases,
+                    bossBases,
                     context,
                     seeds,
                     bossMaxTurns,
                     difficulty,
                     partyScale,
+                    bossMinionScale,
                 ));
             }
         }

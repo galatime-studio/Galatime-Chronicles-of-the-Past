@@ -10,12 +10,24 @@
  * stamina is expected to spend the turn on its kit, not to turtle. As either
  * pool falls toward the rest threshold the avoided damage matters more, because
  * the unit cannot afford its real options.
+ *
+ * It is also gated by lethality and wounds. The threat estimate is an upper
+ * bound, so a fight against many enemies made the avoided share saturate and a
+ * healthy unit braced every turn while its resources drained. Only a round that
+ * would actually kill the unit pays in full; otherwise the mitigation is
+ * speculation and is discounted hard.
  */
 
+import {
+    AI_BRACE_HP_FRACTION,
+    AI_BRACE_SPECULATION,
+    AI_THREAT_REALISM_DISCOUNT,
+    AI_WOUNDED_SURVIVAL_URGENCY,
+} from '../../../../constants/AiConstants';
 import { DEFEND_DAMAGE_REDUCTION } from '../../../../constants/CombatConstants';
 import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats } from '../../effectResolver';
+import { effectiveStats, unitHpFraction } from '../../effectResolver';
 import { estimateThreatAgainst } from '../aiThreat';
 
 /** Share of the avoided-damage value that survives while both pools are healthy. */
@@ -34,9 +46,16 @@ export const defendValue: AiConsideration = {
         const staminaPressure = poolPressure(actor.currentStamina, stats.maxStamina, thresholds.restStamina);
         const resourcePressure = Math.max(manaPressure, staminaPressure);
 
-        const avoided = estimateThreatAgainst(context, actor) * DEFEND_DAMAGE_REDUCTION;
+        const incoming = estimateThreatAgainst(context, actor) * AI_THREAT_REALISM_DISCOUNT;
+        const avoided = incoming * DEFEND_DAMAGE_REDUCTION;
+        const missing = 1 - clamp(unitHpFraction(actor), 0, 1);
+        const wounded = clamp(missing / AI_BRACE_HP_FRACTION, 0, 1);
+        const lethal = incoming >= actor.currentHp;
+        const urgency = lethal ? AI_WOUNDED_SURVIVAL_URGENCY : wounded * AI_BRACE_SPECULATION;
+
         const score = (avoided / stats.maxHp)
-            * (HEALTHY_RESOURCE_DEFEND_FACTOR + (1 - HEALTHY_RESOURCE_DEFEND_FACTOR) * resourcePressure);
+            * (HEALTHY_RESOURCE_DEFEND_FACTOR + (1 - HEALTHY_RESOURCE_DEFEND_FACTOR) * resourcePressure)
+            * urgency;
 
         return clamp(score, 0, 1);
     },

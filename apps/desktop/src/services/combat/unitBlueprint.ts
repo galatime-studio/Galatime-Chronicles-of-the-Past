@@ -57,6 +57,8 @@ export interface UnitInstantiationParams {
     line: CombatLine;
     slot: number;
     isPlayerControlled?: boolean;
+    /** Marks the player's character for the AI's target preference. */
+    isProtagonist?: boolean;
     /** Display override. */
     name?: string;
     /** Max-HP override; defaults to the entity's `base_stats.hp`. */
@@ -225,6 +227,7 @@ export function instantiateUnit(
         actions: params.actions ?? blueprint.actions,
         abilities: blueprint.abilities.map((ability) => ({ ...ability })),
         isPlayerControlled: params.isPlayerControlled ?? false,
+        isProtagonist: params.isProtagonist ?? false,
         name: params.name,
         hp: params.hp,
         stats: params.stats,

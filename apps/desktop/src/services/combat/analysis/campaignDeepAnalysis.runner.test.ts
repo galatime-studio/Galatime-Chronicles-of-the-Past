@@ -13,6 +13,9 @@
  * Optional:
  * - `CAMPAIGN_DEEP_DIFFICULTIES=easy,normal,hard` (default all three)
  * - `CAMPAIGN_DEEP_OUT=<path>` (default `<repo>/analysis/campaign-deep-<seeds>seeds-<stamp>`)
+ * - `CAMPAIGN_DEEP_RAPHAEL_SCALE=0.7` to test a weaker Raphael arrival (default 1).
+ * - `CAMPAIGN_DEEP_MINION_SCALE=1.5` to test tougher boss waves (default 0.75).
+ * - `CAMPAIGN_DEEP_NO_NICIMA=1` to sit Nicima out of the Kelly fight only.
  * - `CAMPAIGN_DEEP_LOG=1` for one line per battle.
  */
 
@@ -32,6 +35,15 @@ const difficulties = (process.env.CAMPAIGN_DEEP_DIFFICULTIES ?? 'easy,normal,har
     .map((value) => value.trim())
     .filter((value): value is Difficulty => isDifficulty(value));
 const outputDir = process.env.CAMPAIGN_DEEP_OUT;
+const parsedRaphaelScale = Number(process.env.CAMPAIGN_DEEP_RAPHAEL_SCALE);
+const raphaelBossScale = Number.isFinite(parsedRaphaelScale) && parsedRaphaelScale > 0
+    ? parsedRaphaelScale
+    : undefined;
+const parsedMinionScale = Number(process.env.CAMPAIGN_DEEP_MINION_SCALE);
+const bossMinionScale = Number.isFinite(parsedMinionScale) && parsedMinionScale > 0
+    ? parsedMinionScale
+    : undefined;
+const withoutNicima = process.env.CAMPAIGN_DEEP_NO_NICIMA === '1';
 
 describe.skipIf(!enabled)('campaign deep analysis', () => {
     it('runs every difficulty and writes the CSV bundle', async () => {
@@ -40,6 +52,9 @@ describe.skipIf(!enabled)('campaign deep analysis', () => {
             seeds,
             difficulties: difficulties.length > 0 ? difficulties : ['easy', 'normal', 'hard'],
             ...(outputDir ? { outputDir } : {}),
+            ...(raphaelBossScale !== undefined ? { raphaelBossScale } : {}),
+            ...(bossMinionScale !== undefined ? { bossMinionScale } : {}),
+            ...(withoutNicima ? { withoutNicima } : {}),
             log: verbose ? (line) => console.log(line) : () => undefined,
         });
         console.log(formatCampaignDeepReport(report).join('\n'));

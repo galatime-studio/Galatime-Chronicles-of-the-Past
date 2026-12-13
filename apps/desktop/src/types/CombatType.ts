@@ -609,6 +609,11 @@ export interface CombatUnit {
     /** Index within its own lane, used to stack the sprites in the HUD. */
     slot: number;
     isPlayerControlled: boolean;
+    /**
+     * Marks the player's character. The opponents discount them while another
+     * legal aim exists; the flag is a preference, never an immunity.
+     */
+    isProtagonist?: boolean;
     status: CombatUnitStatus;
     elementIds: string[];
     stats: CombatStats;
@@ -1576,8 +1581,15 @@ export interface CombatEncounterMember {
      * flag belongs to the battle, not to the character.
      */
     boss?: boolean;
+    /**
+     * Quality multiplier for the bodies a boss summons, separate from the
+     * boss's own scale. Omitted, the waves inherit the boss's encounter scale.
+     */
+    bossMinionScale?: number;
     /** Marks the unit as played by the player rather than the AI. */
     isPlayerControlled?: boolean;
+    /** Marks the player's character, whom the opponents prefer not to focus. */
+    isProtagonist?: boolean;
     /** Display override (a "Corrupted Slime" that is still `slime.yaml`). */
     name?: string;
     /** Max-HP override for bosses and scaled encounters. */
@@ -1716,6 +1728,8 @@ export interface CombatUnitOverride {
     /** Resolved AI personality; overrides the borrowed entity's authored `ai:`. */
     aiStyle?: AiStyleId;
     isPlayerControlled?: boolean;
+    /** Marks the player's character for the AI's target preference. */
+    isProtagonist?: boolean;
     name?: string;
 }
 

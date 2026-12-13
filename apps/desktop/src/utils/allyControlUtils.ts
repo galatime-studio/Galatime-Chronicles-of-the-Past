@@ -9,7 +9,8 @@ import type { CombatEncounterMember } from '../types/CombatType';
  * - `playerOnly` — no ally joins the fight at all, only the protagonist.
  *
  * The caller identifies the protagonist, because the protagonist differs by mode
- * (Arthur in Survival, the authored hero elsewhere).
+ * (Arthur in Survival, the authored hero elsewhere). The protagonist is also
+ * flagged on the returned member, so the opponents can discount them as a target.
  */
 export function applyAllyControl(
     allies: readonly CombatEncounterMember[],
@@ -17,12 +18,18 @@ export function applyAllyControl(
     isProtagonist: (member: CombatEncounterMember) => boolean,
 ): CombatEncounterMember[] {
     if (allyControl === 'playerOnly') {
-        return allies.filter((member) => isProtagonist(member));
+        return allies
+            .filter((member) => isProtagonist(member))
+            .map((member) => ({ ...member, isProtagonist: true }));
     }
 
     const controlsAllies = allyControl === 'alliesPlayer';
-    return allies.map((member) => ({
-        ...member,
-        isPlayerControlled: controlsAllies || isProtagonist(member),
-    }));
+    return allies.map((member) => {
+        const protagonist = isProtagonist(member);
+        return {
+            ...member,
+            isPlayerControlled: controlsAllies || protagonist,
+            ...(protagonist ? { isProtagonist: true } : {}),
+        };
+    });
 }

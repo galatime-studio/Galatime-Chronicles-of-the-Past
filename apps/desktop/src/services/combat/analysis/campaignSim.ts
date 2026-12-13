@@ -50,6 +50,19 @@ export const CAMPAIGN_PARTY: readonly PartySlot[] = [
     { id: 'nicima', line: 'rear', slot: 1 },
 ];
 
+/**
+ * The party that actually faces Kelly in the story: Duha has left the group
+ * and Raphael takes the third front slot, with Nicima staying behind
+ * Barasturon. Raphael joins at his authored stats, independent of the
+ * chapter's party scale.
+ */
+export const KELLY_STORY_PARTY: readonly PartySlot[] = [
+    { id: 'arthur', line: 'front', slot: 0 },
+    { id: 'barasturon', line: 'front', slot: 1 },
+    { id: 'raphael', line: 'front', slot: 2 },
+    { id: 'nicima', line: 'rear', slot: 1 },
+];
+
 interface BattleEnemy {
     id: string;
     type: 'mob' | 'character';
@@ -68,6 +81,11 @@ interface BattleEnemy {
      * its entity. The ladder's Kelly is the first user.
      */
     boss?: boolean;
+    /**
+     * Quality of the bodies the boss summons, separate from the boss's own
+     * scale. Omitted, the waves inherit the boss's encounter scale.
+     */
+    minionScale?: number;
 }
 
 export interface CampaignBattle {
@@ -79,12 +97,17 @@ export interface CampaignBattle {
 }
 
 /**
+ * Quality of the bodies Kelly summons. The boss herself stays at her authored
+ * 100%; this knob only lets an encounter field weaker reinforcements.
+ */
+export const BOSS_MINION_SCALE = 0.75;
+
+/**
  * Ten fights, three enemies each, ordered by the threat their kits actually put
  * out: chaff, a grove, cold bruisers, casters, an ambush, a wall with a healer,
- * a frost court, souls that drain, a sustain choir, then Kelly with two escorts.
- * The enemy count is fixed at three on purpose: four characters against two
- * enemies is not a fight, it is a formality, and the ladder should not pretend
- * otherwise.
+ * a frost court, souls that drain, a sustain choir, then Kelly alone. The enemy
+ * count is fixed at three on purpose: four characters against two enemies is not
+ * a fight, it is a formality, and the ladder should not pretend otherwise.
  */
 export const CAMPAIGN_LADDER: readonly CampaignBattle[] = [
     {
@@ -180,11 +203,16 @@ export const CAMPAIGN_LADDER: readonly CampaignBattle[] = [
     {
         id: 'kelly',
         label: '10. Kelly (boss)',
-        note: 'The boss and two escorts at 85% bulk and damage: the last fight is the one the ladder is for.',
+        note: 'Kelly at her authored 100% with two weaker waves and no escorts: the last fight is the one the ladder is for.',
         enemies: [
-            { id: 'kelly', type: 'character', line: 'front', slot: 0, scale: 0.85, boss: true },
-            { id: 'shadow', type: 'mob', line: 'front', slot: 1, scale: 0.85 },
-            { id: 'corrupted_soul', type: 'mob', line: 'rear', slot: 0, scale: 0.85 },
+            {
+                id: 'kelly',
+                type: 'character',
+                line: 'front',
+                slot: 0,
+                boss: true,
+                minionScale: BOSS_MINION_SCALE,
+            },
         ],
     },
 ];
@@ -287,6 +315,7 @@ function unitSpec(
     line: Line,
     slot: number,
     stats: CombatStats,
+    isProtagonist = false,
 ): AiGeneratedUnitSpec {
     return {
         key,
@@ -296,6 +325,7 @@ function unitSpec(
         line,
         slot,
         isPlayerControlled: false,
+        isProtagonist,
         stats,
     };
 }
@@ -322,6 +352,7 @@ function buildScenario(
             member.line,
             member.slot,
             scaleStats(buildCombatStats(character), partyFactor),
+            member.id === 'arthur',
         );
     });
 
@@ -353,14 +384,19 @@ function buildScenario(
                 entityType: unit.entityType,
                 line: unit.line,
                 isPlayerControlled: false,
+                isProtagonist: unit.isProtagonist,
             })),
-            enemies: enemyUnits.map((unit, index) => ({
-                entityId: unit.entityId,
-                entityType: unit.entityType,
-                line: unit.line,
-                isPlayerControlled: false,
-                ...(battle.enemies[index]?.boss ? { boss: true } : {}),
-            })),
+            enemies: enemyUnits.map((unit, index) => {
+                const enemy = battle.enemies[index];
+                return {
+                    entityId: unit.entityId,
+                    entityType: unit.entityType,
+                    line: unit.line,
+                    isPlayerControlled: false,
+                    ...(enemy?.boss ? { boss: true } : {}),
+                    ...(enemy?.minionScale !== undefined ? { bossMinionScale: enemy.minionScale } : {}),
+                };
+            }),
         },
         units: [...partyUnits, ...enemyUnits],
         formation: 'mixed',

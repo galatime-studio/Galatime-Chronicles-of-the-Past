@@ -58,6 +58,10 @@ function normalizeMember(raw: unknown): CombatEncounterMember | null {
         member.isPlayerControlled = record.is_player_controlled;
     }
 
+    if (typeof record.is_protagonist === 'boolean') {
+        member.isProtagonist = record.is_protagonist;
+    }
+
     if (typeof record.hp === 'number' && Number.isFinite(record.hp) && record.hp > 0) {
         member.hp = record.hp;
     }

@@ -121,6 +121,10 @@ export function summonUnits(
     summoner: CombatUnit,
     definition: AbilityDefinition,
 ): AbilityActionResult {
+    // A boss-wave body is a scripted shield, not a self-replicating mob: its
+    // death split would turn one wave into a second one.
+    if (summoner.flags.bossWaveNoSummon === true) return abilityNotFired();
+
     const target = readAbilityEntityTarget(definition);
     if (!target) return abilityNotFired();
 

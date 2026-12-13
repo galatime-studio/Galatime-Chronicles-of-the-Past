@@ -154,6 +154,8 @@ export interface AiGeneratedUnitSpec {
     line: CombatLine;
     slot: number;
     isPlayerControlled: boolean;
+    /** Marks the player's character, whom the opponents prefer not to focus. */
+    isProtagonist?: boolean;
     /**
      * Overlay fields. A generated unit always sets them; an authored scenario
      * omits them so the entity fights with its own stats, elements, skills,

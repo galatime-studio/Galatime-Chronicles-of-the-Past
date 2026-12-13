@@ -120,4 +120,4 @@ abilities:
 ai:
   style: caster
   targeting:
-    prefer: [weakest]
+    prefer: [priority]

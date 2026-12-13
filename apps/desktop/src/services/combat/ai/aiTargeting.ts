@@ -18,7 +18,12 @@
  * living allies have already committed is discounted, so a party spreads its
  * attention instead of turning every fight into a pile-on. It is a nudge, not a
  * rule — the least-crowded aim keeps its full value, a lethal blow is never
- * discounted, and a lone legal target is always worth attacking.
+ * discounted, and a lone legal target is always worth attacking. The tuning can
+ * switch it off: the player's party and hard opponents focus fire instead.
+ *
+ * Finally, an aim that singles out the protagonist is scaled by the difficulty's
+ * `protagonistBias`. It only applies while another aim exists, so the player's
+ * character is harder to choose than the rest of the party, never untouchable.
  */
 
 import {
@@ -37,7 +42,7 @@ import { effectiveStats } from '../effectResolver';
 import { candidateTargetUnits } from './aiCandidates';
 import { damageShareOfSide } from './aiDamage';
 import { actionIntent, isWrongSideTarget } from './aiIntent';
-import { impactFor } from './aiImpacts';
+import { expectedDamageFor, impactFor } from './aiImpacts';
 import { threatFrom } from './aiThreat';
 
 export { actionIntent } from './aiIntent';
@@ -125,7 +130,7 @@ function biasForTarget(
     let bias = 1;
 
     if (prefer.length > 0 && pool.length > 0) {
-        const scores = pool.map((entry) => rawPreference(context, action, entry));
+        const scores = pool.map((entry) => rawPreference(context, action, entry, pool));
         const best = Math.max(...scores);
         const worst = Math.min(...scores);
         const spread = best - worst;
@@ -135,14 +140,42 @@ function biasForTarget(
         // while a real gap lets the worst aim pay the full floor.
         if (spread > Number.EPSILON) {
             const separation = Math.min(1, spread / AI_PREFERENCE_DISCRIMINATION);
-            const rank = (best - rawPreference(context, action, target)) / spread;
+            const rank = (best - rawPreference(context, action, target, pool)) / spread;
             bias = 1 - rank * separation * (1 - AI_TARGET_BIAS_FLOOR);
         }
     }
 
     if (isWrongSideTarget(context.actor, actionIntent(action), target)) bias *= WRONG_SIDE_BIAS;
     bias *= crowdBias(context, action, target, pool);
+    bias *= protagonistBias(context, action, target, pool);
     return bias;
+}
+
+/**
+ * The discount for singling out the protagonist.
+ *
+ * The player's character dies on the enemies' turn, before the player can answer
+ * every round, so a fight should not open by focusing them down. The multiplier
+ * comes from the difficulty: easy and normal — which already read the board
+ * worse — barely consider them, while hard treats them much closer to any other
+ * target. Only real aim choices take part (`any_one` and lane actions); a global
+ * AoE is not a decision to hit the protagonist, and a lone protagonist remains a
+ * legal aim like any other, so the unit never stalls on a self-action instead.
+ */
+function protagonistBias(
+    context: AiDecisionContext,
+    action: CombatAction,
+    target: CombatUnit,
+    pool: readonly CombatUnit[],
+): number {
+    if (target.isProtagonist !== true) return 1;
+    if (actionIntent(action) !== 'offensive') return 1;
+    if (context.actor.side === target.side) return 1;
+    if (action.targeting !== 'any_one' && action.targeting !== 'enemies_lane') return 1;
+    if (!pool.some((entry) => (
+        entry.isProtagonist !== true && !isAvoided(context, action, entry)
+    ))) return 1;
+    return context.tuning.protagonistBias;
 }
 
 /**
@@ -153,6 +186,9 @@ function biasForTarget(
  * last should not be taxed for the party's opening. A lethal blow keeps its full
  * value so focus fire can still finish a kill, and only offensive single-target
  * actions take part — an AoE that catches the crowd is not a pile-on.
+ *
+ * The tuning owns the switch: the party and hard opponents disable it and focus
+ * fire, while the lower difficulties keep it and spread their damage.
  */
 function crowdBias(
     context: AiDecisionContext,
@@ -160,6 +196,7 @@ function crowdBias(
     target: CombatUnit,
     pool: readonly CombatUnit[],
 ): number {
+    if (!context.tuning.crowdBias) return 1;
     if (action.targeting !== 'any_one' || actionIntent(action) !== 'offensive') return 1;
     if (pool.length <= 1) return 1;
 
@@ -211,10 +248,11 @@ function rawPreference(
     context: AiDecisionContext,
     action: CombatAction,
     target: CombatUnit,
+    pool: readonly CombatUnit[],
 ): number {
     let best = 0;
     for (const preference of context.profile.targeting.prefer) {
-        best = Math.max(best, preferenceScore(context, action, target, preference));
+        best = Math.max(best, preferenceScore(context, action, target, preference, pool));
     }
     return clamp(best, 0, 1);
 }
@@ -239,8 +277,40 @@ function preferenceScore(
     action: CombatAction,
     target: CombatUnit,
     preference: AiTargetPreference,
+    pool: readonly CombatUnit[],
 ): number {
     switch (preference) {
+        case 'priority': {
+            // A mend is about the ally who needs it, not the enemy's threat.
+            if (actionIntent(action) !== 'offensive') {
+                return preferenceScore(context, action, target, 'weakest', pool);
+            }
+
+            const expected = action.dealsDamage
+                ? expectedDamageFor(context, action, target)
+                : 0;
+
+            // A blow that finishes the target outranks any longer-term read:
+            // the AI should still secure a kill instead of starting a new race.
+            if (expected > 0 && expected >= target.currentHp) return 1;
+
+            const threat = threatFrom(context, target, context.actor);
+            const maxHp = Math.max(1, effectiveStats(target).maxHp);
+            const danger = clamp(threat / (threat + maxHp), 0, 1);
+            if (!action.dealsDamage) return danger;
+            if (expected <= 0) return danger * 0.35;
+
+            // Reachability is the share of the best aim's expected damage this
+            // target would actually take. It prices the rear-line accuracy
+            // penalty and damage reduction without turning the preference into
+            // a second damage calculation.
+            const bestExpected = Math.max(
+                ...pool.map((entry) => expectedDamageFor(context, action, entry)),
+                Number.EPSILON,
+            );
+            const reach = clamp(expected / bestExpected, 0, 1);
+            return clamp(danger * (0.35 + 0.65 * reach), 0, 1);
+        }
         case 'weakest': {
             const maxHp = effectiveStats(target).maxHp;
             return maxHp > 0 ? 1 - clamp(target.currentHp / maxHp, 0, 1) : 0;

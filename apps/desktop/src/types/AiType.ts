@@ -49,7 +49,7 @@ export type AiConsiderationId =
     | 'item';
 
 /** How a profile likes its targets. A bias, never a legality rule. */
-export type AiTargetPreference = 'weakest' | 'squishiest' | 'healers' | 'threat' | 'damage';
+export type AiTargetPreference = 'priority' | 'weakest' | 'squishiest' | 'healers' | 'threat' | 'damage';
 
 /** What a profile refuses to waste a turn on (auto-detected from the target's kit). */
 export type AiTargetAvoidance = 'immune' | 'reflect';
@@ -157,6 +157,21 @@ export interface AiTuning {
     thresholds: Partial<AiThresholds>;
     /** Probability of taking a random legal candidate instead of the scored pick. */
     targetNoise: number;
+    /**
+     * Whether the actor avoids piling onto a target its allies already hit.
+     * The party turns this off to focus fire; the lower difficulties keep it
+     * on, which deliberately spreads their damage.
+     */
+    crowdBias: boolean;
+    /**
+     * Score multiplier when the chosen aim is the protagonist.
+     *
+     * Below `1` the opponents need a better reason to single out the player's
+     * character; it is a preference, never an immunity. The lower difficulties
+     * discount them hard, while hard pays closer to a normal target. The party
+     * keeps `1`: it never aims at its own protagonist in the first place.
+     */
+    protagonistBias: number;
 }
 
 /** One legal *(action × target)* the decider may choose. */

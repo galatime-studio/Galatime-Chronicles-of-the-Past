@@ -51,4 +51,6 @@ export interface CombatBossPhaseState {
     /** Index of the threshold the boss is currently working through. */
     phaseIndex: number;
     state: BossPhaseRuntimeState;
+    /** Encounter scale applied to this fight's wave minions (`1` = authored stats). */
+    summonScale?: number;
 }
