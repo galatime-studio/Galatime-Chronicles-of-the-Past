@@ -63,27 +63,31 @@ items:
 
 packs:
   - id: recruit
-    name: Wanderer's pack
-    description: A sealed pack. A named ally or a creature steps out; the odds are written on the seal.
+    name: Starter pack
+    description: A traveller's first pack. Creatures of the opening road crowd the seal; a starting hero answers only the rarest call.
     importance: uncommon
-    price: 9
+    price: 7
     weight: 6
     contents:
       - kind: entity
         entity_type: mob
         id: slime
-        weight: 8
+        weight: 10
       - kind: entity
         entity_type: mob
         id: small_slime
-        weight: 8
-      - kind: entity
-        entity_type: mob
-        id: cave_crab
-        weight: 12
+        weight: 10
       - kind: entity
         entity_type: mob
         id: hopper
+        weight: 9
+      - kind: entity
+        entity_type: mob
+        id: flowerling
+        weight: 9
+      - kind: entity
+        entity_type: mob
+        id: shade
         weight: 8
       - kind: entity
         entity_type: mob
@@ -91,232 +95,200 @@ packs:
         weight: 8
       - kind: entity
         entity_type: mob
-        id: flowerling
+        id: crystal_mage
+        weight: 6
+      - kind: entity
+        entity_type: character
+        id: barasturon
+        weight: 0.5
+      - kind: entity
+        entity_type: character
+        id: nicima
+        weight: 0.5
+      - kind: entity
+        entity_type: character
+        id: duha
+        weight: 0.5
+
+  - id: cavern
+    name: Cavern pack
+    description: A pack drawn from damp tunnels and old temple halls. Stone-backed creatures and things that wait in the dark answer its call.
+    importance: uncommon
+    price: 11
+    weight: 5
+    contents:
+      - kind: entity
+        entity_type: mob
+        id: rock_ant
+        weight: 10
+      - kind: entity
+        entity_type: mob
+        id: cave_crab
+        weight: 9
+      - kind: entity
+        entity_type: mob
+        id: crystal_mage
         weight: 8
       - kind: entity
         entity_type: mob
-        id: snowver
+        id: totem
         weight: 7
       - kind: entity
         entity_type: mob
         id: shade
-        weight: 6
+        weight: 7
       - kind: entity
         entity_type: mob
-        id: totem
-        weight: 6
-      - kind: entity
-        entity_type: mob
-        id: crystal_mage
-        weight: 6
-      - kind: entity
-        entity_type: mob
-        id: imp
-        weight: 4
-      - kind: entity
-        entity_type: mob
-        id: big_slime
-        weight: 4
-      - kind: entity
-        entity_type: mob
-        id: voltantu
-        weight: 4
-      - kind: entity
-        entity_type: character
-        id: neven
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: nicima
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: duha
-        weight: 4
+        id: shadow
+        weight: 3
 
-  - id: adventurer
-    name: Adventurer's pack
-    description: A wax-sealed pack marked with a bolder sign. Seasoned allies and wild creatures answer the call.
+  - id: wilds
+    name: Wilds pack
+    description: A pack smelling of meadow grass and mountain snow. Beasts of field and frost prowl inside.
     importance: rare
-    price: 18
+    price: 16
     weight: 4
     contents:
       - kind: entity
         entity_type: mob
-        id: harpy
+        id: hopper
+        weight: 10
+      - kind: entity
+        entity_type: mob
+        id: flowerling
+        weight: 10
+      - kind: entity
+        entity_type: mob
+        id: snowver
         weight: 8
       - kind: entity
         entity_type: mob
-        id: shadow
-        weight: 8
-      - kind: entity
-        entity_type: mob
-        id: fire_cloak
-        weight: 7
-      - kind: entity
-        entity_type: mob
-        id: snow_wyvern
+        id: regular_tree
         weight: 6
       - kind: entity
         entity_type: mob
         id: elder_snowver
-        weight: 5
-      - kind: entity
-        entity_type: mob
-        id: good_soul
         weight: 4
-      - kind: entity
-        entity_type: mob
-        id: bad_soul
-        weight: 4
-      - kind: entity
-        entity_type: mob
-        id: imp
-        weight: 6
-      - kind: entity
-        entity_type: mob
-        id: voltantu
-        weight: 6
-      - kind: entity
-        entity_type: mob
-        id: big_slime
-        weight: 5
-      - kind: entity
-        entity_type: mob
-        id: regular_tree
-        weight: 4
-      - kind: entity
-        entity_type: character
-        id: ttelion
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: kelly
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: noelia
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: annah
-        weight: 3
-      - kind: entity
-        entity_type: character
-        id: barasturon
-        weight: 3
-      - kind: entity
-        entity_type: character
-        id: pacci
-        weight: 3
-
-  - id: champion
-    name: Champion's pack
-    description: A heavy pack bound in iron thread. Heroes and great beasts wait inside.
-    importance: epic
-    price: 40
-    weight: 2
-    contents:
-      - kind: entity
-        entity_type: character
-        id: alice
-        weight: 6
-      - kind: entity
-        entity_type: character
-        id: tritania
-        weight: 4
-      - kind: entity
-        entity_type: character
-        id: annah
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: pacci
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: barasturon
-        weight: 4
-      - kind: entity
-        entity_type: character
-        id: noelia
-        weight: 4
-      - kind: entity
-        entity_type: character
-        id: kelly
-        weight: 4
-      - kind: entity
-        entity_type: character
-        id: ttelion
-        weight: 4
-      - kind: entity
-        entity_type: mob
-        id: harpy
-        weight: 6
-      - kind: entity
-        entity_type: mob
-        id: pure_soul
-        weight: 5
-      - kind: entity
-        entity_type: mob
-        id: corrupted_soul
-        weight: 5
       - kind: entity
         entity_type: mob
         id: snow_wyvern
-        weight: 5
+        weight: 3
       - kind: entity
         entity_type: mob
-        id: shadow
-        weight: 5
+        id: harpy
+        weight: 4
+
+  - id: ember
+    name: Ember pack
+    description: A pack warm to the touch. Creatures of flame and scorching blood smoulder within.
+    importance: rare
+    price: 14
+    weight: 3
+    contents:
+      - kind: entity
+        entity_type: mob
+        id: imp
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: voltantu
+        weight: 8
       - kind: entity
         entity_type: mob
         id: fire_cloak
         weight: 4
 
-  - id: chronicle
-    name: Chronicle's pack
-    description: The sealed pack of legends. Rare and legendary allies are written within its pages.
-    importance: legendary
-    price: 80
-    weight: 1
+  - id: souls
+    name: Soul pack
+    description: A sealed pack that hums with borrowed light. Wandering souls of mercy and avarice drift inside.
+    importance: epic
+    price: 28
+    weight: 2
+    contents:
+      - kind: entity
+        entity_type: mob
+        id: greedy_soul
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: charitable_soul
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: bad_soul
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: good_soul
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: corrupted_soul
+        weight: 3
+      - kind: entity
+        entity_type: mob
+        id: pure_soul
+        weight: 3
+
+  - id: heroes
+    name: Heroes pack
+    description: A pack of names and destinies. Every hero of the chronicle is written inside, the legends rarest of all.
+    importance: epic
+    price: 35
+    weight: 2
     contents:
       - kind: entity
         entity_type: character
-        id: raphael
-        weight: 5
+        id: duha
+        weight: 10
       - kind: entity
         entity_type: character
-        id: salmon_alberto
-        weight: 3
+        id: neven
+        weight: 10
       - kind: entity
         entity_type: character
-        id: alice
-        weight: 7
+        id: nicima
+        weight: 10
       - kind: entity
         entity_type: character
-        id: tritania
+        id: kelly
+        weight: 6
+      - kind: entity
+        entity_type: character
+        id: noelia
+        weight: 6
+      - kind: entity
+        entity_type: character
+        id: ttelion
         weight: 6
       - kind: entity
         entity_type: character
         id: annah
-        weight: 5
-      - kind: entity
-        entity_type: character
-        id: pacci
-        weight: 5
+        weight: 3.5
       - kind: entity
         entity_type: character
         id: barasturon
-        weight: 4
+        weight: 3.5
       - kind: entity
-        entity_type: mob
-        id: pure_soul
-        weight: 6
+        entity_type: character
+        id: pacci
+        weight: 3.5
       - kind: entity
-        entity_type: mob
-        id: corrupted_soul
-        weight: 6
+        entity_type: character
+        id: alice
+        weight: 1.5
+      - kind: entity
+        entity_type: character
+        id: tritania
+        weight: 1.5
+      - kind: entity
+        entity_type: character
+        id: raphael
+        weight: 0.4
+      - kind: entity
+        entity_type: character
+        id: salmon_alberto
+        weight: 0.4
 
   - id: supply
     name: Supply cache
