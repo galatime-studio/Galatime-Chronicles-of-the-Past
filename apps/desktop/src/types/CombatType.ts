@@ -228,9 +228,8 @@ export interface CombatEffectInstance {
     damageImmunities?: DamageType[] | null;
     /**
      * Element effectiveness multipliers the status imposes on incoming
-     * actions and effects, keyed by element id (`Wet` reads `ignis: 0.25`,
-     * `aqua: 2` — ignis skills on the bearer quarter in strength, aqua and
-     * chaos skills double, be they attacks, buffs, debuffs or heals).
+     * actions and effects, keyed by element id (`Mist` reads `ignis: 0.5` —
+     * modifiers apply to attacks, buffs, debuffs and heals).
      *
      * Compounds multiplicatively when several modulation statuses overlap.
      */

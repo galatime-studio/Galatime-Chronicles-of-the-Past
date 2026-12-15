@@ -55,10 +55,10 @@ skills:
         apply_to: target
         turns: 5
         polarity: positive
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements: [ignis]
 
 weapon:

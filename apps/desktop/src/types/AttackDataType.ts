@@ -507,7 +507,8 @@ export interface AttackEffect {
     lower_accuracy?: number;
     /**
      * Element effectiveness multipliers the status imposes on incoming
-     * actions and effects (`Wet` halves ignis, doubles aqua/chaos).
+     * actions and effects (`Mist`/`Fog` halve ignis). Point shifts live in
+     * `element_score_shift` (`Wet`: aqua/chaos +1, ignis -1).
      */
     element_modulation?: Record<string, number>;
     /**
