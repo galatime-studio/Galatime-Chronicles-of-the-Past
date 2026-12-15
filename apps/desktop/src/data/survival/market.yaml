@@ -66,84 +66,374 @@ packs:
     name: Wanderer's pack
     description: A sealed pack. A named ally or a creature steps out; the odds are written on the seal.
     importance: uncommon
-    price: 4
+    price: 9
+    weight: 6
     contents:
       - kind: entity
         entity_type: mob
         id: slime
-        weight: 6
+        weight: 8
       - kind: entity
         entity_type: mob
         id: small_slime
-        weight: 3
+        weight: 8
       - kind: entity
         entity_type: mob
         id: cave_crab
-        weight: 15
+        weight: 12
       - kind: entity
         entity_type: mob
         id: hopper
-        weight: 6
+        weight: 8
       - kind: entity
         entity_type: mob
         id: rock_ant
-        weight: 6
+        weight: 8
       - kind: entity
         entity_type: mob
-        id: harpy
-        weight: 14
+        id: flowerling
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: snowver
+        weight: 7
       - kind: entity
         entity_type: mob
         id: shade
-        weight: 5
+        weight: 6
       - kind: entity
         entity_type: mob
-        id: shadow
-        weight: 10
+        id: totem
+        weight: 6
       - kind: entity
         entity_type: mob
         id: crystal_mage
-        weight: 9
+        weight: 6
+      - kind: entity
+        entity_type: mob
+        id: imp
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: big_slime
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: voltantu
+        weight: 4
+      - kind: entity
+        entity_type: character
+        id: neven
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: nicima
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: duha
+        weight: 4
+
+  - id: adventurer
+    name: Adventurer's pack
+    description: A wax-sealed pack marked with a bolder sign. Seasoned allies and wild creatures answer the call.
+    importance: rare
+    price: 18
+    weight: 4
+    contents:
+      - kind: entity
+        entity_type: mob
+        id: harpy
+        weight: 8
+      - kind: entity
+        entity_type: mob
+        id: shadow
+        weight: 8
       - kind: entity
         entity_type: mob
         id: fire_cloak
-        weight: 8
+        weight: 7
+      - kind: entity
+        entity_type: mob
+        id: snow_wyvern
+        weight: 6
+      - kind: entity
+        entity_type: mob
+        id: elder_snowver
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: good_soul
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: bad_soul
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: imp
+        weight: 6
       - kind: entity
         entity_type: mob
         id: voltantu
         weight: 6
+      - kind: entity
+        entity_type: mob
+        id: big_slime
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: regular_tree
+        weight: 4
+      - kind: entity
+        entity_type: character
+        id: ttelion
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: kelly
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: noelia
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: annah
+        weight: 3
+      - kind: entity
+        entity_type: character
+        id: barasturon
+        weight: 3
+      - kind: entity
+        entity_type: character
+        id: pacci
+        weight: 3
+
+  - id: champion
+    name: Champion's pack
+    description: A heavy pack bound in iron thread. Heroes and great beasts wait inside.
+    importance: epic
+    price: 40
+    weight: 2
+    contents:
+      - kind: entity
+        entity_type: character
+        id: alice
+        weight: 6
+      - kind: entity
+        entity_type: character
+        id: tritania
+        weight: 4
+      - kind: entity
+        entity_type: character
+        id: annah
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: pacci
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: barasturon
+        weight: 4
+      - kind: entity
+        entity_type: character
+        id: noelia
+        weight: 4
+      - kind: entity
+        entity_type: character
+        id: kelly
+        weight: 4
+      - kind: entity
+        entity_type: character
+        id: ttelion
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: harpy
+        weight: 6
+      - kind: entity
+        entity_type: mob
+        id: pure_soul
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: corrupted_soul
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: snow_wyvern
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: shadow
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: fire_cloak
+        weight: 4
+
+  - id: chronicle
+    name: Chronicle's pack
+    description: The sealed pack of legends. Rare and legendary allies are written within its pages.
+    importance: legendary
+    price: 80
+    weight: 1
+    contents:
+      - kind: entity
+        entity_type: character
+        id: raphael
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: salmon_alberto
+        weight: 3
       - kind: entity
         entity_type: character
         id: alice
         weight: 7
       - kind: entity
         entity_type: character
-        id: neven
+        id: tritania
+        weight: 6
+      - kind: entity
+        entity_type: character
+        id: annah
         weight: 5
+      - kind: entity
+        entity_type: character
+        id: pacci
+        weight: 5
+      - kind: entity
+        entity_type: character
+        id: barasturon
+        weight: 4
+      - kind: entity
+        entity_type: mob
+        id: pure_soul
+        weight: 6
+      - kind: entity
+        entity_type: mob
+        id: corrupted_soul
+        weight: 6
 
   - id: supply
     name: Supply cache
     description: A sealed crate of field supplies, packed around two doses of the same remedy.
-    importance: rare
-    price: 6
+    importance: uncommon
+    price: 7
+    weight: 6
     contents:
       - kind: item
         id: hp_potion
         quantity: 2
-        weight: 6
+        weight: 7
       - kind: item
         id: mn_potion
         quantity: 2
-        weight: 5
+        weight: 6
       - kind: item
         id: sn_potion
         quantity: 2
-        weight: 4
+        weight: 5
+      - kind: item
+        id: hp_potion_plus
+        quantity: 1
+        weight: 3
       - kind: item
         id: team_hp_potion
         quantity: 1
-        weight: 3
+        weight: 2
+      - kind: item
+        id: team_mn_potion
+        quantity: 1
+        weight: 2
       - kind: item
         id: elixir
         quantity: 1
         weight: 2
+
+  - id: supply_grand
+    name: Grand supply crate
+    description: A reinforced crate of stronger field remedies, sealed for the longer road.
+    importance: rare
+    price: 15
+    weight: 4
+    contents:
+      - kind: item
+        id: hp_potion_plus
+        quantity: 2
+        weight: 6
+      - kind: item
+        id: mn_potion_plus
+        quantity: 2
+        weight: 5
+      - kind: item
+        id: sn_potion_plus
+        quantity: 2
+        weight: 4
+      - kind: item
+        id: mega_hp_potion
+        quantity: 1
+        weight: 4
+      - kind: item
+        id: mega_mn_potion
+        quantity: 1
+        weight: 3
+      - kind: item
+        id: mega_sn_potion
+        quantity: 1
+        weight: 3
+      - kind: item
+        id: team_hp_potion
+        quantity: 2
+        weight: 3
+      - kind: item
+        id: elixir
+        quantity: 2
+        weight: 3
+      - kind: item
+        id: phoenix_feather
+        quantity: 1
+        weight: 2
+      - kind: item
+        id: team_elixir
+        quantity: 1
+        weight: 1
+
+  - id: supply_royal
+    name: Sovereign's cache
+    description: 'A gilded cache of the finest supplies: full restoratives, team tonics and phoenix feathers.'
+    importance: epic
+    price: 30
+    weight: 2
+    contents:
+      - kind: item
+        id: mega_elixir
+        quantity: 1
+        weight: 3
+      - kind: item
+        id: team_elixir
+        quantity: 2
+        weight: 4
+      - kind: item
+        id: phoenix_feather
+        quantity: 2
+        weight: 3
+      - kind: item
+        id: mega_hp_potion
+        quantity: 2
+        weight: 4
+      - kind: item
+        id: mega_mn_potion
+        quantity: 2
+        weight: 3
+      - kind: item
+        id: mega_sn_potion
+        quantity: 2
+        weight: 3
+      - kind: item
+        id: elixir
+        quantity: 3
+        weight: 4

@@ -338,9 +338,10 @@ function contentAvailable(
  * The offers a round's shelf holds.
  *
  * The market catalogue is the only source of stock. Packs and supplies are
- * filtered by the ladder's `minRound`, drawn uniformly without replacement, and
- * the combined result is shuffled, so no rarity and no shelf position is
- * guaranteed. The draw is seeded by the round and, when the save has one, by its
+ * filtered by the ladder's `minRound`. Packs are drawn weighted without
+ * replacement by their authored `weight`, so rarer packs appear less often,
+ * while supplies are drawn uniformly; the combined result is shuffled, so no
+ * rarity and no shelf position is guaranteed. The draw is seeded by the round and, when the save has one, by its
  * save seed: the shelf is stable while the player shops, differs between saves,
  * and rolls over only when the run advances.
  */
@@ -369,7 +370,7 @@ export function survivalShopStock(
         market.shelfSize,
         eligiblePacks.length,
     );
-    const packs = drawUniform(eligiblePacks, packCount, random);
+    const packs = drawWeighted(eligiblePacks, packCount, (pack) => pack.weight ?? 1, random);
 
     const eligibleItems = market.items
         .flatMap((entry) => {

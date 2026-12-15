@@ -111,6 +111,11 @@ export interface SurvivalMarketPack {
     description: string;
     importance: ItemRarity;
     price: number;
+    /**
+     * Relative chance the pack is drawn onto a shelf; omitted reads as 1.
+     * Higher rarities use smaller weights so they appear less often.
+     */
+    weight?: number;
     contents: SurvivalPackContent[];
 }
 

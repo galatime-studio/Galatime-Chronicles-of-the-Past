@@ -149,6 +149,9 @@ function normalizePacks(raw: unknown[] | undefined): SurvivalMarketPack[] {
         const price = readNumber(record.price, Number.NaN);
         if (!Number.isFinite(price) || price < 0) continue;
 
+        const weight = readNumber(record.weight, 1);
+        if (!Number.isFinite(weight) || weight <= 0) continue;
+
         const contents = Array.isArray(record.contents)
             ? record.contents.flatMap((content) => {
                 const normalized = normalizeContent(content);
@@ -164,6 +167,7 @@ function normalizePacks(raw: unknown[] | undefined): SurvivalMarketPack[] {
             description: readString(record.description),
             importance: record.importance,
             price: Math.round(price),
+            weight,
             contents,
         });
     }
