@@ -46,13 +46,12 @@ const BOSS_ARMS: readonly RunArm[] = [
     { mode: 'target', bossEntry: 'fresh', bossProfileId: 'clone' },
 ];
 
-/** Cycle vs whole-level spending, against the target curve's clone boss. */
+/** Targeted vs authored with different gain multipliers, against the clone boss. */
 const GAIN_ARMS: readonly RunArm[] = [
     { mode: 'target', bossEntry: 'gauntlet', bossProfileId: 'clone' },
     { mode: 'authored', bossEntry: 'gauntlet', bossProfileId: 'clone', gainMultiplier: 1 },
-    { mode: 'authored', bossEntry: 'gauntlet', bossProfileId: 'clone', spendPlan: 'level', gainMultiplier: 0.75 },
-    { mode: 'authored', bossEntry: 'gauntlet', bossProfileId: 'clone', spendPlan: 'level', gainMultiplier: 1 },
-    { mode: 'authored', bossEntry: 'gauntlet', bossProfileId: 'clone', spendPlan: 'level', gainMultiplier: 1.25 },
+    { mode: 'authored', bossEntry: 'gauntlet', bossProfileId: 'clone', gainMultiplier: 0.75 },
+    { mode: 'authored', bossEntry: 'gauntlet', bossProfileId: 'clone', gainMultiplier: 1.25 },
 ];
 
 const customArms = armMode === 'boss' ? BOSS_ARMS : armMode === 'gains' ? GAIN_ARMS : null;

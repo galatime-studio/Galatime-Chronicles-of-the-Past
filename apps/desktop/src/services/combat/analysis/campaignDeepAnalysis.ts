@@ -4,7 +4,7 @@
  *
  * The engine is `campaignRunSim`: this module only drives it, aggregates the
  * per-unit traces and writes them out. The campaign arm is the run a player
- * actually gets (`authored` stats + XP levels, gauntlet into the boss), and the
+ * actually gets (`authored` stats + XP stat upgrades, gauntlet into the boss), and the
  * isolated arm is the boss profile at the chapter-end party scale
  * ({@link RUN_CHAPTER_END_SCALE}) with Raphael at his story scale, full HP and
  * the boss kit.
@@ -40,11 +40,10 @@ import {
 /** Seeds per difficulty used by the opt-in runner unless overridden. */
 export const DEFAULT_DEEP_SEEDS = 200;
 
-/** The real chapter run: authored stats plus the levels the XP actually buys. */
+/** The real chapter run: authored stats plus the stat upgrades the XP actually buys. */
 export const DEEP_RUN_ARM: RunArm = {
     mode: 'authored',
     bossEntry: 'gauntlet',
-    spendPlan: 'level',
 };
 
 /** The boss in isolation: authored Kelly + two escorts, all at 85% bulk. */
@@ -821,7 +820,7 @@ function deepReadme(
 
 - Seeds per difficulty: ${seeds}
 - Difficulties: ${difficulties.join(', ')}
-- Campaign arm: authored stats + XP levels (gauntlet into Kelly); before Kelly, Duha leaves and Raphael joins at ${Math.round(raphaelBossScale * 100)}%${withoutNicima ? ', and Nicima sits out the Kelly fight' : ''}. The party always plays on \`AI_BEST_TUNING\`.
+- Campaign arm: authored stats + XP stat upgrades (gauntlet into Kelly); before Kelly, Duha leaves and Raphael joins at ${Math.round(raphaelBossScale * 100)}%${withoutNicima ? ', and Nicima sits out the Kelly fight' : ''}. The party always plays on \`AI_BEST_TUNING\`.
 - Isolated Kelly: \`base\` profile (Kelly at 100%, waves at ${Math.round(bossMinionScale * 100)}%, no escorts) with the party at ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% and Raphael at ${Math.round(raphaelBossScale * 100)}%, full HP, boss kit.
 - Only the opponents read the difficulty; the party never downgrades.
 
@@ -853,7 +852,7 @@ export function formatCampaignDeepReport(report: CampaignDeepReport): string[] {
     lines.push(` CAMPAIGN DEEP ANALYSIS — heroes and Kelly, ${report.seeds} real runs per difficulty`);
     lines.push('=======================================================================');
     lines.push(`  seeds per difficulty: ${report.seeds}`
-        + ` | campaign: authored + XP levels / gauntlet${report.withoutNicima ? ' / no Nicima at Kelly' : ''}`
+        + ` | campaign: authored + XP stat upgrades / gauntlet${report.withoutNicima ? ' / no Nicima at Kelly' : ''}`
         + ` | isolated Kelly at ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% party stats + Raphael ${Math.round(report.raphaelBossScale * 100)}%`
         + ` | waves ${Math.round(report.bossMinionScale * 100)}%`);
     lines.push('');

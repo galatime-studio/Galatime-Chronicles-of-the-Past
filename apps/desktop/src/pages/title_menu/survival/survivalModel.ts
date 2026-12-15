@@ -24,12 +24,16 @@ import {
     SURVIVAL_ENEMY_INCOME,
     SURVIVAL_ENEMY_STAT_MULTIPLIER,
     SURVIVAL_MINI_BOSS_STAT_SCALE,
+    SURVIVAL_RECRUIT_UPGRADE_RATE,
     type SurvivalDifficultyTuning,
     SURVIVAL_ROUND_INCOME,
     SURVIVAL_TEAM_LINE_SIZE,
     createDefaultSurvivalRun,
     isItemRarity,
+    survivalRecruitUpgradeCost,
 } from '../../../constants/SurvivalConstants';
+import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
+import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
 import { loadSurvivalWaves } from '../../../services/survival/waveService';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
@@ -47,6 +51,7 @@ import type {
     SurvivalMarketPack,
     SurvivalMiniBossEntry,
     SurvivalPackContent,
+    SurvivalRosterEntry,
     SurvivalRun,
     SurvivalWavesConfig,
 } from '../../../types/SurvivalType';
@@ -69,7 +74,7 @@ export interface SurvivalWaveOptions {
     name: string;
     /** Bought stat increases applied to Arthur on top of his authored stats. */
     characterStats?: Partial<CombatStats>;
-    /** Level-scaled overlays for recruitable allies, keyed by `type:id`. */
+    /** Coin-upgrade overlays for recruitable allies, keyed by roster uid. */
     recruitStats?: Readonly<Record<string, Partial<CombatStats>>>;
     /** Characters that may headline a boss round. */
     characters?: readonly CharacterData[];
@@ -77,8 +82,8 @@ export interface SurvivalWaveOptions {
     allyControl?: AllyControl;
     /** Difficulty shaping stats and enemy count; defaults to normal. */
     difficulty?: Difficulty;
-    /** Team level used by boss minion conditions; defaults to 0. */
-    teamLevel?: number;
+    /** Total bought stat upgrades, used by boss minion conditions; defaults to 0. */
+    teamProgress?: number;
     /** Optional parsed wave catalogue override (tests); defaults to `waves.yaml`. */
     waves?: SurvivalWavesConfig;
     /** Injectable randomness, so tests can pin a composition. */
@@ -669,6 +674,58 @@ export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number)
     };
 }
 
+/** The next coin price of this recruit's upgrade. */
+export function survivalRecruitNextUpgradeCost(entry: SurvivalRosterEntry): number {
+    return survivalRecruitUpgradeCost(entry.upgrades ?? 0);
+}
+
+/** The percentage bonus one recruit's upgrades add to every base stat. */
+export function survivalRecruitBonusPercent(upgrades: number): number {
+    const count = typeof upgrades === 'number' && Number.isFinite(upgrades)
+        ? Math.max(0, Math.round(upgrades))
+        : 0;
+    return Math.round(count * SURVIVAL_RECRUIT_UPGRADE_RATE * 1000) / 10;
+}
+
+/**
+ * The full combat-stat overlay for a recruit with coin-bought upgrades.
+ *
+ * Each upgrade adds `SURVIVAL_RECRUIT_UPGRADE_RATE` (5%) to every base stat,
+ * additive on the authored/rolled base. With zero upgrades there is no overlay.
+ */
+export function survivalRecruitStatOverlay(
+    base: BaseStats,
+    upgrades: number,
+): Partial<CombatStats> {
+    const count = typeof upgrades === 'number' && Number.isFinite(upgrades)
+        ? Math.max(0, Math.round(upgrades))
+        : 0;
+    return progressionStatOverlay(base, {}, 1 + count * SURVIVAL_RECRUIT_UPGRADE_RATE);
+}
+
+/**
+ * Buys one coin upgrade for a recruit: every base stat rises by 5%, and the
+ * next upgrade costs one more coin. Arthur, unknown uids and unaffordable
+ * purchases return the run untouched.
+ */
+export function upgradeSurvivalRecruit(run: SurvivalRun, uid: string): SurvivalRun {
+    const entry = run.roster.find((candidate) => candidate.uid === uid);
+    if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
+    const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
+    const cost = survivalRecruitUpgradeCost(upgrades);
+    if (!Number.isFinite(run.coins) || run.coins < cost) return run;
+
+    return {
+        ...run,
+        coins: run.coins - cost,
+        roster: run.roster.map((candidate) => (
+            candidate.uid === uid
+                ? { ...candidate, upgrades: upgrades + 1 }
+                : candidate
+        )),
+    };
+}
+
 /**
  * Places or moves a recruit, or removes it with `null`.
  *
@@ -706,7 +763,7 @@ export function setSurvivalTeamSlot(
 /**
  * The allies a wave starts with.
  *
- * Every recruit on the formation is built, with its level overlay when
+ * Every recruit on the formation is built, with its progression overlay when
  * supplied, but who the player commands follows the save's ally-control
  * preference: the protagonist plus every recruit under `alliesPlayer`, only
  * Arthur under `player`, and Arthur alone â€” no recruits on the field â€” under
@@ -728,9 +785,7 @@ export function survivalAllies(
         if (!entry) continue;
 
         const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
-        const recruitStatsFor = arthur
-            ? undefined
-            : recruitStats?.[`${entry.entityType}:${entry.entityId}`];
+        const recruitStatsFor = arthur ? undefined : recruitStats?.[entry.uid];
         allies.push({
             entityId: entry.entityId,
             entityType: entry.entityType,
@@ -782,6 +837,70 @@ function holdLaneCount(round: number, tuning: SurvivalDifficultyTuning): number 
     return round < 4
         ? 0
         : Math.max(1, Math.round((1 + Math.floor((round - 4) / 8)) * tuning.enemyCountMultiplier));
+}
+
+/** Chance a field enemy starts in the front line; the rear line takes the rest. */
+const SURVIVAL_FIELD_FRONT_BIAS = 0.65;
+
+/** Base mobs packed into one off-field hold lane when the first wave appears. */
+const SURVIVAL_HOLD_GROUP_BASE = 2;
+
+/** Rounds between each extra mob a hold lane carries. */
+const SURVIVAL_HOLD_GROUP_INTERVAL = 8;
+
+/** How many mobs one off-field hold lane carries this round. */
+function holdLaneGroupSize(round: number, tuning: SurvivalDifficultyTuning): number {
+    const base = SURVIVAL_HOLD_GROUP_BASE + Math.floor(Math.max(0, round - 4) / SURVIVAL_HOLD_GROUP_INTERVAL);
+    return Math.min(
+        MAX_UNITS_PER_LINE,
+        Math.max(1, Math.round(base * tuning.enemyCountMultiplier)),
+    );
+}
+
+/**
+ * Splits the field roster between the front and rear lines.
+ *
+ * Front carries more weight while the rear stays varied per enemy, so a wave no
+ * longer fills both lines evenly one-by-one. Each line caps at
+ * `MAX_UNITS_PER_LINE`, and at least one field enemy always holds the front.
+ */
+function assignFieldLines(
+    fieldSlots: number,
+    bossInFront: boolean,
+    random: () => number,
+): Array<'front' | 'rear'> {
+    const lines: Array<'front' | 'rear'> = [];
+    let frontCount = 0;
+    let rearCount = 0;
+
+    for (let index = 0; index < fieldSlots; index += 1) {
+        if (index === 0 && bossInFront) {
+            lines.push('front');
+            frontCount += 1;
+            continue;
+        }
+
+        const frontRoom = frontCount < MAX_UNITS_PER_LINE;
+        const rearRoom = rearCount < MAX_UNITS_PER_LINE;
+        const line: 'front' | 'rear' = !frontRoom
+            ? 'rear'
+            : !rearRoom
+                ? 'front'
+                : random() < SURVIVAL_FIELD_FRONT_BIAS
+                    ? 'front'
+                    : 'rear';
+
+        if (line === 'front') frontCount += 1;
+        else rearCount += 1;
+        lines.push(line);
+    }
+
+    if (frontCount === 0 && lines.length > 0) {
+        const firstRear = lines.indexOf('rear');
+        if (firstRear >= 0) lines[firstRear] = 'front';
+    }
+
+    return lines;
 }
 
 /** The stat block an entity fights with at this round's scale. */
@@ -901,13 +1020,13 @@ function bossWhenMatches(
     when: SurvivalBossWhen,
     difficulty: Difficulty,
     teamSize: number,
-    teamLevel: number,
+    teamProgress: number,
 ): boolean {
     if (!allowsDifficulty(when.difficulties, difficulty)) return false;
     if (when.minTeamSize !== undefined && teamSize < when.minTeamSize) return false;
     if (when.maxTeamSize !== undefined && teamSize > when.maxTeamSize) return false;
-    if (when.minLevel !== undefined && teamLevel < when.minLevel) return false;
-    if (when.maxLevel !== undefined && teamLevel > when.maxLevel) return false;
+    if (when.minLevel !== undefined && teamProgress < when.minLevel) return false;
+    if (when.maxLevel !== undefined && teamProgress > when.maxLevel) return false;
     return true;
 }
 
@@ -915,11 +1034,11 @@ function resolveBossPhases(
     entries: readonly SurvivalBossPhaseEntry[],
     difficulty: Difficulty,
     teamSize: number,
-    teamLevel: number,
+    teamProgress: number,
 ): BossMechanicPhase[] {
     return entries.map((phase) => {
         const override = phase.overrides.find((candidate) => (
-            bossWhenMatches(candidate.when, difficulty, teamSize, teamLevel)
+            bossWhenMatches(candidate.when, difficulty, teamSize, teamProgress)
         ));
         const source = override ? override.minions : phase.minions;
         return {
@@ -955,7 +1074,10 @@ function memberOf(
  * mini-boss rounds draw an explicit elite from the roster; boss rounds draw an
  * explicit boss (default Kelly) with `boss: true`, so her authored boss mechanic
  * runs, and the YAML may override her phase minions by difficulty, team size
- * and team level. No threat score is computed anywhere in the wave path.
+ * and bought stat upgrades. Field enemies draw a front-weighted mixed line each
+ * (at least one front, 10 per line), and off-field hold lanes carry squads of
+ * several mobs instead of one per lane. No threat score is computed anywhere in
+ * the wave path.
  */
 export function createSurvivalEncounter({
     round,
@@ -967,7 +1089,7 @@ export function createSurvivalEncounter({
     characters,
     allyControl,
     difficulty = 'normal',
-    teamLevel = 0,
+    teamProgress = 0,
     waves = loadSurvivalWaves(),
     random = Math.random,
 }: SurvivalWaveOptions): CombatEncounter {
@@ -977,7 +1099,7 @@ export function createSurvivalEncounter({
     const scale = 1 + Math.max(0, safeRound - 1) * tuning.roundScaling;
     const allies = survivalAllies(run, characterStats, allyControl, recruitStats);
     const teamSize = run.team.length;
-    const level = Math.max(0, teamLevel);
+    const progress = Math.max(0, teamProgress);
 
     if (kind === 'boss') {
         const candidates: WeightedOption<{
@@ -996,7 +1118,7 @@ export function createSurvivalEncounter({
         if (picked) {
             const { entry, entity } = picked;
             const phases = entry.phases
-                ? resolveBossPhases(entry.phases, difficulty, teamSize, level)
+                ? resolveBossPhases(entry.phases, difficulty, teamSize, progress)
                 : undefined;
             return {
                 id: `survival_round_${safeRound}`,
@@ -1019,8 +1141,7 @@ export function createSurvivalEncounter({
     }
 
     const fieldCount = fieldEnemyCount(safeRound, tuning);
-    const frontCapacity = Math.min(10, Math.ceil(fieldCount / 2));
-    const rearCapacity = Math.min(10, Math.max(0, fieldCount - frontCapacity));
+    const fieldSlots = Math.min(fieldCount, MAX_UNITS_PER_LINE * 2);
     const lanes = holdLaneCount(safeRound, tuning);
     const pool = weightedWaveMobs(waves, mobs, safeRound, difficulty);
     const enemies: CombatEncounterMember[] = [];
@@ -1049,6 +1170,7 @@ export function createSurvivalEncounter({
         }
     }
 
+    const fieldLines = assignFieldLines(fieldSlots, miniBossMember !== null, random);
     for (let index = 0; index < fieldCount; index += 1) {
         let member: CombatEncounterMember | null = null;
         if (index === 0 && miniBossMember) {
@@ -1057,25 +1179,24 @@ export function createSurvivalEncounter({
             const mob = pickWeighted(pool, random);
             if (!mob) break;
 
-            const fieldSlot = index < frontCapacity
-                ? 'front'
-                : index < frontCapacity + rearCapacity
-                    ? 'rear'
-                    : undefined;
-            if (fieldSlot) {
+            if (index < fieldSlots) {
+                const fieldSlot = fieldLines[index] ?? 'front';
                 member = memberOf(mob, fieldSlot, scale, undefined, tuning.enemyStatMultiplier);
             } else {
-                const overflowLane = lanes + 1 + Math.floor((index - frontCapacity - rearCapacity) / 10);
+                const overflowLane = lanes + 1 + Math.floor((index - fieldSlots) / MAX_UNITS_PER_LINE);
                 member = memberOf(mob, 'rear', scale, overflowLane, tuning.enemyStatMultiplier);
             }
         }
         if (member) enemies.push(member);
     }
 
+    const groupSize = holdLaneGroupSize(safeRound, tuning);
     for (let lane = 1; lane <= lanes; lane += 1) {
-        const mob = pickWeighted(pool, random);
-        if (!mob) break;
-        enemies.push(memberOf(mob, 'rear', scale, lane, tuning.enemyStatMultiplier));
+        for (let groupIndex = 0; groupIndex < groupSize; groupIndex += 1) {
+            const mob = pickWeighted(pool, random);
+            if (!mob) break;
+            enemies.push(memberOf(mob, 'rear', scale, lane, tuning.enemyStatMultiplier));
+        }
     }
 
     if (enemies.length === 0 && mobs.length > 0) {

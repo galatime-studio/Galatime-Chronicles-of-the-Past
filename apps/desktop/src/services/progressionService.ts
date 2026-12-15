@@ -5,11 +5,15 @@
  * the fight, using the same reading Survival prices its waves with. Experience
  * fills a bar; when the bar fills it resets, the player earns one skill point,
  * and the bar's limit grows.
+ *
+ * Skill points buy permanent flat increases on one chosen stat. Each upgrade
+ * adds the stat's fixed gain; its cost rises with the accumulated bonus as a
+ * percentage of the stat's base value.
  */
 
 import {
-    PLAYER_LEVEL_STAT_GROWTH,
-    PLAYER_STAT_COST,
+    PLAYER_STAT_COSTS,
+    PLAYER_STAT_COST_THRESHOLDS,
     PLAYER_STAT_GAINS,
     PLAYER_STAT_ORDER,
     PLAYER_XP_THREAT_DIVISOR,
@@ -30,54 +34,99 @@ export interface ExperienceGain {
     skillPointsGained: number;
 }
 
-/** What one skill point bought. */
+/** What one stat purchase did. */
 export interface StatImprovement {
     /** The progression after the purchase. */
     progression: PlayerProgression;
-    /** Whether a skill point was actually spent. */
+    /** Whether the purchase was actually made. */
     improved: boolean;
     /** The stat raised. */
     stat: PlayerStatKey;
     /** How much the stat rose. */
     amount: number;
+    /** Skill points the purchase costs (or would have cost when refused). */
+    cost: number;
 }
 
-/** What one whole-level purchase did. */
-export interface LevelImprovement {
-    /** The progression after the purchase. */
-    progression: PlayerProgression;
-    /** Whether a skill point was actually spent. */
-    improved: boolean;
-    /** The level reached; unchanged when the purchase was refused. */
-    level: number;
-}
+const BASE_STAT_FIELDS: Record<PlayerStatKey, keyof BaseStats> = {
+    maxHp: 'hp',
+    maxMana: 'mana',
+    maxStamina: 'stamina',
+    physicalAttack: 'physical_attack',
+    magicalAttack: 'magical_attack',
+    physicalDefense: 'physical_defense',
+    magicalDefense: 'magical_defense',
+    speed: 'speed',
+};
 
-/** How much one skill point raises the given stat. */
+/** How much one upgrade raises the given stat. */
 export function statGain(stat: PlayerStatKey): number {
     return PLAYER_STAT_GAINS[stat];
 }
 
-/** Whether the player has a skill point to spend. */
-export function canImproveStat(progression: PlayerProgression): boolean {
-    return progression.skillPoints >= PLAYER_STAT_COST;
+/** The base value a stat's upgrade cost is measured against. */
+export function statBaseValue(baseStats: BaseStats, stat: PlayerStatKey): number {
+    const value = baseStats[BASE_STAT_FIELDS[stat]];
+    return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+/** The stat's accumulated flat bonus as a percentage of its base value. */
+export function statBonusPercent(
+    progression: PlayerProgression,
+    stat: PlayerStatKey,
+    baseStats: BaseStats,
+): number {
+    const bonus = progression.statBonuses[stat] ?? 0;
+    if (bonus <= 0) return 0;
+    const base = statBaseValue(baseStats, stat);
+    return base > 0 ? (bonus / base) * 100 : Number.POSITIVE_INFINITY;
+}
+
+/** Skill points the next upgrade of this stat costs. */
+export function statUpgradeCost(
+    progression: PlayerProgression,
+    stat: PlayerStatKey,
+    baseStats: BaseStats,
+): number {
+    const percent = statBonusPercent(progression, stat, baseStats);
+    let cost = PLAYER_STAT_COSTS[0] ?? 1;
+    for (let index = 0; index < PLAYER_STAT_COST_THRESHOLDS.length; index += 1) {
+        const threshold = PLAYER_STAT_COST_THRESHOLDS[index] ?? 0;
+        if (percent >= threshold) cost = PLAYER_STAT_COSTS[index + 1] ?? cost;
+    }
+    return cost;
+}
+
+/** Whether the player can afford the next upgrade of this stat. */
+export function canImproveStat(
+    progression: PlayerProgression,
+    stat: PlayerStatKey,
+    baseStats: BaseStats,
+): boolean {
+    return progression.skillPoints >= statUpgradeCost(progression, stat, baseStats);
 }
 
 /**
- * Spends one skill point on a permanent stat increase.
+ * Spends the stat's current price on a permanent flat stat increase.
  *
  * An unaffordable purchase returns the progression untouched, so callers can
  * persist only when `improved` is true.
  */
-export function improveStat(progression: PlayerProgression, stat: PlayerStatKey): StatImprovement {
+export function improveStat(
+    progression: PlayerProgression,
+    stat: PlayerStatKey,
+    baseStats: BaseStats,
+): StatImprovement {
     const amount = statGain(stat);
-    if (!canImproveStat(progression)) {
-        return { progression, improved: false, stat, amount };
+    const cost = statUpgradeCost(progression, stat, baseStats);
+    if (progression.skillPoints < cost) {
+        return { progression, improved: false, stat, amount, cost };
     }
 
     return {
         progression: {
             ...progression,
-            skillPoints: progression.skillPoints - PLAYER_STAT_COST,
+            skillPoints: progression.skillPoints - cost,
             statBonuses: {
                 ...progression.statBonuses,
                 [stat]: (progression.statBonuses[stat] ?? 0) + amount,
@@ -86,67 +135,47 @@ export function improveStat(progression: PlayerProgression, stat: PlayerStatKey)
         improved: true,
         stat,
         amount,
+        cost,
     };
 }
 
-/**
- * Spends one skill point on a whole level.
- *
- * A level is the progression unit the player chooses instead of a skill: it
- * raises every authored stat by the growth configured for the calling mode
- * (campaign uses `PLAYER_LEVEL_STAT_GROWTH`, Survival its own), so the curve
- * cannot drift into a health-only build. The refusal path mirrors `improveStat`.
- */
-export function improveLevel(progression: PlayerProgression): LevelImprovement {
-    if (!canImproveStat(progression)) {
-        return { progression, improved: false, level: progression.level };
+/** Total upgrades bought across every stat; used for Survival's boss minion conditions. */
+export function progressionUpgradeCount(progression: PlayerProgression): number {
+    let count = 0;
+    for (const stat of PLAYER_STAT_ORDER) {
+        const bonus = progression.statBonuses[stat] ?? 0;
+        const gain = PLAYER_STAT_GAINS[stat];
+        if (bonus > 0 && gain > 0) count += Math.max(0, Math.round(bonus / gain));
     }
-
-    const level = progression.level + 1;
-    return {
-        progression: {
-            ...progression,
-            skillPoints: progression.skillPoints - PLAYER_STAT_COST,
-            level,
-        },
-        improved: true,
-        level,
-    };
+    return count;
 }
 
 /**
- * The combat-stat overlay a character gets from its progression level.
+ * The combat-stat overlay a character gets from its flat progression bonuses.
  *
- * The overlay carries the full authored values scaled by the level, not just
+ * The overlay carries the full authored values scaled by `startScale`, not just
  * the delta, so the encounter can merge it over the entity's base stats.
  * `startScale` is the campaign's opening fraction of the authored block
  * (`0.50`); Survival uses the default `1`, because its protagonist already
- * starts at the authored stats. At `startScale = 0.50` level 20 reaches the
- * authored block exactly; the first of the four bosses is fought at level five
- * (62.5%). Legacy flat `statBonuses` from old saves are added on
- * top. `levelGrowth` defaults to the campaign's `PLAYER_LEVEL_STAT_GROWTH`;
- * Survival passes its own steeper growth. Accuracy, evasion and crit are
- * intentionally not scaled: they are combat modifiers, not the eight pool stats
- * a level trains.
+ * starts at the rolled stats. Bought flat `statBonuses` are added on top.
+ * Accuracy, evasion and crit are intentionally not scaled: they are combat
+ * modifiers, not the eight pool stats upgrades train.
  */
-export function levelStatOverlay(
+export function progressionStatOverlay(
     base: BaseStats,
-    level: number,
     bonuses: PlayerStatBonuses = {},
     startScale = 1,
-    levelGrowth = PLAYER_LEVEL_STAT_GROWTH,
 ): Partial<CombatStats> {
-    const growth = Number.isFinite(levelGrowth) ? Math.max(0, levelGrowth) : PLAYER_LEVEL_STAT_GROWTH;
-    const factor = Math.max(0, startScale + Math.max(0, level) * growth);
+    const scale = Number.isFinite(startScale) ? Math.max(0, startScale) : 1;
     const overlay: Partial<CombatStats> = {
-        maxHp: Math.max(1, Math.round(base.hp * factor)),
-        maxMana: Math.max(0, Math.round(base.mana * factor)),
-        maxStamina: Math.max(0, Math.round(base.stamina * factor)),
-        physicalAttack: Math.max(0, Math.round(base.physical_attack * factor)),
-        magicalAttack: Math.max(0, Math.round(base.magical_attack * factor)),
-        physicalDefense: Math.max(0, Math.round(base.physical_defense * factor)),
-        magicalDefense: Math.max(0, Math.round(base.magical_defense * factor)),
-        speed: Math.max(0, Math.round(base.speed * factor)),
+        maxHp: Math.max(1, Math.round(base.hp * scale)),
+        maxMana: Math.max(0, Math.round(base.mana * scale)),
+        maxStamina: Math.max(0, Math.round(base.stamina * scale)),
+        physicalAttack: Math.max(0, Math.round(base.physical_attack * scale)),
+        magicalAttack: Math.max(0, Math.round(base.magical_attack * scale)),
+        physicalDefense: Math.max(0, Math.round(base.physical_defense * scale)),
+        magicalDefense: Math.max(0, Math.round(base.magical_defense * scale)),
+        speed: Math.max(0, Math.round(base.speed * scale)),
     };
 
     for (const [key, amount] of Object.entries(bonuses)) {
@@ -159,13 +188,7 @@ export function levelStatOverlay(
     return overlay;
 }
 
-/**
- * The legacy flat stat increases as a combat-unit overlay.
- *
- * `PlayerStatKey` uses the same names as the matching `CombatStats` fields, so
- * the overlay is the bonuses themselves; only positive entries are carried.
- * New levels use {@link levelStatOverlay} instead.
- */
+/** The flat stat bonuses as a combat-unit overlay. */
 export function combatStatBonuses(bonuses: PlayerProgression['statBonuses']): Partial<CombatStats> {
     const overlay: Partial<CombatStats> = {};
 

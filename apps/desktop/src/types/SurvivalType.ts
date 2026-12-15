@@ -19,6 +19,11 @@ export interface SurvivalRosterEntry {
     uid: string;
     entityType: SurvivalEntityType;
     entityId: string;
+    /**
+     * Coin-bought stat upgrades for this recruit instance. Each upgrade adds
+     * `SURVIVAL_RECRUIT_UPGRADE_RATE` to every base stat; absent reads as zero.
+     */
+    upgrades?: number;
 }
 
 /** One place on the battle formation. */

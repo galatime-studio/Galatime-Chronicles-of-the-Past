@@ -39,6 +39,10 @@
 			"sellTitle": "Sell recruit",
 			"sellMessage": "Sell {{name}} for {{price}} coins? This cannot be undone.",
 			"sellConfirm": "Sell",
+			"upgrade": "Upgrade · {{cost}}",
+			"upgradeAria": "Spend {{cost}} coins to raise every stat of {{name}} by {{percent}}%",
+			"upgradeBonus": "All stats +{{percent}}%",
+			"needCoins": "You need more coins.",
 			"lines": {
 				"front": "Front",
 				"rear": "Rear"
@@ -59,12 +63,9 @@
 			"experience": "Experience",
 			"experienceProgress": "{{xp}} / {{next}} XP",
 			"skillPointsOwned": "{{total}} SKP",
-			"level": "Level {{level}}",
-			"levelUp": "Level up · {{cost}} SKP",
-			"levelUpAria": "Spend {{cost}} SKP to raise every stat by {{percent}}%",
-			"levelGain": "All stats +{{percent}}%",
-			"hint": "Each level costs {{cost}} SKP and raises every stat.",
+			"hint": "Each upgrade adds a fixed gain to one parameter. Its price rises from 1 to 4 SKP as the bonus grows.",
 			"noPoints": "No skill points to spend. Clear waves to earn more.",
+			"bonus": "{{bonus}} ({{percent}})",
 			"improve": "Improve · {{cost}} SKP",
 			"improveAria": "Spend {{cost}} SKP to improve {{stat}}",
 			"stats": {

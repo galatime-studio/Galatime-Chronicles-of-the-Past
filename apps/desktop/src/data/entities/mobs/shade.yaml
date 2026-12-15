@@ -115,7 +115,7 @@ abilities:
 
   - id: shadow_spite
     name: Shadow Spite
-    description: "When a blow finally lands, its shadow lashes back at the attacker for 30% of the damage."
+    description: "When a blow finally lands, its shadow lashes back at the attacker for 10% of the damage."
     trigger:
       event: after_damage
       scope: self
@@ -123,7 +123,7 @@ abilities:
       type: reflect_damage
       target: attacker
       parameters:
-        fraction: 0.3
+        fraction: 0.1
         accuracy: 100
     display:
       visible: true

@@ -8,7 +8,7 @@
  * `runHeadlessCombat`. It exists to answer two questions:
  *
  * - how far does the AI get before Arthur falls?
- * - which lever (companions, XP, coins, level growth, player damage by
+ * - which lever (companions, XP, coins, round scaling, player damage by
  *   difficulty) moves that distance the most?
  *
  * Every lever is an option on the simulation, not a change to the live rules.
@@ -30,19 +30,25 @@ import { buildCombatStats } from '@/services/combat/unitFactory';
 import { getAllCharactersData, getAllMobsData } from '@/services/entityService';
 import { getItemDefinition, loadItemCatalogue } from '@/services/inventory/itemService';
 import {
+    canImproveStat,
     defeatedEnemyExperience,
     gainExperience,
-    improveLevel,
-    levelStatOverlay,
+    improveStat,
+    progressionStatOverlay,
+    progressionUpgradeCount,
+    statUpgradeCost,
 } from '@/services/progressionService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
-import { createDefaultProgression } from '@/constants/ProgressionConstants';
+import {
+    createDefaultProgression,
+    PLAYER_STAT_ORDER,
+} from '@/constants/ProgressionConstants';
 import type { Difficulty } from '@/constants/DifficultyConstants';
 import type { AllyControl } from '@/constants/AllyControlConstants';
 import {
     SURVIVAL_DIFFICULTY_TUNING,
     SURVIVAL_ENEMY_INCOME,
-    SURVIVAL_LEVEL_STAT_GROWTH,
+    SURVIVAL_HEAL_COST,
     SURVIVAL_ROUND_INCOME,
     SURVIVAL_STARTING_COINS,
     SURVIVAL_XP_MULTIPLIER,
@@ -68,6 +74,9 @@ import {
     survivalPackPool,
     rollSurvivalArthurStats,
     survivalLootValue,
+    survivalRecruitNextUpgradeCost,
+    survivalRecruitStatOverlay,
+    upgradeSurvivalRecruit,
 } from '@/pages/title_menu/survival/survivalModel';
 import type {
     SurvivalMarketOffer,
@@ -96,6 +105,7 @@ import type {
 import type { CharacterData, MobData } from '@/types/EntityDataType';
 import type { ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression } from '@/types/ProgressionType';
+import type { PlayerStatKey } from '@/types/ProgressionType';
 
 type Side = 'allies' | 'enemies';
 type Line = CombatLine;
@@ -143,7 +153,7 @@ export interface SurvivalUnitTrace {
 
 export interface SurvivalPurchaseTrace {
     round: number;
-    kind: 'item' | 'pack' | 'heal';
+    kind: 'item' | 'pack' | 'heal' | 'upgrade';
     id: string;
     price: number;
     prizeKind?: 'item' | 'entity';
@@ -160,7 +170,7 @@ export interface SurvivalMarketTrace {
     teamSizeBefore: number;
     teamSizeAfter: number;
     rosterSize: number;
-    level: number;
+    upgrades: number;
     skillPoints: number;
     offers: string[];
     purchases: SurvivalPurchaseTrace[];
@@ -175,7 +185,7 @@ export interface SurvivalRoundTrace {
     scale: number;
     teamSize: number;
     rosterSize: number;
-    level: number;
+    upgrades: number;
     hpBefore: number;
     maxHp: number;
     hpPctBefore: number;
@@ -211,7 +221,7 @@ export interface SurvivalRunTrace {
     bossWon: boolean;
     finalTeamSize: number;
     maxTeamSize: number;
-    level: number;
+    upgrades: number;
     skillPointsSpent: number;
     xpTotal: number;
     xpMultiplier: number;
@@ -241,7 +251,6 @@ export interface SurvivalSimOptions {
     maxTurns?: number;
     xpMultiplier?: number;
     coinMultiplier?: number;
-    levelGrowth?: number;
     startingCoins?: number;
     recruitPackPrice?: number;
     playerDamageByDifficulty?: Partial<Record<Difficulty, number>>;
@@ -249,12 +258,10 @@ export interface SurvivalSimOptions {
     enemyStatsMultiplier?: number;
     packsPerShelf?: number;
     arthurStatMultiplier?: number;
-    startingLevel?: number;
     enemyCountCap?: number;
     coinsPerRound?: number;
     coinsPerEnemy?: number;
     fullHeal?: boolean;
-    allyLevelScaling?: boolean;
     log?: (line: string) => void;
 }
 
@@ -263,7 +270,6 @@ export interface SurvivalArm {
     label: string;
     xpMultiplier?: number;
     coinMultiplier?: number;
-    levelGrowth?: number;
     startingCoins?: number;
     recruitPackPrice?: number;
     playerDamageByDifficulty?: Partial<Record<Difficulty, number>>;
@@ -271,12 +277,10 @@ export interface SurvivalArm {
     enemyStatsMultiplier?: number;
     packsPerShelf?: number;
     arthurStatMultiplier?: number;
-    startingLevel?: number;
     enemyCountCap?: number;
     coinsPerRound?: number;
     coinsPerEnemy?: number;
     fullHeal?: boolean;
-    allyLevelScaling?: boolean;
 }
 
 /** The comparison set run by default. All values are simulation-only levers. */
@@ -286,13 +290,11 @@ export const DEFAULT_SURVIVAL_ARMS: readonly SurvivalArm[] = [
     { id: 'income10', label: '+10 moedas por rodada (total 10 + 1/inimigo)', coinsPerRound: 10 },
     { id: 'enemy_income2', label: '+2 moedas por inimigo', coinsPerEnemy: 2 },
     { id: 'no_income', label: 'sem renda de rodada', coinsPerRound: 0, coinsPerEnemy: 0 },
-    { id: 'growth_10', label: 'ganho por nível 10%', levelGrowth: 0.10 },
     { id: 'start_coins', label: 'começa com 20 moedas', startingCoins: 20 },
     { id: 'arthur_25', label: 'Arthur +25% adicional', arthurStatMultiplier: 1.25 },
     { id: 'enemies_weaker', label: 'inimigos com 90% dos stats atuais', enemyStatsMultiplier: 0.9 },
     { id: 'round_03', label: 'escala inimiga 3% por rodada', roundScaling: 0.03 },
     { id: 'round_08', label: 'escala inimiga 8% por rodada', roundScaling: 0.08 },
-    { id: 'no_team_scaling', label: 'recrutas não ganham stats por nível', allyLevelScaling: false },
     {
         id: 'favor_player',
         label: 'dano do jogador por dificuldade (fácil 1.5, normal 1.25, difícil 1)',
@@ -416,47 +418,68 @@ function scaleEncounterEnemies(
     };
 }
 
-function scaleCombatStats(stats: CombatStats, factor: number): CombatStats {
-    if (factor === 1) return stats;
-    const scaled: CombatStats = { ...stats };
-    for (const field of ENEMY_STAT_FIELDS) {
-        const value = scaled[field];
-        if (typeof value === 'number') {
-            const min = field === 'maxHp' || field === 'physicalDefense' || field === 'magicalDefense' || field === 'speed' ? 1 : 0;
-            scaled[field] = Math.max(min, Math.round(value * factor));
-        }
-    }
-    return scaled;
-}
-
-/** Survival's overlay uses startScale 1 and the mode's own growth. */
+/** Survival's overlay uses startScale 1 over the rolled base stats. */
 function arthurOverlay(
     base: CharacterData['base_stats'],
-    level: number,
-    growth: number,
+    bonuses: PlayerProgression['statBonuses'],
 ): Partial<CombatStats> {
-    return levelStatOverlay(base, level, {}, 1, growth);
+    return progressionStatOverlay(base, bonuses, 1);
 }
 
-function spendLevels(
+function recruitOverlays(
+    run: SurvivalRun,
+    context: SurvivalContext,
+): Record<string, Partial<CombatStats>> {
+    const overlays: Record<string, Partial<CombatStats>> = {};
+    for (const entry of run.roster) {
+        if (entry.entityType === 'character' && entry.entityId === 'arthur') continue;
+        const upgrades = entry.upgrades ?? 0;
+        if (upgrades <= 0) continue;
+        const entity = entry.entityType === 'character'
+            ? context.charactersById.get(entry.entityId)
+            : context.mobsById.get(entry.entityId);
+        if (!entity) continue;
+        overlays[entry.uid] = survivalRecruitStatOverlay(entity.base_stats, upgrades);
+    }
+    return overlays;
+}
+
+function spendSkillPoints(
     run: SurvivalRun,
     progression: PlayerProgression,
     rolledBase: CharacterData['base_stats'],
-    growth: number,
-): { run: SurvivalRun; progression: PlayerProgression; levelsSpent: number } {
+): { run: SurvivalRun; progression: PlayerProgression; skillPointsSpent: number } {
     let currentRun = run;
     let currentProgression = progression;
-    let levelsSpent = 0;
-    while (currentProgression.skillPoints > 0) {
-        const oldMaxHp = Math.max(1, arthurOverlay(rolledBase, currentProgression.level, growth).maxHp ?? 1);
-        const improved = improveLevel(currentProgression);
+    let skillPointsSpent = 0;
+    let guard = 0;
+
+    while (guard < 200) {
+        guard += 1;
+        let chosen: PlayerStatKey | null = null;
+        let chosenCost = Number.POSITIVE_INFINITY;
+        for (const stat of PLAYER_STAT_ORDER) {
+            if (!canImproveStat(currentProgression, stat, rolledBase)) continue;
+            const cost = statUpgradeCost(currentProgression, stat, rolledBase);
+            if (cost < chosenCost) {
+                chosen = stat;
+                chosenCost = cost;
+            }
+        }
+        if (!chosen) break;
+
+        const oldMaxHp = Math.max(1, arthurOverlay(rolledBase, currentProgression.statBonuses).maxHp ?? 1);
+        const improved = improveStat(currentProgression, chosen, rolledBase);
         if (!improved.improved) break;
         currentProgression = improved.progression;
-        const newMaxHp = Math.max(1, arthurOverlay(rolledBase, currentProgression.level, growth).maxHp ?? 1);
-        currentRun = raiseSurvivalMaxHp(currentRun, newMaxHp - oldMaxHp, oldMaxHp);
-        levelsSpent += 1;
+        skillPointsSpent += improved.cost;
+        if (chosen === 'maxHp') {
+            const newMaxHp = Math.max(1, arthurOverlay(rolledBase, currentProgression.statBonuses).maxHp ?? 1);
+            currentRun = raiseSurvivalMaxHp(currentRun, newMaxHp - oldMaxHp, oldMaxHp);
+        }
     }
-    return { run: currentRun, progression: currentProgression, levelsSpent };
+
+    return { run: currentRun, progression: currentProgression, skillPointsSpent };
 }
 
 function subtractInventory(
@@ -766,9 +789,6 @@ function buildScenario(
     seed: number,
     maxTurns: number,
     playerDamageMultiplier: number,
-    allyLevelScaling: boolean,
-    allyLevel: number,
-    allyLevelGrowth: number,
 ): ScenarioBuildResult {
     const units: AiGeneratedUnitSpec[] = [];
     let protagonistId: string | null = null;
@@ -787,9 +807,6 @@ function buildScenario(
             const isArthur = side === 'allies' && member.entityType === 'character' && member.entityId === 'arthur';
             const base = buildCombatStats(entity);
             let merged: CombatStats = { ...base, ...(member.stats ?? {}) };
-            if (side === 'allies' && allyLevelScaling && !isArthur && allyLevel > 0) {
-                merged = scaleCombatStats(merged, 1 + allyLevel * allyLevelGrowth);
-            }
             if (side === 'allies' && playerDamageMultiplier !== 1) {
                 merged.physicalAttack = Math.max(1, Math.round(merged.physicalAttack * playerDamageMultiplier));
                 merged.magicalAttack = Math.max(1, Math.round(merged.magicalAttack * playerDamageMultiplier));
@@ -845,7 +862,7 @@ interface MarketResult {
     healsBought: number;
     coinsEarned?: number;
     coinsSpent: number;
-    levelsSpent: number;
+    skillPointsSpent: number;
 }
 
 function placeUnplacedRecruits(run: SurvivalRun): SurvivalRun {
@@ -865,7 +882,8 @@ function runMarket(
     inputRun: SurvivalRun,
     inputProgression: PlayerProgression,
     context: SurvivalContext,
-    options: Required<Pick<SurvivalSimOptions, 'seed' | 'levelGrowth'>> & {
+    options: {
+        seed: number;
         market: SurvivalMarketConfig;
         mediaRollBase: CharacterData['base_stats'];
         fullHeal: boolean;
@@ -877,12 +895,12 @@ function runMarket(
     let supplyPacks = 0;
     let itemsBought = 0;
     let healsBought = 0;
-    let levelsSpent = 0;
+    let skillPointsSpent = 0;
     let coinsSpent = 0;
 
     const round = inputRun.round;
     const coinsBefore = inputRun.coins;
-    const rolledOverlay = arthurOverlay(options.mediaRollBase, inputProgression.level, options.levelGrowth);
+    const rolledOverlay = arthurOverlay(options.mediaRollBase, inputProgression.statBonuses);
     const fallbackMaxHp = Math.max(1, rolledOverlay.maxHp ?? 1);
     const hpBefore = survivalCurrentHp(inputRun, survivalMaxHp(inputRun, fallbackMaxHp));
     const maxHpBefore = Math.max(1, survivalMaxHp(inputRun, fallbackMaxHp));
@@ -894,13 +912,13 @@ function runMarket(
     let run = inputRun;
     let progression = inputProgression;
 
-    const leveled = spendLevels(run, progression, options.mediaRollBase, options.levelGrowth);
-    run = leveled.run;
-    progression = leveled.progression;
-    levelsSpent += leveled.levelsSpent;
+    const upgraded = spendSkillPoints(run, progression, options.mediaRollBase);
+    run = upgraded.run;
+    progression = upgraded.progression;
+    skillPointsSpent += upgraded.skillPointsSpent;
 
     const currentMaxHp = (): number => {
-        const overlay = arthurOverlay(options.mediaRollBase, progression.level, options.levelGrowth);
+        const overlay = arthurOverlay(options.mediaRollBase, progression.statBonuses);
         return Math.max(1, survivalMaxHp(run, Math.max(1, overlay.maxHp ?? 1)));
     };
 
@@ -1023,6 +1041,37 @@ function runMarket(
         if (run.team.length < 6 && run.coins <= reserve && !boughtRecruit) break;
     }
 
+    // 4. Spend surplus coins on recruiting stat upgrades, keeping a heal reserve.
+    {
+        let guard = 0;
+        let changedUpgrade = true;
+        while (changedUpgrade && guard < 300) {
+            guard += 1;
+            changedUpgrade = false;
+            let best: { uid: string; cost: number; upgrades: number } | null = null;
+            for (const entry of run.roster) {
+                if (entry.entityType === 'character' && entry.entityId === 'arthur') continue;
+                const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
+                const cost = survivalRecruitNextUpgradeCost(entry);
+                if (run.coins - cost < SURVIVAL_HEAL_COST) continue;
+                if (
+                    !best
+                    || cost < best.cost
+                    || (cost === best.cost && upgrades < best.upgrades)
+                ) {
+                    best = { uid: entry.uid, cost, upgrades };
+                }
+            }
+            if (!best) break;
+            const next = upgradeSurvivalRecruit(run, best.uid);
+            if (next === run) break;
+            run = next;
+            coinsSpent += best.cost;
+            purchases.push({ round, kind: 'upgrade', id: best.uid, price: best.cost });
+            changedUpgrade = true;
+        }
+    }
+
     run = placeUnplacedRecruits(run);
 
     const maxHpAfter = currentMaxHp();
@@ -1037,7 +1086,7 @@ function runMarket(
         teamSizeBefore,
         teamSizeAfter: run.team.length,
         rosterSize: run.roster.length,
-        level: progression.level,
+        upgrades: progressionUpgradeCount(progression),
         skillPoints: progression.skillPoints,
         offers: offerKeys,
         purchases,
@@ -1055,7 +1104,7 @@ function runMarket(
         itemsBought,
         healsBought,
         coinsSpent,
-        levelsSpent,
+        skillPointsSpent,
     };
 }
 
@@ -1085,7 +1134,6 @@ async function simulateRun(
     const maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS;
     const xpMultiplier = options.xpMultiplier ?? SURVIVAL_XP_MULTIPLIER;
     const coinMultiplier = options.coinMultiplier ?? 1;
-    const levelGrowth = options.levelGrowth ?? SURVIVAL_LEVEL_STAT_GROWTH;
     const startingCoins = options.startingCoins ?? SURVIVAL_STARTING_COINS;
     const market = marketWithOverrides(
         context.market,
@@ -1100,11 +1148,9 @@ async function simulateRun(
         ? Math.floor(options.enemyCountCap)
         : undefined;
     const arthurStatMultiplier = options.arthurStatMultiplier ?? 1;
-    const startingLevel = Math.max(0, Math.round(options.startingLevel ?? 0));
     const coinsPerRound = Math.max(0, Math.round(options.coinsPerRound ?? SURVIVAL_ROUND_INCOME));
     const coinsPerEnemy = Math.max(0, Math.round(options.coinsPerEnemy ?? SURVIVAL_ENEMY_INCOME));
     const fullHeal = options.fullHeal ?? true;
-    const allyLevelScaling = options.allyLevelScaling ?? true;
     const log = options.log ?? (() => undefined);
     const armId = options.armId ?? 'baseline';
     const armLabel = options.armLabel ?? armId;
@@ -1113,18 +1159,10 @@ async function simulateRun(
         rollSurvivalArthurStats(context.arthur.base_stats, seed),
         arthurStatMultiplier,
     );
-    let progression: PlayerProgression = {
-        ...createDefaultProgression(),
-        level: startingLevel,
-    };
+    let progression: PlayerProgression = createDefaultProgression();
     let run: SurvivalRun = {
         ...createDefaultSurvivalRun(),
         coins: startingCoins,
-        ...(startingLevel > 0
-            ? {
-                maxHp: Math.max(1, arthurOverlay(rolledBase, startingLevel, levelGrowth).maxHp ?? 1),
-            }
-            : {}),
     };
 
     const rounds: SurvivalRoundTrace[] = [];
@@ -1166,7 +1204,6 @@ async function simulateRun(
         if (round > 1) {
             const marketResult = runMarket(run, progression, context, {
                 seed,
-                levelGrowth,
                 market,
                 mediaRollBase: rolledBase,
                 fullHeal,
@@ -1179,12 +1216,12 @@ async function simulateRun(
             totalItemsBought += marketResult.itemsBought;
             totalHealsBought += marketResult.healsBought;
             totalCoinsSpent += marketResult.coinsSpent;
-            totalSkillPointsSpent += marketResult.levelsSpent;
+            totalSkillPointsSpent += marketResult.skillPointsSpent;
             recruitedEntities.push(...marketResult.recruitedEntities);
             maxTeamSize = Math.max(maxTeamSize, run.team.length);
         }
 
-        const overlay = arthurOverlay(rolledBase, progression.level, levelGrowth);
+        const overlay = arthurOverlay(rolledBase, progression.statBonuses);
         const arthurMaxHp = Math.max(1, overlay.maxHp ?? 1);
         const runMaxHp = Math.max(1, survivalMaxHp(run, arthurMaxHp));
         const hpBefore = survivalCurrentHp(run, runMaxHp);
@@ -1201,9 +1238,10 @@ async function simulateRun(
             mobs: context.waveMobs,
             name: `Survival round ${round}`,
             characterStats: overlay,
+            recruitStats: recruitOverlays(run, context),
             characters: context.bossCharacters,
             allyControl: 'alliesPlayer' satisfies AllyControl,
-            teamLevel: progression.level,
+            teamProgress: progressionUpgradeCount(progression),
             random: createSeededCombatRandom(`survival-wave:${seed}:${round}`),
         });
         const enemyScaleFactor = enemyStatsMultiplier
@@ -1221,9 +1259,6 @@ async function simulateRun(
             seed,
             maxTurns,
             playerDamageMultiplier,
-            allyLevelScaling,
-            progression.level,
-            levelGrowth,
         );
 
         const used: Record<string, number> = {};
@@ -1260,7 +1295,7 @@ async function simulateRun(
         let coinsGained = 0;
         let nextRun = run;
         let roundEndReason: SurvivalRoundTrace['outcome'] = outcome;
-        const fightLevel = progression.level;
+        const fightUpgrades = progressionUpgradeCount(progression);
 
         if (won) {
             const remainingInventory = subtractInventory(stock, uses);
@@ -1291,10 +1326,10 @@ async function simulateRun(
             roundsCleared += 1;
 
             // Spend skill points right away (the market visit starts the next round).
-            const leveled = spendLevels(nextRun, progression, rolledBase, levelGrowth);
-            nextRun = leveled.run;
-            progression = leveled.progression;
-            totalSkillPointsSpent += leveled.levelsSpent;
+            const upgraded = spendSkillPoints(nextRun, progression, rolledBase);
+            nextRun = upgraded.run;
+            progression = upgraded.progression;
+            totalSkillPointsSpent += upgraded.skillPointsSpent;
         } else {
             roundEndReason = arthurFell && outcome === 'win' ? 'defeat' : outcome;
             nextRun = resolveSurvivalDefeat(startRun, round);
@@ -1307,7 +1342,7 @@ async function simulateRun(
             scale: tuning.enemyStatMultiplier * enemyStatsMultiplier * (1 + (round - 1) * roundScaling),
             teamSize: encounter.allies.length,
             rosterSize: startRun.roster.length,
-            level: fightLevel,
+            upgrades: fightUpgrades,
             hpBefore,
             maxHp: runMaxHp,
             hpPctBefore: hpBefore / runMaxHp,
@@ -1339,7 +1374,7 @@ async function simulateRun(
         log(
             `  seed ${seed} ${difficulty}/${armId} R${String(round).padStart(2)} ${kind.padEnd(8)}`
             + ` ${roundEndReason === 'win' ? 'win  ' : roundEndReason === 'stall' ? 'STALL' : 'LOSE '}`
-            + ` team ${encounter.allies.length} lvl ${progression.level}`
+            + ` team ${encounter.allies.length} upg ${progressionUpgradeCount(progression)}`
             + ` hp ${(hpBefore / runMaxHp * 100).toFixed(0)}%`
             + ` enemies ${encounter.enemies.length}`
             + ` dmg ${Math.round(totals.dealt)}/${Math.round(totals.taken)}`
@@ -1373,7 +1408,7 @@ async function simulateRun(
         bossWon,
         finalTeamSize: lastTeamSize,
         maxTeamSize,
-        level: progression.level,
+        upgrades: progressionUpgradeCount(progression),
         skillPointsSpent: totalSkillPointsSpent,
         xpTotal: totalXp,
         xpMultiplier,

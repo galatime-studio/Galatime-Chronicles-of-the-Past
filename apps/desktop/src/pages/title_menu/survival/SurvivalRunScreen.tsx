@@ -5,7 +5,6 @@ import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
 import {
     SURVIVAL_CHARACTER_ID,
-    SURVIVAL_LEVEL_STAT_GROWTH,
     SURVIVAL_PLAYTIME_TICK_MS,
     SURVIVAL_XP_MULTIPLIER,
 } from '@/constants/SurvivalConstants';
@@ -20,9 +19,11 @@ import type { SaveData } from '@/services/saveService';
 import {
     defeatedEnemyExperience,
     gainExperience,
-    improveLevel,
-    levelStatOverlay,
+    improveStat,
+    progressionStatOverlay,
+    progressionUpgradeCount,
 } from '@/services/progressionService';
+import type { PlayerStatKey } from '@/types/ProgressionType';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type {
     CombatEncounter as CombatEncounterData,
@@ -55,11 +56,13 @@ import {
     survivalCurrentHp,
     survivalMaxHp,
     survivalPackPool,
+    survivalRecruitStatOverlay,
     survivalRoundHour,
     survivalRoundKind,
     survivalRoundReward,
     survivalShopStock,
     survivalVictoryIncome,
+    upgradeSurvivalRecruit,
     type SurvivalMarketOffer,
 } from './survivalModel';
 import {
@@ -186,41 +189,33 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         [arthurBaseStats, record.seed],
     );
 
-    // Levels travel with Arthur into the arena but the health pool also lives on
-    // the run, so the camp bar survives between waves. The overlay carries the
-    // whole scaled stat block, not only the delta.
+    // Stat upgrades travel with Arthur into the arena but the health pool also
+    // lives on the run, so the camp bar survives between waves. The overlay
+    // carries the whole stat block, not only the delta.
     const characterStats = useMemo(
         () => (rolledArthurBaseStats
-            ? levelStatOverlay(
+            ? progressionStatOverlay(
                 rolledArthurBaseStats,
-                record.progression.level,
                 record.progression.statBonuses,
                 1,
-                SURVIVAL_LEVEL_STAT_GROWTH,
             )
             : {}),
-        [rolledArthurBaseStats, record.progression.level, record.progression.statBonuses],
+        [rolledArthurBaseStats, record.progression.statBonuses],
     );
     const recruitStats = useMemo(() => {
         const overlays: Record<string, Partial<CombatStats>> = {};
         for (const entry of run.roster) {
             if (entry.entityType === 'character' && entry.entityId === SURVIVAL_CHARACTER_ID) continue;
-            const key = `${entry.entityType}:${entry.entityId}`;
-            if (overlays[key]) continue;
+            const upgrades = entry.upgrades ?? 0;
+            if (upgrades <= 0) continue;
             const entity = entry.entityType === 'character'
                 ? characters?.find((character) => character.id === entry.entityId)
                 : waveMobs?.find((mob) => mob.id === entry.entityId);
             if (!entity) continue;
-            overlays[key] = levelStatOverlay(
-                entity.base_stats,
-                record.progression.level,
-                {},
-                1,
-                SURVIVAL_LEVEL_STAT_GROWTH,
-            );
+            overlays[entry.uid] = survivalRecruitStatOverlay(entity.base_stats, upgrades);
         }
         return overlays;
-    }, [run.roster, characters, waveMobs, record.progression.level]);
+    }, [run.roster, characters, waveMobs]);
     const baseMaxHp = typeof characterStats.maxHp === 'number'
         ? characterStats.maxHp
         : (rolledArthurBaseStats?.hp ?? 0);
@@ -324,25 +319,28 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         void persist({ ...record, survival: nextRun });
     }, [run, record, persist]);
 
-    const levelUpCharacter = useCallback(() => {
-        const improvement = improveLevel(record.progression);
-        if (!improvement.improved || !rolledArthurBaseStats) return;
+    const upgradeRecruit = useCallback((uid: string) => {
+        const nextRun = upgradeSurvivalRecruit(run, uid);
+        if (nextRun === run) return;
+        void persist({ ...record, survival: nextRun });
+    }, [run, record, persist]);
 
-        // The health pool is also carried on the run, so a level has to raise
-        // the camp maximum and the current health, not only the combat unit.
-        const oldMaxHp = levelStatOverlay(
+    const improveCharacterStat = useCallback((stat: PlayerStatKey) => {
+        if (!rolledArthurBaseStats) return;
+        const improvement = improveStat(record.progression, stat, rolledArthurBaseStats);
+        if (!improvement.improved) return;
+
+        // The health pool is also carried on the run, so a health upgrade has
+        // to raise the camp maximum and the current health, not only the unit.
+        const oldMaxHp = progressionStatOverlay(
             rolledArthurBaseStats,
-            record.progression.level,
             record.progression.statBonuses,
             1,
-            SURVIVAL_LEVEL_STAT_GROWTH,
         ).maxHp ?? rolledArthurBaseStats.hp;
-        const newMaxHp = levelStatOverlay(
+        const newMaxHp = progressionStatOverlay(
             rolledArthurBaseStats,
-            improvement.level,
-            record.progression.statBonuses,
+            improvement.progression.statBonuses,
             1,
-            SURVIVAL_LEVEL_STAT_GROWTH,
         ).maxHp ?? rolledArthurBaseStats.hp;
         const nextRun = raiseSurvivalMaxHp(
             run,
@@ -386,7 +384,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             characters: bossCharacters,
             allyControl: record.allyControl,
             difficulty: record.difficulty,
-            teamLevel: record.progression.level,
+            teamProgress: progressionUpgradeCount(record.progression),
             random: createSeededCombatRandom(`survival-wave:${record.seed}:${nextRun.round}`),
         });
         waveEnemiesPlaced.current = nextEncounter.enemies.length;
@@ -615,7 +613,8 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 onBuy={buyOffer}
                 onSetTeamSlot={setTeamSlot}
                 onSell={sellEntity}
-                onLevelUp={levelUpCharacter}
+                onUpgradeRecruit={upgradeRecruit}
+                onImproveStat={improveCharacterStat}
                 onStart={startRound}
                 onSettings={() => setSettingsOpen(true)}
             />

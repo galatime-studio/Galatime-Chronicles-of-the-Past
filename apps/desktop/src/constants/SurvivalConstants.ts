@@ -34,11 +34,22 @@ export const SURVIVAL_ROUND_INCOME = 2;
 /** Coins every defeated enemy adds to the cleared-wave pay. */
 export const SURVIVAL_ENEMY_INCOME = 1;
 
-/** Fraction applied to every Survival level: each level raises every authored stat. */
-export const SURVIVAL_LEVEL_STAT_GROWTH = 0.08;
-
-/** Multiplier on combat experience so the early levels arrive within the first rounds. */
+/** Multiplier on combat experience so the first skill points arrive within the first rounds. */
 export const SURVIVAL_XP_MULTIPLIER = 4;
+
+/** Fraction of every base stat each coin-bought recruit upgrade adds. */
+export const SURVIVAL_RECRUIT_UPGRADE_RATE = 0.05;
+
+/** First coin price of a recruit upgrade; later upgrades cost one coin more each. */
+export const SURVIVAL_RECRUIT_UPGRADE_BASE_COST = 1;
+
+/** Coin price of a recruit's next upgrade: 1, 2, 3, … for the first, second, third. */
+export function survivalRecruitUpgradeCost(upgrades: number): number {
+    const count = typeof upgrades === 'number' && Number.isFinite(upgrades)
+        ? Math.max(0, Math.round(upgrades))
+        : 0;
+    return (count + 1) * SURVIVAL_RECRUIT_UPGRADE_BASE_COST;
+}
 
 /** Coins charged for one Fountain of Life heal. */
 export const SURVIVAL_HEAL_COST = 10;
@@ -214,7 +225,13 @@ function normalizeRoster(raw: unknown): SurvivalRosterEntry[] {
         if (seen.has(uid)) continue;
 
         seen.add(uid);
-        roster.push({ uid, entityType, entityId });
+        const upgrades = wholeNumber(data.upgrades, 0);
+        roster.push({
+            uid,
+            entityType,
+            entityId,
+            ...(upgrades > 0 ? { upgrades } : {}),
+        });
     }
     return roster;
 }

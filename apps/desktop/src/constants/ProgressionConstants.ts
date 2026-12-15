@@ -21,25 +21,23 @@ export const PLAYER_XP_THRESHOLD_GROWTH = 1.2;
  * Threat points that buy one experience point.
  *
  * `7` keeps a ten-fight chapter worth five skill points before its boss: the
- * party reaches Kelly, the first of the campaign's four bosses, at level five
- * (62.5% of the authored block). Paying faster funds several extra levels per
+ * party reaches Kelly, the first of the campaign's four bosses, with five
+ * upgrades' worth of points. Paying faster funds several extra upgrades per
  * chapter and turns the boss into a formality.
  */
 export const PLAYER_XP_THREAT_DIVISOR = 7;
 
-/** How many skill points one stat increase costs. */
-export const PLAYER_STAT_COST = 1;
-
 /**
- * How much of each authored base stat one progression level adds.
+ * Price brackets for a single-stat upgrade, read from the stat's accumulated
+ * flat bonus as a percentage of its base value:
  *
- * `0.025` means level 20 reaches the authored block from a 50% campaign start.
- * The campaign has four bosses: the first (Kelly) is fought at level five
- * (62.5%), and the last closes the route at 100%. Because the increase is
- * proportional, a level can never turn into a health bar with paper offence:
- * every stat moves by the same percentage.
+ * - below 10% → 1 SKP
+ * - below 30% → 2 SKP
+ * - below 50% → 3 SKP
+ * - 50% or more → 4 SKP
  */
-export const PLAYER_LEVEL_STAT_GROWTH = 0.025;
+export const PLAYER_STAT_COST_THRESHOLDS: readonly number[] = [10, 30, 50];
+export const PLAYER_STAT_COSTS: readonly number[] = [1, 2, 3, 4];
 
 /**
  * The order the character page prints the stats in.
@@ -59,19 +57,12 @@ export const PLAYER_STAT_ORDER: readonly PlayerStatKey[] = [
 ];
 
 /**
- * What one skill point buys in each stat.
+ * What one stat upgrade buys in each stat.
  *
  * Health is paid in a larger chunk because its pool is an order of magnitude
  * above the rest; raising it by one point would be invisible. The two attacks
  * and defences share a value so neither damage axis is favoured, and speed is
  * the scarcest point of all.
- */
-/**
- * Legacy single-stat gains.
- *
- * The Character tab now buys levels (`PLAYER_LEVEL_STAT_GROWTH`), but
- * `improveStat` and these values remain so old callers, tests and saves keep a
- * defined behaviour. New content should use `improveLevel`.
  */
 export const PLAYER_STAT_GAINS: Record<PlayerStatKey, number> = {
     maxHp: 25,
@@ -100,7 +91,6 @@ export function createDefaultProgression(): PlayerProgression {
         xp: 0,
         xpToNext: PLAYER_XP_BASE_THRESHOLD,
         skillPoints: 0,
-        level: 0,
         statBonuses: createDefaultStatBonuses(),
     };
 }
@@ -140,7 +130,6 @@ export function normalizeProgression(raw: unknown): PlayerProgression {
         xp: wholeNumber(data.xp, 0),
         xpToNext: xpToNext > 0 ? xpToNext : PLAYER_XP_BASE_THRESHOLD,
         skillPoints: wholeNumber(data.skillPoints, 0),
-        level: wholeNumber(data.level, 0),
         statBonuses: normalizeStatBonuses(data.statBonuses),
     };
 }

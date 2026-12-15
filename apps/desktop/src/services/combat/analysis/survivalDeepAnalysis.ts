@@ -186,7 +186,6 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                         maxTurns: options.maxTurns,
                         xpMultiplier: arm.xpMultiplier,
                         coinMultiplier: arm.coinMultiplier,
-                        levelGrowth: arm.levelGrowth,
                         startingCoins: arm.startingCoins,
                         recruitPackPrice: arm.recruitPackPrice,
                         playerDamageByDifficulty: arm.playerDamageByDifficulty,
@@ -194,12 +193,10 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                         enemyStatsMultiplier: arm.enemyStatsMultiplier,
                         packsPerShelf: arm.packsPerShelf,
                         arthurStatMultiplier: arm.arthurStatMultiplier,
-                        startingLevel: arm.startingLevel,
                         enemyCountCap: arm.enemyCountCap,
                         coinsPerRound: arm.coinsPerRound,
                         coinsPerEnemy: arm.coinsPerEnemy,
                         fullHeal: arm.fullHeal,
-                        allyLevelScaling: arm.allyLevelScaling,
                         log: (line) => log(line),
                     },
                     context,
@@ -207,7 +204,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                 runs.push(run);
                 log(
                     `  -> seed ${run.seed}: fim R${run.endRound} (${run.endReason}) `
-                    + `time ${run.finalTeamSize} nivel ${run.level} recrutas ${run.recruitPacks} `
+                    + `time ${run.finalTeamSize} upgrades ${run.upgrades} recrutas ${run.recruitPacks} `
                     + `moedas ${run.coinsLeft} xp ${run.xpTotal}`,
                 );
             }
@@ -239,14 +236,14 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
     const runRows: Array<Array<string | number | boolean | null | undefined>> = [[
         'difficulty', 'arm', 'seed', 'endRound', 'roundsCleared', 'endReason',
         'reachedMiniBoss', 'reachedBoss', 'bossWon', 'finalTeamSize', 'maxTeamSize',
-        'level', 'skillPointsSpent', 'xpTotal', 'xpMultiplier', 'coinMultiplier',
+        'upgrades', 'skillPointsSpent', 'xpTotal', 'xpMultiplier', 'coinMultiplier',
         'coinsEarned', 'coinsSpent', 'coinsLeft', 'recruitPacks', 'supplyPacks',
         'itemsBought', 'healsBought', 'recruitedEntities', 'totalBattleRounds',
         'totalDamageDealt', 'totalDamageTaken', 'totalHealingDone', 'finalHpPct', 'purchases',
     ]];
     const roundRows: Array<Array<string | number | boolean | null | undefined>> = [[
         'difficulty', 'arm', 'seed', 'round', 'kind', 'hour', 'scale', 'teamSize', 'rosterSize',
-        'level', 'hpBefore', 'maxHp', 'hpPctBefore', 'coinsBefore', 'enemyCount', 'enemyNames',
+        'upgrades', 'hpBefore', 'maxHp', 'hpPctBefore', 'coinsBefore', 'enemyCount', 'enemyNames',
         'outcome', 'stopReason', 'combatRounds', 'damageDealt', 'damageTaken', 'healingDone',
         'potionsUsed', 'xpGained', 'skillPointsGained', 'arthurFell',
         'marketOffers', 'marketPurchases', 'marketCoinsBefore', 'marketCoinsAfter',
@@ -255,7 +252,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
     const marketRows: Array<Array<string | number | boolean | null | undefined>> = [[
         'difficulty', 'arm', 'seed', 'round', 'coinsBefore', 'coinsAfter', 'spent',
         'hpPctBefore', 'hpPctAfter', 'teamSizeBefore', 'teamSizeAfter', 'rosterSize',
-        'level', 'skillPoints', 'offers', 'purchases', 'healCount', 'recruitOffered',
+        'upgrades', 'skillPoints', 'offers', 'purchases', 'healCount', 'recruitOffered',
     ]];
     const unitRows: Array<Array<string | number | boolean | null | undefined>> = [[
         'difficulty', 'arm', 'side', 'entityType', 'entityId', 'battles', 'deaths',
@@ -267,7 +264,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
     const summaryRows: Array<Array<string | number | boolean | null | undefined>> = [[
         'difficulty', 'arm', 'label', 'seeds', 'avgEndRound', 'medianEndRound', 'p25EndRound',
         'p75EndRound', 'maxEndRound', 'avgRoundsCleared', 'defeats', 'stalls', 'maxRoundEnds',
-        'reachedMiniBoss', 'reachedBoss', 'bossWins', 'avgFinalTeam', 'avgMaxTeam', 'avgLevel',
+        'reachedMiniBoss', 'reachedBoss', 'bossWins', 'avgFinalTeam', 'avgMaxTeam', 'avgUpgrades',
         'avgSkillPointsSpent', 'avgRecruitPacks', 'avgSupplyPacks', 'avgItemsBought',
         'avgHealsBought', 'runsWithRecruit', 'avgCoinsEarned', 'avgCoinsSpent', 'avgCoinsLeft',
         'avgXp', 'avgBattleRounds',
@@ -283,7 +280,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                 summary.maxEndRound, summary.avgRoundsCleared, summary.defeats,
                 summary.stalls, summary.maxRoundEnds, summary.reachedMiniBoss,
                 summary.reachedBoss, summary.bossWins, summary.avgFinalTeam,
-                summary.avgMaxTeam, summary.avgLevel, summary.avgSkillPointsSpent,
+                summary.avgMaxTeam, summary.avgUpgrades, summary.avgSkillPointsSpent,
                 summary.avgRecruitPacks, summary.avgSupplyPacks, summary.avgItemsBought,
                 summary.avgHealsBought, summary.runsWithRecruit, summary.avgCoinsEarned,
                 summary.avgCoinsSpent, summary.avgCoinsLeft, summary.avgXp,
@@ -294,7 +291,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                 runRows.push([
                     difficulty, arm.id, run.seed, run.endRound, run.roundsCleared, run.endReason,
                     run.reachedMiniBoss, run.reachedBoss, run.bossWon, run.finalTeamSize,
-                    run.maxTeamSize, run.level, run.skillPointsSpent, run.xpTotal,
+                    run.maxTeamSize, run.upgrades, run.skillPointsSpent, run.xpTotal,
                     run.xpMultiplier, run.coinMultiplier, run.coinsEarned, run.coinsSpent,
                     run.coinsLeft, run.recruitPacks, run.supplyPacks, run.itemsBought,
                     run.healsBought, recruited, run.totalBattleRounds, run.totalDamageDealt,
@@ -305,7 +302,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                     const market = round.market;
                     roundRows.push([
                         difficulty, arm.id, run.seed, round.round, round.kind, round.hour,
-                        round.scale, round.teamSize, round.rosterSize, round.level,
+                        round.scale, round.teamSize, round.rosterSize, round.upgrades,
                         round.hpBefore, round.maxHp, round.hpPctBefore, round.coinsBefore,
                         round.enemyCount, round.enemyNames.join(';'), round.outcome,
                         round.stopReason, round.combatRounds, round.damageDealt,
@@ -327,7 +324,7 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                             difficulty, arm.id, run.seed, market.round, market.coinsBefore,
                             market.coinsAfter, market.spent, market.hpPctBefore,
                             market.hpPctAfter, market.teamSizeBefore, market.teamSizeAfter,
-                            market.rosterSize, market.level, market.skillPoints,
+                            market.rosterSize, market.upgrades, market.skillPoints,
                             market.offers.join(';'),
                             market.purchases
                                 .map((purchase) => `${purchase.kind}:${purchase.id}:${purchase.price}${purchase.prizeId ? `->${purchase.prizeId}` : ''}`)
@@ -393,7 +390,7 @@ function renderReadme(report: SurvivalDeepReport): string {
         '',
         '- `REPORT.md` — automatic Portuguese report with the survival curve, failure profile, market/companion economics, progression vs enemy scaling, unit tables and lever comparison.',
         '- `summary.csv` — one row per difficulty and arm.',
-        '- `survival_runs.csv` — one row per simulated run (final round, reason, team, level, coins, XP, purchases).',
+        '- `survival_runs.csv` — one row per simulated run (final round, reason, team, upgrades, coins, XP, purchases).',
         '- `survival_rounds.csv` — one row per attempted wave (enemies, outcome, damage, XP, market snapshot).',
         '- `survival_market.csv` — one row per market visit (offers, purchases, team size, HP, coins).',
         '- `survival_units.csv` — aggregated unit contribution per difficulty and arm.',
@@ -403,7 +400,7 @@ function renderReadme(report: SurvivalDeepReport): string {
         '',
         '- The simulator plays with the real Survival rules (`survivalModel`), the real combat service and the real progression service, including the current early-game package.',
         '- The player side uses `AI_BEST_TUNING`; difficulty only changes the opponent AI tuning.',
-        '- The player heuristic heals to full below 90% HP, buys the recruit pack while the team has a slot, reserves the current recruit-pack price for the next recruit pack while the team is incomplete and spends all skill points on levels.',
+        '- The player heuristic heals to full below 90% HP, buys the recruit pack while the team has a slot, reserves the current recruit-pack price for the next recruit pack while the team is incomplete, spends all skill points on the cheapest affordable stat upgrades and spends surplus coins (above the heal reserve) on per-recruit coin upgrades.',
         '- Baseline is the live game; lever arms are simulation-only options applied on top of it and do not modify the live game rules.',
         '',
     ].join('\n');
@@ -421,7 +418,7 @@ export function formatSurvivalDeepReport(report: SurvivalDeepReport): string[] {
                 `    ${armReport.arm.id.padEnd(15)} avg R${summary.avgEndRound.toFixed(1)} `
                 + `med R${summary.medianEndRound.toFixed(1)} max R${summary.maxEndRound} `
                 + `team ${summary.avgFinalTeam.toFixed(1)} recr ${summary.avgRecruitPacks.toFixed(1)} `
-                + `lvl ${summary.avgLevel.toFixed(1)} boss ${summary.bossWins}/${summary.seeds}`,
+                + `upg ${summary.avgUpgrades.toFixed(1)} boss ${summary.bossWins}/${summary.seeds}`,
             );
         }
     }

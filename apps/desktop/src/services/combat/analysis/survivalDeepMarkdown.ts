@@ -7,7 +7,6 @@ import {
     SURVIVAL_DIFFICULTY_TUNING,
     SURVIVAL_ENEMY_INCOME,
     SURVIVAL_HEAL_FRACTION,
-    SURVIVAL_LEVEL_STAT_GROWTH,
     SURVIVAL_ROUND_INCOME,
     SURVIVAL_STARTING_COINS,
     SURVIVAL_XP_MULTIPLIER,
@@ -45,7 +44,7 @@ export interface SurvivalArmSummary {
     bossWins: number;
     avgFinalTeam: number;
     avgMaxTeam: number;
-    avgLevel: number;
+    avgUpgrades: number;
     avgSkillPointsSpent: number;
     avgRecruitPacks: number;
     avgSupplyPacks: number;
@@ -162,7 +161,7 @@ export function summariseArmRuns(runs: readonly SurvivalRunTrace[]): SurvivalArm
         bossWins: runs.filter((run) => run.bossWon).length,
         avgFinalTeam: avg(runs.map((run) => run.finalTeamSize)),
         avgMaxTeam: avg(runs.map((run) => run.maxTeamSize)),
-        avgLevel: avg(runs.map((run) => run.level)),
+        avgUpgrades: avg(runs.map((run) => run.upgrades)),
         avgSkillPointsSpent: avg(runs.map((run) => run.skillPointsSpent)),
         avgRecruitPacks: avg(runs.map((run) => run.recruitPacks)),
         avgSupplyPacks: avg(runs.map((run) => run.supplyPacks)),
@@ -253,7 +252,7 @@ function marketStats(runs: readonly SurvivalRunTrace[]): {
     supplyBought: number;
     itemOffersBought: number;
     heals: number;
-    avgLevelMarket: number;
+    avgUpgradesMarket: number;
 } {
     let marketRounds = 0;
     let recruitOffered = 0;
@@ -264,14 +263,14 @@ function marketStats(runs: readonly SurvivalRunTrace[]): {
     let supplyBought = 0;
     let itemOffersBought = 0;
     let heals = 0;
-    let levelSum = 0;
+    let upgradeSum = 0;
 
     for (const run of runs) {
         for (const round of run.rounds) {
             const market = round.market;
             if (!market) continue;
             marketRounds += 1;
-            levelSum += market.level;
+            upgradeSum += market.upgrades;
             heals += market.healCount;
             for (const purchase of market.purchases) {
                 if (purchase.kind === 'pack' && purchase.id === 'recruit') recruitBought += 1;
@@ -300,7 +299,7 @@ function marketStats(runs: readonly SurvivalRunTrace[]): {
         supplyBought,
         itemOffersBought,
         heals,
-        avgLevelMarket: marketRounds > 0 ? levelSum / marketRounds : 0,
+        avgUpgradesMarket: marketRounds > 0 ? upgradeSum / marketRounds : 0,
     };
 }
 
@@ -358,7 +357,7 @@ function roundProfileTable(runs: readonly SurvivalRunTrace[]): string[] {
         return [
             range.label,
             rounds.length,
-            f1(avg(rounds.map((round) => round.level))),
+            f1(avg(rounds.map((round) => round.upgrades))),
             f1(avg(rounds.map((round) => round.teamSize))),
             f1(avg(rounds.map((round) => round.enemyCount))),
             f1(avg(rounds.map((round) => round.scale))),
@@ -368,7 +367,7 @@ function roundProfileTable(runs: readonly SurvivalRunTrace[]): string[] {
         ];
     });
     return mdTable(
-        ['Faixa', 'Lutas', 'Nível', 'Time', 'Inimigos', 'Escala inimiga', 'HP inicial %', 'Moedas antes', 'Vitória %'],
+        ['Faixa', 'Lutas', 'Upgrades', 'Time', 'Inimigos', 'Escala inimiga', 'HP inicial %', 'Moedas antes', 'Vitória %'],
         rows,
     );
 }
@@ -484,11 +483,9 @@ function readings(report: SurvivalDeepReport): string[] {
         const endScale = summary.avgEndRound > 0
             ? tuning.enemyStatMultiplier * (1 + (summary.avgEndRound - 1) * tuning.roundScaling)
             : tuning.enemyStatMultiplier;
-        const playerScale = 1 + summary.avgLevel * SURVIVAL_LEVEL_STAT_GROWTH;
         lines.push(
-            `- **${difficulty}: progressão.** XP médio ${f0(summary.avgXp)}, nível médio final ${f1(summary.avgLevel)} `
-            + `(escala do jogador ${(playerScale * 100).toFixed(0)}% contra escala inimiga ${(endScale * 100).toFixed(0)}% na rodada média de queda, `
-            + `razão ${(endScale / Math.max(0.0001, playerScale)).toFixed(2)}x). `
+            `- **${difficulty}: progressão.** XP médio ${f0(summary.avgXp)}, upgrades médios finais ${f1(summary.avgUpgrades)} `
+            + `(escala inimiga ${(endScale * 100).toFixed(0)}% na rodada média de queda; os upgrades são ganhos fixos por atributo com custo crescente de 1 a 4 SKP). `
             + `Pacotes de suprimento ${f1(summary.avgSupplyPacks)}, itens diretos ${f1(summary.avgItemsBought)}, curas ${f1(summary.avgHealsBought)}; `
             + `moedas ganhas ${f0(summary.avgCoinsEarned)}, gastas ${f0(summary.avgCoinsSpent)}, sobrando ${f0(summary.avgCoinsLeft)}.`,
         );
@@ -539,11 +536,11 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
         + 'e o serviço de combate real via `runHeadlessCombat`. O baseline já inclui o pacote inicial: Arthur com rolagem '
         + `${SURVIVAL_ARTHUR_STAT_MIN}-${SURVIVAL_ARTHUR_STAT_MAX} x${SURVIVAL_ARTHUR_STAT_MULTIPLIER}, `
         + `${SURVIVAL_STARTING_COINS} moedas iniciais, renda de ${SURVIVAL_ROUND_INCOME} + ${SURVIVAL_ENEMY_INCOME} por inimigo, `
-        + `fonte curando ${Math.round(SURVIVAL_HEAL_FRACTION * 100)}%, recrutas custando ${recruitPackPrice()} e escalando com o nível, `
-        + `${SURVIVAL_XP_MULTIPLIER}x XP, ${(SURVIVAL_LEVEL_STAT_GROWTH * 100).toFixed(0)}% de ganho por nível. `
+        + `fonte curando ${Math.round(SURVIVAL_HEAL_FRACTION * 100)}%, recrutas custando ${recruitPackPrice()} e recebendo upgrades próprios com moedas (+5% em todos os atributos por compra, preço 1, 2, 3… moedas), `
+        + `${SURVIVAL_XP_MULTIPLIER}x XP, upgrades de Arthur separados com ganho fixo e custo de 1 a 4 SKP conforme o bônus sobre o valor base. `
         + `A dificuldade define a escala e a contagem média de inimigos (${tuningSummary()}), sem máximo fixo de inimigos. `
         + 'O jogador é uma política heurística determinística: compra recrutas enquanto há vaga, cura no mercado quando o HP '
-        + 'cai abaixo de 55%, compra suprimentos de cura e gasta todos os pontos de habilidade em níveis. O lado do jogador '
+        + 'cai abaixo de 55%, compra suprimentos de cura, gasta todos os pontos de habilidade nos upgrades de atributo mais baratos e usa moedas excedentes (acima da reserva de cura) em upgrades de recrutas. O lado do jogador '
         + 'usa sempre `AI_BEST_TUNING`; a dificuldade afeta também a contagem e a escala das ondas, além da IA inimiga (a composição vem de `data/survival/waves.yaml`).',
     );
     lines.push('');
@@ -569,7 +566,7 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
                 s.bossWins,
                 f1(s.avgFinalTeam),
                 f1(s.avgRecruitPacks),
-                f1(s.avgLevel),
+                f1(s.avgUpgrades),
                 `${f0(s.avgCoinsEarned)}/${f0(s.avgCoinsSpent)}/${f0(s.avgCoinsLeft)}`,
                 s.defeats,
                 s.stalls,
@@ -578,7 +575,7 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
         lines.push(...mdTable(
             [
                 'Braço', 'Runs', 'Rodada média', 'Mediana', 'p25-p75', 'Máx', 'Mini-chefe',
-                'Chefe', 'Venceu chefe', 'Time final', 'Pac. recruta', 'Nível',
+                'Chefe', 'Venceu chefe', 'Time final', 'Pac. recruta', 'Upgrades',
                 'Moedas ganhas/gastas/sobra', 'Derrotas', 'Stalls',
             ],
             rows,
@@ -625,7 +622,7 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
         );
         lines.push(
             `- Moedas por run: ganhas ${f0(summary.avgCoinsEarned)}, gastas ${f0(summary.avgCoinsSpent)}, `
-            + `sobrando no fim ${f0(summary.avgCoinsLeft)}. XP médio ${f0(summary.avgXp)}; nível médio final ${f1(summary.avgLevel)}; `
+            + `sobrando no fim ${f0(summary.avgCoinsLeft)}. XP médio ${f0(summary.avgXp)}; upgrades médios finais ${f1(summary.avgUpgrades)}; `
             + `SKP gastos ${f1(summary.avgSkillPointsSpent)}.`,
         );
         lines.push('');
@@ -635,13 +632,11 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
         const endScale = summary.avgEndRound > 0
             ? tuning.enemyStatMultiplier * (1 + (summary.avgEndRound - 1) * tuning.roundScaling)
             : tuning.enemyStatMultiplier;
-        const playerScale = 1 + summary.avgLevel * SURVIVAL_LEVEL_STAT_GROWTH;
         const enemyPerRound = (tuning.roundScaling * 100).toFixed(1).replace('.', ',');
-        const playerPerLevel = (SURVIVAL_LEVEL_STAT_GROWTH * 100).toFixed(1).replace('.', ',');
         lines.push(
             `- Escala média inimiga na rodada de queda: ${(endScale * 100).toFixed(1).replace('.', ',')}% `
-            + `(${tuning.enemyStatMultiplier} x (1 + (rodada - 1) x ${enemyPerRound}%)); escala média do jogador pelo nível: ${(playerScale * 100).toFixed(1).replace('.', ',')}% `
-            + `(1 + nível x ${playerPerLevel}%). Razão inimigo/jogador: ${(endScale / Math.max(0.0001, playerScale)).toFixed(2)}x.`,
+            + `(${tuning.enemyStatMultiplier} x (1 + (rodada - 1) x ${enemyPerRound}%)); upgrades médios finais do jogador: ${f1(summary.avgUpgrades)} `
+            + '(ganhos fixos por atributo, preço de 1 a 4 SKP conforme o bônus acumulado sobre o valor base).',
         );
         lines.push('');
         lines.push('#### Unidades aliadas (agregado das runs baseline)');
@@ -678,11 +673,11 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
                 s.bossWins,
                 f1(s.avgRecruitPacks),
                 f1(s.avgFinalTeam),
-                f1(s.avgLevel),
+                f1(s.avgUpgrades),
             ];
         });
         lines.push(...mdTable(
-            ['Braço', 'Descrição', 'Rodada média', 'Δ vs baseline', 'Mediana', 'Máx', 'Chefe', 'Venceu', 'Pac. recruta', 'Time final', 'Nível'],
+            ['Braço', 'Descrição', 'Rodada média', 'Δ vs baseline', 'Mediana', 'Máx', 'Chefe', 'Venceu', 'Pac. recruta', 'Time final', 'Upgrades'],
             rows,
         ));
         lines.push('');

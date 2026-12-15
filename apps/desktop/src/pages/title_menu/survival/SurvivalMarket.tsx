@@ -8,7 +8,7 @@ import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type { ItemDefinition } from '@/types/InventoryType';
-import type { PlayerProgression } from '@/types/ProgressionType';
+import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
 import { canBuySurvivalItem, isSurvivalOfferPurchased, type SurvivalMarketOffer } from './survivalModel';
@@ -37,7 +37,8 @@ interface SurvivalMarketProps {
     onBuy: (offer: SurvivalMarketOffer) => void;
     onSetTeamSlot: (uid: string, line: SurvivalLine | null) => void;
     onSell: (uid: string, price: number) => void;
-    onLevelUp: () => void;
+    onUpgradeRecruit: (uid: string) => void;
+    onImproveStat: (stat: PlayerStatKey) => void;
     onStart: () => void;
     onSettings: () => void;
 }
@@ -155,7 +156,8 @@ export function SurvivalMarket({
     onBuy,
     onSetTeamSlot,
     onSell,
-    onLevelUp,
+    onUpgradeRecruit,
+    onImproveStat,
     onStart,
     onSettings,
 }: SurvivalMarketProps) {
@@ -350,6 +352,7 @@ export function SurvivalMarket({
                             mobs={mobs}
                             onSetSlot={onSetTeamSlot}
                             onSell={onSell}
+                            onUpgrade={onUpgradeRecruit}
                         />
                     ) : activeTab === 'character' ? (
                         <SurvivalCharacter
@@ -357,7 +360,7 @@ export function SurvivalMarket({
                             baseStats={baseStats}
                             currentHp={currentHp}
                             maxHp={maxHp}
-                            onLevelUp={onLevelUp}
+                            onImproveStat={onImproveStat}
                         />
                     ) : activeTab === 'fountain' ? (
                         <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">

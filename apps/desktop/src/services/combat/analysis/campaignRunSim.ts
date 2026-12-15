@@ -52,13 +52,9 @@ import {
     combatStatBonuses,
     defeatedEnemyExperience,
     gainExperience,
-    improveLevel,
     improveStat,
 } from '@/services/progressionService';
-import {
-    createDefaultProgression,
-    PLAYER_LEVEL_STAT_GROWTH,
-} from '@/constants/ProgressionConstants';
+import { createDefaultProgression } from '@/constants/ProgressionConstants';
 import type { Difficulty } from '@/constants/DifficultyConstants';
 import {
     BOSS_MINION_SCALE,
@@ -194,13 +190,7 @@ export interface RunArm {
     /** Optional boss profile applied to the ladder's final battle. */
     bossProfileId?: string;
     /**
-     * How a skill point is spent. `cycle` buys one stat at a time (the current
-     * Character-tab model); `level` buys the whole stat spread, which is the
-     * candidate replacement for the 37.5 â†’ 100 curve.
-     */
-    spendPlan?: 'cycle' | 'level';
-    /**
-     * Simulation-only multiplier on the stats a skill point buys. `1` is the
+     * Simulation-only multiplier on the stats a stat upgrade buys. `1` is the
      * authored rule; larger values test a more generous progression curve
      * without touching `PLAYER_STAT_GAINS`.
      */
@@ -215,8 +205,8 @@ export const DEFAULT_RUN_ARMS: readonly RunArm[] = [
     { mode: 'fixed', bossEntry: 'gauntlet' },
     { mode: 'target', bossEntry: 'gauntlet' },
     { mode: 'target', bossEntry: 'fresh' },
-    { mode: 'authored', bossEntry: 'gauntlet', spendPlan: 'level' },
-    { mode: 'authored', bossEntry: 'fresh', spendPlan: 'level' },
+    { mode: 'authored', bossEntry: 'gauntlet' },
+    { mode: 'authored', bossEntry: 'fresh' },
 ];
 
 export interface BossProfile {
@@ -396,7 +386,6 @@ export interface RunArmSummary {
     mode: RunMode;
     bossEntry: BossEntry;
     bossProfileId?: string;
-    spendPlan: 'cycle' | 'level';
     gainMultiplier: number;
     label: string;
     seeds: number;
@@ -569,27 +558,28 @@ function pct(value: number): string {
 
 function spendSkillPoints(
     progression: PlayerProgression,
-    plan: 'cycle' | 'level',
+    baseStats: CharacterData['base_stats'],
 ): { progression: PlayerProgression; spent: number } {
     let current = progression;
     let spent = 0;
     let cursor = 0;
+    let guard = 0;
 
-    while (canImproveStat(current)) {
-        if (plan === 'level') {
-            const result = improveLevel(current);
-            if (!result.improved) break;
+    while (guard < 500) {
+        guard += 1;
+        let improved = false;
+        for (let offset = 0; offset < SPEND_CYCLE.length; offset += 1) {
+            const stat = SPEND_CYCLE[(cursor + offset) % SPEND_CYCLE.length]!;
+            if (!canImproveStat(current, stat, baseStats)) continue;
+            const result = improveStat(current, stat, baseStats);
+            if (!result.improved) continue;
             current = result.progression;
-            spent += 1;
-            continue;
+            spent += result.cost;
+            cursor = (cursor + offset + 1) % SPEND_CYCLE.length;
+            improved = true;
+            break;
         }
-
-        const stat = SPEND_CYCLE[cursor % SPEND_CYCLE.length];
-        cursor += 1;
-        const result = improveStat(current, stat);
-        if (!result.improved) break;
-        current = result.progression;
-        spent += 1;
+        if (!improved) break;
     }
 
     return { progression: current, spent };
@@ -625,7 +615,7 @@ function partyStatsFor(
             ? RUN_START_SCALE
                 + (RUN_CHAPTER_END_SCALE - RUN_START_SCALE)
                 * (battleIndex / Math.max(1, battleCount - 1))
-            : RUN_START_SCALE + progression.level * PLAYER_LEVEL_STAT_GROWTH * gainMultiplier;
+            : RUN_START_SCALE;
     const scaled = scaleStats(base, factor);
     return mode === 'authored'
         ? applyBonuses(scaled, scaledStatBonuses(progression.statBonuses, gainMultiplier))
@@ -1221,7 +1211,6 @@ interface RunSeedInput {
     mode: RunMode;
     bossEntry: BossEntry;
     bossProfile: BossProfile | null;
-    spendPlan: 'cycle' | 'level';
     gainMultiplier: number;
     maxTurns: number;
     bossMaxTurns: number;
@@ -1239,7 +1228,6 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
         mode,
         bossEntry,
         bossProfile,
-        spendPlan,
         gainMultiplier,
         maxTurns,
         bossMaxTurns,
@@ -1252,6 +1240,8 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
     } = input;
 
     let progression = createDefaultProgression();
+    const arthurBase = bases.find((entry) => entry.member.id === 'arthur')?.character.base_stats
+        ?? bases[0]!.character.base_stats;
     let gold = RUN_START_GOLD;
     let goldEarned = 0;
     let goldSpent = 0;
@@ -1355,7 +1345,7 @@ async function runOneSeed(input: RunSeedInput): Promise<RunTrace> {
             progression = gain.progression;
             skillPointsGained = gain.skillPointsGained;
             if (skillPointsGained > 0) {
-                const spent = spendSkillPoints(progression, spendPlan);
+                const spent = spendSkillPoints(progression, arthurBase);
                 progression = spent.progression;
             }
         }
@@ -1661,7 +1651,6 @@ function summariseArm(
         mode: arm.mode,
         bossEntry: arm.bossEntry,
         ...(arm.bossProfileId ? { bossProfileId: arm.bossProfileId } : {}),
-        spendPlan: arm.spendPlan ?? 'cycle',
         gainMultiplier: arm.gainMultiplier ?? 1,
         label,
         seeds,
@@ -1743,7 +1732,6 @@ export async function runCampaignRunReport(
                 mode: arm.mode,
                 bossEntry: arm.bossEntry,
                 bossProfile: runBossProfile,
-                spendPlan: arm.spendPlan ?? 'cycle',
                 gainMultiplier: arm.gainMultiplier ?? 1,
                 maxTurns,
                 bossMaxTurns,
@@ -1796,11 +1784,10 @@ function armTitle(arm: RunArmSummary): string {
         ? 'FIXED â€” endgame authored stats (100%)'
         : arm.mode === 'target'
             ? `TARGET â€” ${Math.round(RUN_START_SCALE * 100)}% â†’ ${Math.round(RUN_CHAPTER_END_SCALE * 100)}% chapter ramp`
-            : `AUTHORED â€” ${Math.round(RUN_START_SCALE * 100)}% + XP levels`;
+            : `AUTHORED â€” ${Math.round(RUN_START_SCALE * 100)}% + XP stat upgrades`;
     const boss = arm.bossProfileId ? ` | boss: ${arm.bossProfileId}` : '';
-    const plan = arm.spendPlan === 'level' ? ' | levels' : ' | single-stat';
     const gains = arm.gainMultiplier !== 1 ? ` | gains x${arm.gainMultiplier}` : '';
-    return `${mode} | boss entry: ${arm.bossEntry}${boss}${plan}${gains}`;
+    return `${mode} | boss entry: ${arm.bossEntry}${boss}${gains}`;
 }
 
 export function formatCampaignRunReport(report: CampaignRunReport): string[] {

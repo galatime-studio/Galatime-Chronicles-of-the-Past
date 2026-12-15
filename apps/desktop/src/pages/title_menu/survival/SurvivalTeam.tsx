@@ -4,10 +4,18 @@ import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonPopup from '@/components/common/CommonPopup';
 import { RemoveIcon } from '@/assets/GalatimeIcon';
-import { SURVIVAL_TEAM_LINE_SIZE } from '@/constants/SurvivalConstants';
+import {
+    SURVIVAL_RECRUIT_UPGRADE_RATE,
+    SURVIVAL_TEAM_LINE_SIZE,
+} from '@/constants/SurvivalConstants';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
-import { isSurvivalArthur, survivalLootValue } from './survivalModel';
+import {
+    isSurvivalArthur,
+    survivalLootValue,
+    survivalRecruitBonusPercent,
+    survivalRecruitNextUpgradeCost,
+} from './survivalModel';
 import {
     RARITY_BORDER,
     RARITY_CLASS,
@@ -21,6 +29,7 @@ interface SurvivalTeamProps {
     mobs: readonly MobData[];
     onSetSlot: (uid: string, line: SurvivalLine | null) => void;
     onSell: (uid: string, price: number) => void;
+    onUpgrade: (uid: string) => void;
 }
 
 interface RosterView {
@@ -31,6 +40,10 @@ interface RosterView {
     copy: string;
     /** Gold coins the recruit's own loot table carries. */
     sellPrice: number;
+    /** Bought coin upgrades and the next one's price. */
+    upgrades: number;
+    upgradeCost: number;
+    upgradePercent: number;
 }
 
 interface SellTarget {
@@ -55,6 +68,7 @@ export function SurvivalTeam({
     mobs,
     onSetSlot,
     onSell,
+    onUpgrade,
 }: SurvivalTeamProps) {
     const { t } = useTranslation(['survival', 'common']);
     const [sellTarget, setSellTarget] = useState<SellTarget | null>(null);
@@ -69,6 +83,7 @@ export function SurvivalTeam({
             ? characters.find((candidate) => candidate.id === entry.entityId)
             : mobs.find((candidate) => candidate.id === entry.entityId);
 
+        const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
         return [{
             uid: entry.uid,
             display,
@@ -76,6 +91,9 @@ export function SurvivalTeam({
             line: slot?.line ?? null,
             copy: copyIndex >= 0 ? entry.uid.slice(copyIndex) : '',
             sellPrice: survivalLootValue(entity),
+            upgrades,
+            upgradeCost: survivalRecruitNextUpgradeCost(entry),
+            upgradePercent: survivalRecruitBonusPercent(upgrades),
         }];
     }), [run.roster, run.team, characters, mobs]);
 
@@ -218,6 +236,13 @@ export function SurvivalTeam({
                                                 {t(`survival.team.type.${view.display.entityType}`)}
                                                 {view.line ? ` Â· ${t(`survival.team.lines.${view.line}`)}` : ''}
                                             </p>
+                                            {view.upgrades > 0 && (
+                                                <p className="mt-0.5 text-xs uppercase tracking-[0.12em] text-galatime-accent">
+                                                    {t('survival.team.upgradeBonus', {
+                                                        percent: view.upgradePercent,
+                                                    })}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
 
@@ -254,20 +279,40 @@ export function SurvivalTeam({
                                                 {t('survival.team.starter')}
                                             </span>
                                         ) : (
-                                            <CommonButton
-                                                variant="danger"
-                                                size="sm"
-                                                className="ml-auto px-2"
-                                                onPress={() => setSellTarget({
-                                                    uid: view.uid,
-                                                    name: `${view.display.name}${view.copy}`,
-                                                    price: view.sellPrice,
-                                                })}
-                                            >
-                                                {t('survival.team.sell', {
-                                                    price: view.sellPrice,
-                                                })}
-                                            </CommonButton>
+                                            <>
+                                                <CommonButton
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="ml-auto px-2"
+                                                    disabled={run.coins < view.upgradeCost}
+                                                    title={run.coins < view.upgradeCost
+                                                        ? t('survival.team.needCoins')
+                                                        : t('survival.team.upgradeAria', {
+                                                            cost: view.upgradeCost,
+                                                            name: `${view.display.name}${view.copy}`,
+                                                            percent: Math.round(SURVIVAL_RECRUIT_UPGRADE_RATE * 100),
+                                                        })}
+                                                    onPress={() => onUpgrade(view.uid)}
+                                                >
+                                                    {t('survival.team.upgrade', {
+                                                        cost: view.upgradeCost,
+                                                    })}
+                                                </CommonButton>
+                                                <CommonButton
+                                                    variant="danger"
+                                                    size="sm"
+                                                    className="px-2"
+                                                    onPress={() => setSellTarget({
+                                                        uid: view.uid,
+                                                        name: `${view.display.name}${view.copy}`,
+                                                        price: view.sellPrice,
+                                                    })}
+                                                >
+                                                    {t('survival.team.sell', {
+                                                        price: view.sellPrice,
+                                                    })}
+                                                </CommonButton>
+                                            </>
                                         )}
                                     </div>
                                 </li>

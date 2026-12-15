@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
+import { PLAYER_STAT_ORDER } from '@/constants/ProgressionConstants';
 import {
-    PLAYER_STAT_COST,
-    PLAYER_STAT_ORDER,
-} from '@/constants/ProgressionConstants';
-import { SURVIVAL_LEVEL_STAT_GROWTH } from '@/constants/SurvivalConstants';
-import { canImproveStat, levelStatOverlay } from '@/services/progressionService';
+    canImproveStat,
+    progressionStatOverlay,
+    statBonusPercent,
+    statUpgradeCost,
+} from '@/services/progressionService';
 import type { BaseStats } from '@/types/EntityDataType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 
@@ -14,40 +15,31 @@ interface SurvivalCharacterProps {
     baseStats: BaseStats | null;
     currentHp: number;
     maxHp: number;
-    onLevelUp: () => void;
+    onImproveStat: (stat: PlayerStatKey) => void;
 }
 
 /**
  * The character page opened from the marketplace.
  *
- * One skill point buys one level: every combat stat rises by the same
- * proportion, so a level can never become a health-only purchase. Skill
- * learning spends the same points, which is why the page presents a single
- * choice instead of eight stat buttons. The flat legacy bonuses still show up
- * in the values for saves made before levels existed.
+ * Each parameter is upgraded separately with skill points: one purchase adds a
+ * fixed flat gain, and its price rises from 1 to 4 SKP as the accumulated bonus
+ * grows relative to the parameter's base value. Skill learning spends the same
+ * points, so every card offers its own purchase button.
  */
 export function SurvivalCharacter({
     progression,
     baseStats,
     currentHp,
     maxHp,
-    onLevelUp,
+    onImproveStat,
 }: SurvivalCharacterProps) {
     const { t } = useTranslation(['survival']);
-    const canImprove = canImproveStat(progression);
     const xpProgress = progression.xpToNext > 0
         ? Math.max(0, Math.min(100, (progression.xp / progression.xpToNext) * 100))
         : 0;
     const overlay = baseStats
-        ? levelStatOverlay(
-            baseStats,
-            progression.level,
-            progression.statBonuses,
-            1,
-            SURVIVAL_LEVEL_STAT_GROWTH,
-        )
+        ? progressionStatOverlay(baseStats, progression.statBonuses, 1)
         : {};
-    const levelPercent = Math.round(SURVIVAL_LEVEL_STAT_GROWTH * 1000) / 10;
     const combatKey: Record<PlayerStatKey, keyof typeof overlay> = {
         maxHp: 'maxHp',
         maxMana: 'maxMana',
@@ -107,34 +99,9 @@ export function SurvivalCharacter({
                 </div>
 
                 <div className="mt-3 border-game border-galatime-line bg-galatime-darkHover/40 p-3">
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <p className="text-xs uppercase tracking-[0.16em] text-galatime-inkFaint">
-                                {t('survival.characterPage.level', { level: progression.level })}
-                            </p>
-                            <p className="mt-1 text-base leading-none text-white">
-                                {t('survival.characterPage.levelGain', { percent: levelPercent })}
-                            </p>
-                        </div>
-                        <CommonButton
-                            variant="outline"
-                            size="sm"
-                            className="shrink-0 justify-center"
-                            disabled={!canImprove}
-                            title={canImprove
-                                ? t('survival.characterPage.levelUpAria', {
-                                    cost: PLAYER_STAT_COST,
-                                    percent: levelPercent,
-                                })
-                                : t('survival.characterPage.noPoints')}
-                            onPress={onLevelUp}
-                        >
-                            {t('survival.characterPage.levelUp', { cost: PLAYER_STAT_COST })}
-                        </CommonButton>
-                    </div>
-                    <p className="mt-3 text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
-                        {canImprove
-                            ? t('survival.characterPage.hint', { cost: PLAYER_STAT_COST })
+                    <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
+                        {progression.skillPoints > 0
+                            ? t('survival.characterPage.hint')
                             : t('survival.characterPage.noPoints')}
                     </p>
                 </div>
@@ -142,6 +109,13 @@ export function SurvivalCharacter({
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                     {PLAYER_STAT_ORDER.map((stat) => {
                         const label = t(`survival.characterPage.stats.${stat}`);
+                        const bonus = progression.statBonuses[stat] ?? 0;
+                        const percent = baseStats
+                            ? Math.round(statBonusPercent(progression, stat, baseStats) * 10) / 10
+                            : 0;
+                        const cost = baseStats ? statUpgradeCost(progression, stat, baseStats) : 1;
+                        const canImprove = baseStats !== null
+                            && canImproveStat(progression, stat, baseStats);
                         return (
                             <li
                                 key={stat}
@@ -153,6 +127,28 @@ export function SurvivalCharacter({
                                 <p className="mt-1 text-base leading-none text-white">
                                     {statValue(stat)}
                                 </p>
+                                <p
+                                    className={`text-xs leading-none ${
+                                        bonus > 0 ? 'text-galatime-accent' : 'text-galatime-inkFaint'
+                                    }`}
+                                >
+                                    {t('survival.characterPage.bonus', {
+                                        bonus: `+${bonus}`,
+                                        percent: `${percent}%`,
+                                    })}
+                                </p>
+                                <CommonButton
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-1 w-full justify-center"
+                                    disabled={!canImprove}
+                                    title={canImprove
+                                        ? t('survival.characterPage.improveAria', { cost, stat: label })
+                                        : t('survival.characterPage.noPoints')}
+                                    onPress={() => onImproveStat(stat)}
+                                >
+                                    {t('survival.characterPage.improve', { cost })}
+                                </CommonButton>
                             </li>
                         );
                     })}

@@ -13,14 +13,9 @@ export interface PlayerProgression {
     /** Unspent skill points. */
     skillPoints: number;
     /**
-     * Progression levels bought with skill points. Each level raises the whole
-     * authored stat block by `PLAYER_LEVEL_STAT_GROWTH` (a proportion), so health,
-     * both attacks and both defences grow together.
-     */
-    level: number;
-    /**
-     * Legacy flat stat increases from the old single-stat Character tab. Kept so
-     * existing saves keep their purchases; new levels do not write here.
+     * Permanent flat stat increases bought with skill points. Each upgrade adds
+     * the stat's fixed gain, and its price rises as the accumulated bonus grows
+     * relative to the stat's base value.
      */
     statBonuses: PlayerStatBonuses;
 }
