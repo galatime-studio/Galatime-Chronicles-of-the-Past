@@ -64,7 +64,7 @@ items:
 packs:
   - id: recruit
     name: Starter pack
-    description: A traveller's first pack. Creatures of the opening road crowd the seal; a starting hero answers only the rarest call.
+    description: For your basic needs!
     importance: uncommon
     price: 7
     weight: 6
@@ -112,7 +112,7 @@ packs:
 
   - id: cavern
     name: Cavern pack
-    description: A pack drawn from damp tunnels and old temple halls. Stone-backed creatures and things that wait in the dark answer its call.
+    description: Rocky creatures!
     importance: uncommon
     price: 11
     weight: 5
@@ -144,7 +144,7 @@ packs:
 
   - id: wilds
     name: Wilds pack
-    description: A pack smelling of meadow grass and mountain snow. Beasts of field and frost prowl inside.
+    description: Beasts of field.
     importance: rare
     price: 16
     weight: 4
@@ -180,7 +180,7 @@ packs:
 
   - id: ember
     name: Ember pack
-    description: A pack warm to the touch. Creatures of flame and scorching blood smoulder within.
+    description: Creatures of flame.
     importance: rare
     price: 14
     weight: 3
@@ -200,7 +200,7 @@ packs:
 
   - id: souls
     name: Soul pack
-    description: A sealed pack that hums with borrowed light. Wandering souls of mercy and avarice drift inside.
+    description: Pack filled with souls.
     importance: epic
     price: 28
     weight: 2
@@ -232,7 +232,7 @@ packs:
 
   - id: heroes
     name: Heroes pack
-    description: A pack of names and destinies. Every hero of the chronicle is written inside, the legends rarest of all.
+    description: A pack of hot dudes/babes.
     importance: epic
     price: 35
     weight: 2
@@ -292,7 +292,7 @@ packs:
 
   - id: supply
     name: Supply cache
-    description: A sealed crate of field supplies, packed around two doses of the same remedy.
+    description: Get a random two doses of the same remedy.
     importance: uncommon
     price: 7
     weight: 6
@@ -328,7 +328,7 @@ packs:
 
   - id: supply_grand
     name: Grand supply crate
-    description: A reinforced crate of stronger field remedies, sealed for the longer road.
+    description: Get a random strong remedy for the ride!
     importance: rare
     price: 15
     weight: 4
@@ -376,7 +376,7 @@ packs:
 
   - id: supply_royal
     name: Sovereign's cache
-    description: 'A gilded cache of the finest supplies: full restoratives, team tonics and phoenix feathers.'
+    description: Everything is mega!
     importance: epic
     price: 30
     weight: 2
