@@ -13,7 +13,7 @@
 import type { AttackEffect, PublicAttack } from './AttackDataType';
 import type { CombatAbilityInstance } from './AbilityType';
 import type { AiProfile, AiStyleId } from './AiType';
-import type { CombatBossPhaseState } from './BossMechanicType';
+import type { CombatBossPhaseState, BossMechanicPhase } from './BossMechanicType';
 import type { Difficulty } from '../constants/DifficultyConstants';
 import type { EntitiesData, WeaponEntry } from './EntityDataType';
 import type { WeaponActionSpec, WeaponRuntimeState, WeaponStatDelta } from './WeaponType';
@@ -1586,6 +1586,13 @@ export interface CombatEncounterMember {
      * boss's own scale. Omitted, the waves inherit the boss's encounter scale.
      */
     bossMinionScale?: number;
+    /**
+     * Encounter-level override for the entity's authored boss phases. Survival
+     * uses it to vary a boss's minion waves by difficulty and player state.
+     */
+    bossPhases?: BossMechanicPhase[];
+    /** Encounter-level override for the entity's authored boss regeneration. */
+    bossRegenPercentPerRound?: number;
     /** Marks the unit as played by the player rather than the AI. */
     isPlayerControlled?: boolean;
     /** Marks the player's character, whom the opponents prefer not to focus. */

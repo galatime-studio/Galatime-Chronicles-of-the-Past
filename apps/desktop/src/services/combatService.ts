@@ -804,6 +804,12 @@ async function buildUnits(
             if (member.bossMinionScale !== undefined) {
                 unit.flags.bossMinionScale = member.bossMinionScale;
             }
+            if (member.bossPhases !== undefined) {
+                unit.flags.bossPhases = member.bossPhases;
+            }
+            if (member.bossRegenPercentPerRound !== undefined) {
+                unit.flags.bossRegenPercentPerRound = member.bossRegenPercentPerRound;
+            }
 
             if (holdLane === undefined) {
                 units.push(unit);

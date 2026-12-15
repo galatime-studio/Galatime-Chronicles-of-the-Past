@@ -3,7 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
-import { SURVIVAL_CHARACTER_ID, SURVIVAL_PLAYTIME_TICK_MS } from '@/constants/SurvivalConstants';
+import {
+    SURVIVAL_CHARACTER_ID,
+    SURVIVAL_LEVEL_STAT_GROWTH,
+    SURVIVAL_PLAYTIME_TICK_MS,
+    SURVIVAL_XP_MULTIPLIER,
+} from '@/constants/SurvivalConstants';
 import { fetchCombatInventory } from '@/controllers/combatController';
 import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController';
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
@@ -23,6 +28,7 @@ import type {
     CombatEncounter as CombatEncounterData,
     CombatOutcome,
     CombatState,
+    CombatStats,
 } from '@/types/CombatType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { useControlListener } from '@/context/GameContext';
@@ -53,6 +59,7 @@ import {
     survivalRoundKind,
     survivalRoundReward,
     survivalShopStock,
+    survivalVictoryIncome,
     type SurvivalMarketOffer,
 } from './survivalModel';
 import {
@@ -188,10 +195,32 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 rolledArthurBaseStats,
                 record.progression.level,
                 record.progression.statBonuses,
+                1,
+                SURVIVAL_LEVEL_STAT_GROWTH,
             )
             : {}),
         [rolledArthurBaseStats, record.progression.level, record.progression.statBonuses],
     );
+    const recruitStats = useMemo(() => {
+        const overlays: Record<string, Partial<CombatStats>> = {};
+        for (const entry of run.roster) {
+            if (entry.entityType === 'character' && entry.entityId === SURVIVAL_CHARACTER_ID) continue;
+            const key = `${entry.entityType}:${entry.entityId}`;
+            if (overlays[key]) continue;
+            const entity = entry.entityType === 'character'
+                ? characters?.find((character) => character.id === entry.entityId)
+                : waveMobs?.find((mob) => mob.id === entry.entityId);
+            if (!entity) continue;
+            overlays[key] = levelStatOverlay(
+                entity.base_stats,
+                record.progression.level,
+                {},
+                1,
+                SURVIVAL_LEVEL_STAT_GROWTH,
+            );
+        }
+        return overlays;
+    }, [run.roster, characters, waveMobs, record.progression.level]);
     const baseMaxHp = typeof characterStats.maxHp === 'number'
         ? characterStats.maxHp
         : (rolledArthurBaseStats?.hp ?? 0);
@@ -305,11 +334,15 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             rolledArthurBaseStats,
             record.progression.level,
             record.progression.statBonuses,
+            1,
+            SURVIVAL_LEVEL_STAT_GROWTH,
         ).maxHp ?? rolledArthurBaseStats.hp;
         const newMaxHp = levelStatOverlay(
             rolledArthurBaseStats,
             improvement.level,
             record.progression.statBonuses,
+            1,
+            SURVIVAL_LEVEL_STAT_GROWTH,
         ).maxHp ?? rolledArthurBaseStats.hp;
         const nextRun = raiseSurvivalMaxHp(
             run,
@@ -349,15 +382,18 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             mobs: waveMobs,
             name: arenaName,
             characterStats,
+            recruitStats,
             characters: bossCharacters,
             allyControl: record.allyControl,
+            difficulty: record.difficulty,
+            teamLevel: record.progression.level,
             random: createSeededCombatRandom(`survival-wave:${record.seed}:${nextRun.round}`),
         });
         waveEnemiesPlaced.current = nextEncounter.enemies.length;
         setEncounter(nextEncounter);
         setPhase('combat');
         void persist(nextRecord);
-    }, [ready, waveMobs, run, maxHp, characterStats, bossCharacters, record, t, persist]);
+    }, [ready, waveMobs, run, maxHp, characterStats, recruitStats, bossCharacters, record, t, persist]);
 
     // A fresh run opens directly on round 1; later rounds open on the market.
     useEffect(() => {
@@ -396,13 +432,17 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 )
                 : undefined;
 
-            const nextRun = resolveSurvivalVictory(run, state, run.round, inventory);
-            const gain = gainExperience(record.progression, defeatedEnemyExperience(state));
+            const nextRun = resolveSurvivalVictory(run, state, run.round, inventory, enemiesPlaced);
+            const gain = gainExperience(
+                record.progression,
+                defeatedEnemyExperience(state) * SURVIVAL_XP_MULTIPLIER,
+            );
             setVictory({
                 round: run.round,
                 roundKind: survivalRoundKind(run.round),
                 defeated: enemiesPlaced,
                 loot: countGoldCoins(state),
+                income: survivalVictoryIncome(enemiesPlaced),
                 bonus: survivalRoundReward(run.round),
                 coins: nextRun.coins,
                 nextRound: nextRun.round,

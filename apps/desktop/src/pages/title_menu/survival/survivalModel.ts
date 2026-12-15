@@ -8,43 +8,49 @@
  */
 
 import type { AllyControl } from '../../../constants/AllyControlConstants';
+import type { Difficulty } from '../../../constants/DifficultyConstants';
 import {
     SURVIVAL_ARTHUR_STAT_MAX,
     SURVIVAL_ARTHUR_STAT_MIN,
-    SURVIVAL_BOSS_INTERVAL,
+    SURVIVAL_ARTHUR_STAT_MULTIPLIER,
     SURVIVAL_BOSS_REWARD_BASE,
     SURVIVAL_BOSS_REWARD_PER_ROUND,
     SURVIVAL_CHARACTER_ID,
-    SURVIVAL_FIRST_BOSS_ROUND,
-    SURVIVAL_FIRST_MINI_BOSS_ROUND,
     SURVIVAL_HEAL_COST,
     SURVIVAL_HEAL_FRACTION,
-    SURVIVAL_MINI_BOSS_INTERVAL,
     SURVIVAL_MINI_BOSS_REWARD_BASE,
     SURVIVAL_MINI_BOSS_REWARD_PER_ROUND,
+    SURVIVAL_DIFFICULTY_TUNING,
+    SURVIVAL_ENEMY_INCOME,
+    SURVIVAL_ENEMY_STAT_MULTIPLIER,
     SURVIVAL_MINI_BOSS_STAT_SCALE,
-    SURVIVAL_ROUND_SCALING,
+    type SurvivalDifficultyTuning,
+    SURVIVAL_ROUND_INCOME,
     SURVIVAL_TEAM_LINE_SIZE,
-    SURVIVAL_WAVE_BUDGET_BASE,
-    SURVIVAL_WAVE_BUDGET_GROWTH,
-    SURVIVAL_WAVE_COST_DIVISOR,
     createDefaultSurvivalRun,
     isItemRarity,
 } from '../../../constants/SurvivalConstants';
 import { threatScore } from '../../../services/combat/threatScore';
+import { loadSurvivalWaves } from '../../../services/survival/waveService';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
 import { addItem } from '../../../services/inventory/entityInventoryService';
 import { applyAllyControl } from '../../../utils/allyControlUtils';
 import type { BaseStats, CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
 import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
 import type {
+    SurvivalBossEntry,
+    SurvivalBossPhaseEntry,
+    SurvivalBossWhen,
     SurvivalEntityType,
     SurvivalLine,
     SurvivalMarketConfig,
     SurvivalMarketPack,
+    SurvivalMiniBossEntry,
     SurvivalPackContent,
     SurvivalRun,
+    SurvivalWavesConfig,
 } from '../../../types/SurvivalType';
+import type { BossMechanicPhase } from '../../../types/BossMechanicType';
 import type {
     CombatEncounter,
     CombatEncounterMember,
@@ -63,10 +69,18 @@ export interface SurvivalWaveOptions {
     name: string;
     /** Bought stat increases applied to Arthur on top of his authored stats. */
     characterStats?: Partial<CombatStats>;
+    /** Level-scaled overlays for recruitable allies, keyed by `type:id`. */
+    recruitStats?: Readonly<Record<string, Partial<CombatStats>>>;
     /** Characters that may headline a boss round. */
     characters?: readonly CharacterData[];
     /** Who commands the team; defaults to the most hands-on option. */
     allyControl?: AllyControl;
+    /** Difficulty shaping stats and enemy count; defaults to normal. */
+    difficulty?: Difficulty;
+    /** Team level used by boss minion conditions; defaults to 0. */
+    teamLevel?: number;
+    /** Optional parsed wave catalogue override (tests); defaults to `waves.yaml`. */
+    waves?: SurvivalWavesConfig;
     /** Injectable randomness, so tests can pin a composition. */
     random?: () => number;
 }
@@ -77,7 +91,7 @@ const SURVIVAL_ROUND_HOURS = [6, 12, 18, 0] as const;
 /**
  * The hour a Survival round fights at.
  *
- * Rounds cycle dawn → day → dusk → night, so the arena's sky changes every wave
+ * Rounds cycle dawn â†’ day â†’ dusk â†’ night, so the arena's sky changes every wave
  * and the solar/lunar rules matter differently from round to round.
  */
 export function survivalRoundHour(round: number): number {
@@ -90,23 +104,24 @@ export type SurvivalRoundKind = 'normal' | 'miniBoss' | 'boss';
 /**
  * The kind of wave a round fields.
  *
- * Every third round from 4 is a mini boss (4, 7, 10, …). Every fourth mini boss
- * becomes a full boss instead (13, 25, 37, …), so the boss cadence is twelve
+ * Every third round from 4 is a mini boss (4, 7, 10, â€¦). Every fourth mini boss
+ * becomes a full boss instead (13, 25, 37, â€¦), so the boss cadence is twelve
  * rounds and the mini-boss cadence stays three.
  */
-export function survivalRoundKind(round: number): SurvivalRoundKind {
+export function survivalRoundKind(round: number, waves?: SurvivalWavesConfig): SurvivalRoundKind {
     const safeRound = Math.max(1, Math.round(round));
+    const schedule = (waves ?? loadSurvivalWaves()).schedule;
 
     if (
-        safeRound >= SURVIVAL_FIRST_BOSS_ROUND
-        && (safeRound - SURVIVAL_FIRST_BOSS_ROUND) % SURVIVAL_BOSS_INTERVAL === 0
+        safeRound >= schedule.bossFirstRound
+        && (safeRound - schedule.bossFirstRound) % schedule.bossInterval === 0
     ) {
         return 'boss';
     }
 
     if (
-        safeRound >= SURVIVAL_FIRST_MINI_BOSS_ROUND
-        && (safeRound - SURVIVAL_FIRST_MINI_BOSS_ROUND) % SURVIVAL_MINI_BOSS_INTERVAL === 0
+        safeRound >= schedule.miniBossFirstRound
+        && (safeRound - schedule.miniBossFirstRound) % schedule.miniBossInterval === 0
     ) {
         return 'miniBoss';
     }
@@ -181,9 +196,10 @@ export function healSurvivalRun(run: SurvivalRun, maxHp: number): SurvivalRun {
  * Rolls the weakened Arthur a chronicle begins with.
  *
  * Each stat is multiplied by a uniform roll in
- * `[SURVIVAL_ARTHUR_STAT_MIN, SURVIVAL_ARTHUR_STAT_MAX]`, so the expected value
- * is roughly half the authored stat. The stream is derived from the save seed,
- * which makes the starting body stable across reloads without storing it.
+ * `[SURVIVAL_ARTHUR_STAT_MIN, SURVIVAL_ARTHUR_STAT_MAX]` and the founder bonus
+ * `SURVIVAL_ARTHUR_STAT_MULTIPLIER`, so Arthur starts weakened but still able
+ * to clear the opening wave. The stream is derived from the save seed, which
+ * makes the starting body stable across reloads without storing it.
  */
 export function rollSurvivalArthurStats(base: BaseStats, seed: number): BaseStats {
     const random = createSeededCombatRandom(`survival-arthur:${seed >>> 0}`);
@@ -191,7 +207,7 @@ export function rollSurvivalArthurStats(base: BaseStats, seed: number): BaseStat
         + random() * (SURVIVAL_ARTHUR_STAT_MAX - SURVIVAL_ARTHUR_STAT_MIN);
     const scaled = (value: number, minimum: number) => Math.max(
         minimum,
-        Math.round(value * roll()),
+        Math.round(value * SURVIVAL_ARTHUR_STAT_MULTIPLIER * roll()),
     );
 
     return {
@@ -532,9 +548,9 @@ export function survivalPackPool(
  * Opens one pack: pay, draw one weighted content, then resolve it.
  *
  * An item content lands in the run bag, an entity content joins the roster
- * (duplicates get a `#2`, `#3`, … uid). Contents the current catalogue or pool
- * cannot supply are dropped before the roll, so a pack never charges for a
- * prize it cannot give.
+ * and takes the first free lane slot, front first then rear (duplicates get a
+ * `#2`, `#3`, â€¦ uid). Contents the current catalogue or pool cannot supply are
+ * dropped before the roll, so a pack never charges for a prize it cannot give.
  */
 export function openSurvivalPack(
     run: SurvivalRun,
@@ -593,16 +609,25 @@ export function openSurvivalPack(
         copy += 1;
     }
 
+    const recruited: SurvivalRun = {
+        ...run,
+        coins: run.coins - pack.price,
+        roster: [
+            ...run.roster,
+            { uid, entityType: pulled.entityType, entityId: pulled.entityId },
+        ],
+        packPulls: run.packPulls + 1,
+    };
+    const frontCount = run.team.filter((slot) => slot.line === 'front').length;
+    const rearCount = run.team.filter((slot) => slot.line === 'rear').length;
+    const freeLine: SurvivalLine | null = frontCount < SURVIVAL_TEAM_LINE_SIZE
+        ? 'front'
+        : rearCount < SURVIVAL_TEAM_LINE_SIZE
+            ? 'rear'
+            : null;
+
     return {
-        run: {
-            ...run,
-            coins: run.coins - pack.price,
-            roster: [
-                ...run.roster,
-                { uid, entityType: pulled.entityType, entityId: pulled.entityId },
-            ],
-            packPulls: run.packPulls + 1,
-        },
+        run: freeLine ? setSurvivalTeamSlot(recruited, uid, freeLine) : recruited,
         pack,
         prize: {
             kind: 'entity',
@@ -681,18 +706,19 @@ export function setSurvivalTeamSlot(
 /**
  * The allies a wave starts with.
  *
- * Every recruit on the formation is built, but who the player commands follows
- * the save's ally-control preference: the protagonist plus every recruit under
- * `alliesPlayer`, only Arthur under `player`, and Arthur alone — no recruits on
- * the field — under `playerOnly`. Only Arthur carries the run's inventory,
- * bought stat increases and current health into the fight; recruits always
- * enter at full health. Arthur is unshifted if a malformed run somehow lacks
- * him.
+ * Every recruit on the formation is built, with its level overlay when
+ * supplied, but who the player commands follows the save's ally-control
+ * preference: the protagonist plus every recruit under `alliesPlayer`, only
+ * Arthur under `player`, and Arthur alone â€” no recruits on the field â€” under
+ * `playerOnly`. Only Arthur carries the run's inventory, bought stat increases
+ * and current health into the fight; recruits always enter at full health.
+ * Arthur is unshifted if a malformed run somehow lacks him.
  */
 export function survivalAllies(
     run: SurvivalRun,
     characterStats?: Partial<CombatStats>,
     allyControl: AllyControl = 'alliesPlayer',
+    recruitStats?: Readonly<Record<string, Partial<CombatStats>>>,
 ): CombatEncounterMember[] {
     const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
     const allies: CombatEncounterMember[] = [];
@@ -702,6 +728,9 @@ export function survivalAllies(
         if (!entry) continue;
 
         const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
+        const recruitStatsFor = arthur
+            ? undefined
+            : recruitStats?.[`${entry.entityType}:${entry.entityId}`];
         allies.push({
             entityId: entry.entityId,
             entityType: entry.entityType,
@@ -711,7 +740,7 @@ export function survivalAllies(
                 inventory: { ...run.inventory },
                 ...(characterStats ? { stats: characterStats } : {}),
                 ...(run.hp === null ? {} : { currentHp: run.hp }),
-            } : {}),
+            } : recruitStatsFor ? { stats: recruitStatsFor } : {}),
         });
     }
 
@@ -744,31 +773,32 @@ export function countGoldCoins(state: CombatState): number {
 }
 
 /** How many enemies stand on the battlefield this round. */
-function fieldEnemyCount(round: number): number {
-    return Math.min(6, 2 + Math.ceil((round - 1) / 2));
+function fieldEnemyCount(round: number, tuning: SurvivalDifficultyTuning): number {
+    return Math.max(1, Math.round((1 + Math.floor((round - 1) / 4)) * tuning.enemyCountMultiplier));
 }
 
-/** How many off-field waves this round hides behind the battlefield. */
-function holdLaneCount(round: number): number {
-    return round < 3 ? 0 : Math.min(3, 1 + Math.floor((round - 3) / 3));
-}
-
-/** How many slimes wait in each off-field wave. */
-function holdLaneSize(round: number): number {
-    return Math.min(3, 1 + Math.floor((round - 3) / 4));
+/** How many off-field hold lanes hide behind the battlefield this round. */
+function holdLaneCount(round: number, tuning: SurvivalDifficultyTuning): number {
+    return round < 4
+        ? 0
+        : Math.max(1, Math.round((1 + Math.floor((round - 4) / 8)) * tuning.enemyCountMultiplier));
 }
 
 /** The stat block an entity fights with at this round's scale. */
-function scaledStats(base: BaseStats, scale: number): Partial<CombatStats> {
-    const scaled = (value: number) => Math.max(0, Math.round(value * scale));
+function scaledStats(
+    base: BaseStats,
+    scale: number,
+    enemyStatMultiplier = SURVIVAL_ENEMY_STAT_MULTIPLIER,
+): Partial<CombatStats> {
+    const effective = scale * enemyStatMultiplier;
+    const scaled = (value: number) => Math.max(0, Math.round(value * effective));
 
     return {
         maxHp: Math.max(1, scaled(base.hp)),
-        maxMana: Math.max(0, Math.round(base.mana)),
-        maxStamina: Math.max(0, Math.round(base.stamina)),
+        maxMana: Math.round(base.mana),
+        maxStamina: Math.round(base.stamina),
         physicalAttack: scaled(base.physical_attack),
         magicalAttack: scaled(base.magical_attack),
-        // Defences grow too, but never below the authored floor.
         physicalDefense: Math.max(1, scaled(base.physical_defense)),
         magicalDefense: Math.max(1, scaled(base.magical_defense)),
         speed: Math.max(1, scaled(base.speed)),
@@ -776,120 +806,127 @@ function scaledStats(base: BaseStats, scale: number): Partial<CombatStats> {
 }
 
 /** The stat block a mob fights with at this round's scale. */
-function scaledMobStats(mob: MobData, scale: number): Partial<CombatStats> {
-    return scaledStats(mob.base_stats, scale);
+function scaledMobStats(
+    mob: MobData,
+    scale: number,
+    enemyStatMultiplier = SURVIVAL_ENEMY_STAT_MULTIPLIER,
+): Partial<CombatStats> {
+    return scaledStats(mob.base_stats, scale, enemyStatMultiplier);
 }
 
-/**
- * How much pressure a mob applies before it dies — the wave's threat score.
- *
- * Both terms ride the engine's own mitigation ratio
- * (`attackDefenseFactor`, see `combat-damage-formula`), so the score reads
- * like the combat it describes:
- *
- * - **pressure** — the mob's strongest attack (`max(physical, magical)`)
- *   against a reference defense, because the mob swings with its best stat
- *   while Arthur's player exploits the weaker axis.
- * - **durability** — the mob's HP divided by the hits-to-kill through its
- *   weakest defense against a reference attack: effective HP against Arthur.
- *
- * The product approximates how much damage the mob can apply over its
- * lifetime, which is what a wave budget should buy.
- */
-export function mobThreat(mob: MobData): number {
-    const base = mob.base_stats;
-
-    return threatScore({
-        hp: base.hp,
-        physicalAttack: base.physical_attack,
-        magicalAttack: base.magical_attack,
-        physicalDefense: base.physical_defense,
-        magicalDefense: base.magical_defense,
-    });
+interface WeightedOption<T> {
+    value: T;
+    weight: number;
 }
 
-/** A mob's price in wave difficulty points; every mob costs at least one. */
-export function mobWaveCost(mob: MobData): number {
-    return Math.max(1, Math.round(mobThreat(mob) / SURVIVAL_WAVE_COST_DIVISOR));
+/** Draws one weighted option; clamps a random roll of exactly 1. */
+function pickWeighted<T>(options: readonly WeightedOption<T>[], random: () => number): T | null {
+    if (options.length === 0) return null;
+
+    let total = 0;
+    for (const option of options) {
+        if (Number.isFinite(option.weight) && option.weight > 0) total += option.weight;
+    }
+    if (total <= 0) {
+        const index = Math.min(options.length - 1, Math.max(0, Math.floor(random() * options.length)));
+        return options[index].value;
+    }
+
+    const roll = Math.min(total - Number.EPSILON, Math.max(0, random() * total));
+    let cursor = 0;
+    for (const option of options) {
+        if (!Number.isFinite(option.weight) || option.weight <= 0) continue;
+        cursor += option.weight;
+        if (roll < cursor) return option.value;
+    }
+    return options[options.length - 1].value;
 }
 
-/** The difficulty points a round's wave may spend on enemies. */
-export function survivalWaveBudget(round: number): number {
-    return SURVIVAL_WAVE_BUDGET_BASE + Math.max(0, round - 1) * SURVIVAL_WAVE_BUDGET_GROWTH;
+function allowsDifficulty(difficulties: Difficulty[] | undefined, difficulty: Difficulty): boolean {
+    return difficulties === undefined || difficulties.includes(difficulty);
 }
 
-/**
- * The wave pool, weakest first.
- *
- * The catalogue the caller passes *is* the pool — no id list lives here — so a
- * new mob in `src/data/entities/mobs` joins the waves without a code change.
- * Sorting by threat gives the draws a stable order (and reads like a bestiary
- * entry order: fodder first, bosses last).
- */
-function wavePool(mobs: readonly MobData[]): MobData[] {
-    return [...mobs].sort((a, b) => mobThreat(a) - mobThreat(b) || a.id.localeCompare(b.id));
+/** Normal-wave pool: YAML membership, authored difficulty degree and mob rarity. */
+function weightedWaveMobs(
+    waves: SurvivalWavesConfig,
+    mobs: readonly MobData[],
+    round: number,
+    difficulty: Difficulty,
+): WeightedOption<MobData>[] {
+    const mobsById = new Map(mobs.map((mob) => [mob.id, mob]));
+    const eligible: WeightedOption<MobData>[] = [];
+
+    for (const entry of waves.mobs) {
+        const mob = mobsById.get(entry.entityId);
+        if (!mob) continue;
+        if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
+        if (round < entry.difficulty) continue;
+        if (entry.maxRound !== undefined && round > entry.maxRound) continue;
+
+        const rarity = mobRarity(mob);
+        if (!rarity) continue;
+        const weight = (waves.rarityWeights[rarity] ?? 0) * entry.weight;
+        if (!(weight > 0)) continue;
+        eligible.push({ value: mob, weight });
+    }
+
+    if (eligible.length > 0) return eligible;
+
+    // A custom/partial YAML or a round before every degree unlocks still has to
+    // field a fight: fall back to configured mobs present in the catalogue.
+    const fallback: WeightedOption<MobData>[] = [];
+    for (const entry of waves.mobs) {
+        const mob = mobsById.get(entry.entityId);
+        if (!mob) continue;
+        fallback.push({ value: mob, weight: entry.weight > 0 ? entry.weight : 1 });
+    }
+    if (fallback.length > 0) return fallback;
+    return mobs.map((mob) => ({ value: mob, weight: 1 }));
 }
 
-/**
- * One random mob the remaining budget can afford.
- *
- * No pick may cost more than half of what is left, so a wave is never one
- * expensive body eating the whole round: the budget always buys at least two
- * mobs while the pool has anything cheap enough.
- */
-function pickWaveMob(pool: readonly MobData[], remaining: number, random: () => number): MobData | null {
-    if (pool.length === 0 || remaining <= 0) return null;
-
-    const cap = Math.ceil(remaining / 2);
-    const affordable = pool.filter((mob) => mobWaveCost(mob) <= cap);
-    if (affordable.length === 0) return null;
-
-    const index = Math.min(affordable.length - 1, Math.floor(random() * affordable.length));
-    return affordable[index];
-}
-
-/**
- * A strong body for a mini-boss slot.
- *
- * A boosted slime does not read as a mini-boss, so the elite slot draws from
- * the strongest three mobs the remaining budget can afford instead of the whole
- * affordable pool. The rest of the wave still uses {@link pickWaveMob}.
- */
-function pickEliteMob(pool: readonly MobData[], remaining: number, random: () => number): MobData | null {
-    if (pool.length === 0 || remaining <= 0) return null;
-
-    const cap = Math.ceil(remaining / 2);
-    const affordable = pool.filter((mob) => mobWaveCost(mob) <= cap);
-    if (affordable.length === 0) return null;
-
-    const candidates = affordable.slice(Math.max(0, affordable.length - 3));
-    const index = Math.min(candidates.length - 1, Math.floor(random() * candidates.length));
-    return candidates[index];
-}
-
-/**
- * The character headlining a boss round.
- *
- * Arthur never fights himself, and the pick is weighted toward the stronger
- * characters: the three highest threat scores are the candidate pool, then one
- * is drawn with the round's seeded randomness.
- */
-function pickBossCharacter(
+function findEntityForWave(
+    entityType: SurvivalEntityType,
+    entityId: string,
+    mobs: readonly MobData[],
     characters: readonly CharacterData[] | undefined,
-    random: () => number,
-): CharacterData | null {
-    if (!characters || characters.length === 0) return null;
+): MobData | CharacterData | null {
+    if (entityType === 'mob') return mobs.find((mob) => mob.id === entityId) ?? null;
 
-    const pool = characters
-        .filter((character) => character.id !== SURVIVAL_CHARACTER_ID)
-        .map((character) => ({ character, threat: entityThreat(character) }))
-        .sort((a, b) => b.threat - a.threat || a.character.id.localeCompare(b.character.id))
-        .slice(0, 3)
-        .map((entry) => entry.character);
+    return characters?.find((character) => (
+        character.id === entityId && character.id !== SURVIVAL_CHARACTER_ID
+    )) ?? null;
+}
 
-    if (pool.length === 0) return null;
+function bossWhenMatches(
+    when: SurvivalBossWhen,
+    difficulty: Difficulty,
+    teamSize: number,
+    teamLevel: number,
+): boolean {
+    if (!allowsDifficulty(when.difficulties, difficulty)) return false;
+    if (when.minTeamSize !== undefined && teamSize < when.minTeamSize) return false;
+    if (when.maxTeamSize !== undefined && teamSize > when.maxTeamSize) return false;
+    if (when.minLevel !== undefined && teamLevel < when.minLevel) return false;
+    if (when.maxLevel !== undefined && teamLevel > when.maxLevel) return false;
+    return true;
+}
 
-    return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+function resolveBossPhases(
+    entries: readonly SurvivalBossPhaseEntry[],
+    difficulty: Difficulty,
+    teamSize: number,
+    teamLevel: number,
+): BossMechanicPhase[] {
+    return entries.map((phase) => {
+        const override = phase.overrides.find((candidate) => (
+            bossWhenMatches(candidate.when, difficulty, teamSize, teamLevel)
+        ));
+        const source = override ? override.minions : phase.minions;
+        return {
+            threshold: phase.threshold,
+            minions: source.map((minion) => ({ ...minion })),
+        };
+    });
 }
 
 function memberOf(
@@ -897,16 +934,14 @@ function memberOf(
     line: 'front' | 'rear',
     scale: number,
     hold?: number,
-    elite = false,
+    enemyStatMultiplier = SURVIVAL_ENEMY_STAT_MULTIPLIER,
 ): CombatEncounterMember {
-    const finalScale = elite ? scale * SURVIVAL_MINI_BOSS_STAT_SCALE : scale;
-
     return {
         entityId: mob.id,
         entityType: 'mob',
         line,
         ...(hold === undefined ? {} : { hold }),
-        stats: scaledMobStats(mob, finalScale),
+        stats: scaledMobStats(mob, scale, enemyStatMultiplier),
     };
 }
 
@@ -914,12 +949,13 @@ function memberOf(
  * Builds the encounter for one round.
  *
  * The team fights under the save's ally-control preference; only Arthur carries
- * the run's health, inventory and bought stat increases. The enemies are drawn
- * from the mob catalogue the caller passes until the round's difficulty budget
- * runs out: a growing field group plus, from the third round on, off-field
- * waves that deploy as the rear line empties. Each pick costs {@link mobWaveCost}
- * points and may cost at most half of the remaining budget, so stronger bodies
- * only appear on later rounds — and only alongside cheaper ones.
+ * the run's health, inventory and bought stat increases. Wave composition comes
+ * from `data/survival/waves.yaml`: normal mobs are weighted by their own YAML
+ * rarity times the entry weight, gated by their authored difficulty degree;
+ * mini-boss rounds draw an explicit elite from the roster; boss rounds draw an
+ * explicit boss (default Kelly) with `boss: true`, so her authored boss mechanic
+ * runs, and the YAML may override her phase minions by difficulty, team size
+ * and team level. No threat score is computed anywhere in the wave path.
  */
 export function createSurvivalEncounter({
     round,
@@ -927,73 +963,124 @@ export function createSurvivalEncounter({
     mobs,
     name,
     characterStats,
+    recruitStats,
     characters,
     allyControl,
+    difficulty = 'normal',
+    teamLevel = 0,
+    waves = loadSurvivalWaves(),
     random = Math.random,
 }: SurvivalWaveOptions): CombatEncounter {
     const safeRound = Math.max(1, round);
-    const kind = survivalRoundKind(safeRound);
-    const scale = 1 + Math.max(0, safeRound - 1) * SURVIVAL_ROUND_SCALING;
-    const allies = survivalAllies(run, characterStats, allyControl);
+    const kind = survivalRoundKind(safeRound, waves);
+    const tuning = SURVIVAL_DIFFICULTY_TUNING[difficulty] ?? SURVIVAL_DIFFICULTY_TUNING.normal;
+    const scale = 1 + Math.max(0, safeRound - 1) * tuning.roundScaling;
+    const allies = survivalAllies(run, characterStats, allyControl, recruitStats);
+    const teamSize = run.team.length;
+    const level = Math.max(0, teamLevel);
 
-    // A boss round fields one strong character instead of a wave of mobs.
-    const boss = kind === 'boss' ? pickBossCharacter(characters, random) : null;
-    if (boss) {
-        return {
-            id: `survival_round_${safeRound}`,
-            name,
-            allies,
-            enemies: [{
-                entityId: boss.id,
-                entityType: 'character',
-                line: 'front',
-                stats: scaledStats(boss.base_stats, scale),
-            }],
-        };
-    }
+    if (kind === 'boss') {
+        const candidates: WeightedOption<{
+            entry: SurvivalBossEntry;
+            entity: MobData | CharacterData;
+        }>[] = [];
+        for (const entry of waves.bosses) {
+            if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
+            if (safeRound < entry.difficulty) continue;
+            const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
+            if (!entity) continue;
+            candidates.push({ value: { entry, entity }, weight: entry.weight });
+        }
 
-    const fieldCount = fieldEnemyCount(safeRound);
-    const frontCount = Math.ceil(fieldCount / 2);
-    const pool = wavePool(mobs);
-    let remaining = survivalWaveBudget(safeRound);
-    let elitePending = kind === 'miniBoss';
-
-    const takeMob = (): MobData | null => {
-        const mob = pickWaveMob(pool, remaining, random);
-        if (mob) remaining -= mobWaveCost(mob);
-        return mob;
-    };
-
-    const takeEliteMob = (): MobData | null => {
-        const mob = pickEliteMob(pool, remaining, random);
-        if (mob) remaining -= mobWaveCost(mob);
-        return mob;
-    };
-
-    const enemies: CombatEncounterMember[] = [];
-    for (let index = 0; index < fieldCount; index += 1) {
-        const mob = elitePending ? takeEliteMob() : takeMob();
-        if (!mob) break;
-
-        const elite = elitePending;
-        elitePending = false;
-        enemies.push(memberOf(mob, index < frontCount ? 'front' : 'rear', scale, undefined, elite));
-    }
-
-    const lanes = holdLaneCount(safeRound);
-    const laneSize = holdLaneSize(safeRound);
-    for (let lane = 1; lane <= lanes; lane += 1) {
-        for (let index = 0; index < laneSize; index += 1) {
-            const mob = takeMob();
-            if (!mob) break;
-            enemies.push(memberOf(mob, 'rear', scale, lane));
+        const picked = pickWeighted(candidates, random);
+        if (picked) {
+            const { entry, entity } = picked;
+            const phases = entry.phases
+                ? resolveBossPhases(entry.phases, difficulty, teamSize, level)
+                : undefined;
+            return {
+                id: `survival_round_${safeRound}`,
+                name,
+                allies,
+                enemies: [{
+                    entityId: entry.entityId,
+                    entityType: entry.entityType,
+                    line: 'front',
+                    boss: true,
+                    ...(entry.minionScale === undefined ? {} : { bossMinionScale: entry.minionScale }),
+                    ...(phases === undefined ? {} : { bossPhases: phases }),
+                    ...(entry.regenPercentPerRound === undefined
+                        ? {}
+                        : { bossRegenPercentPerRound: entry.regenPercentPerRound }),
+                    stats: scaledStats(entity.base_stats, scale, tuning.enemyStatMultiplier),
+                }],
+            };
         }
     }
 
-    // A pool whose cheapest mob exceeds the cap still has to field a fight.
-    if (enemies.length === 0 && pool.length > 0) {
-        const cheapest = pool.reduce((best, mob) => (mobWaveCost(mob) < mobWaveCost(best) ? mob : best));
-        enemies.push(memberOf(cheapest, 'front', scale, undefined, elitePending));
+    const fieldCount = fieldEnemyCount(safeRound, tuning);
+    const frontCapacity = Math.min(10, Math.ceil(fieldCount / 2));
+    const rearCapacity = Math.min(10, Math.max(0, fieldCount - frontCapacity));
+    const lanes = holdLaneCount(safeRound, tuning);
+    const pool = weightedWaveMobs(waves, mobs, safeRound, difficulty);
+    const enemies: CombatEncounterMember[] = [];
+
+    let miniBossMember: CombatEncounterMember | null = null;
+    if (kind === 'miniBoss') {
+        const candidates: WeightedOption<{ entry: SurvivalMiniBossEntry; entity: MobData | CharacterData }>[] = [];
+        for (const entry of waves.miniBosses) {
+            if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
+            if (safeRound < entry.difficulty) continue;
+            const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
+            if (!entity) continue;
+            candidates.push({ value: { entry, entity }, weight: entry.weight });
+        }
+
+        const picked = pickWeighted(candidates, random);
+        if (picked) {
+            const { entry, entity } = picked;
+            const miniScale = scale * (entry.scale ?? SURVIVAL_MINI_BOSS_STAT_SCALE);
+            miniBossMember = {
+                entityId: entry.entityId,
+                entityType: entry.entityType,
+                line: 'front',
+                stats: scaledStats(entity.base_stats, miniScale, tuning.enemyStatMultiplier),
+            };
+        }
+    }
+
+    for (let index = 0; index < fieldCount; index += 1) {
+        let member: CombatEncounterMember | null = null;
+        if (index === 0 && miniBossMember) {
+            member = miniBossMember;
+        } else {
+            const mob = pickWeighted(pool, random);
+            if (!mob) break;
+
+            const fieldSlot = index < frontCapacity
+                ? 'front'
+                : index < frontCapacity + rearCapacity
+                    ? 'rear'
+                    : undefined;
+            if (fieldSlot) {
+                member = memberOf(mob, fieldSlot, scale, undefined, tuning.enemyStatMultiplier);
+            } else {
+                const overflowLane = lanes + 1 + Math.floor((index - frontCapacity - rearCapacity) / 10);
+                member = memberOf(mob, 'rear', scale, overflowLane, tuning.enemyStatMultiplier);
+            }
+        }
+        if (member) enemies.push(member);
+    }
+
+    for (let lane = 1; lane <= lanes; lane += 1) {
+        const mob = pickWeighted(pool, random);
+        if (!mob) break;
+        enemies.push(memberOf(mob, 'rear', scale, lane, tuning.enemyStatMultiplier));
+    }
+
+    if (enemies.length === 0 && mobs.length > 0) {
+        const fallback = mobs[0];
+        enemies.push(memberOf(fallback, 'front', scale, undefined, tuning.enemyStatMultiplier));
     }
 
     return {
@@ -1003,18 +1090,25 @@ export function createSurvivalEncounter({
         enemies,
     };
 }
+/** Coins a cleared wave pays from its round base plus one per enemy laid. */
+export function survivalVictoryIncome(enemiesDefeated: number): number {
+    return SURVIVAL_ROUND_INCOME
+        + Math.max(0, Math.round(enemiesDefeated)) * SURVIVAL_ENEMY_INCOME;
+}
 
 /**
  * The run after clearing one wave: health, coins and whatever is left in the
- * bag carry; everything else resets. The purse gains the fight's gold coins plus
- * the round's bonus when it was a mini boss or a boss. Bought offers unlock
- * because the next round rotates the shelf.
+ * bag carry; everything else resets. The purse gains the fight's gold coins,
+ * the wave income when the caller reports the enemy count, and the round's
+ * bonus when it was a mini boss or a boss. Bought offers unlock because the
+ * next round rotates the shelf.
  */
 export function resolveSurvivalVictory(
     run: SurvivalRun,
     state: CombatState,
     round: number,
     inventory: EntityInventoryState = run.inventory,
+    enemiesDefeated?: number,
 ): SurvivalRun {
     const arthur = state.units.find((unit) => (
         unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
@@ -1025,7 +1119,10 @@ export function resolveSurvivalVictory(
         round: round + 1,
         hp: arthur ? Math.max(1, Math.round(arthur.currentHp)) : run.hp,
         maxHp: arthur ? Math.max(1, Math.round(arthur.stats.maxHp)) : run.maxHp,
-        coins: run.coins + countGoldCoins(state) + survivalRoundReward(round),
+        coins: run.coins
+            + countGoldCoins(state)
+            + survivalRoundReward(round)
+            + (enemiesDefeated === undefined ? 0 : survivalVictoryIncome(enemiesDefeated)),
         inventory: { ...inventory },
         purchased: [],
         bestRound: Math.max(run.bestRound, round),

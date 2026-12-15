@@ -129,10 +129,28 @@ export async function prepareBossMechanics(
         const blueprint = await loadUnitBlueprint(unit.entityId, unit.entityType);
         if (!blueprint) continue;
 
-        const mechanic = parseBossMechanic((blueprint.entity as { boss?: unknown }).boss);
-        if (!mechanic) continue;
+        const authored = parseBossMechanic((blueprint.entity as { boss?: unknown }).boss);
+        let phases = authored?.phases ?? [];
+        if (Array.isArray(unit.flags.bossPhases)) {
+            const override = parseBossMechanic({ phases: unit.flags.bossPhases });
+            if (override) phases = override.phases;
+        }
+        if (phases.length === 0) continue;
 
-        const key = mechanicKey(unit);
+        const rawRegen = unit.flags.bossRegenPercentPerRound;
+        const regenPercentPerRound = typeof rawRegen === 'number' && Number.isFinite(rawRegen)
+            ? Math.max(0, rawRegen)
+            : authored?.regenPercentPerRound ?? 0;
+        const mechanic: BossMechanicData = {
+            ...(authored?.id ? { id: authored.id } : {}),
+            regenPercentPerRound,
+            phases,
+        };
+
+        const hasOverride = Array.isArray(unit.flags.bossPhases) || typeof rawRegen === 'number';
+        const key = hasOverride
+            ? `${mechanicKey(unit)}#${JSON.stringify({ phases, regenPercentPerRound })}`
+            : mechanicKey(unit);
         mechanicCache.set(key, mechanic);
 
         // A phase resolves its summons synchronously, so every blueprint it can

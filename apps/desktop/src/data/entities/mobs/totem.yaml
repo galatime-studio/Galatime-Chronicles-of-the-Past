@@ -44,18 +44,18 @@ skills:
 
   - id: reconstruct
     name: Reconstruct
-    description: "The shattered stones knit back together: restores 20% of max HP and clears one negative status."
+    description: "The shattered stones knit back together: restores 10% of max HP and clears one negative status."
     element_id: lux
     kind: buff
     targeting: self
-    costs: { mana: 10, stamina: 0, cooldown: 1 }
+    costs: { mana: 10, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: reconstruct_mend
         status_effect: Reconstructing
         apply_to: self
         turns: 1
         polarity: positive
-        heal_percent_of_max: 20
+        heal_percent_of_max: 10
         cleanse: 1
 
 weapon:
@@ -77,9 +77,9 @@ weapon:
       apply_to: target
       turns: 1
       polarity: neutral
-      drain_percent_of_damage: 0.3
+      drain_percent_of_damage: 0.15
   display:
-    summary: "Old temple moss: drains 30% of the damage it deals back as HP."
+    summary: "Old temple moss: drains 15% of the damage it deals back as HP."
 
 loot:
   - item_id: gold_coin

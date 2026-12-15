@@ -58,7 +58,7 @@ skills:
     element_id: lux
     kind: heal
     targeting: allies_all
-    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: soul_mend_effect
         status_effect: Soul Mend

@@ -1,3 +1,5 @@
+import type { Difficulty } from '../constants/DifficultyConstants';
+import type { BossMechanicMinion, BossMechanicPhase } from './BossMechanicType';
 import type { EntityInventoryState, ItemRarity } from './InventoryType';
 
 /** What kind of entity a recruit is. */
@@ -115,3 +117,92 @@ export interface SurvivalMarketConfig {
     items: SurvivalMarketItemEntry[];
     packs: SurvivalMarketPack[];
 }
+
+// ---------------------------------------------------------------------------
+// Wave composition catalogue (`data/survival/waves.yaml`)
+// ---------------------------------------------------------------------------
+
+/** Round cadence for special waves. Steps are linear: first + n * interval. */
+export interface SurvivalWaveSchedule {
+    miniBossFirstRound: number;
+    miniBossInterval: number;
+    bossFirstRound: number;
+    bossInterval: number;
+}
+
+/** One mob allowed in normal waves. */
+export interface SurvivalWaveMobEntry {
+    entityId: string;
+    /**
+     * Authored difficulty degree. It replaces the old threat-score cost and is
+     * the earliest round in which the mob can appear.
+     */
+    difficulty: number;
+    /** Optional multiplier on the rarity weight (defaults to 1). */
+    weight: number;
+    /** Optional last round the mob may appear in. */
+    maxRound?: number;
+    /** Optional difficulty allow-list; absent means every difficulty. */
+    difficulties?: Difficulty[];
+}
+
+/** One candidate for an elite-scaled mini-boss slot. */
+export interface SurvivalMiniBossEntry {
+    entityId: string;
+    entityType: SurvivalEntityType;
+    difficulty: number;
+    weight: number;
+    /** Extra scale on top of the round scale; defaults to `SURVIVAL_MINI_BOSS_STAT_SCALE`. */
+    scale?: number;
+    difficulties?: Difficulty[];
+}
+
+/** Conditions under which a boss-phase minion override applies. */
+export interface SurvivalBossWhen {
+    difficulties?: Difficulty[];
+    minTeamSize?: number;
+    maxTeamSize?: number;
+    minLevel?: number;
+    maxLevel?: number;
+}
+
+/** A conditional replacement for one phase's minion list. First match wins. */
+export interface SurvivalBossPhaseOverride {
+    when: SurvivalBossWhen;
+    minions: BossMechanicMinion[];
+}
+
+/** One boss phase authored in the Survival wave catalogue. */
+export interface SurvivalBossPhaseEntry {
+    threshold: number;
+    minions: BossMechanicMinion[];
+    overrides: SurvivalBossPhaseOverride[];
+}
+
+/** One boss that may headline a boss round. */
+export interface SurvivalBossEntry {
+    entityId: string;
+    entityType: SurvivalEntityType;
+    difficulty: number;
+    weight: number;
+    /** Quality multiplier for the bodies the boss summons. */
+    minionScale?: number;
+    /** Override for the entity's authored `boss.regen_percent_per_round`. */
+    regenPercentPerRound?: number;
+    /** Replaces the entity's authored boss phases when present. */
+    phases?: SurvivalBossPhaseEntry[];
+    /** Optional difficulty allow-list; absent means every difficulty. */
+    difficulties?: Difficulty[];
+}
+
+/** The whole authored wave composition, as loaded from `data/survival/waves.yaml`. */
+export interface SurvivalWavesConfig {
+    rarityWeights: Record<ItemRarity, number>;
+    schedule: SurvivalWaveSchedule;
+    mobs: SurvivalWaveMobEntry[];
+    miniBosses: SurvivalMiniBossEntry[];
+    bosses: SurvivalBossEntry[];
+}
+
+/** A resolved boss phase ready to send to the combat engine. */
+export type SurvivalResolvedBossPhase = BossMechanicPhase;

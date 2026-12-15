@@ -33,7 +33,7 @@ skills:
       power: { kind: fixed, value: 20 }
     accuracy: 95
     hit_count: 1
-    costs: { mana: 7, stamina: 0, cooldown: 0 }
+    costs: { mana: 7, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: soul_drain_effect
         status_effect: Soul Drain
@@ -54,7 +54,7 @@ skills:
       power: { kind: fixed, value: 12 }
     accuracy: 95
     hit_count: 1
-    costs: { mana: 11, stamina: 0, cooldown: 0 }
+    costs: { mana: 11, stamina: 0, cooldown: 3 }
     effects:
       - effect_id: soul_tide_effect
         status_effect: Soul Tide

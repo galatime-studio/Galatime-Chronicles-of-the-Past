@@ -1,6 +1,6 @@
 
 shelf_size: 6
-packs_per_shelf: 1
+packs_per_shelf: 2
 
 importance:
   - id: common
@@ -66,60 +66,60 @@ packs:
     name: Wanderer's pack
     description: A sealed pack. A named ally or a creature steps out; the odds are written on the seal.
     importance: uncommon
-    price: 8
+    price: 4
     contents:
       - kind: entity
         entity_type: mob
         id: slime
-        weight: 18
+        weight: 6
       - kind: entity
         entity_type: mob
         id: small_slime
-        weight: 14
-      - kind: entity
-        entity_type: mob
-        id: cave_crab
-        weight: 12
-      - kind: entity
-        entity_type: mob
-        id: hopper
-        weight: 10
-      - kind: entity
-        entity_type: mob
-        id: rock_ant
-        weight: 10
-      - kind: entity
-        entity_type: mob
-        id: harpy
-        weight: 8
-      - kind: entity
-        entity_type: mob
-        id: shade
-        weight: 8
-      - kind: entity
-        entity_type: mob
-        id: shadow
-        weight: 8
-      - kind: entity
-        entity_type: mob
-        id: crystal_mage
-        weight: 4
-      - kind: entity
-        entity_type: mob
-        id: fire_cloak
         weight: 3
       - kind: entity
         entity_type: mob
+        id: cave_crab
+        weight: 15
+      - kind: entity
+        entity_type: mob
+        id: hopper
+        weight: 6
+      - kind: entity
+        entity_type: mob
+        id: rock_ant
+        weight: 6
+      - kind: entity
+        entity_type: mob
+        id: harpy
+        weight: 14
+      - kind: entity
+        entity_type: mob
+        id: shade
+        weight: 5
+      - kind: entity
+        entity_type: mob
+        id: shadow
+        weight: 10
+      - kind: entity
+        entity_type: mob
+        id: crystal_mage
+        weight: 9
+      - kind: entity
+        entity_type: mob
+        id: fire_cloak
+        weight: 8
+      - kind: entity
+        entity_type: mob
         id: voltantu
-        weight: 2
+        weight: 6
       - kind: entity
         entity_type: character
         id: alice
-        weight: 2
+        weight: 7
       - kind: entity
         entity_type: character
         id: neven
-        weight: 1
+        weight: 5
 
   - id: supply
     name: Supply cache

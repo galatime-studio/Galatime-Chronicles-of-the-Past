@@ -93,8 +93,9 @@ export function improveStat(progression: PlayerProgression, stat: PlayerStatKey)
  * Spends one skill point on a whole level.
  *
  * A level is the progression unit the player chooses instead of a skill: it
- * raises every authored stat by `PLAYER_LEVEL_STAT_GROWTH`, so the curve cannot
- * drift into a health-only build. The refusal path mirrors `improveStat`.
+ * raises every authored stat by the growth configured for the calling mode
+ * (campaign uses `PLAYER_LEVEL_STAT_GROWTH`, Survival its own), so the curve
+ * cannot drift into a health-only build. The refusal path mirrors `improveStat`.
  */
 export function improveLevel(progression: PlayerProgression): LevelImprovement {
     if (!canImproveStat(progression)) {
@@ -123,16 +124,20 @@ export function improveLevel(progression: PlayerProgression): LevelImprovement {
  * starts at the authored stats. At `startScale = 0.50` level 20 reaches the
  * authored block exactly; the first of the four bosses is fought at level five
  * (62.5%). Legacy flat `statBonuses` from old saves are added on
- * top. Accuracy, evasion and crit are intentionally not scaled: they are combat
- * modifiers, not the eight pool stats a level trains.
+ * top. `levelGrowth` defaults to the campaign's `PLAYER_LEVEL_STAT_GROWTH`;
+ * Survival passes its own steeper growth. Accuracy, evasion and crit are
+ * intentionally not scaled: they are combat modifiers, not the eight pool stats
+ * a level trains.
  */
 export function levelStatOverlay(
     base: BaseStats,
     level: number,
     bonuses: PlayerStatBonuses = {},
     startScale = 1,
+    levelGrowth = PLAYER_LEVEL_STAT_GROWTH,
 ): Partial<CombatStats> {
-    const factor = Math.max(0, startScale + Math.max(0, level) * PLAYER_LEVEL_STAT_GROWTH);
+    const growth = Number.isFinite(levelGrowth) ? Math.max(0, levelGrowth) : PLAYER_LEVEL_STAT_GROWTH;
+    const factor = Math.max(0, startScale + Math.max(0, level) * growth);
     const overlay: Partial<CombatStats> = {
         maxHp: Math.max(1, Math.round(base.hp * factor)),
         maxMana: Math.max(0, Math.round(base.mana * factor)),

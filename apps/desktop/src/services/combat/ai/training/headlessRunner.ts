@@ -31,6 +31,8 @@ export interface AiHeadlessRunOptions {
     seed?: number | string;
     /** Session difficulty; defaults to the combat service default (`normal`). */
     difficulty?: Difficulty;
+    /** Fight hour (0-23 / 24). Defaults to noon; omitted keeps `timePhase: 'day'`. */
+    hour?: number;
     /**
      * Fixed policy for the non-protagonist side. When omitted, `policy` plays
      * both sides (self-play). Candidate-vs-opponent training sets this so a
@@ -108,8 +110,8 @@ export async function runHeadlessCombat(
             isPlayerControlled: unit.isPlayerControlled,
             isProtagonist: unit.isProtagonist,
         })),
-        hour: 12,
-        timePhase: 'day',
+        hour: options.hour ?? 12,
+        ...(options.hour === undefined ? { timePhase: 'day' as const } : {}),
         persistInventories: false,
         random: createSeededCombatRandom(options.seed ?? scenario.seed),
         difficulty: options.difficulty,

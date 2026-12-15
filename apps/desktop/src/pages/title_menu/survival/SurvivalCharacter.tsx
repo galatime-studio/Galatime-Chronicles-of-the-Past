@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import {
-    PLAYER_LEVEL_STAT_GROWTH,
     PLAYER_STAT_COST,
     PLAYER_STAT_ORDER,
 } from '@/constants/ProgressionConstants';
+import { SURVIVAL_LEVEL_STAT_GROWTH } from '@/constants/SurvivalConstants';
 import { canImproveStat, levelStatOverlay } from '@/services/progressionService';
 import type { BaseStats } from '@/types/EntityDataType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
@@ -39,9 +39,15 @@ export function SurvivalCharacter({
         ? Math.max(0, Math.min(100, (progression.xp / progression.xpToNext) * 100))
         : 0;
     const overlay = baseStats
-        ? levelStatOverlay(baseStats, progression.level, progression.statBonuses)
+        ? levelStatOverlay(
+            baseStats,
+            progression.level,
+            progression.statBonuses,
+            1,
+            SURVIVAL_LEVEL_STAT_GROWTH,
+        )
         : {};
-    const levelPercent = Math.round(PLAYER_LEVEL_STAT_GROWTH * 1000) / 10;
+    const levelPercent = Math.round(SURVIVAL_LEVEL_STAT_GROWTH * 1000) / 10;
     const combatKey: Record<PlayerStatKey, keyof typeof overlay> = {
         maxHp: 'maxHp',
         maxMana: 'maxMana',

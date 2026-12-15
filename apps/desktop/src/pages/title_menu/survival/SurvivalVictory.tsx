@@ -13,6 +13,8 @@ export interface SurvivalVictorySummary {
     defeated: number;
     /** Coins found in the fight's loot log. */
     loot: number;
+    /** Coins paid by the cleared wave itself: round base plus enemies. */
+    income: number;
     /** Coins awarded by a mini-boss or boss round, on top of the loot. */
     bonus: number;
     /** The purse after the loot and round bonus. */
@@ -149,6 +151,15 @@ export function SurvivalVictory({ summary, onContinue }: SurvivalVictoryProps) {
                         <p className="mt-1 flex items-center gap-2 text-2xl text-galatime-accent">
                             <CommonImage src="/images/ui/coin.png" alt="" className="size-6" />
                             +{summary.loot}
+                        </p>
+                    </div>
+                    <div className="border-game border-galatime-line bg-galatime-dark p-4">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
+                            {t('survival.victory.income')}
+                        </p>
+                        <p className="mt-1 flex items-center gap-2 text-2xl text-galatime-accent">
+                            <CommonImage src="/images/ui/coin.png" alt="" className="size-6" />
+                            +{summary.income}
                         </p>
                     </div>
                     {summary.bonus > 0 && (

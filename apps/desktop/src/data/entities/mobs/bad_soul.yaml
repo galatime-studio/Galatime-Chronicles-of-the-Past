@@ -33,7 +33,7 @@ skills:
       power: { kind: fixed, value: 14 }
     accuracy: 95
     hit_count: 1
-    costs: { mana: 5, stamina: 0, cooldown: 0 }
+    costs: { mana: 5, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: soul_drain_effect
         status_effect: Soul Drain
@@ -55,7 +55,7 @@ skills:
       power: { kind: fixed, value: 20 }
     accuracy: 95
     hit_count: 1
-    costs: { mana: 8, stamina: 0, cooldown: 0 }
+    costs: { mana: 8, stamina: 0, cooldown: 2 }
     effects:
       - effect_id: soul_siphon_effect
         status_effect: Soul Siphon

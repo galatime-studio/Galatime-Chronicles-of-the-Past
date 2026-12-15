@@ -1,3 +1,4 @@
+import type { Difficulty } from './DifficultyConstants';
 import type { EntityInventoryState, ItemRarity } from '../types/InventoryType';
 import type { SurvivalLine, SurvivalRosterEntry, SurvivalRun, SurvivalTeamSlot } from '../types/SurvivalType';
 
@@ -24,32 +25,86 @@ export function isItemRarity(value: unknown): value is ItemRarity {
     return SURVIVAL_RARITY_ORDER.includes(value as ItemRarity);
 }
 
+/** Coins a fresh run begins with; the wave income funds the camp instead. */
+export const SURVIVAL_STARTING_COINS = 0;
+
+/** Coins every cleared wave pays on top of the fight's loot. */
+export const SURVIVAL_ROUND_INCOME = 2;
+
+/** Coins every defeated enemy adds to the cleared-wave pay. */
+export const SURVIVAL_ENEMY_INCOME = 1;
+
+/** Fraction applied to every Survival level: each level raises every authored stat. */
+export const SURVIVAL_LEVEL_STAT_GROWTH = 0.08;
+
+/** Multiplier on combat experience so the early levels arrive within the first rounds. */
+export const SURVIVAL_XP_MULTIPLIER = 4;
+
 /** Coins charged for one Fountain of Life heal. */
 export const SURVIVAL_HEAL_COST = 10;
 
 /** Fraction of maximum health restored by one Fountain of Life heal. */
-export const SURVIVAL_HEAL_FRACTION = 0.5;
+export const SURVIVAL_HEAL_FRACTION = 1;
 
 /** How much every enemy stat grows per round, on top of the previous round. */
 export const SURVIVAL_ROUND_SCALING = 0.12;
 
-/** Difficulty points a round-1 wave starts with. */
-export const SURVIVAL_WAVE_BUDGET_BASE = 4;
+/** Multiplier applied to every Survival enemy's scaled stats. */
+export const SURVIVAL_ENEMY_STAT_MULTIPLIER = 0.75;
 
-/** Extra difficulty points every round adds to the wave budget. */
-export const SURVIVAL_WAVE_BUDGET_GROWTH = 3;
+/**
+ * How each difficulty shapes a Survival round.
+ *
+ * The scaling is linear in the round number (never exponential), and both the
+ * enemy stat block and the field/hold-lane slot counts move with difficulty:
+ * easier settings field fewer, weaker bodies and grow them more gently; harder
+ * settings field more bodies whose stats also grow faster. Wave membership and
+ * probabilities live in `data/survival/waves.yaml`.
+ */
+export interface SurvivalDifficultyTuning {
+    /** Multiplier applied to every enemy's scaled stats. */
+    enemyStatMultiplier: number;
+    /** Extra stat growth per round, linear on top of the previous round. */
+    roundScaling: number;
+    /** Multiplier on the field/hold-lane slot counts. */
+    enemyCountMultiplier: number;
+}
 
-/** Threat points that make up one wave difficulty point. */
-export const SURVIVAL_WAVE_COST_DIVISOR = 50;
+/** Per-difficulty Survival tuning; normal keeps the baseline values. */
+export const SURVIVAL_DIFFICULTY_TUNING: Record<Difficulty, SurvivalDifficultyTuning> = {
+    easy: {
+        enemyStatMultiplier: 0.55,
+        roundScaling: 0.03,
+        enemyCountMultiplier: 0.8,
+    },
+    normal: {
+        enemyStatMultiplier: SURVIVAL_ENEMY_STAT_MULTIPLIER,
+        roundScaling: SURVIVAL_ROUND_SCALING,
+        enemyCountMultiplier: 1,
+    },
+    hard: {
+        enemyStatMultiplier: 0.9,
+        roundScaling: 0.16,
+        enemyCountMultiplier: 1.15,
+    },
+    hardcore: {
+        enemyStatMultiplier: 1.05,
+        roundScaling: 0.16,
+        enemyCountMultiplier: 1.3,
+    },
+};
 
 /** How often the run checkpoints its accumulated playtime while mounted. */
 export const SURVIVAL_PLAYTIME_TICK_MS = 15_000;
 
 /** Lowest per-stat multiplier rolled for Arthur at the start of a run. */
-export const SURVIVAL_ARTHUR_STAT_MIN = 0.35;
+export const SURVIVAL_ARTHUR_STAT_MIN = 0.5;
 
 /** Highest per-stat multiplier rolled for Arthur at the start of a run. */
-export const SURVIVAL_ARTHUR_STAT_MAX = 0.65;
+export const SURVIVAL_ARTHUR_STAT_MAX = 0.85;
+
+/** Extra founder bonus applied on top of Arthur's rolled opening stats. */
+export const SURVIVAL_ARTHUR_STAT_MULTIPLIER = 1.25;
 
 /** First round that fields a mini boss. */
 export const SURVIVAL_FIRST_MINI_BOSS_ROUND = 4;
@@ -64,7 +119,7 @@ export const SURVIVAL_FIRST_BOSS_ROUND = 13;
 export const SURVIVAL_BOSS_INTERVAL = 12;
 
 /** Stats multiplier applied to the mini boss mob on top of round scaling. */
-export const SURVIVAL_MINI_BOSS_STAT_SCALE = 1.5;
+export const SURVIVAL_MINI_BOSS_STAT_SCALE = 1.05;
 
 /** Flat coin reward for clearing a mini-boss round. */
 export const SURVIVAL_MINI_BOSS_REWARD_BASE = 40;
@@ -84,7 +139,7 @@ export function createDefaultSurvivalRun(): SurvivalRun {
         round: 1,
         hp: null,
         maxHp: 0,
-        coins: 0,
+        coins: SURVIVAL_STARTING_COINS,
         inventory: {},
         roster: [
             {
@@ -213,7 +268,9 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
             ? Math.max(0, Math.round(data.hp))
             : null,
         maxHp: wholeNumber(data.maxHp, 0),
-        coins: wholeNumber(data.coins, 0),
+        coins: typeof data.coins === 'number' && Number.isFinite(data.coins) && data.coins >= 0
+            ? Math.round(data.coins)
+            : SURVIVAL_STARTING_COINS,
         inventory: normalizeInventory(data.inventory),
         roster,
         team: normalizeTeam(data.team, roster),

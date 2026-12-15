@@ -1,0 +1,227 @@
+# Base chance weight for each rarity authored in the entity YAML.
+rarity_weights:
+  common: 100
+  uncommon: 60
+  rare: 30
+  epic: 12
+  legendary: 4
+
+# Linear cadence: first_round + n * interval (never exponential).
+schedule:
+  mini_boss:
+    first_round: 4
+    interval: 3
+  boss:
+    first_round: 13
+    interval: 12
+
+# Normal-wave mobs. `difficulty` is the authored difficulty degree and also the
+# earliest round the mob may appear. `weight` multiplies the rarity weight
+# (omit for 1). Optional `max_round` hides a mob after a round; optional
+# `difficulties` restricts it to some Survival difficulties.
+mobs:
+  - id: small_slime
+    difficulty: 1
+    weight: 0.7
+  - id: slime
+    difficulty: 1
+  - id: shade
+    difficulty: 3
+    weight: 0.8
+  - id: rock_ant
+    difficulty: 1
+    weight: 0.8
+  - id: flowerling
+    difficulty: 1
+    weight: 0.8
+  - id: cave_crab
+    difficulty: 2
+  - id: crystal_mage
+    difficulty: 2
+    weight: 0.8
+  - id: hopper
+    difficulty: 2
+    weight: 0.8
+  - id: totem
+    difficulty: 2
+    weight: 0.7
+  - id: big_slime
+    difficulty: 3
+    weight: 0.8
+  - id: greedy_soul
+    difficulty: 3
+    weight: 0.6
+  - id: charitable_soul
+    difficulty: 3
+    weight: 0.7
+  - id: imp
+    difficulty: 4
+    weight: 0.8
+  - id: voltantu
+    difficulty: 4
+  - id: regular_tree
+    difficulty: 5
+    weight: 0.6
+  - id: snowver
+    difficulty: 5
+  - id: shadow
+    difficulty: 5
+  - id: fire_cloak
+    difficulty: 5
+  - id: harpy
+    difficulty: 6
+  - id: good_soul
+    difficulty: 6
+    weight: 0.6
+  - id: elder_snowver
+    difficulty: 6
+  - id: snow_wyvern
+    difficulty: 6
+  - id: bad_soul
+    difficulty: 7
+    weight: 0.7
+  - id: corrupted_soul
+    difficulty: 9
+    weight: 0.6
+  - id: pure_soul
+    difficulty: 9
+    weight: 0.6
+
+# Explicit mini-boss roster. A mini-boss round draws one eligible entry by
+# weight and places it in the front line scaled by the round scale times
+# `scale` (or SURVIVAL_MINI_BOSS_STAT_SCALE when omitted). The rest of the wave
+# is filled with normal mobs.
+mini_bosses:
+  - id: big_slime
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: crystal_mage
+    entity_type: mob
+    difficulty: 4
+    weight: 1
+  - id: imp
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: harpy
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: shadow
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: fire_cloak
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: voltantu
+    entity_type: mob
+    difficulty: 10
+    weight: 1
+
+# Explicit boss roster. Kelly keeps her authored boss mechanic (Warded phases,
+# damage floor, regeneration and return to the front); her minion waves are
+# overridden here per condition. Overrides are evaluated in order and the
+# first match wins; without a match the phase's default `minions` are used.
+bosses:
+  - id: kelly
+    entity_type: character
+    difficulty: 13
+    weight: 1
+    # Quality of the bodies Kelly summons (multiplies the encounter scale).
+    minion_scale: 0.75
+    # Overrides kelly.yaml's regen_percent_per_round when present.
+    regen_percent_per_round: 0.5
+    phases:
+      - threshold: 0.65
+        minions:
+          - entity_id: harpy
+            entity_type: mob
+            count: 2
+        overrides:
+          - when:
+              difficulties: [easy]
+            minions:
+              - entity_id: shade
+                entity_type: mob
+                count: 2
+          - when:
+              difficulties: [normal]
+              min_team_size: 4
+            minions:
+              - entity_id: harpy
+                entity_type: mob
+                count: 2
+              - entity_id: shade
+                entity_type: mob
+                count: 1
+          - when:
+              difficulties: [normal]
+              min_level: 10
+            minions:
+              - entity_id: harpy
+                entity_type: mob
+                count: 3
+          - when:
+              difficulties: [hard, hardcore]
+              min_team_size: 5
+            minions:
+              - entity_id: harpy
+                entity_type: mob
+                count: 2
+              - entity_id: shade
+                entity_type: mob
+                count: 2
+          - when:
+              difficulties: [hard, hardcore]
+            minions:
+              - entity_id: harpy
+                entity_type: mob
+                count: 2
+      - threshold: 0.35
+        minions:
+          - entity_id: big_slime
+            entity_type: mob
+            count: 2
+        overrides:
+          - when:
+              difficulties: [easy]
+            minions:
+              - entity_id: slime
+                entity_type: mob
+                count: 2
+          - when:
+              difficulties: [normal]
+              min_team_size: 4
+            minions:
+              - entity_id: big_slime
+                entity_type: mob
+                count: 2
+              - entity_id: cave_crab
+                entity_type: mob
+                count: 1
+          - when:
+              difficulties: [normal]
+              min_level: 10
+            minions:
+              - entity_id: big_slime
+                entity_type: mob
+                count: 3
+          - when:
+              difficulties: [hard, hardcore]
+              min_team_size: 5
+            minions:
+              - entity_id: big_slime
+                entity_type: mob
+                count: 2
+              - entity_id: cave_crab
+                entity_type: mob
+                count: 2
+          - when:
+              difficulties: [hard, hardcore]
+            minions:
+              - entity_id: big_slime
+                entity_type: mob
+                count: 2
