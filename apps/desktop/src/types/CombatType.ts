@@ -235,6 +235,8 @@ export interface CombatEffectInstance {
      * Compounds multiplicatively when several modulation statuses overlap.
      */
     elementModulation?: Record<string, number> | null;
+    /** Element effectiveness point shifts borne by the status (Wet: aqua/chaos +1, ignis -1). */
+    elementScoreShift?: Record<string, number> | null;
     /** Elements whose attacks lift this status the moment they hit (`Wet` vs ignis). */
     expireOnElements?: string[] | null;
     /**

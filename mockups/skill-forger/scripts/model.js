@@ -655,6 +655,13 @@
             });
             fragments.push('Efeitos de ' + modulationParts.join(', ') + ' valem ' + where + '.');
         }
+        if (effect.element_score_shift && typeof effect.element_score_shift === 'object') {
+            var shiftParts = Object.keys(effect.element_score_shift).map(function (element) {
+                var shift = Number(effect.element_score_shift[element]);
+                return element + ' ' + (shift > 0 ? '+' : '') + shift;
+            });
+            fragments.push('Eficácia elemental ' + shiftParts.join(', ') + ' ponto(s) ' + where + '.');
+        }
         if (effect.shield && typeof effect.shield === 'object') {
             var shieldText = 'Absorve dano com um escudo de ' + effect.shield.percent_of_max_hp + '% da vida máxima';
             if (effect.shield.hit_chance !== undefined && effect.shield.hit_chance < 1) {
@@ -1015,7 +1022,7 @@
             'random_targets', 'locks_target', 'invert_buffs', 'damage_immunities',
             'random_buff',
             // Água: modulação elemental, escudo, renovações e gatilhos.
-            'element_modulation', 'expire_on_elements', 'shield', 'cleanse_per_turn',
+            'element_modulation', 'element_score_shift', 'expire_on_elements', 'shield', 'cleanse_per_turn',
             'regen_per_turn_percent', 'random_resource_regen', 'random_resource_regen_per_turn',
             'resource_regen_percent_of_max', 'heal_percent_of_max', 'spend_trigger',
             'upgrade_vs_status', 'refresh_status', 'also_remove_status',
@@ -1072,7 +1079,7 @@
             delete cleaned.random_targets;
         }
         // Casca vazia das novas mecânicas: some.
-        ['shield', 'cleanse_per_turn', 'spend_trigger', 'upgrade_vs_status', 'charges', 'trip_on_action', 'element_modulation',
+        ['shield', 'cleanse_per_turn', 'spend_trigger', 'upgrade_vs_status', 'charges', 'trip_on_action', 'element_modulation', 'element_score_shift',
             'condition', 'turn_postpone', 'on_miss_move', 'element_power', 'projectile_accuracy', 'projectile_mark',
             'resource_transfer', 'detonate_on_turn', 'chain_detonation', 'conductor', 'interrupt', 'reflect',
             'spend_steal', 'evade_next', 'damage_redirect', 'cost_multiplier', 'end_cost', 'on_death_blast',
@@ -1451,6 +1458,16 @@
                         }
                         if (!Number.isFinite(Number(effect.element_modulation[element]))) {
                             errors.push({ path: effectPath + '.element_modulation.' + element, message: 'O multiplicador tem de ser um número.' });
+                        }
+                    });
+                }
+                if (effect.element_score_shift && typeof effect.element_score_shift === 'object') {
+                    Object.keys(effect.element_score_shift).forEach(function (element) {
+                        if (!ELEMENTS.some(function (id) { return id.toLowerCase() === String(element).toLowerCase(); })) {
+                            errors.push({ path: effectPath + '.element_score_shift.' + element, message: 'Elemento desconhecido: ' + element });
+                        }
+                        if (!Number.isFinite(Number(effect.element_score_shift[element]))) {
+                            errors.push({ path: effectPath + '.element_score_shift.' + element, message: 'O desvio tem de ser um número.' });
                         }
                     });
                 }

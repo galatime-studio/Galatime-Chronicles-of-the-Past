@@ -12,6 +12,7 @@ import type {
     CombatAction,
     CombatEffectInstance,
     CombatEffectPolarity,
+    CombatElementIndex,
     CombatEvent,
     CombatMoveSpec,
     CombatRandom,
@@ -24,6 +25,7 @@ import type {
     CombatSide,
     DamageType,
 } from '../../types/CombatType';
+import { scoreToMultiplier } from '../../utils/elementUtils';
 import {
     asRecord,
     clamp,
@@ -183,8 +185,8 @@ export function carriesStatusNamed(unit: CombatUnit, wanted: string): boolean {
 }
 
 /**
- * The effectiveness multiplier a unit's statuses impose on incoming content
- * of `elementId` (`Wet` quarters ignis and doubles aqua/chaos on its bearer).
+ * The multiplicative factor a unit's statuses impose on incoming content of
+ * `elementId` (Mist/Fog halve ignis on their bearer).
  *
  * Modulations compound multiplicatively when several overlap, and `null`/
  * unknown content reads as full strength.
@@ -204,6 +206,62 @@ export function elementModulationFor(
     }
 
     return modulation;
+}
+
+/**
+ * The effectiveness points a unit's statuses add to `elementId` (`Wet` moves
+ * aqua/chaos +1 and ignis -1). Shifts add together across statuses.
+ */
+export function elementScoreShiftFor(
+    unit: CombatUnit | null | undefined,
+    elementId: string | null | undefined,
+): number {
+    if (!unit || !elementId) return 0;
+    const wanted = elementId.trim().toLowerCase();
+    let shift = 0;
+
+    for (const effect of unit.effects) {
+        if (!effect.elementScoreShift) continue;
+        const amount = effect.elementScoreShift[wanted];
+        if (typeof amount === 'number' && Number.isFinite(amount)) shift += amount;
+    }
+
+    return shift;
+}
+
+/**
+ * How a status score shift changes the effectiveness multiplier for `elementId`
+ * relative to `baseScore` (the sum of the unit's element scores from the table,
+ * or `0` when no index is available).
+ */
+function scoreShiftScale(shift: number, baseScore: number): number {
+    if (shift === 0) return 1;
+    const baseMultiplier = scoreToMultiplier(baseScore);
+    const shifted = scoreToMultiplier(baseScore + shift);
+    return baseMultiplier > 0 ? shifted / baseMultiplier : shifted;
+}
+
+/**
+ * Combined element scale for content landing on `unit`: multiplicative
+ * modulation from statuses multiplied by the score-shift effectiveness ratio.
+ */
+export function elementEffectScaleFor(
+    unit: CombatUnit | null | undefined,
+    elementId: string | null | undefined,
+    elementIndex?: CombatElementIndex | null,
+): number {
+    const modulation = elementModulationFor(unit, elementId);
+    const shift = elementScoreShiftFor(unit, elementId);
+    if (shift === 0) return modulation;
+
+    const wanted = elementId?.trim().toLowerCase() ?? '';
+    let baseScore = 0;
+    if (elementIndex && wanted) {
+        for (const targetElementId of unit?.elementIds ?? []) {
+            baseScore += elementIndex.defenseScores[targetElementId]?.[wanted] ?? 0;
+        }
+    }
+    return modulation * scoreShiftScale(shift, baseScore);
 }
 
 /** Action kinds every live status currently forbids (`silenced` blocks attacks). */
@@ -1415,6 +1473,7 @@ export function createEffectInstance(
         removableByLux: readBoolean(record.removable_by_lux, false),
         damageImmunities: readDamageImmunities(record),
         elementModulation: readNumberRecord(record.element_modulation),
+        elementScoreShift: readNumberRecord(record.element_score_shift),
         expireOnElements: readTrimmedStringList(record.expire_on_elements),
         shieldPercentOfMaxHp: readShieldSpec(record.shield).percentOfMaxHp,
         shieldHitChance: readShieldSpec(record.shield).hitChance,
@@ -1753,6 +1812,7 @@ function hasOngoingStatusClause(instance: CombatEffectInstance): boolean {
         || instance.removableByLux
         || instance.damageImmunities
         || instance.elementModulation
+        || instance.elementScoreShift
         || instance.shieldPercentOfMaxHp
         || instance.cleansePerTurn
         || (instance.healPercentOfMax ?? 0) > 0
@@ -1877,6 +1937,7 @@ export function applyEffectToUnit(
     outputMultiplier = 1,
     phaseMultiplier = 1,
     casterMatk = HEAL_REFERENCE_MATK,
+    elementIndex: CombatElementIndex | null = null,
 ): EffectOutcomeEvent | null {
     const chance = effectChance(effect);
     if (chance < 1 && random() >= chance) return null;
@@ -1893,11 +1954,12 @@ export function applyEffectToUnit(
         };
     }
 
-    // A modulation the target already carries (Wet vs ignis) scales the whole
-    // landing — buffs, debuffs, heals and the like lose or gain strength here.
-    const modulation = elementModulationFor(unit, elementId);
+    // Modulations and score shifts the target already carries (Wet, Fog) scale
+    // the whole landing — buffs, debuffs, heals and the like gain or lose
+    // strength here.
+    const scale = elementEffectScaleFor(unit, elementId, elementIndex);
     const instance = createEffectInstance(
-        effect, sourceId, elementId, outputMultiplier * modulation, phaseMultiplier, random, casterMatk,
+        effect, sourceId, elementId, outputMultiplier * scale, phaseMultiplier, random, casterMatk,
     );
     // Detonations scale from the bearer's own turn count, so stamp the landing
     // turn while the target is still in hand.
@@ -3249,6 +3311,8 @@ export function applyEffectResources(
         actionId?: string;
         /** The caster's MATK, used to scale percent-of-max heals. */
         casterMatk?: number;
+        /** Element score table, for status score-shift scaling. */
+        elementIndex?: CombatElementIndex | null;
     } = {},
 ): CombatEvent[] {
     const events: CombatEvent[] = [];
@@ -3256,9 +3320,10 @@ export function applyEffectResources(
     const phase = options.phaseMultiplier ?? 1;
     // The holder's own statuses (Wet, Fog, …) scale every magnitude of the
     // incoming element: attacks, flat effects, heals and drains alike.
-    const elementScale = elementModulationFor(
+    const elementScale = elementEffectScaleFor(
         unit,
         readString(effect.element_id, '') || options.sourceElementId || null,
+        options.elementIndex,
     );
     const healSourceId = options.sourceUnitId ?? options.transferSource?.id ?? unit.id;
     const healActionId = options.actionId ?? effect.effect_id;

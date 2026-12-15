@@ -144,6 +144,7 @@ const PUBLIC_EFFECT_FIELDS = [
     'invert_buffs',
     'damage_immunities',
     'element_modulation',
+    'element_score_shift',
     'expire_on_elements',
     'shield',
     'cleanse_per_turn',

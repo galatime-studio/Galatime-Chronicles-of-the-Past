@@ -90,6 +90,7 @@ import { elementDefenseScore, scoreToMultiplier } from '../../utils/elementUtils
 import {
     critDamageTakenFor,
     elementModulationFor,
+    elementScoreShiftFor,
     hasStatusEffect,
     isImmuneToDamageType,
 } from './effectResolver';
@@ -132,10 +133,11 @@ export function elementMultiplier(
     index: CombatElementIndex,
     offensiveElementId: string,
     targetElementIds: readonly string[],
+    scoreShift = 0,
 ): number {
-    if (!offensiveElementId || targetElementIds.length === 0) return 1;
+    if (!offensiveElementId) return 1;
 
-    let total = 0;
+    let total = scoreShift;
     for (const targetElementId of targetElementIds) {
         total += index.defenseScores[targetElementId]?.[offensiveElementId] ?? 0;
     }
@@ -737,11 +739,17 @@ export function resolveDamage(request: DamageRequest): DamageResult {
     // A projectile/ranged action may borrow another element (`kindled_ordnance`).
     const effectiveElement = damageElementFor(request.attacker, action);
     const statusModulation = elementModulationFor(request.defender, effectiveElement);
+    const scoreShift = elementScoreShiftFor(request.defender, effectiveElement);
     // An action that ignores elemental immunity (`perfect_punch`) swaps the ×0 an
     // immune target reads as for a plain ×1, so the strike still connects at
     // normal effectiveness. Only the element table is bypassed: a damage
     // channel the target is immune to still voids the hit.
-    const tableEffect = elementMultiplier(elementIndex, effectiveElement, request.defenderElementIds);
+    const tableEffect = elementMultiplier(
+        elementIndex,
+        effectiveElement,
+        request.defenderElementIds,
+        scoreShift,
+    );
     const elementEffect = action.ignoreElementImmunity && tableEffect === 0 ? 1 : tableEffect;
     const rawEffect = elementEffect * statusModulation;
     const effectiveness = action.elementEffectiveness

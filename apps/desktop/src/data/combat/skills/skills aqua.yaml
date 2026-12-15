@@ -1,7 +1,7 @@
 skills:
   - id: water
     name: Water
-    description: "The caster will wet the bearer, lowering the effectiveness of ignis skills on them; For 8 turns or until the bearer is hit with an ignis skill, the effectiveness of ignis skills on the bearer is lowered to 25%, other aqua and chaos skills are doubled."
+    description: "The caster will wet the bearer, shifting element effectiveness on them; For 8 turns or until the bearer is hit with an ignis skill, ignis skills on the bearer lose 1 effectiveness point and aqua and chaos skills gain 1 effectiveness point."
     element_id: aqua
     sfx: aqua_water
     learning_cost:
@@ -20,10 +20,10 @@ skills:
         apply_to: target
         turns: 8
         polarity: positive
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: water_bolt
@@ -52,7 +52,7 @@ skills:
       cooldown: 0
   - id: water_jet
     name: Water Jet
-    description: "A concentrated jet of water. May leave the target wet for 3 turns or until the bearer is hit with an ignis skill, the effectiveness of ignis skills on the bearer is lowered to 25%. other aqua and chaos skills are doubled."
+    description: "A concentrated jet of water. May leave the target wet for 3 turns or until the bearer is hit with an ignis skill, making ignis skills on the bearer lose 1 effectiveness point and aqua and chaos skills gain 1 effectiveness point."
     element_id: aqua
     sfx: aqua_water
     learning_cost:
@@ -81,10 +81,10 @@ skills:
         turns: 3
         polarity: positive
         effect_hit_chance: 0.25
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: hydro_lance
@@ -122,15 +122,15 @@ skills:
         turns: 2
         polarity: positive
         effect_hit_chance: 0.25
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: waterfall
     name: Waterfall
-    description: "A modest waterfall hits the target. May leave the target wet for 4 turns or until the bearer is hit with an ignis skill, the effectiveness of ignis skills on the bearer is lowered to 25%. other aqua and chaos skills are doubled."
+    description: "A modest waterfall hits the target. May leave the target wet for 4 turns or until the bearer is hit with an ignis skill, making ignis skills on the bearer lose 1 effectiveness point and aqua and chaos skills gain 1 effectiveness point."
     element_id: aqua
     sfx: aqua_water
     learning_cost:
@@ -159,10 +159,10 @@ skills:
         turns: 4
         polarity: positive
         effect_hit_chance: 0.25
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: briny_surge
@@ -203,10 +203,10 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: undertow
@@ -375,10 +375,10 @@ skills:
         turns: 2
         polarity: positive
         effect_hit_chance: 0.3
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: mist
@@ -470,10 +470,10 @@ skills:
         turns: 3
         polarity: positive
         effect_hit_chance: 0.25
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: dew_shroud
@@ -510,10 +510,10 @@ skills:
         polarity: positive
         refresh_status: true
         effect_hit_chance: 0.3
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: rain
@@ -546,10 +546,10 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: clear_water
@@ -665,10 +665,10 @@ skills:
         apply_to: target
         turns: 3
         polarity: positive
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: water_spring
@@ -815,10 +815,10 @@ skills:
         apply_to: allies_all
         turns: 4
         polarity: positive
-        element_modulation:
-          ignis: 0.25
-          aqua: 2
-          chaos: 2
+        element_score_shift:
+          aqua: 1
+          chaos: 1
+          ignis: -1
         expire_on_elements:
           - ignis
   - id: freeze

@@ -36,6 +36,7 @@ import {
     changeResource,
     clearUnitEffects,
     effectiveStats,
+    elementScoreShiftFor,
     reviveUnit,
 } from '../combat/effectResolver';
 
@@ -110,7 +111,12 @@ function applyRestorePercent(target: CombatUnit, effect: ItemRestorePercentEffec
 /** Deals flat damage, scaled by the element matrix when the item authors an element. */
 function applyDamage(context: ItemEffectContext, effect: ItemDamageEffect): CombatEvent[] {
     const multiplier = effect.element && context.elementIndex
-        ? elementMultiplier(context.elementIndex, effect.element, context.target.elementIds)
+        ? elementMultiplier(
+            context.elementIndex,
+            effect.element,
+            context.target.elementIds,
+            elementScoreShiftFor(context.target, effect.element),
+        )
         : 1;
 
     const amount = Math.max(0, Math.round(effect.amount * multiplier));
@@ -127,6 +133,10 @@ function applyStatus(context: ItemEffectContext, effect: ItemStatusEffect): Comb
         context.sourceId,
         effect.element ?? null,
         context.random,
+        1,
+        1,
+        undefined,
+        context.elementIndex,
     );
 
     return applied ? [applied] : [];

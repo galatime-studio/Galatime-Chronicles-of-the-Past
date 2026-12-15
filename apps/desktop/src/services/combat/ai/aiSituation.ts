@@ -551,9 +551,16 @@ function setupOf(action: CombatAction): { statuses: string[]; elements: string[]
         const status = normalizeStatus(effect.status_effect);
         if (status) statuses.push(status);
         const modulation = effect.element_modulation;
-        if (!modulation) continue;
-        for (const [element, multiplier] of Object.entries(modulation)) {
-            if (multiplier > 1) elements.push(element.toLowerCase());
+        if (modulation) {
+            for (const [element, multiplier] of Object.entries(modulation)) {
+                if (multiplier > 1) elements.push(element.toLowerCase());
+            }
+        }
+        const scoreShift = effect.element_score_shift;
+        if (scoreShift) {
+            for (const [element, points] of Object.entries(scoreShift)) {
+                if (points > 0) elements.push(element.toLowerCase());
+            }
         }
     }
 

@@ -84,7 +84,13 @@ function findSetupSource(
 
 function isExploitingStatus(
     action: CombatAction,
-    effect: { statusEffect: string | null; effectId: string; elementModulation?: Record<string, number> | null; expireOnElements?: string[] | null },
+    effect: {
+        statusEffect: string | null;
+        effectId: string;
+        elementModulation?: Record<string, number> | null;
+        elementScoreShift?: Record<string, number> | null;
+        expireOnElements?: string[] | null;
+    },
 ): boolean {
     if (
         action.bonusVsStatus?.some((entry) => entry.status === effect.statusEffect || entry.status === effect.effectId)
@@ -97,7 +103,10 @@ function isExploitingStatus(
         action.guaranteedCritVsStatus &&
         (action.guaranteedCritVsStatus === effect.statusEffect || action.guaranteedCritVsStatus === effect.effectId)
     ) return true;
-    if (action.dealsDamage && effect.elementModulation?.[action.elementId] !== undefined) return true;
+    if (action.dealsDamage && (
+        effect.elementModulation?.[action.elementId] !== undefined
+        || (effect.elementScoreShift?.[action.elementId] ?? 0) > 0
+    )) return true;
     if (action.dealsDamage && effect.expireOnElements?.includes(action.elementId)) return true;
     return false;
 }

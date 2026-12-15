@@ -167,6 +167,7 @@ function virtualEffect(
         || readNumber(effect.damage_per_turn, 0) > 0
         || (Array.isArray(effect.prevent_actions) && effect.prevent_actions.length > 0)
         || effect.element_modulation
+        || effect.element_score_shift
         || effect.shield
         || effect.taunt
         || effect.barrier,
@@ -195,6 +196,7 @@ function virtualEffect(
     instance.untargetable = effect.untargetable === true;
     instance.healBlock = effect.heal_block === true;
     instance.elementModulation = numberMap(effect.element_modulation);
+    instance.elementScoreShift = numberMap(effect.element_score_shift);
 
     const shield = asRecord(effect.shield);
     if (shield) {

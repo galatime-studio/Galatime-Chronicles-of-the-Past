@@ -510,6 +510,12 @@ export interface AttackEffect {
      * actions and effects (`Wet` halves ignis, doubles aqua/chaos).
      */
     element_modulation?: Record<string, number>;
+    /**
+     * Element effectiveness point shifts borne by the status (`Wet` moves aqua
+     * and chaos +1, ignis -1). Shifts add to the defender's raw relation score
+     * before the ladder maps it to a multiplier.
+     */
+    element_score_shift?: Record<string, number>;
     /** Elements whose attacks lift the status the moment they hit. */
     expire_on_elements?: string[];
     /** Damage shield the landing grants, as a percent of the holder's max HP or a hit-counted wall. */

@@ -20,6 +20,7 @@ import type {
     CombatUnit,
 } from '../../../../types/CombatType';
 import { estimateThreatAgainst } from '../aiThreat';
+import { scoreToMultiplier } from '../../../../utils/elementUtils';
 
 export const AI_UNIT_FEATURE_COUNT = 31;
 export const AI_HISTORY_FEATURE_COUNT = 24;
@@ -96,8 +97,10 @@ function encodeUnit(
         (sum, effect) => sum + (effect.shieldRemaining ?? 0),
         0,
     );
-    const modulationValues = unit.effects.flatMap((effect) =>
-        Object.values(effect.elementModulation ?? {}));
+    const modulationValues = unit.effects.flatMap((effect) => [
+        ...Object.values(effect.elementModulation ?? {}),
+        ...Object.values(effect.elementScoreShift ?? {}).map((shift) => scoreToMultiplier(shift)),
+    ]);
     const strongestModulation = Math.max(1, ...modulationValues);
     const weakestModulation = Math.min(1, ...modulationValues);
     return {

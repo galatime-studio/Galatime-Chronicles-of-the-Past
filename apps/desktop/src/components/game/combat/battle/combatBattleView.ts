@@ -201,7 +201,8 @@ function isDamageOnlyEffect(effect: CombatUnit['effects'][number]): boolean {
         && !effect.bonusVsHpBelow
         && !effect.locksTarget
         && !(effect.damageImmunities?.length)
-        && !effect.elementModulation;
+        && !effect.elementModulation
+        && !effect.elementScoreShift;
 }
 
 function toStatusBadges(unit: CombatUnit, t: TFunction<'combat'>): CombatStatusBadge[] {

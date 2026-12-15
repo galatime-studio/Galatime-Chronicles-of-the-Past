@@ -268,19 +268,23 @@
         return { multiplier: applied ? multiplier : 1, threshold: threshold, applied: applied, value: multiplier };
     }
 
-    /** Modulações elementais dos estados (espelha o motor: Wet/Mist/Fog). */
+    /** Modulações elementais dos estados (espelha o motor: Mist/Fog). */
     var STATUS_MODULATIONS = {
-        wet: { ignis: 0.25, aqua: 2, chaos: 2 },
         mist: { ignis: 0.5 },
         fog: { ignis: 0.5 },
+    };
+
+    /** Desvios de pontuação elemental dos estados (Wet: aqua/chaos +1, ignis −1). */
+    var STATUS_SCORE_SHIFTS = {
+        wet: { aqua: 1, chaos: 1, ignis: -1 },
     };
 
     function normalizeLabel(value) { return String(value || '').trim().toLowerCase(); }
 
     /**
      * Multiplicador que os estados autorizados do defensor impõem ao elemento
-     * da skill (Wet: ignis ×0.25, aqua/chaos ×2). Acumula multiplicativamente
-     * com cada estado em vigor.
+     * da skill (Mist/Fog: ignis ×0.5). Acumula multiplicativamente com cada
+     * estado em vigor.
      */
     function statusModulationFor(statuses, elementId) {
         var wanted = normalizeLabel(elementId);
@@ -290,6 +294,17 @@
             if (spec && wanted && typeof spec[wanted] === 'number') modulation *= spec[wanted];
         });
         return modulation;
+    }
+
+    /** Pontos que os estados autorizados do defensor somam à pontuação do elemento. */
+    function statusScoreShiftFor(statuses, elementId) {
+        var wanted = normalizeLabel(elementId);
+        var shift = 0;
+        (statuses || []).forEach(function (label) {
+            var spec = STATUS_SCORE_SHIFTS[normalizeLabel(label)];
+            if (spec && wanted && typeof spec[wanted] === 'number') shift += spec[wanted];
+        });
+        return shift;
     }
 
     function specArray(spec) {
@@ -415,7 +430,19 @@
             ? numberOr(options.defenderPhysicalDefense, 0)
             : numberOr(options.defenderMagicalDefense, 0);
 
+        var statuses = Array.isArray(options.defenderStatuses)
+            ? options.defenderStatuses.map(String)
+            : [];
         var element = elementMultiplier(skill.element_id, options.defenderElements || []);
+        var statusShift = statusScoreShiftFor(statuses, skill.element_id);
+        if (statusShift !== 0 && (options.defenderElements || []).length) {
+            var shiftedScore = element.score + statusShift;
+            element = {
+                score: shiftedScore,
+                multiplier: scoreToMultiplier(shiftedScore),
+                relation: scoreLabel(shiftedScore),
+            };
+        }
         // `ignore_element_immunity`: contra um alvo imune ao elemento, o golpe
         // cai em ×1 — a imunidade elemental é ignorada. A imunidade de canal
         // (físico/mágico) não é tocada por este traço.
@@ -431,9 +458,6 @@
         var phase = phaseMultiplier(skill, options.phase === 'night' ? 'night' : 'day');
         var bonus = bonusVsMultiplier(skill.bonus_vs_elements, options.defenderElements || []);
         var hpBonus = bonusVsHpBelow(skill.bonus_vs_hp_below, options.targetHpFraction);
-        var statuses = Array.isArray(options.defenderStatuses)
-            ? options.defenderStatuses.map(String)
-            : [];
         var statusBonus = bonusVsStatus(specArray(skill.bonus_vs_status), statuses);
         var statusModulation = statusModulationFor(statuses, skill.element_id);
         var chargeBonus = perChargeBonus(skill.bonus_per_charge, statuses);

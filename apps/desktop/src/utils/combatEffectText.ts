@@ -136,6 +136,15 @@ export function describeCombatEffect(effect: CombatEffectInstance, t: TFunction<
             }));
         }
     }
+    if (effect.elementScoreShift) {
+        for (const [element, points] of Object.entries(effect.elementScoreShift)) {
+            if (!points) continue;
+            lines.push(t('combat.effect.elementShift', {
+                element,
+                value: signed(points),
+            }));
+        }
+    }
 
     // The chip's tooltip stays a glance, not a sheet: the first six lines are the
     // ones a player acts on.

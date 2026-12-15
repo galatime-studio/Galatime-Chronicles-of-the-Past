@@ -8,7 +8,7 @@
  * turn-order manipulation, marks and delayed detonations.
  *
  * Named statuses get their own setup value. A status is not just its immediate
- * payload: Wet doubles aqua/chaos and quarters ignis, Mud denies a lane switch,
+ * payload: Wet shifts aqua/chaos +1 and ignis -1 on the effectiveness ladder, Mud denies a lane switch,
  * Freezing charges toward Frozen, and a Burn or Poison keeps paying after the
  * hit. The score therefore reads duration, whether the target already carries
  * the status, whether a recent attempt was resisted, and whether any living ally
@@ -30,6 +30,7 @@ import {
     readNumber,
     readStatDelta,
 } from '../../../../utils/combatUtils';
+import { scoreToMultiplier } from '../../../../utils/elementUtils';
 import { effectiveStats } from '../../effectResolver';
 import { candidateTargetUnits } from '../aiCandidates';
 import { expectedDamageFor, impactFor } from '../aiImpacts';
@@ -286,16 +287,17 @@ function teamSynergy(context: AiDecisionContext, status: string): number {
 /**
  * What the status's own `element_modulation` table is worth to this side's kit.
  *
- * Wet is the clearest case: its payload quarters ignis and doubles aqua and
- * chaos. That knowledge is data, not a rule — the effect carries the table — so
- * instead of hardcoding it this reads every element the status boosts and prices
- * it against the heaviest hit the side owns in that element, measured against the
- * target's health bar. A kit with a chaos nuke therefore values Wet far more than
- * a kit of fireballs, and a boosted element the side never casts pays nothing.
+ * Wet is the clearest case: its payload moves aqua/chaos +1 and ignis -1 on
+ * the effectiveness ladder. That knowledge is data, not a rule — the effect
+ * carries the tables — so instead of hardcoding it this reads every element
+ * the status boosts and prices it against the heaviest hit the side owns in
+ * that element, measured against the target's health bar. A kit with a chaos
+ * nuke therefore values Wet far more than a kit of fireballs, and a boosted
+ * element the side never casts pays nothing.
  *
  * The extra damage is discounted rather than paid in full: the follow-up still
- * costs a turn and may never land, so a doubled nuke is worth a fraction of the
- * bar it would add.
+ * costs a turn and may never land, so a boosted nuke is worth a fraction of
+ * the bar it would add.
  */
 function modulationSynergy(
     context: AiDecisionContext,
@@ -303,14 +305,23 @@ function modulationSynergy(
     targets: readonly CombatUnit[],
 ): number {
     const modulation = asRecord(record.element_modulation);
-    if (!modulation || targets.length === 0) return 0;
+    const scoreShift = asRecord(record.element_score_shift);
+    if ((!modulation && !scoreShift) || targets.length === 0) return 0;
+
+    const multipliers = new Map<string, number>();
+    for (const [element, rawMultiplier] of Object.entries(modulation ?? {})) {
+        multipliers.set(element, readNumber(rawMultiplier, 1));
+    }
+    for (const [element, rawShift] of Object.entries(scoreShift ?? {})) {
+        const shiftMultiplier = scoreToMultiplier(readNumber(rawShift, 0));
+        multipliers.set(element, Math.max(multipliers.get(element) ?? 1, shiftMultiplier));
+    }
 
     const side = context.actor.side;
     const attackers = context.state.units.filter((unit) => unit.side === side && unit.status === 'alive');
     let best = 0;
 
-    for (const [element, rawMultiplier] of Object.entries(modulation)) {
-        const multiplier = readNumber(rawMultiplier, 1);
+    for (const [element, multiplier] of multipliers) {
         if (multiplier <= 1) continue;
 
         for (const attacker of attackers) {
@@ -507,6 +518,7 @@ function coveredElements(record: Record<string, unknown>): string[] {
     };
     collect(record.prevent_elements);
     collect(record.element_modulation);
+    collect(record.element_score_shift);
     return [...elements];
 }
 
@@ -633,7 +645,7 @@ function payoffValue(
     if (hasEntries(record.burst)) score += 0.2;
     if (hasEntries(record.burst_at)) score += 0.15;
     if (record.weather) score += 0.2;
-    if (hasEntries(record.element_modulation)) score += 0.15;
+    if (hasEntries(record.element_modulation) || hasEntries(record.element_score_shift)) score += 0.15;
     if (record.element_power) score += 0.1;
     if (record.ignite_on_hit === true || record.ignite_attacker_on_hit === true) score += 0.1;
     if (hasEntries(record.fire_wall)) score += 0.2;

@@ -1729,9 +1729,10 @@
                 + '<label class="effect-field"><span>Cura do castor</span><input class="control" data-effect-field="spend_trigger.heal_to_source" type="number" min="0" value="' + escapeHtml(spend.heal_to_source ?? '') + '" placeholder="0"><small>Quem aplicou o estado cura este valor por cada gasto.</small></label>';
         }
         if (pattern === 'modulate') {
-            return pairsEditor('Modulação elemental', effect.element_modulation || {}, 'element_modulation_pairs', 'ignis: 0.25, aqua: 2')
+            return pairsEditor('Modulação elemental', effect.element_modulation || {}, 'element_modulation_pairs', 'ignis: 0.25')
+                + pairsEditor('Desvio de eficácia', effect.element_score_shift || {}, 'element_score_shift_pairs', 'ignis: -1, aqua: 1, chaos: 1')
                 + '<label class="effect-field"><span>Caducidade por elemento</span><input class="control" data-effect-field="expire_on_elements" value="' + escapeHtml(listValue(effect.expire_on_elements)) + '" placeholder="ignis"><small>O estado é levantado quando um ataque deste elemento acerta o portador (lista separada por vírgulas).</small></label>'
-                + '<small>Multipliesores que os ataques e efeitos desses elementos sofrem ao atingir o portador (pares \"elemento: múltiplo\").</small>';
+                + '<small>Multiplicadores que os ataques e efeitos desses elementos sofrem ao atingir o portador (pares \"elemento: múltiplo\") e desvios de pontuação na escada de eficácia (pares \"elemento: pontos\").</small>';
         }
         if (pattern === 'shield_effect') {
             var shield = effect.shield || {};
@@ -2400,7 +2401,7 @@
         if (effect.random_resource_regen || effect.random_resource_regen_per_turn) return 'random_regen';
         if (effect.heal_percent_of_max) return 'heal_max';
         if (effect.upgrade_vs_status) return 'upgrade_status';
-        if (effect.element_modulation || effect.expire_on_elements) return 'modulate';
+        if (effect.element_modulation || effect.element_score_shift || effect.expire_on_elements) return 'modulate';
         if (effect.shield_percent_of_max_hp !== undefined || effect.shield) return 'shield_effect';
         if (effect.cleanse !== undefined || effect.cleanse_all) return 'cleanse';
         if (effect.dispel !== undefined || effect.dispel_all || effect.dispel_status) return 'dispel';
@@ -2530,7 +2531,7 @@
         if (pattern === 'random_regen') properties.random_resource_regen = { percent: 10 };
         if (pattern === 'heal_max') properties.heal_percent_of_max = 8;
         if (pattern === 'spend_trigger') properties.spend_trigger = { damage: 6, heal_to_source: 3 };
-        if (pattern === 'modulate') { properties.element_modulation = { ignis: 0.25 }; properties.expire_on_elements = ['ignis']; }
+        if (pattern === 'modulate') { properties.element_score_shift = { aqua: 1, chaos: 1, ignis: -1 }; properties.expire_on_elements = ['ignis']; }
         if (pattern === 'shield_effect') properties.shield = { percent_of_max_hp: 12 };
         if (pattern === 'charges') properties.charges = { max: 3, initial: 1, release: { status_effect: 'Frozen', turns: 1 } };
         if (pattern === 'upgrade_status') properties.upgrade_vs_status = { status: 'Wet', extra_turns: 1 };
@@ -2650,7 +2651,7 @@
         if (!skill || !card) return;
         var effect = skill.effects.find(function (item) { return item.effect_id === card.dataset.effectId; });
         if (!effect) return;
-        ['buff', 'debuff', 'resource_regen', 'regen_per_turn', 'regen_per_turn_percent', 'random_resource_regen', 'random_resource_regen_per_turn', 'resource_regen_percent_of_max', 'heal_percent_of_max', 'spend_trigger', 'upgrade_vs_status', 'element_modulation', 'expire_on_elements', 'cleanse_per_turn', 'shield', 'charges', 'trip_on_action', 'also_remove_status', 'resource_drain', 'resource_transfer', 'damage', 'damage_per_turn', 'damage_variance', 'cleanse', 'cleanse_all', 'dispel', 'dispel_all', 'dispel_status', 'deferred_damage', 'echo', 'move', 'self_upkeep', 'rewind', 'turn_postpone', 'on_miss_move', 'lane_change_free', 'expires', 'weather', 'projectile_accuracy', 'projectile_mark', 'ranged_evasion', 'projectile_reroll', 'detonate_on_turn', 'chain_detonation', 'conductor', 'interrupt', 'reflect', 'spend_steal', 'evade_next', 'damage_redirect', 'cost_multiplier', 'end_cost', 'on_death_blast', 'cleanse_dot', 'regen_bonus_per_negative', 'regen_bonus_per_dot_percent', 'regen_lowest_percent', 'refund_spent', 'cleanse_on_heal', 'damage_reduction', 'drain_percent_of_max_hp', 'drain_per_turn', 'movement_immunity', 'stat_multipliers', 'status_resist_chance', 'effect_magnitude_multiplier', 'intercept', 'barrier', 'taunt', 'untargetable_ranges', 'untargetable_elements', 'shatter_on_damage_type', 'fossilize_on_expiry', 'on_expiry_damage', 'shift_other_effects', 'fatigue_recovery_delay', 'suspend', 'anchor', 'echo_mark', 'next_action_bonus', 'gravity_zone', 'rift_mark', 'rescue_rune', 'rune_store', 'rune_return', 'chant', 'fate_link'].forEach(function (key) { delete effect[key]; });
+        ['buff', 'debuff', 'resource_regen', 'regen_per_turn', 'regen_per_turn_percent', 'random_resource_regen', 'random_resource_regen_per_turn', 'resource_regen_percent_of_max', 'heal_percent_of_max', 'spend_trigger', 'upgrade_vs_status', 'element_modulation', 'element_score_shift', 'expire_on_elements', 'cleanse_per_turn', 'shield', 'charges', 'trip_on_action', 'also_remove_status', 'resource_drain', 'resource_transfer', 'damage', 'damage_per_turn', 'damage_variance', 'cleanse', 'cleanse_all', 'dispel', 'dispel_all', 'dispel_status', 'deferred_damage', 'echo', 'move', 'self_upkeep', 'rewind', 'turn_postpone', 'on_miss_move', 'lane_change_free', 'expires', 'weather', 'projectile_accuracy', 'projectile_mark', 'ranged_evasion', 'projectile_reroll', 'detonate_on_turn', 'chain_detonation', 'conductor', 'interrupt', 'reflect', 'spend_steal', 'evade_next', 'damage_redirect', 'cost_multiplier', 'end_cost', 'on_death_blast', 'cleanse_dot', 'regen_bonus_per_negative', 'regen_bonus_per_dot_percent', 'regen_lowest_percent', 'refund_spent', 'cleanse_on_heal', 'damage_reduction', 'drain_percent_of_max_hp', 'drain_per_turn', 'movement_immunity', 'stat_multipliers', 'status_resist_chance', 'effect_magnitude_multiplier', 'intercept', 'barrier', 'taunt', 'untargetable_ranges', 'untargetable_elements', 'shatter_on_damage_type', 'fossilize_on_expiry', 'on_expiry_damage', 'shift_other_effects', 'fatigue_recovery_delay', 'suspend', 'anchor', 'echo_mark', 'next_action_bonus', 'gravity_zone', 'rift_mark', 'rescue_rune', 'rune_store', 'rune_return', 'chant', 'fate_link'].forEach(function (key) { delete effect[key]; });
         var type = select.value;
         if (type === 'regen') effect.resource_regen = { hp: 15 };
         if (type === 'regen_turn') effect.regen_per_turn = { hp: 10 };
@@ -2659,7 +2660,7 @@
         if (type === 'random_regen') effect.random_resource_regen = { percent: 10 };
         if (type === 'heal_max') effect.heal_percent_of_max = 8;
         if (type === 'spend_trigger') effect.spend_trigger = { damage: 6, heal_to_source: 3 };
-        if (type === 'modulate') { effect.element_modulation = { ignis: 0.25 }; effect.expire_on_elements = ['ignis']; }
+        if (type === 'modulate') { effect.element_score_shift = { aqua: 1, chaos: 1, ignis: -1 }; effect.expire_on_elements = ['ignis']; }
         if (type === 'shield_effect') effect.shield = { percent_of_max_hp: 12 };
         if (type === 'charges') effect.charges = { max: 3, initial: 1, release: { status_effect: 'Frozen', turns: 1 } };
         if (type === 'upgrade_status') effect.upgrade_vs_status = { status: 'Wet', extra_turns: 1 };
@@ -2797,11 +2798,12 @@
                     var list = String(field.value || '').split(',').map(function (entry) { return entry.trim(); }).filter(Boolean);
                     if (list.length) effect[key] = list;
                     else delete effect[key];
-                } else if (key === 'element_modulation_pairs' || key === 'damage_channel_modulation_pairs'
+                } else if (key === 'element_modulation_pairs' || key === 'element_score_shift_pairs' || key === 'damage_channel_modulation_pairs'
                     || key === 'upgrade_regen_pairs' || key === 'element_power_pairs' || key === 'weather_element_pairs'
                     || key === 'stat_multiplier_pairs' || key === 'element_damage_pairs' || key === 'wash_on_elements_pairs') {
                     // Pares "chave: valor"; cada editor dirige o seu destino.
                     var targetKey = key === 'element_modulation_pairs' ? 'element_modulation'
+                        : key === 'element_score_shift_pairs' ? 'element_score_shift'
                         : key === 'damage_channel_modulation_pairs' ? 'damage_channel_modulation'
                             : key === 'element_power_pairs' ? 'element_power'
                                 : key === 'weather_element_pairs' ? 'weather.element_effect_multipliers'

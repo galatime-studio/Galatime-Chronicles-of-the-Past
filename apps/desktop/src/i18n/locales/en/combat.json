@@ -52,7 +52,8 @@
 			"locksTarget": "Attacks are forced on a single target",
 			"turnOrder": "Turn order {{value}}",
 			"immune": "Immune to {{value}}",
-			"elementModifier": "{{element}} damage {{value}}"
+			"elementModifier": "{{element}} damage {{value}}",
+			"elementShift": "{{element}} effectiveness {{value}}"
 		},
 		"hud": {
 			"hp": "Health",

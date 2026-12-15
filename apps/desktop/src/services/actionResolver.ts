@@ -1001,6 +1001,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                 outputBoost,
                 phaseMultiplier,
                 effectiveStats(actor).magicalAttack,
+                context.elementIndex,
             );
             if (applied) {
                 events.push(applied);
@@ -1077,6 +1078,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                         sourceUnitId: actor.id,
                         actionId: action.id,
                         casterMatk: effectiveStats(actor).magicalAttack,
+                        elementIndex: context.elementIndex,
                         damageDealt:
                             (resolutions.get(scopeTarget.id)?.finalDamage ?? 0)
                             + (splashDamage.get(scopeTarget.id) ?? 0),
