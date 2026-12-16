@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGame, DEFAULT_SETTINGS, useControlListener } from '../../context/GameContext';
+import { focusNavAttributes, useFocusNavigation } from '../../context/FocusNavigationContext';
 import { cloneControlBindings } from '../../constants/ControlConstants';
 import { normalizeControlKeys } from '../../utils/controlUtils';
 import { useControlLabel } from '../../hooks/useControlLabel';
@@ -31,8 +32,6 @@ import { detectSettingsAction, settingsActionValue } from './settings/settingsAc
 
 interface SettingsScreenProps {
     onBack: () => void;
-    /** Present when Settings is opened from inside a run. */
-    onExitGame?: () => void;
 }
 
 /** Rail order — mirrors `SettingsSidebar`'s section list. */
@@ -41,10 +40,20 @@ const TAB_ORDER: SettingsTab[] = ['game', 'controls', 'display', 'sound', 'langu
 /** The preview never plays an authored movement, so its cast has no events. */
 const NO_CAST_EVENTS: DialogueCastEvent[] = [];
 
-export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
+export function SettingsScreen({ onBack }: SettingsScreenProps) {
     const { t } = useTranslation(['settings', 'common']);
     const { gameState, setGameState } = useGame();
+    const nav = useFocusNavigation();
+    const navRef = useRef(nav);
+    navRef.current = nav;
     const [activeTab, setActiveTab] = useState<SettingsTab>('game');
+    const activeTabRef = useRef(activeTab);
+    activeTabRef.current = activeTab;
+    // Set when a rail tab is confirmed from the keyboard: focus waits for the outgoing
+    // panel to unmount, then enters the first item of the newly mounted tab.
+    const pendingPanelFocusRef = useRef(false);
+    // True while `AnimatePresence` is swapping the panel after an active-tab change.
+    const panelSwappingRef = useRef(false);
     const [confirmReset, setConfirmReset] = useState(false);
     // Every time Settings opens, the column draws a fresh dialogue from a fresh
     // character: one random pick at mount, nothing more. The viewer drives it —
@@ -138,10 +147,50 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
         setConfirmReset(false);
     };
 
-    const selectTab = (tab: SettingsTab) => {
-        playSfx('click');
+    const handleTabChange = (tab: SettingsTab) => {
+        if (tab !== activeTabRef.current) panelSwappingRef.current = true;
+        pendingPanelFocusRef.current = false;
         setActiveTab(tab);
     };
+
+    const selectTab = (tab: SettingsTab) => {
+        playSfx('click');
+        handleTabChange(tab);
+    };
+
+    const focusPanelWhenReady = useCallback((attempt = 0) => {
+        const run = (remaining: number) => {
+            window.requestAnimationFrame(() => {
+                if (navRef.current.focusFirstInZone('settings-panel')) return;
+                if (remaining > 0) run(remaining - 1);
+            });
+        };
+        run(attempt);
+    }, []);
+
+    const handleTabActivate = (tab: SettingsTab) => {
+        if (tab === activeTabRef.current) {
+            if (panelSwappingRef.current) {
+                // The panel is still swapping to this tab; wait for the new one to mount.
+                pendingPanelFocusRef.current = true;
+                return;
+            }
+            focusPanelWhenReady();
+            return;
+        }
+        pendingPanelFocusRef.current = true;
+    };
+
+    // The new panel's ref callback runs when the real new panel is in the DOM — after
+    // AnimatePresence has removed the old one. Focusing from the old panel's exit callback
+    // (or a fixed frame delay) could land on a control that is about to unmount and lose focus.
+    const handlePanelMount = useCallback((node: HTMLDivElement | null) => {
+        if (!node) return;
+        panelSwappingRef.current = false;
+        if (!pendingPanelFocusRef.current) return;
+        pendingPanelFocusRef.current = false;
+        focusPanelWhenReady();
+    }, [focusPanelWhenReady]);
 
     /** The title's folder shortcut: opens the OS folder that stores `settings.json`. */
     const openFolder = async () => {
@@ -268,6 +317,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
     //region — Render
     return (
         <motion.main
+            data-focus-nav-root
             className="relative h-dvh overflow-hidden font-custom"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
@@ -281,6 +331,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     title={t('settings.title')}
                     onBack={onBack}
                     folder={{ label: t('settings.openFolder'), onOpen: openFolder }}
+                    backFocusNeighbors={{ down: `settings-tab-${activeTab}` }}
                 />
 
                 {/* Body — rail · options · preview. From lg on the preview holds a fixed
@@ -290,14 +341,17 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     percentage heights only resolve inside a definite row, otherwise the
                     sprite's aspect box grows past the grid and paints over the footer. */}
                 <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden md:grid-cols-[236px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,3fr)_minmax(0,2fr)]">
-                    {/* Rail */}
-                    <div className="flex min-h-0 flex-col border-b-game border-galatime-line md:border-b-0 md:border-r md:border-r-game">
+                    {/* Rail — Up from the first tab reaches the back square, Down from
+                        Back returns to the active tab, and Right enters the active panel. */}
+                    <div
+                        className="flex min-h-0 flex-col border-b-game border-galatime-line md:border-b-0 md:border-r md:border-r-game"
+                        data-focus-target-right="@first:settings-panel"
+                    >
                         <SettingsSidebar
                             activeTab={activeTab}
-                            onChange={setActiveTab}
+                            onChange={handleTabChange}
+                            onActivate={handleTabActivate}
                             labels={labels}
-                            exitLabel={onExitGame ? t('settings.exitGame') : undefined}
-                            onExitGame={onExitGame}
                         />
                     </div>
 
@@ -307,7 +361,20 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                     <section className="flex min-h-0 min-w-0 flex-col py-4 pl-4 pr-4 md:pl-6">
                         <div className="min-h-0 overflow-x-hidden overflow-y-auto border-game border-galatime-line bg-galatime-panelSunken">
                             <AnimatePresence mode="wait">
-                                <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>{panel}</motion.div>
+                                <motion.div
+                                    key={activeTab}
+                                    ref={handlePanelMount}
+                                    data-focus-zone="settings-panel"
+                                    data-focus-spatial-scope
+                                    data-focus-target-left={`settings-tab-${activeTab}`}
+                                    data-focus-edge-down="settings-done"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.18 }}
+                                >
+                                    {panel}
+                                </motion.div>
                             </AnimatePresence>
                         </div>
                     </section>
@@ -374,6 +441,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                         variant="ghost"
                         icon={<ReloadIcon className="text-sm" />}
                         onPress={() => setConfirmReset(true)}
+                        {...focusNavAttributes({ id: 'settings-reset', neighbors: { up: 'settings-tab-language' } })}
                         className="w-auto justify-center px-4 py-1.5 text-xs"
                     >
                         {t('settings.restoreDefaults')}
@@ -382,6 +450,7 @@ export function SettingsScreen({ onBack, onExitGame }: SettingsScreenProps) {
                         variant="primary"
                         icon={<CheckIcon className="text-sm" />}
                         onPress={onBack}
+                        {...focusNavAttributes({ id: 'settings-done', neighbors: { up: '@last:settings-panel' } })}
                         className="ml-auto px-4 py-1.5 text-xs"
                     >
                         {t('settings.done')}

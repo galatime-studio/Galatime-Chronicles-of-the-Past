@@ -7,6 +7,7 @@ import {
     type ControlId,
 } from '../../../constants/ControlConstants';
 import { useControls, useGamepadListener } from '../../../context/GameContext';
+import { focusNavAttributes, useSuspendFocusNavigation } from '../../../context/FocusNavigationContext';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonKeycap from '../../../components/common/CommonKeycap';
 import SettingsGroup from '../../../components/common/SettingsGroup';
@@ -69,6 +70,9 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
     const { t } = useTranslation('settings');
     const { setControlBinding, gamepad } = useControls();
     const [rebinding, setRebinding] = useState<{ id: ControlId; device: RebindingDevice } | null>(null);
+    // The rebinding listener needs raw keys, including arrows and Escape, so the focus
+    // navigation must stay quiet while a control is listening for its new input.
+    useSuspendFocusNavigation(rebinding !== null);
 
     // Button labels follow the connected controller: the same position is A, ✕ or B.
     const family = gamepad?.family ?? 'generic';
@@ -147,6 +151,7 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                     <CommonButton
                                         variant="ghost"
                                         size="sm"
+                                        {...focusNavAttributes({ id: `settings-control-reset-${definition.id}`, neighbors: { right: `settings-control-bind-${definition.id}` } })}
                                         className="px-0 border-0 opacity-40 hover:opacity-100"
                                         onPress={() => setControlBinding(definition.id, defaults)}
                                     >
@@ -160,6 +165,10 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                         variant="ghost"
                                         onPress={() => toggle('gamepad')}
                                         aria-label={t('settings.controls.changeButton', { label: t(definition.label) })}
+                                        {...focusNavAttributes({
+                                            id: `settings-control-bind-${definition.id}`,
+                                            neighbors: isCustom ? { left: `settings-control-reset-${definition.id}` } : undefined,
+                                        })}
                                         showFrame={false}
                                         className="group gap-2 border-0 bg-transparent px-0 normal-case tracking-normal"
                                     >
@@ -184,6 +193,10 @@ export function SettingsControlsPanel({ settings }: SettingsPanelProps) {
                                         variant="ghost"
                                         onPress={() => toggle('keyboard')}
                                         aria-label={t('settings.controls.changeKey', { label: t(definition.label) })}
+                                        {...focusNavAttributes({
+                                            id: `settings-control-bind-${definition.id}`,
+                                            neighbors: isCustom ? { left: `settings-control-reset-${definition.id}` } : undefined,
+                                        })}
                                         showFrame={false}
                                         className="group gap-2 border-0 bg-transparent px-0 normal-case tracking-normal"
                                     >

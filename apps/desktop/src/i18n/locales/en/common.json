@@ -30,5 +30,11 @@
 	"confirm": "Confirm",
 	"close": "Close",
 	"on": "On",
-	"off": "Off"
+	"off": "Off",
+	"pause": {
+		"title": "Paused",
+		"resume": "Return to game",
+		"options": "Options",
+		"exit": "Exit game"
+	}
 }

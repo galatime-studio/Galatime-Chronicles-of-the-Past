@@ -15,6 +15,7 @@ export function SettingsLanguagePanel({ settings, updateSettings }: SettingsPane
             <SettingsGroup title={t('settings.groups.locale')} count={1}>
                 <SettingsRow title={t('settings.language.title')}>
                     <CommonDropdown
+                        focusId="settings-language-dropdown"
                         items={LANGUAGES}
                         defaultId={settings.language}
                         onChange={(item) => updateSettings({ language: item.id })}

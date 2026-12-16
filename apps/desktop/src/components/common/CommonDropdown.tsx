@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../controllers/audioController';
 import { BUTTON_SFX_ID } from '../../constants/AudioConstants';
 import { ChevronDown } from '../../assets/GalatimeIcon';
+import { focusNavAttributes, useFocusable } from '../../context/FocusNavigationContext';
+import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 
 interface DropdownItem {
     id: string;
@@ -33,6 +35,10 @@ interface CommonDropdownProps {
     buttonClassName?: string;
     /** Extra classes on the options panel. */
     optionsClassName?: string;
+    /** Arrow-key navigation id; omit on pages that do not opt into focus navigation. */
+    focusId?: string;
+    /** Explicit arrow neighbour overrides for the navigation provider. */
+    focusNeighbors?: FocusNeighborMap;
 }
 
 /** Gap between the trigger and the floating options panel. */
@@ -57,6 +63,8 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
     containerClassName = '',
     buttonClassName = '',
     optionsClassName = '',
+    focusId,
+    focusNeighbors,
 }) => {
     const { t } = useTranslation(ns);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -66,6 +74,8 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
         return index !== -1 ? defaultId : items[0]?.id;
     });
     const [isOpen, setIsOpen] = useState(false);
+    const [highlightIndex, setHighlightIndex] = useState(0);
+    const highlightIndexRef = useRef(0);
 
     const { refs, floatingStyles, update } = useFloating({
         open: isOpen,
@@ -126,6 +136,66 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
         onChange(item);
     };
 
+    const setHighlight = (index: number) => {
+        highlightIndexRef.current = index;
+        setHighlightIndex(index);
+    };
+
+    const findEnabledIndex = (from: number, delta: 1 | -1): number => {
+        if (items.length === 0) return -1;
+        let index = from;
+        for (let step = 0; step < items.length; step += 1) {
+            index = (index + delta + items.length) % items.length;
+            if (!items[index]?.disabled) return index;
+        }
+        return -1;
+    };
+
+    const openList = () => {
+        const selectedIndex = items.findIndex((item) => item.id === currentId);
+        const startIndex = selectedIndex !== -1 && !items[selectedIndex]?.disabled
+            ? selectedIndex
+            : items.findIndex((item) => !item.disabled);
+        setHighlight(startIndex >= 0 ? startIndex : 0);
+        setIsOpen(true);
+        update();
+    };
+
+    const moveHighlight = (delta: 1 | -1) => {
+        const next = findEnabledIndex(highlightIndexRef.current, delta);
+        if (next === -1) return;
+        setHighlight(next);
+        playSfx(BUTTON_SFX_ID);
+    };
+
+    const confirmHighlight = () => {
+        const item = items[highlightIndexRef.current];
+        if (!item) return;
+        handleSelect(item);
+    };
+
+    // The open list owns all four arrows and confirm; closed, the trigger falls through
+    // to native button activation so confirm opens the list.
+    useFocusable(focusId ? {
+        id: focusId,
+        onDirection: (direction) => {
+            if (!isOpen) return false;
+            if (direction === 'up' || direction === 'left') moveHighlight(-1);
+            else moveHighlight(1);
+            return true;
+        },
+        onConfirm: () => {
+            if (!isOpen) return false;
+            confirmHighlight();
+            return true;
+        },
+        onCancel: () => {
+            if (!isOpen) return false;
+            setIsOpen(false);
+            return true;
+        },
+    } : null);
+
     return (
         <div ref={rootRef} className={`relative select-none ${containerClassName}`}>
             {/* Trigger — the selected label, the number of options and the chevron */}
@@ -135,10 +205,11 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 aria-label={label}
+                {...(focusId ? focusNavAttributes({ id: focusId, neighbors: focusNeighbors, pointerKeep: isOpen }) : {})}
                 onClick={() => {
                     playSfx('click');
-                    setIsOpen((open) => !open);
-                    update();
+                    if (isOpen) setIsOpen(false);
+                    else openList();
                 }}
                 onMouseEnter={() => playSfx(BUTTON_SFX_ID)}
                 className={`common-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-3 border-game border-galatime-line bg-galatime-dark px-4 py-3 text-left transition-colors duration-150 hover:bg-galatime-darkHover focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-galatime-accent ${buttonClassName}`}
@@ -168,23 +239,29 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
                         style={floatingStyles}
                         className={`z-40 border-game border-galatime-line bg-galatime-panel ${optionsClassName}`}
                     >
-                        {items.map((item) => {
+                        {items.map((item, index) => {
                             const isSelected = item.id === currentId;
+                            const isHighlighted = index === highlightIndex;
                             return (
                                 <button
                                     key={item.id}
                                     type="button"
                                     role="option"
+                                    tabIndex={-1}
                                     aria-selected={isSelected}
                                     aria-disabled={item.disabled || undefined}
                                     onClick={() => handleSelect(item)}
-                                    onMouseEnter={() => { if (!item.disabled) playSfx(BUTTON_SFX_ID); }}
+                                    onMouseEnter={() => {
+                                        if (item.disabled) return;
+                                        setHighlight(index);
+                                        playSfx(BUTTON_SFX_ID);
+                                    }}
                                     className={`common-dropdown-option flex w-full items-center gap-3 border-b-game border-galatime-line px-4 py-3 text-left last:border-b-0 transition-colors duration-150 focus:outline-none ${
                                         isSelected
                                             ? 'bg-galatime-accent'
                                             : item.disabled
                                                 ? 'cursor-not-allowed bg-galatime-panel'
-                                                : 'cursor-pointer bg-galatime-panel hover:bg-galatime-panelInset'
+                                                : `cursor-pointer bg-galatime-panel hover:bg-galatime-panelInset ${isHighlighted ? 'bg-galatime-panelInset outline outline-1 -outline-offset-1 outline-galatime-accent' : ''}`
                                     }`}
                                 >
                                     {/* Square bullet — black on the selected row, faint when disabled */}

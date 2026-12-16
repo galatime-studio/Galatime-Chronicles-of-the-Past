@@ -16,6 +16,7 @@ import { CommonPopup } from '../../components/common/CommonPopup';
 import { ArrowRight, CloseIcon } from '../../assets/GalatimeIcon';
 import { useKonamiCode } from '../../hooks/useKonamiCode';
 import { useGame, useControlListener } from '../../context/GameContext';
+import { focusNavAttributes } from '../../context/FocusNavigationContext';
 import { hasAnySave } from '../../services/saveService';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -169,6 +170,7 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
 
     return (
         <motion.main
+            data-focus-nav-root
             className="relative flex min-h-screen items-center justify-center px-6 py-10"
             initial={fromSplash ? 'hidden' : { opacity: 0 }}
             animate={fromSplash ? 'visible' : { opacity: 1, transition: PAGE_ENTER_TRANSITION }}
@@ -200,9 +202,10 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
                             <CommonButton
                                 variant="ghost"
                                 size="lg"
-                                disabled={item.disabled}
+                                disabled={item.disabled || item.pending}
                                 onPress={item.onClick}
                                 particles={true}
+                                {...focusNavAttributes({ id: `title-menu-${item.id}`, disabled: item.disabled || item.pending })}
                                 className="w-full text-center uppercase tracking-[0.16em]"
                             >
                                 {item.label}
@@ -224,6 +227,7 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
                                 size="lg"
                                 onPress={onPlayground}
                                 particles={true}
+                                {...focusNavAttributes({ id: 'title-menu-playground' })}
                                 className="w-full text-center uppercase tracking-[0.16em]"
                             >
                                 {t('titleMenu.playground')}
@@ -238,6 +242,7 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
                             size="lg"
                             onPress={() => setConfirmExit(true)}
                             particles={true}
+                            {...focusNavAttributes({ id: 'title-menu-exit' })}
                             className="mt-4 w-full text-center uppercase tracking-[0.16em]"
                         >
                             {t('titleMenu.exit')}

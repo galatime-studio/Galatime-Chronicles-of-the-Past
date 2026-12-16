@@ -99,6 +99,7 @@ export function CreditsScreen({ onBack }: CreditsScreenProps) {
 
     return (
         <motion.main
+            data-focus-nav-root
             className="relative h-dvh overflow-y-auto overflow-x-hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}

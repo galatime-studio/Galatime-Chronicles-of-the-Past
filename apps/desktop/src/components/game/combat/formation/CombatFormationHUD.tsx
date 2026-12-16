@@ -28,7 +28,7 @@ export function CombatFormationHUD({
     hour,
     timePhase,
 }: CombatFormationHUDProps) {
-    const { gameState } = useGame();
+    const { gameState, isModalLayerOpen } = useGame();
     const [hoveredEntity, setHoveredEntity] = useState<FocusedEntity>(null);
     /** The board the particle layer measures its bursts against. */
     const boardRef = useRef<HTMLElement | null>(null);
@@ -106,6 +106,8 @@ export function CombatFormationHUD({
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
+                // A modal surface on top (the pause menu, a prompt) owns Escape first.
+                if (isModalLayerOpen()) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 setPinnedEntity(null);
@@ -116,7 +118,7 @@ export function CombatFormationHUD({
         // A pinned entity owns Escape so the app's screen-level Back control does not also fire.
         window.addEventListener('keydown', handleKeyDown, true);
         return () => window.removeEventListener('keydown', handleKeyDown, true);
-    }, [pinnedKey, onEntitySelect]);
+    }, [pinnedKey, onEntitySelect, isModalLayerOpen]);
 
     const togglePin = (key: string, entity: CombatFormationEntity) => {
         // While a target is being chosen, a click on a legal target *is* that choice:

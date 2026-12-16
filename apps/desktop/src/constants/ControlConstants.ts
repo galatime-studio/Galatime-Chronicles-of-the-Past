@@ -45,6 +45,16 @@ export const CONTROL_DEFINITIONS = [
         defaultBinding: { keyboard: ['ArrowDown'], gamepad: ['dpadDown'] },
     },
     {
+        id: 'left',
+        label: 'settings.controls.left',
+        defaultBinding: { keyboard: ['ArrowLeft'], gamepad: ['dpadLeft'] },
+    },
+    {
+        id: 'right',
+        label: 'settings.controls.right',
+        defaultBinding: { keyboard: ['ArrowRight'], gamepad: ['dpadRight'] },
+    },
+    {
         id: 'fullscreen',
         label: 'settings.controls.fullscreen',
         // A window shortcut rather than a gameplay action: bound to F11 on the keyboard and

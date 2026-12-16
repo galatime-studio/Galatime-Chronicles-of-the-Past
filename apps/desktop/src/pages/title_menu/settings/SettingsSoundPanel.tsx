@@ -26,6 +26,7 @@ export function SettingsSoundPanel({ settings, updateSettings }: SettingsPanelPr
             description={t(`settings.sound.${channel}Description`)}
         >
             <CommonSlider
+                focusId={`settings-sound-${channel}`}
                 title={t(`settings.sound.${channel}`)}
                 titleClassName="hidden"
                 sliderContainerClassName="w-40 sm:w-56"
@@ -45,6 +46,7 @@ export function SettingsSoundPanel({ settings, updateSettings }: SettingsPanelPr
                 <SettingsRow title={t('settings.sound.nowPlaying.title')} description={t('settings.sound.nowPlaying.description')}>
                     <CommonSwitch
                         key={`nowPlaying-${settings.showNowPlayingMusic}`}
+                        focusId="settings-sound-now-playing"
                         label={t('settings.sound.nowPlaying.title')}
                         defaultChecked={settings.showNowPlayingMusic}
                         onChange={(checked) => updateSettings({ showNowPlayingMusic: checked })}

@@ -32,6 +32,7 @@ export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanel
                 <SettingsRow title={t('settings.display.fullscreen')}>
                     <CommonSwitch
                         key={`fullscreen-${settings.display.fullscreen}`}
+                        focusId="settings-display-fullscreen"
                         label={t('settings.display.fullscreen')}
                         defaultChecked={settings.display.fullscreen}
                         onChange={(checked) => updateDisplay({ fullscreen: checked })}
@@ -41,6 +42,7 @@ export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanel
                 {/* Image Rendering Selector — each mode keeps its tooltip description. */}
                 <SettingsRow title={t('settings.display.imageRendering')}>
                     <CommonSelector
+                        focusId="settings-display-image-rendering"
                         title={t('settings.display.imageRendering')}
                         titleClassName="hidden"
                         items={IMAGE_RENDERING_OPTIONS}
@@ -57,6 +59,7 @@ export function SettingsDisplayPanel({ settings, updateSettings }: SettingsPanel
                 {/* Render Scale Slider — commits when the drag is released. */}
                 <SettingsRow title={t('settings.display.scale')} description={t('settings.display.scaleDescription')}>
                     <CommonSlider
+                        focusId="settings-display-scale"
                         title={t('settings.display.scale')}
                         titleClassName="hidden"
                         sliderContainerClassName="w-40 sm:w-56"

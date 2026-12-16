@@ -4,12 +4,15 @@ import App from "./App";
 import "./styles/globals.css";
 import "./i18n/config"; // Initialize i18n
 import { GameProvider } from "./context/GameContext";
+import { FocusNavigationProvider } from "./context/FocusNavigationContext";
 
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <GameProvider>
-      <App />
+      <FocusNavigationProvider>
+        <App />
+      </FocusNavigationProvider>
     </GameProvider>
   </React.StrictMode>,
 );

@@ -8,6 +8,7 @@ import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/Ani
 import CommonButton from '../../components/common/CommonButton';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { useGame } from '../../context/GameContext';
+import { focusNavAttributes } from '../../context/FocusNavigationContext';
 import { AddIcon, TrashIcon } from '../../assets/GalatimeIcon';
 import { createSave, deleteSave, readSave, revealSavesFolder, SAVE_SLOTS, type SaveData, type SaveSlot } from '../../services/saveService';
 import { playSfx } from '../../controllers/audioController';
@@ -122,24 +123,32 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
         setRun({ slot, save });
     };
 
-    /** Loads the focused save — opens the survival run, or is a no-op for modes without a screen. */
-    const loadSave = () => {
-        const save = saves[focusedSlot];
+    /** Loads one save — opens the survival run, or is a no-op for modes without a screen. */
+    const loadSaveForSlot = (slot: SaveSlot) => {
+        const save = saves[slot];
         if (!save) return;
         if (save.gameMode === 'survival') {
-            openRun(focusedSlot, save);
+            openRun(slot, save);
         }
         // Story / Normal modes have no gameplay screen yet; the save is loaded into state
         // so downstream screens can pick it up when they are built.
     };
 
+    /** Loads the focused save. */
+    const loadSave = () => loadSaveForSlot(focusedSlot);
+
+    /** Starts the wizard in the given slot when it is empty, else in the first free one. */
+    const createFlowForSlot = (slot: SaveSlot) => {
+        const emptySlot = saves[slot] === null
+            ? slot
+            : SAVE_SLOTS.find((candidate) => saves[candidate] === null) ?? 1;
+        setFlow({ slot: emptySlot, save: null });
+    };
+
     /** Starts the wizard in the focused slot when it is empty, else in the first free one. */
     const openCreateFlow = () => {
         playSfx('click');
-        const emptySlot = saves[focusedSlot] === null
-            ? focusedSlot
-            : SAVE_SLOTS.find((slot) => saves[slot] === null) ?? 1;
-        setFlow({ slot: emptySlot, save: null });
+        createFlowForSlot(focusedSlot);
     };
 
     /**
@@ -189,60 +198,9 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
         }
     };
 
-    //region — Keyboard Navigation
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const tag = (event.target as HTMLElement | null)?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-            // Let the delete popup own its own keys while it is open.
-            if (deleteSlot !== null) return;
-
-            const key = event.key.toLowerCase();
-
-            if (key === 'w') {
-                event.preventDefault();
-                const idx = SAVE_SLOTS.indexOf(focusedSlot);
-                const next = SAVE_SLOTS[Math.max(0, idx - 1)];
-                if (next !== focusedSlot) {
-                    playSfx('hover');
-                    setFocusedSlot(next);
-                }
-                return;
-            }
-
-            if (key === 's') {
-                event.preventDefault();
-                const idx = SAVE_SLOTS.indexOf(focusedSlot);
-                const next = SAVE_SLOTS[Math.min(SAVE_SLOTS.length - 1, idx + 1)];
-                if (next !== focusedSlot) {
-                    playSfx('hover');
-                    setFocusedSlot(next);
-                }
-                return;
-            }
-
-            if (key === 'enter') {
-                event.preventDefault();
-                loadSave();
-                return;
-            }
-
-            if (key === 'delete' || key === 'backspace') {
-                event.preventDefault();
-                if (saves[focusedSlot] !== null) {
-                    playSfx('click');
-                    setDeleteSlot(focusedSlot);
-                }
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [focusedSlot, saves, deleteSlot]);
-    //endregion — Keyboard Navigation
-
     return (
         <motion.main
+            data-focus-nav-root
             className="relative h-dvh overflow-hidden font-custom"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: PAGE_ENTER_TRANSITION }}
@@ -288,6 +246,7 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                             title={t('newGame.title')}
                             onBack={onBack}
                             folder={{ label: t('newGame.openFolder'), onOpen: openFolder }}
+                            backFocusNeighbors={{ down: `save-slot-${focusedSlot}` }}
                         />
 
                         {/* Body — save island on the left, clock on the right, no separator line. */}
@@ -320,7 +279,25 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                                                 <button
                                                     key={slot}
                                                     type="button"
-                                                    onClick={() => { playSfx('click'); setFocusedSlot(slot); }}
+                                                    {...focusNavAttributes({
+                                                        id: `save-slot-${slot}`,
+                                                        neighbors: slot === SAVE_SLOTS[0] ? { up: 'title-menu-back' } : undefined,
+                                                    })}
+                                                    data-focus-initial={slot === focusedSlot ? 'true' : undefined}
+                                                    onClick={(event) => {
+                                                        setFocusedSlot(slot);
+                                                        if (event.detail === 0) {
+                                                            if (save) {
+                                                                loadSaveForSlot(slot);
+                                                            } else {
+                                                                playSfx('click');
+                                                                createFlowForSlot(slot);
+                                                            }
+                                                            return;
+                                                        }
+                                                        playSfx('click');
+                                                    }}
+                                                    onFocus={() => setFocusedSlot(slot)}
                                                     onMouseEnter={() => playSfx('hover')}
                                                     aria-pressed={isSelected}
                                                     className={`relative flex min-h-[88px] w-full items-center gap-4 border-b-game border-galatime-line px-4 py-3 text-left transition-colors duration-150 last:border-b-0 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-galatime-accent ${isSelected
@@ -432,6 +409,7 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                                                     playSfx('click');
                                                     setDeleteSlot(focusedSlot);
                                                 }}
+                                                {...focusNavAttributes({ id: 'save-action-remove' })}
                                                 className="w-auto justify-center px-4 py-1.5 text-xs"
                                             >
                                                 {t('newGame.remove')}
@@ -439,6 +417,7 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                                             <CommonButton
                                                 variant="primary"
                                                 onPress={loadSave}
+                                                {...focusNavAttributes({ id: 'save-action-load' })}
                                                 className="px-4 py-1.5 text-xs"
                                             >
                                                 {t('newGame.loadSave')}
@@ -457,6 +436,7 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                                                 variant="primary"
                                                 icon={<AddIcon className="text-sm" />}
                                                 onPress={openCreateFlow}
+                                                {...focusNavAttributes({ id: 'save-action-create' })}
                                                 className="w-auto justify-center px-4 py-1.5 text-xs"
                                             >
                                                 {t('newGame.createNewSave')}

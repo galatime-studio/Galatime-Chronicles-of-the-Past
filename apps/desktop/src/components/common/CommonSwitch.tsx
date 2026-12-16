@@ -1,6 +1,8 @@
 ﻿import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { playSfx } from '../../controllers/audioController';
+import { focusNavAttributes } from '../../context/FocusNavigationContext';
+import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 
 interface CommonSwitchProps {
     /** Initial state of the switch (uncontrolled — remount with a `key` to re-sync). */
@@ -17,6 +19,10 @@ interface CommonSwitchProps {
     containerClassName?: string;
     /** Extra classes on the pill button itself. */
     switchClassName?: string;
+    /** Arrow-key navigation id; omit on pages that do not opt into focus navigation. */
+    focusId?: string;
+    /** Explicit arrow neighbour overrides for the navigation provider. */
+    focusNeighbors?: FocusNeighborMap;
 }
 
 /**
@@ -35,6 +41,8 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
     label,
     containerClassName = '',
     switchClassName = '',
+    focusId,
+    focusNeighbors,
 }) => {
     const { t } = useTranslation('common');
     const [isChecked, setIsChecked] = useState(defaultChecked);
@@ -87,6 +95,7 @@ const CommonSwitch: React.FC<CommonSwitchProps> = ({
                 onPointerDown={handlePointerDown}
                 onMouseEnter={handleMouseEnter}
                 disabled={disabled}
+                {...(focusId ? focusNavAttributes({ id: focusId, neighbors: focusNeighbors, disabled }) : {})}
                 className={`relative h-[22px] w-[46px] shrink-0 cursor-pointer transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-galatime-accent ${disabled
                     ? 'cursor-not-allowed bg-galatime-panel outline outline-1 -outline-offset-1 outline-galatime-line/25'
                     : isChecked

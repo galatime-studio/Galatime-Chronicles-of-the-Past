@@ -1,5 +1,7 @@
-﻿import React, { useId, useMemo, useState } from 'react';
+﻿import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
 import CommonTooltip from './CommonTooltip';
+import { focusNavAttributes, useFocusable, useSuspendFocusNavigation } from '../../context/FocusNavigationContext';
+import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 
 /** Visual arrangement of the input relative to its title. */
 export type CommonInputVariant =
@@ -58,6 +60,10 @@ interface CommonInputProps {
      * the player can answer without reaching for the mouse.
      */
     inputRef?: React.Ref<HTMLInputElement>;
+    /** Arrow-key navigation id; omit on pages that do not opt into focus navigation. */
+    focusId?: string;
+    /** Explicit arrow neighbour overrides for the navigation provider. */
+    focusNeighbors?: FocusNeighborMap;
 }
 
 const segmenter =
@@ -92,6 +98,8 @@ const CommonInput: React.FC<CommonInputProps> = ({
     descriptionClassName = '',
     counterClassName = '',
     inputRef,
+    focusId,
+    focusNeighbors,
 }) => {
     const isTitleLeft = variant === 'title-left';
     const isBare = variant === 'bare';
@@ -101,6 +109,56 @@ const CommonInput: React.FC<CommonInputProps> = ({
 
     const descriptionId = useId();
     const [isFocused, setIsFocused] = useState(false);
+    // Keyboard editing is a two-step gesture: confirm enters edit (the field becomes
+    // writable), Enter/Escape/blur leave it. While editing the navigation provider is
+    // suspended so arrows move the caret and typing reaches the field untouched.
+    const [isEditing, setIsEditing] = useState(false);
+    const editingRef = useRef(false);
+    const startValueRef = useRef(value);
+    const localInputRef = useRef<HTMLInputElement | null>(null);
+
+    const assignInputRef = useCallback((node: HTMLInputElement | null) => {
+        localInputRef.current = node;
+        if (typeof inputRef === 'function') {
+            inputRef(node);
+        } else if (inputRef && typeof inputRef === 'object') {
+            (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
+        }
+    }, [inputRef]);
+
+    function enterEditing(selectAll: boolean) {
+        if (disabled || editingRef.current) return;
+        startValueRef.current = value;
+        editingRef.current = true;
+        setIsEditing(true);
+        if (selectAll) {
+            window.requestAnimationFrame(() => {
+                const field = localInputRef.current;
+                if (!field) return;
+                field.focus();
+                field.select();
+            });
+        }
+    }
+
+    function exitEditing(commit: boolean) {
+        if (!editingRef.current) return;
+        editingRef.current = false;
+        setIsEditing(false);
+        if (!commit) onChange(startValueRef.current);
+    }
+
+    useFocusable(focusId ? {
+        id: focusId,
+        onDirection: () => editingRef.current,
+        onConfirm: () => {
+            if (!editingRef.current) enterEditing(true);
+            return true;
+        },
+        onCancel: () => editingRef.current,
+    } : null);
+
+    useSuspendFocusNavigation(isEditing);
 
     const characters = useMemo(() => splitGraphemes(value), [value]);
     const characterCount = characters.length;
@@ -188,12 +246,38 @@ const CommonInput: React.FC<CommonInputProps> = ({
                         </span>
 
                         <input
-                            ref={inputRef}
+                            ref={assignInputRef}
                             type={type}
                             value={value}
                             onChange={handleChange}
                             onFocus={() => setIsFocused(true)}
-                            onBlur={() => setIsFocused(false)}
+                            onBlur={() => {
+                                setIsFocused(false);
+                                if (editingRef.current) exitEditing(true);
+                            }}
+                            onMouseDown={() => {
+                                if (focusId && !disabled && !editingRef.current) enterEditing(false);
+                            }}
+                            onKeyDown={(event) => {
+                                if (!focusId || !editingRef.current) return;
+                                if (event.key === 'Tab') {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    return;
+                                }
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    exitEditing(true);
+                                    return;
+                                }
+                                if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    exitEditing(false);
+                                }
+                            }}
+                            readOnly={focusId ? !isEditing : undefined}
                             disabled={disabled}
                             spellCheck={spellCheck}
                             autoComplete="off"
@@ -206,6 +290,7 @@ const CommonInput: React.FC<CommonInputProps> = ({
                                     ? descriptionId
                                     : undefined
                             }
+                            {...(focusId ? focusNavAttributes({ id: focusId, neighbors: focusNeighbors, disabled, pointerKeep: isEditing }) : {})}
                             className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-xs leading-none text-white caret-galatime-accent outline-none placeholder:text-galatime-inkFaint placeholder:opacity-100 focus:outline-none focus:ring-0 disabled:cursor-not-allowed ${alignClassName} ${numberFieldClassName} ${inputClassName}`}
                         />
 

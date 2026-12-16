@@ -22,6 +22,7 @@ export function SettingsGamePanel({ settings, updateSettings }: SettingsPanelPro
                 <SettingsRow title={t('game.settings.fightingTips.title')} description={t('game.settings.fightingTips.description')}>
                     <CommonSwitch
                         key={`fightingTips-${settings.fightingTooltipVisible}`}
+                        focusId="settings-game-fighting-tips"
                         label={t('game.settings.fightingTips.title')}
                         defaultChecked={settings.fightingTooltipVisible}
                         onChange={(checked) => updateSettings({ fightingTooltipVisible: checked })}
@@ -31,6 +32,7 @@ export function SettingsGamePanel({ settings, updateSettings }: SettingsPanelPro
                 <SettingsRow title={t('game.settings.actionTips.title')} description={t('game.settings.actionTips.description')}>
                     <CommonSwitch
                         key={`actionTips-${settings.actionsTooltipVisible}`}
+                        focusId="settings-game-action-tips"
                         label={t('game.settings.actionTips.title')}
                         defaultChecked={settings.actionsTooltipVisible}
                         onChange={(checked) => updateSettings({ actionsTooltipVisible: checked })}
@@ -40,6 +42,7 @@ export function SettingsGamePanel({ settings, updateSettings }: SettingsPanelPro
                 <SettingsRow title={t('game.settings.dialogueTips.title')} description={t('game.settings.dialogueTips.description')}>
                     <CommonSwitch
                         key={`dialogueTips-${settings.dialogueTooltipVisible}`}
+                        focusId="settings-game-dialogue-tips"
                         label={t('game.settings.dialogueTips.title')}
                         defaultChecked={settings.dialogueTooltipVisible}
                         onChange={(checked) => updateSettings({ dialogueTooltipVisible: checked })}
@@ -52,6 +55,7 @@ export function SettingsGamePanel({ settings, updateSettings }: SettingsPanelPro
                 <SettingsRow title={t('game.settings.combatAnimations.title')} description={t('game.settings.combatAnimations.description')}>
                     <CommonSwitch
                         key={`combatAnimations-${settings.combatAnimations}`}
+                        focusId="settings-game-combat-animations"
                         label={t('game.settings.combatAnimations.title')}
                         defaultChecked={settings.combatAnimations}
                         onChange={(checked) => updateSettings({ combatAnimations: checked })}
@@ -60,6 +64,7 @@ export function SettingsGamePanel({ settings, updateSettings }: SettingsPanelPro
 
                 <SettingsRow title={t('game.settings.textSpeed.title')} description={t('game.settings.textSpeed.description')}>
                     <CommonSlider
+                        focusId="settings-game-text-speed"
                         title={t('game.settings.textSpeed.title')}
                         titleClassName="hidden"
                         sliderContainerClassName="w-40 sm:w-56"

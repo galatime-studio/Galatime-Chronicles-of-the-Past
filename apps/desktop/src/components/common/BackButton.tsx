@@ -1,5 +1,7 @@
 import { ChevronLeft, CloseIcon } from '../../assets/GalatimeIcon';
 import { useControlListener } from '../../context/GameContext';
+import { focusNavAttributes } from '../../context/FocusNavigationContext';
+import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 import CommonButton from './CommonButton';
 
 /** Which glyph the square wears. */
@@ -16,6 +18,9 @@ interface BackButtonProps {
   className?: string;
   /** Take the keyboard focus when the sheet it dismisses opens. */
   autoFocus?: boolean;
+  /** Optional arrow-key navigation id and neighbour overrides. */
+  focusId?: string;
+  focusNeighbors?: FocusNeighborMap;
 }
 
 /**
@@ -32,6 +37,8 @@ export function BackButton({
   icon = 'back',
   className = '',
   autoFocus = false,
+  focusId,
+  focusNeighbors,
 }: BackButtonProps) {
   useControlListener({ deny: onClick }, { mutedByModal: true });
 
@@ -43,6 +50,7 @@ export function BackButton({
       icon={icon === 'close' ? <CloseIcon /> : <ChevronLeft />}
       onPress={onClick}
       aria-label={label}
+      {...(focusId ? focusNavAttributes({ id: focusId, neighbors: focusNeighbors }) : {})}
       className={`h-8 w-8 shrink-0 p-0 ${className}`}
     />
   );

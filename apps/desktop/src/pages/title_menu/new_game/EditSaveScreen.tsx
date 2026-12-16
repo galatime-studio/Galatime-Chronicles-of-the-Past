@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '../../../components/common/BackButton';
@@ -9,6 +9,7 @@ import { PAGE_FADE_TRANSITION } from '../../../constants/AnimationConstants';
 import { isAllyControl } from '../../../constants/AllyControlConstants';
 import { isDifficulty } from '../../../constants/DifficultyConstants';
 import { GAME_MODES } from '../../../constants/GameModeConstants';
+import { focusNavAttributes } from '../../../context/FocusNavigationContext';
 import type { SaveData } from '../../../services/saveService';
 import {
     createDraftFromSave,
@@ -32,7 +33,6 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
     const { t } = useTranslation(['newGame', 'common']);
     const [draft, setDraft] = useState(() => createDraftFromSave(save));
     const [saving, setSaving] = useState(false);
-    const nameInputRef = useRef<HTMLInputElement>(null);
     const capabilities = GAME_MODES[save.gameMode];
 
     const updateDraft = useCallback((patch: Partial<NewGameDraft>) => {
@@ -55,14 +55,6 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
         );
     }, [canSave, draft, onSubmit, save]);
 
-    useEffect(() => {
-        const frame = requestAnimationFrame(() => {
-            nameInputRef.current?.focus();
-            nameInputRef.current?.select();
-        });
-        return () => cancelAnimationFrame(frame);
-    }, []);
-
     return (
         <motion.div
             className="relative h-full overflow-hidden"
@@ -74,7 +66,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
             <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden px-6 py-5 sm:px-10 sm:py-6">
                 <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
                     <div className="justify-self-start">
-                        <BackButton label={t('back')} onClick={cancel} />
+                        <BackButton label={t('back')} onClick={cancel} focusId="edit-save-back" />
                     </div>
                     <div className="text-center">
                         <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
@@ -88,13 +80,13 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                     <div className="mx-auto w-full max-w-3xl py-8">
                         <div className="border-b-game border-galatime-line pb-4">
                             <CommonInput
+                                focusId="edit-save-name"
                                 title={t('newGame.wizard.name.label')}
                                 value={draft.saveName}
                                 onChange={(saveName) => updateDraft({ saveName })}
                                 placeholder={t('newGame.wizard.name.placeholder')}
                                 maxCharacters={32}
                                 spellCheck={false}
-                                inputRef={nameInputRef}
                                 containerClassName="w-full"
                                 inputClassName="text-xl"
                             />
@@ -117,6 +109,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                         <div className="space-y-2">
                             {capabilities.hasCombat && (
                                 <CommonSelector
+                                    focusId="edit-save-difficulty"
                                     items={DIFFICULTY_ITEMS}
                                     defaultId={draft.difficulty}
                                     title={t('newGame.labels.difficulty')}
@@ -132,6 +125,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
 
                             {capabilities.configuresAllyControl && (
                                 <CommonSelector
+                                    focusId="edit-save-allies"
                                     items={ALLY_ITEMS}
                                     defaultId={draft.allyControl}
                                     title={t('newGame.labels.allies')}
@@ -149,7 +143,12 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                 </div>
 
                 <footer className="flex shrink-0 items-center justify-end gap-2 border-t-game border-galatime-line pt-4">
-                    <CommonButton variant="ghost" disabled={saving} onPress={cancel}>
+                    <CommonButton
+                        variant="ghost"
+                        disabled={saving}
+                        onPress={cancel}
+                        {...focusNavAttributes({ id: 'edit-save-cancel', disabled: saving })}
+                    >
                         {t('cancel')}
                     </CommonButton>
                     <CommonButton
@@ -157,6 +156,7 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                         particles
                         disabled={!canSave}
                         onPress={commit}
+                        {...focusNavAttributes({ id: 'edit-save-save', disabled: !canSave })}
                     >
                         {saving ? t('newGame.wizard.saving') : t('newGame.save')}
                     </CommonButton>

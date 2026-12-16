@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
+import { PauseMenu } from '@/components/game/PauseMenu';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
 import {
     SURVIVAL_CHARACTER_ID,
@@ -95,7 +96,10 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const { t } = useTranslation(['survival', 'common']);
     const [record, setRecord] = useState(save);
     const [phase, setPhase] = useState<SurvivalPhase>('market');
+    const [pauseOpen, setPauseOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    /** Whether the open Settings sheet was reached through Pause → Options. */
+    const settingsFromPause = useRef(false);
     const [encounter, setEncounter] = useState<CombatEncounterData | null>(null);
     const [summary, setSummary] = useState<SurvivalDefeatSummary | null>(null);
     const [victory, setVictory] = useState<SurvivalVictorySummary | null>(null);
@@ -476,24 +480,49 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     };
 
     /**
-     * `deny` (Escape / the east face button) opens Settings over the run — in the
-     * marketplace and behind the fight alike.
+     * `deny` (Escape / the east face button) pauses the run — in the marketplace
+     * and behind the fight alike — through the shared `PauseMenu` overlay.
      *
      * Combat keeps first claim on the key: its own Escape capture still cancels a
-     * pending selection or a pinned unit, so Settings is only reached with nothing
+     * pending selection or a pinned unit, so Pause is only reached with nothing
      * left to back out of. A popup mutes this the same way it mutes Back.
      */
     useControlListener(
-        settingsOpen || packReveal !== null || (phase !== 'combat' && phase !== 'market')
+        pauseOpen || settingsOpen || packReveal !== null || (phase !== 'combat' && phase !== 'market')
             ? {}
-            : { deny: () => setSettingsOpen(true) },
+            : { deny: () => setPauseOpen(true) },
         { mutedByModal: true },
     );
 
+    /** Closes Settings; when reached from Pause → Options, returns to the pause sheet. */
+    const closeSettings = () => {
+        setSettingsOpen(false);
+        if (!settingsFromPause.current) return;
+        settingsFromPause.current = false;
+        setPauseOpen(true);
+    };
+
+    const openSettingsFromPause = () => {
+        settingsFromPause.current = true;
+        setPauseOpen(false);
+        setSettingsOpen(true);
+    };
+
+    const openSettingsFromMarket = () => {
+        settingsFromPause.current = false;
+        setSettingsOpen(true);
+    };
+
     const settingsScreen = (
-        <SettingsScreen
-            onBack={() => setSettingsOpen(false)}
-            onExitGame={onQuit}
+        <SettingsScreen onBack={closeSettings} />
+    );
+
+    const pauseMenu = (
+        <PauseMenu
+            open={pauseOpen}
+            onResume={() => setPauseOpen(false)}
+            onOptions={openSettingsFromPause}
+            onExit={onQuit}
         />
     );
 
@@ -516,10 +545,11 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                     inventoryPicker
                     coins={run.coins}
                     showFlee={false}
-                    paused={settingsOpen}
+                    paused={pauseOpen || settingsOpen}
                     onFinish={finishRound}
                     className="h-full"
                 />
+                {pauseMenu}
                 {/* Settings covers the fight instead of replacing it: unmounting the
                     encounter ends the session, and closing Settings would restart the
                     wave from the beginning. Kept mounted through its exit so the fade
@@ -624,8 +654,10 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 onUpgradeRecruit={upgradeRecruit}
                 onImproveStat={improveCharacterStat}
                 onStart={startRound}
-                onSettings={() => setSettingsOpen(true)}
+                onSettings={openSettingsFromMarket}
             />
+
+            {pauseMenu}
 
             {packReveal && (
                 <SurvivalPackReveal display={packReveal} onContinue={closePackReveal} />

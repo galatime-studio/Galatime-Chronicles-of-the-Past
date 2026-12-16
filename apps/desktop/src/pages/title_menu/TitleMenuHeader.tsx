@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { FolderIcon } from '../../assets/GalatimeIcon';
 import { BackButton } from '../../components/common/BackButton';
 import { playSfx } from '../../controllers/audioController';
+import { focusNavAttributes } from '../../context/FocusNavigationContext';
+import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 
 /**
  * Reveal of the folder shortcut: it starts tucked behind the label (shifted left, shrunk and
@@ -39,6 +41,8 @@ interface TitleMenuHeaderProps {
     backLabel?: string;
     /** Folder shortcut beside the title; left out by screens that keep no folder of their own. */
     folder?: TitleMenuHeaderFolder;
+    /** Screen-specific arrow neighbours for the back square (merged with the folder's right path). */
+    backFocusNeighbors?: FocusNeighborMap;
 }
 
 /**
@@ -50,7 +54,7 @@ interface TitleMenuHeaderProps {
  * settle to its right, where it becomes clickable. The shortcut therefore stays out of the
  * way until it is wanted, yet stays reachable without a mouse.
  */
-export function TitleMenuHeader({ title, onBack, backLabel, folder }: TitleMenuHeaderProps) {
+export function TitleMenuHeader({ title, onBack, backLabel, folder, backFocusNeighbors }: TitleMenuHeaderProps) {
     const { t } = useTranslation('common');
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
@@ -58,7 +62,12 @@ export function TitleMenuHeader({ title, onBack, backLabel, folder }: TitleMenuH
 
     return (
         <header className="flex shrink-0 items-center gap-3 border-b-game border-galatime-line px-2 pb-3">
-            <BackButton label={backLabel ?? t('back')} onClick={onBack} />
+            <BackButton
+                label={backLabel ?? t('back')}
+                onClick={onBack}
+                focusId="title-menu-back"
+                focusNeighbors={{ ...backFocusNeighbors, ...(folder ? { right: 'title-menu-folder' } : {}) }}
+            />
 
             <div
                 className="relative inline-flex items-center justify-center"
@@ -82,10 +91,11 @@ export function TitleMenuHeader({ title, onBack, backLabel, folder }: TitleMenuH
                             title={folder.label}
                             onMouseEnter={() => playSfx('hover')}
                             onClick={() => void folder?.onOpen()}
+                            {...focusNavAttributes({ id: 'title-menu-folder', neighbors: { left: 'title-menu-back' } })}
                             initial={false}
                             animate={revealed ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: -30, scale: 0.7 }}
                             transition={revealed ? FOLDER_REVEAL_TRANSITION : FOLDER_HIDE_TRANSITION}
-                            className="flex items-center justify-center p-1 text-galatime-inkMuted transition-colors duration-300 ease-out hover:text-white"
+                            className="flex items-center justify-center p-1 text-galatime-inkMuted transition-colors duration-300 ease-out hover:text-white focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-galatime-accent"
                             // Hidden means non-interactive too, otherwise an invisible button would
                             // swallow clicks aimed at the header.
                             style={{ pointerEvents: revealed ? 'auto' : 'none' }}

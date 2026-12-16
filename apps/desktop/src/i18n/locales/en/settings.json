@@ -1,7 +1,6 @@
 {
 	"settings": {
 		"title": "Settings",
-		"exitGame": "Exit game",
 		"openFolder": "Open the settings folder",
 		"restoreDefaults": "Restore Defaults",
 		"restoreTitle": "Restore defaults?",
@@ -34,6 +33,8 @@
 			"advance": "Advance dialogue",
 			"up": "Move up",
 			"down": "Move down",
+			"left": "Move left",
+			"right": "Move right",
 			"fullscreen": "Toggle fullscreen",
 			"melee": "Melee attack",
 			"inventory": "Bag",

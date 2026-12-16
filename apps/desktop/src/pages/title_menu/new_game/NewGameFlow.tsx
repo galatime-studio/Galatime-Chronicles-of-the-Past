@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useMemo, useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '../../../components/common/BackButton';
@@ -25,6 +25,7 @@ import {
 } from '../../../constants/GameModeConstants';
 import { playSfx } from '../../../controllers/audioController';
 import { useGame } from '../../../context/GameContext';
+import { focusNavAttributes } from '../../../context/FocusNavigationContext';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { SaveData } from '../../../services/saveService';
 import {
@@ -61,7 +62,6 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
     const [draft, setDraft] = useState(initialDraft);
     const [stepIndex, setStepIndex] = useState(0);
     const [saving, setSaving] = useState(false);
-    const nameInputRef = useRef<HTMLInputElement>(null);
 
     const steps = useMemo(() => getNewGameSteps(draft.gameMode), [draft.gameMode]);
     const activeIndex = Math.min(stepIndex, steps.length - 1);
@@ -114,17 +114,6 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
         setStepIndex(activeIndex + 1);
     }, [activeIndex, canContinue, draft, isLastStep, onSubmit]);
 
-    // Put the caret in the one question the player has to type an answer to.
-    useEffect(() => {
-        if (step !== 'name') return;
-
-        const frame = requestAnimationFrame(() => {
-            nameInputRef.current?.focus();
-            nameInputRef.current?.select();
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [step]);
-
     const stepVariants = useMemo<Variants>(() => ({
         enter: {
             opacity: 0,
@@ -148,6 +137,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
     //region â€” Step content
     const renderModeStep = () => (
         <CommonSelector
+            focusId="new-game-mode"
             items={MODE_ITEMS}
             defaultId={draft.gameMode}
             title={t('newGame.labels.mode')}
@@ -163,6 +153,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
 
     const renderDifficultyStep = () => (
         <CommonSelector
+            focusId="new-game-difficulty"
             items={DIFFICULTY_ITEMS}
             defaultId={draft.difficulty}
             title={t('newGame.labels.difficulty')}
@@ -182,6 +173,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 <SettingsRow title={t('game.settings.fightingTips.title')} description={t('game.settings.fightingTips.description')}>
                     <CommonSwitch
                         key={`fighting-tooltip-${gameState.settings.fightingTooltipVisible}`}
+                        focusId="new-game-fighting-tips"
                         label={t('game.settings.fightingTips.title')}
                         defaultChecked={gameState.settings.fightingTooltipVisible}
                         onChange={(fightingTooltipVisible) => updateSettings({ fightingTooltipVisible })}
@@ -192,6 +184,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 <SettingsRow title={t('game.settings.actionTips.title')} description={t('game.settings.actionTips.description')}>
                     <CommonSwitch
                         key={`action-tooltip-${gameState.settings.actionsTooltipVisible}`}
+                        focusId="new-game-action-tips"
                         label={t('game.settings.actionTips.title')}
                         defaultChecked={gameState.settings.actionsTooltipVisible}
                         onChange={(actionsTooltipVisible) => updateSettings({ actionsTooltipVisible })}
@@ -202,6 +195,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 <SettingsRow title={t('game.settings.dialogueTips.title')} description={t('game.settings.dialogueTips.description')}>
                     <CommonSwitch
                         key={`dialogue-tooltip-${gameState.settings.dialogueTooltipVisible}`}
+                        focusId="new-game-dialogue-tips"
                         label={t('game.settings.dialogueTips.title')}
                         defaultChecked={gameState.settings.dialogueTooltipVisible}
                         onChange={(dialogueTooltipVisible) => updateSettings({ dialogueTooltipVisible })}
@@ -213,6 +207,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
 
     const renderAllyStep = () => (
         <CommonSelector
+            focusId="new-game-allies"
             items={ALLY_ITEMS}
             defaultId={draft.allyControl}
             title={t('newGame.labels.allies')}
@@ -232,6 +227,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                 <SettingsRow title={t('game.settings.combatAnimations.title')} description={t('game.settings.combatAnimations.description')}>
                     <CommonSwitch
                         key={`combat-animations-${gameState.settings.combatAnimations}`}
+                        focusId="new-game-combat-animations"
                         label={t('game.settings.combatAnimations.title')}
                         defaultChecked={gameState.settings.combatAnimations}
                         onChange={(combatAnimations) => updateSettings({ combatAnimations })}
@@ -241,6 +237,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
             {capabilities.hasDialogue && (
                 <SettingsRow title={t('game.settings.textSpeed.title')} description={t('game.settings.textSpeed.description')}>
                     <CommonSlider
+                        focusId="new-game-text-speed"
                         title={t('game.settings.textSpeed.title')}
                         titleClassName="hidden"
                         sliderContainerClassName="w-40 sm:w-56"
@@ -256,6 +253,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
             <SettingsRow title={t('settings.sound.nowPlaying.title')} description={t('settings.sound.nowPlaying.description')}>
                 <CommonSwitch
                     key={`now-playing-${gameState.settings.showNowPlayingMusic}`}
+                    focusId="new-game-now-playing"
                     label={t('settings.sound.nowPlaying.title')}
                     defaultChecked={gameState.settings.showNowPlayingMusic}
                     onChange={(showNowPlayingMusic) => updateSettings({ showNowPlayingMusic })}
@@ -267,18 +265,19 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
     const renderNameStep = () => (
         <div className="mx-auto flex max-w-md flex-col items-center">
             <CommonInput
+                focusId="new-game-name"
                 title={t('newGame.wizard.name.label')}
                 value={draft.saveName}
                 onChange={(saveName) => updateDraft({ saveName })}
                 placeholder={t('newGame.wizard.name.placeholder')}
                 maxCharacters={32}
                 spellCheck={false}
-                inputRef={nameInputRef}
                 containerClassName="w-full"
                 inputClassName="text-xl"
             />
             <div className="mt-6 w-full border-t-game border-galatime-line pt-6">
                 <CommonInput
+                    focusId="new-game-seed"
                     title={t('newGame.wizard.seed.label')}
                     value={draft.seedInput}
                     onChange={(seedInput) => updateDraft({ seedInput })}
@@ -305,7 +304,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
             <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden px-6 py-5 sm:px-10 sm:py-6">
                 <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
                     <div className="justify-self-start">
-                        <BackButton label={t('back')} onClick={onCancel} />
+                        <BackButton label={t('back')} onClick={onCancel} focusId="new-game-back" />
                     </div>
                     <div className="text-center">
                         <h1 className="pl-[0.18em] text-2xl uppercase text-white sm:text-3xl">
@@ -358,6 +357,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                         variant="ghost"
                         disabled={activeIndex === 0 || saving}
                         onPress={goBack}
+                        {...focusNavAttributes({ id: 'new-game-previous', disabled: activeIndex === 0 || saving })}
                     >
                         {t('newGame.wizard.previous')}
                     </CommonButton>
@@ -366,6 +366,7 @@ export function NewGameFlow({ initialDraft, onSubmit, onCancel }: NewGameFlowPro
                         particles
                         disabled={!canContinue}
                         onPress={goNext}
+                        {...focusNavAttributes({ id: 'new-game-continue', disabled: !canContinue })}
                     >
                         {saving
                             ? t('newGame.wizard.saving')

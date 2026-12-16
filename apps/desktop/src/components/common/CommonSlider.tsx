@@ -1,4 +1,6 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { focusNavAttributes, useFocusable } from '../../context/FocusNavigationContext';
+import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 
 interface CommonSliderProps {
     title: string;
@@ -22,6 +24,10 @@ interface CommonSliderProps {
     titleClassName?: string;
     /** Optional formatter for the current value; when provided, the value is shown next to the slider. */
     formatValue?: (value: number) => string;
+    /** Arrow-key navigation id; omit on pages that do not opt into focus navigation. */
+    focusId?: string;
+    /** Explicit arrow neighbour overrides for the navigation provider. */
+    focusNeighbors?: FocusNeighborMap;
 }
 
 /** Track length matching the mockup (300×20); call sites can override through `sliderContainerClassName`. */
@@ -41,10 +47,86 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
     step = 1,
     titleClassName = '',
     formatValue,
+    focusId,
+    focusNeighbors,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [dragValue, setDragValue] = useState<number | null>(null);
+    // Keyboard editing is a two-step gesture: confirm enters edit, arrows preview the new
+    // value, confirm again commits it (and Escape/blur drops the draft). Pointer dragging
+    // keeps its live on-change + release commit behaviour.
+    const editingRef = useRef(false);
+    const keyboardValueRef = useRef<number | null>(null);
+    const [isKeyboardEditing, setIsKeyboardEditing] = useState(false);
+    const [keyboardValue, setKeyboardValue] = useState<number | null>(null);
+
+    function clampValue(raw: number): number {
+        return Math.max(min, Math.min(max, raw));
+    }
+
+    function enterKeyboardEditing() {
+        editingRef.current = true;
+        keyboardValueRef.current = value;
+        setKeyboardValue(value);
+        setIsKeyboardEditing(true);
+    }
+
+    function commitKeyboardEditing() {
+        const next = keyboardValueRef.current ?? value;
+        editingRef.current = false;
+        keyboardValueRef.current = null;
+        setKeyboardValue(null);
+        setIsKeyboardEditing(false);
+        onChange(next);
+        onValueCommitted?.(next);
+    }
+
+    function cancelKeyboardEditing() {
+        if (!editingRef.current) return;
+        editingRef.current = false;
+        keyboardValueRef.current = null;
+        setKeyboardValue(null);
+        setIsKeyboardEditing(false);
+    }
+
+    function adjustKeyboardValue(direction: -1 | 1) {
+        if (!editingRef.current) return;
+        const base = keyboardValueRef.current ?? value;
+        const next = clampValue(base + direction * step);
+        if (next === base) return;
+        keyboardValueRef.current = next;
+        setKeyboardValue(next);
+    }
+
+    const { focused } = useFocusable(focusId ? {
+        id: focusId,
+        onDirection: (direction) => {
+            if (!editingRef.current) return false;
+            if (direction === 'left' || direction === 'down') adjustKeyboardValue(-1);
+            else adjustKeyboardValue(1);
+            return true;
+        },
+        onConfirm: () => {
+            if (!editingRef.current) enterKeyboardEditing();
+            else commitKeyboardEditing();
+            return true;
+        },
+        onCancel: () => {
+            if (!editingRef.current) return false;
+            cancelKeyboardEditing();
+            return true;
+        },
+    } : null);
+
+    // Losing focus (pointer hover or moving to another item) drops an unconfirmed draft.
+    useEffect(() => {
+        if (focused || !editingRef.current) return;
+        editingRef.current = false;
+        keyboardValueRef.current = null;
+        setKeyboardValue(null);
+        setIsKeyboardEditing(false);
+    }, [focused]);
 
     const handleMove = useCallback((clientX: number) => {
         if (!containerRef.current) return;
@@ -55,7 +137,7 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
         let rawValue = min + percentage * (max - min);
 
         if (snapToGrid) {
-            // Mantém os pontos de snap em 0%, 10%, ..., 100%.
+            // Mantém os pontos de snap em 0%, 10%, …, 100%.
             const gridStep = (max - min) / numBars;
             const closestStep = Math.round((rawValue - min) / gridStep);
             rawValue = min + closestStep * gridStep;
@@ -69,6 +151,7 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
     }, [min, max, snapToGrid, numBars, step, onChange]);
 
     const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        cancelKeyboardEditing();
         e.currentTarget.setPointerCapture(e.pointerId);
         setIsDragging(true);
         setDragValue(null);
@@ -76,6 +159,11 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
     };
 
     const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        // Once a slider is registered with the navigation provider, arrows are handled
+        // there (navigate when focused, edit after confirm). The local fallback stays for
+        // unregistered usages on pages without focus navigation.
+        if (focusId) return;
+
         const increment = e.shiftKey ? step * 5 : step;
         const direction = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
         if (direction === 0) return;
@@ -84,7 +172,7 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
         onChange(Math.max(min, Math.min(max, value + direction * increment)));
     };
 
-    const displayValue = dragValue !== null ? dragValue : value;
+    const displayValue = dragValue !== null ? dragValue : isKeyboardEditing && keyboardValue !== null ? keyboardValue : value;
     const percentage = Math.max(0, Math.min(100, ((displayValue - min) / (max - min)) * 100));
 
     return (
@@ -95,7 +183,7 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
 
             {/* Value readout prints before the track (mockup order: text first, then the bar). */}
             {formatValue ? (
-                <span className="common-slider-value">
+                <span className={`common-slider-value ${isKeyboardEditing ? 'text-galatime-accent' : ''}`}>
                     {formatValue(displayValue)}
                 </span>
             ) : null}
@@ -104,13 +192,14 @@ const CommonSlider: React.FC<CommonSliderProps> = ({
 
             <div
                 ref={containerRef}
-                className={`common-slider-track group relative shrink-0 ${DEFAULT_TRACK_CLASS} ${sliderContainerClassName}`}
+                {...(focusId ? focusNavAttributes({ id: focusId, neighbors: focusNeighbors }) : { tabIndex: 0 })}
+                className={`common-slider-track group relative shrink-0 ${DEFAULT_TRACK_CLASS} ${sliderContainerClassName} ${isKeyboardEditing ? 'ring-2 ring-galatime-accent' : ''}`}
                 role="slider"
-                tabIndex={0}
                 aria-label={title}
                 aria-valuemin={min}
                 aria-valuemax={max}
                 aria-valuenow={displayValue}
+                aria-valuetext={formatValue ? formatValue(displayValue) : undefined}
                 onPointerDown={onPointerDown}
                 onPointerMove={(e) => { if (isDragging) handleMove(e.clientX); }}
                 onPointerUp={() => {
