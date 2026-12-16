@@ -6,6 +6,7 @@ import { DIFFICULTIES } from '../../constants/DifficultyConstants';
 import { GAME_MODES } from '../../constants/GameModeConstants';
 import { PAGE_ENTER_TRANSITION, PAGE_FADE_TRANSITION } from '../../constants/AnimationConstants';
 import CommonButton from '../../components/common/CommonButton';
+import { DESTRUCTIVE_GHOST_HOVER_CLASS } from '../../components/common/commonButtonStyles';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { useGame } from '../../context/GameContext';
 import { focusNavAttributes } from '../../context/FocusNavigationContext';
@@ -409,7 +410,7 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                                                     setDeleteSlot(focusedSlot);
                                                 }}
                                                 {...focusNavAttributes({ id: 'save-action-remove' })}
-                                                className="w-auto justify-center px-4 py-1.5 text-xs"
+                                                className={`w-auto justify-center px-4 py-1.5 text-xs ${DESTRUCTIVE_GHOST_HOVER_CLASS}`}
                                             >
                                                 {t('newGame.remove')}
                                             </CommonButton>

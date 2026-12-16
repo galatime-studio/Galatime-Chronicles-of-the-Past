@@ -6,7 +6,7 @@ import DialogueFrame from '@/components/common/DialogueFrame';
 import { ArrowRight, LeaveIcon } from '@/assets/GalatimeIcon';
 import { useModalControls } from '@/context/GameContext';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import type { ButtonVariant } from '@/components/common/commonButtonStyles';
+import { DESTRUCTIVE_GHOST_HOVER_CLASS, type ButtonVariant } from '@/components/common/commonButtonStyles';
 
 /** A mode-specific entry a pause menu can add between Options and Exit. */
 export interface PauseMenuAction {
@@ -141,54 +141,61 @@ export function PauseMenu({
                                 {heading}
                             </h2>
 
-                            <div className="flex flex-col gap-2">
-                                <CommonButton
-                                    variant="primary"
-                                    size="lg"
-                                    particles
-                                    autoFocus
-                                    icon={<ArrowRight className="text-sm" />}
-                                    onPress={onResume}
-                                    className="w-full justify-center text-center uppercase tracking-[0.16em]"
-                                >
-                                    {t('pause.resume')}
-                                </CommonButton>
-
-                                {onOptions && (
+                            <div className="flex flex-col gap-7">
+                                <div className="flex flex-col gap-2">
                                     <CommonButton
                                         variant="ghost"
                                         size="lg"
-                                        onPress={onOptions}
-                                        className="w-full justify-center text-center uppercase tracking-[0.16em]"
+                                        autoFocus
+                                        icon={<ArrowRight className="text-sm" />}
+                                        onPress={onResume}
+                                        className="w-full justify-center py-3 text-center uppercase tracking-[0.16em]"
                                     >
-                                        {t('pause.options')}
+                                        {t('pause.resume')}
                                     </CommonButton>
+                                </div>
+
+                                {(onOptions || (actions && actions.length > 0)) && (
+                                    <div className="flex flex-col gap-2">
+                                        {onOptions && (
+                                            <CommonButton
+                                                variant="ghost"
+                                                size="lg"
+                                                onPress={onOptions}
+                                                className="w-full justify-center text-center uppercase tracking-[0.16em]"
+                                            >
+                                                {t('pause.options')}
+                                            </CommonButton>
+                                        )}
+
+                                        {actions?.map((action) => (
+                                            <CommonButton
+                                                key={action.id}
+                                                variant={action.variant ?? 'ghost'}
+                                                size="lg"
+                                                icon={action.icon}
+                                                disabled={action.disabled}
+                                                onPress={action.onPress}
+                                                className="w-full justify-center text-center uppercase tracking-[0.16em]"
+                                            >
+                                                {action.label}
+                                            </CommonButton>
+                                        ))}
+                                    </div>
                                 )}
 
-                                {actions?.map((action) => (
-                                    <CommonButton
-                                        key={action.id}
-                                        variant={action.variant ?? 'ghost'}
-                                        size="lg"
-                                        icon={action.icon}
-                                        disabled={action.disabled}
-                                        onPress={action.onPress}
-                                        className="w-full justify-center text-center uppercase tracking-[0.16em]"
-                                    >
-                                        {action.label}
-                                    </CommonButton>
-                                ))}
-
                                 {onExit && (
-                                    <CommonButton
-                                        variant="ghost"
-                                        size="lg"
-                                        icon={<LeaveIcon className="text-sm" />}
-                                        onPress={onExit}
-                                        className="w-full justify-center text-center uppercase tracking-[0.16em]"
-                                    >
-                                        {t('pause.exit')}
-                                    </CommonButton>
+                                    <div className="flex flex-col gap-2">
+                                        <CommonButton
+                                            variant="ghost"
+                                            size="lg"
+                                            icon={<LeaveIcon className="text-sm" />}
+                                            onPress={onExit}
+                                            className={`w-full justify-center text-center uppercase tracking-[0.16em] ${DESTRUCTIVE_GHOST_HOVER_CLASS}`}
+                                        >
+                                            {t('pause.exit')}
+                                        </CommonButton>
+                                    </div>
                                 )}
                             </div>
                         </div>

@@ -22,6 +22,16 @@ export type ButtonIconPosition = 'left' | 'right';
  */
 export const BUTTON_FRAMED_VARIANTS: readonly ButtonVariant[] = ['ghost', 'outline'];
 
+/**
+ * Whole hover/focus/active override that turns a framed `ghost` button into a
+ * destructive (red) action while keeping its rest look. Every property the
+ * variant's hover/focus/active steps touch — border, fill and ink — is replaced
+ * together, so the lavender states never half-apply (see `specs/ui-primitives.md`).
+ * Used by the pause Exit entry, Load Save's Remove and the combat bag's Drop.
+ */
+export const DESTRUCTIVE_GHOST_HOVER_CLASS =
+    'hover:border-galatime-errorHover hover:bg-galatime-error/15 hover:text-galatime-errorHover focus-visible:border-galatime-errorHover focus-visible:bg-galatime-error/15 focus-visible:text-galatime-errorHover active:border-galatime-error active:bg-galatime-error active:text-white';
+
 interface ResolveButtonClassesProps {
     variant: ButtonVariant;
     size: ButtonSize;

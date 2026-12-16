@@ -31,6 +31,7 @@ import {
     WeaponIcon,
 } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
+import { DESTRUCTIVE_GHOST_HOVER_CLASS } from '@/components/common/commonButtonStyles';
 import { CommonCloseButton } from '@/components/common/CommonCloseButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonPopup from '@/components/common/CommonPopup';
@@ -937,7 +938,7 @@ export function CombatInventoryPopup({
                                             size="lg"
                                             icon={<TrashIcon className="h-4 w-4" />}
                                             onPress={handleDrop}
-                                            className="h-9 min-w-0 justify-start hover:border-galatime-errorHover hover:bg-galatime-error/15 hover:text-galatime-errorHover focus-visible:border-galatime-errorHover focus-visible:bg-galatime-error/15 focus-visible:text-galatime-errorHover active:border-galatime-error active:bg-galatime-error active:text-white"
+                                            className={`h-9 min-w-0 justify-start ${DESTRUCTIVE_GHOST_HOVER_CLASS}`}
                                         >
                                             {t('combat.inventory.drop')}
                                         </CommonButton>
