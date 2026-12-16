@@ -1,15 +1,18 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ElementIcon } from '../../../assets/GalatimeIcon';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonInput from '../../../components/common/CommonInput';
+import CommonLoading from '../../../components/common/CommonLoading';
 import CommonTooltip from '../../../components/common/CommonTooltip';
 import SettingsGroup from '../../../components/common/SettingsGroup';
 import { fetchAttacks } from '../../../controllers/attackController';
+import { useSkillTreeLayout } from '../../../hooks/useSkillTreeLayout';
 import { getAllElementsDataService } from '../../../services/elementService';
 import type { ElementData } from '../../../types/ElementDataType';
 import type { PublicAttack } from '../../../types/AttackDataType';
-import { buildSkillTreeLayout, getLearnableAttacks } from '../../../utils/skillTreeLayout';
+import { getLearnableAttacks } from '../../../utils/skillTreeLayout';
+import { runStagedLoad } from '../../../utils/loadingUtils';
 import { TestElementInfo } from './components/TestElementInfo';
 import { TestElementRelations } from './components/TestElementRelations';
 import { TestElementWeaknessMatrix } from './components/TestElementWeaknessMatrix';
@@ -32,36 +35,59 @@ const SKILL_TREE_FRAME = 'h-[30rem]';
  * four things worth knowing about the selected one — what it is, how it relates to the other
  * elements, how it fares against them and the skill trees it opens — all on one page, which
  * scrolls.
+ *
+ * Loading is staged instead of combined: the element catalogue paints the page first, the
+ * skill catalogue fills the tree section once it is ready, and the map itself is laid out off
+ * the main thread behind its own loading state, so opening a page with a large tree never
+ * freezes the interface.
  */
 export function TestElementsPanel() {
     const { t } = useTranslation('playground');
-    const [attacks, setAttacks] = useState<PublicAttack[]>([]);
-    const [elements, setElements] = useState<ElementData[]>([]);
+    const [elements, setElements] = useState<ElementData[] | null>(null);
+    const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
     const [selectedElementId, setSelectedElementId] = useState(DEFAULT_ELEMENT_ID);
     const [activeTreeId, setActiveTreeId] = useState<string | null>(null);
     const [query, setQuery] = useState('');
-    const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
 
     useEffect(() => {
-        let cancelled = false;
+        const controller = new AbortController();
 
-        Promise.all([fetchAttacks(), getAllElementsDataService()])
-            .then(([attackList, elementList]) => {
-                if (cancelled) return;
-                setAttacks(attackList);
-                setElements(elementList);
-                setLoading(false);
-            })
-            .catch((error: unknown) => {
+        async function load() {
+            try {
+                await runStagedLoad(
+                    [
+                        {
+                            id: 'elements',
+                            run: () => getAllElementsDataService(),
+                        },
+                        {
+                            id: 'skills',
+                            run: () => fetchAttacks(),
+                        },
+                    ],
+                    {
+                        signal: controller.signal,
+                        onStageComplete: ({ stageId }, result) => {
+                            // Each stage paints as soon as it lands: the page appears with the
+                            // catalogue and the skill tree section keeps its own loading state
+                            // until the skills arrive.
+                            if (stageId === 'elements') setElements(result as ElementData[]);
+                            if (stageId === 'skills') setAttacks(result as PublicAttack[]);
+                        },
+                    },
+                );
+            } catch (error) {
+                if (controller.signal.aborted) return;
                 console.error('Failed to load the element playground:', error);
-                if (cancelled) return;
                 setLoadFailed(true);
-                setLoading(false);
-            });
+            }
+        }
+
+        void load();
 
         return () => {
-            cancelled = true;
+            controller.abort();
         };
     }, []);
 
@@ -80,6 +106,7 @@ export function TestElementsPanel() {
 
     /** The catalogue, filtered by the search and grouped by kind. */
     const groups = useMemo(() => {
+        if (!elements) return [];
         const needle = query.trim().toLowerCase();
         const matches = needle
             ? elements.filter((element) => element.name.toLowerCase().includes(needle)
@@ -89,7 +116,9 @@ export function TestElementsPanel() {
     }, [elements, query, labelForType]);
 
     const selectedElement = useMemo(
-        () => elements.find((element) => element.id === selectedElementId) ?? elements[0] ?? null,
+        () => (elements
+            ? elements.find((element) => element.id === selectedElementId) ?? elements[0] ?? null
+            : null),
         [elements, selectedElementId],
     );
 
@@ -98,13 +127,16 @@ export function TestElementsPanel() {
     const activeTree = activeTreeId && trees.includes(activeTreeId) ? activeTreeId : trees[0] ?? null;
 
     const visibleAttacks = useMemo(() => {
-        if (!selectedElement || !activeTree) return [];
+        if (!attacks || !selectedElement || !activeTree) return [];
         // The learnability rules stay shared: the set of learnable skills is computed against the
         // selected element, then filtered by the tree on screen.
         const learnable = getLearnableAttacks(attacks, [selectedElement]);
         return learnable.filter((attack) => attack.element_id === activeTree);
     }, [attacks, selectedElement, activeTree]);
-    const layout = useMemo(() => buildSkillTreeLayout(visibleAttacks), [visibleAttacks]);
+
+    const { layout, loading: layoutLoading } = useSkillTreeLayout(
+        attacks && selectedElement ? visibleAttacks : null,
+    );
 
     function selectElement(element: ElementData) {
         setSelectedElementId(element.id);
@@ -112,17 +144,34 @@ export function TestElementsPanel() {
         setActiveTreeId(element.skillTrees[0] ?? null);
     }
 
-    if (loading) {
-        return <div className="flex h-full items-center justify-center text-sm text-galatime-inkFaint">{t('playground.elements.loading')}</div>;
-    }
+    if (elements === null) {
+        if (loadFailed) {
+            return (
+                <div
+                    role="alert"
+                    className="flex h-full items-center justify-center text-sm text-red-200/80"
+                >
+                    {t('playground.elements.loadError')}
+                </div>
+            );
+        }
 
-    if (loadFailed) {
-        return <div role="alert" className="flex h-full items-center justify-center text-sm text-red-200/80">{t('playground.elements.loadError')}</div>;
+        return (
+            <div className="flex h-full items-center justify-center">
+                <CommonLoading label={t('playground.elements.loading')} />
+            </div>
+        );
     }
 
     if (!selectedElement) {
-        return <div className="flex h-full items-center justify-center text-sm text-galatime-inkFaint">{t('playground.elements.empty')}</div>;
+        return (
+            <div className="flex h-full items-center justify-center text-sm text-galatime-inkFaint">
+                {t('playground.elements.empty')}
+            </div>
+        );
     }
+
+    const skillsLoaded = attacks !== null;
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
@@ -210,13 +259,39 @@ export function TestElementsPanel() {
                         </div>
                     </SettingsGroup>
 
-                    <SettingsGroup title={t('playground.elements.sections.skillTree')} count={visibleAttacks.length}>
+                    <SettingsGroup
+                        title={t('playground.elements.sections.skillTree')}
+                        count={skillsLoaded ? visibleAttacks.length : undefined}
+                    >
                         <div className="px-5 py-5">
                             <div className={`relative ${SKILL_TREE_FRAME} overflow-hidden border-game border-galatime-line bg-galatime-background`}>
                                 <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
-                                {visibleAttacks.length === 0 ? (
+                                {!skillsLoaded ? (
+                                    loadFailed ? (
+                                        <div
+                                            role="alert"
+                                            className="relative flex h-full items-center justify-center px-4 text-center text-sm text-red-200/80"
+                                        >
+                                            {t('playground.elements.skillTree.loadError')}
+                                        </div>
+                                    ) : (
+                                        <div className="relative flex h-full items-center justify-center px-4">
+                                            <CommonLoading
+                                                variant="section"
+                                                label={t('playground.elements.skillTree.loadingCatalogue')}
+                                            />
+                                        </div>
+                                    )
+                                ) : !activeTree || visibleAttacks.length === 0 ? (
                                     <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkFaint">
                                         {t('playground.elements.skillTree.empty')}
+                                    </div>
+                                ) : layoutLoading || !layout ? (
+                                    <div className="relative flex h-full items-center justify-center px-4">
+                                        <CommonLoading
+                                            variant="section"
+                                            label={t('playground.elements.skillTree.loadingLayout')}
+                                        />
                                     </div>
                                 ) : (
                                     <TestSkillTreeMap layout={layout} />

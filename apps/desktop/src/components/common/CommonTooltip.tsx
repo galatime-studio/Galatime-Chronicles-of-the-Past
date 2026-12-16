@@ -1,4 +1,4 @@
-import React, { cloneElement, useId, useState } from 'react';
+import React, { cloneElement, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
 import CommonTooltipCard from './CommonTooltipCard';
@@ -90,6 +90,11 @@ const OPPOSITE_SIDE = {
  * over the anchor (`useCursorTooltip`), and falls back to anchoring on the element
  * itself for keyboard focus, where there is no pointer to track.
  *
+ * The floating-ui setup (and the viewport measurement it needs) only mounts while
+ * the bubble is open. A page can carry hundreds of anchors — the weakness matrix
+ * alone has hundreds of cells — and measuring the viewport or creating a floating
+ * controller for every closed anchor would freeze the interface on mount.
+ *
  * The surface palette (background, border, text colour and shadow) comes from
  * `CommonTooltipCard`; this component only supplies placement and the compact
  * text layout. Every tooltip therefore looks the same by default.
@@ -111,43 +116,12 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
     // The bubble trails the pointer instead of sitting centred over the anchor; a
     // keyboard-focused control (no pointer) falls back to anchoring on its element.
     const { reference, track, release, setAnchorElement } = useCursorTooltip();
+    const updateRef = useRef<(() => void) | null>(null);
 
     const resolvedMaxWidthClassName = maxWidthClassName ?? (variant === 'text' ? 'max-w-xs' : '');
 
     const hasContent = content !== undefined && content !== null && content !== '';
     const canOpen = hasContent && !disabled;
-
-    /** Boundary kept for the overflow maths, in the same pixels as the element rects. */
-    const viewportRect = getViewportRect();
-
-    // The bubble flips only to the opposite side, keeping the caller's alignment suffix
-    // (e.g. `right-start` mirrors to `left-start`, `top-end` to `bottom-end`).
-    const side = placement.replace(/-(start|end)$/, '') as 'top' | 'bottom' | 'left' | 'right';
-    const fallbackPlacement = `${OPPOSITE_SIDE[side]}${placement.slice(side.length)}` as TooltipPlacement;
-
-    const { refs, floatingStyles, update } = useFloating({
-        open: isOpen,
-        onOpenChange: setIsOpen,
-        placement,
-        whileElementsMounted: autoUpdate,
-        middleware: [
-            offset(gap),
-            flip({
-                padding: VIEWPORT_PADDING,
-                rootBoundary: viewportRect,
-                // Only ever mirror to the opposite side (never rotate around to the perpendicular
-                // sides), so a crowded right edge flips the bubble to the cursor's left.
-                fallbackPlacements: [fallbackPlacement],
-                flipAlignment: false,
-            }),
-            // `shift` names the axes from the placement side: for `right`/`left` its `mainAxis`
-            // is the VERTICAL one. The defaults (`mainAxis: true`, `crossAxis: false`) are
-            // therefore exactly what is needed: slide the bubble up/down back inside the
-            // viewport, and never clamp it horizontally (pushing it sideways would lay it over
-            // the pointer; the left/right fit is already decided by the flip above).
-            shift({ padding: VIEWPORT_PADDING, rootBoundary: viewportRect }),
-        ],
-    });
 
     // Without content the anchor is rendered exactly as it was passed in.
     if (!canOpen) return children;
@@ -161,10 +135,6 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
         ref: (node: HTMLElement | null) => {
             assignRef(anchorProps.ref, node);
             setAnchorElement(node);
-            // Register the cursor as the floating reference. Its rect reads the live
-            // pointer (or the anchor before it moves), so `update` on pointermove
-            // re-places the bubble under the cursor.
-            refs.setReference(reference);
         },
         'aria-describedby': describedBy || undefined,
         onMouseEnter: (event: React.MouseEvent<HTMLElement>) => {
@@ -178,7 +148,7 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
         onMouseMove: (event: React.MouseEvent<HTMLElement>) => {
             anchorProps.onMouseMove?.(event);
             track(event);
-            if (isOpen) update();
+            updateRef.current?.();
         },
         onMouseLeave: (event: React.MouseEvent<HTMLElement>) => {
             anchorProps.onMouseLeave?.(event);
@@ -203,24 +173,110 @@ const CommonTooltip: React.FC<CommonTooltipProps> = ({
         <>
             {anchor}
 
-            {isOpen &&
-                createPortal(
-                    <CommonTooltipCard
-                        ref={refs.setFloating}
-                        id={tooltipId}
-                        role="tooltip"
-                        style={floatingStyles}
-                        variant={variant}
-                        maxWidthClassName={resolvedMaxWidthClassName}
-                        className={`z-9999 ${tooltipClassName}`}
-                    >
-                        {variant === 'text'
-                            ? <div className={textClassName}>{content}</div>
-                            : content}
-                    </CommonTooltipCard>,
-                    document.body
-                )}
+            {isOpen && createPortal(
+                <CommonTooltipBubble
+                    id={tooltipId}
+                    content={content}
+                    reference={reference}
+                    updateRef={updateRef}
+                    placement={placement}
+                    gap={gap}
+                    variant={variant}
+                    maxWidthClassName={resolvedMaxWidthClassName}
+                    tooltipClassName={tooltipClassName}
+                    textClassName={textClassName}
+                />,
+                document.body
+            )}
         </>
+    );
+};
+
+interface CommonTooltipBubbleProps {
+    id: string;
+    content: React.ReactNode;
+    reference: ReturnType<typeof useCursorTooltip>['reference'];
+    updateRef: { current: (() => void) | null };
+    placement: TooltipPlacement;
+    gap: number;
+    variant: TooltipVariant;
+    maxWidthClassName: string;
+    tooltipClassName: string;
+    textClassName: string;
+}
+
+/**
+ * The open floating bubble: owns the floating-ui controller and the viewport
+ * measurement, so closed tooltips never pay for either.
+ */
+const CommonTooltipBubble: React.FC<CommonTooltipBubbleProps> = ({
+    id,
+    content,
+    reference,
+    updateRef,
+    placement,
+    gap,
+    variant,
+    maxWidthClassName,
+    tooltipClassName,
+    textClassName,
+}) => {
+    /** Boundary kept for the overflow maths, in the same pixels as the element rects. */
+    const viewportRect = getViewportRect();
+
+    // The bubble flips only to the opposite side, keeping the caller's alignment suffix
+    // (e.g. `right-start` mirrors to `left-start`, `top-end` to `bottom-end`).
+    const side = placement.replace(/-(start|end)$/, '') as 'top' | 'bottom' | 'left' | 'right';
+    const fallbackPlacement = `${OPPOSITE_SIDE[side]}${placement.slice(side.length)}` as TooltipPlacement;
+
+    const { refs, floatingStyles, update } = useFloating({
+        open: true,
+        placement,
+        whileElementsMounted: autoUpdate,
+        middleware: [
+            offset(gap),
+            flip({
+                padding: VIEWPORT_PADDING,
+                rootBoundary: viewportRect,
+                // Only ever mirror to the opposite side (never rotate around to the perpendicular
+                // sides), so a crowded right edge flips the bubble to the cursor's left.
+                fallbackPlacements: [fallbackPlacement],
+                flipAlignment: false,
+            }),
+            // `shift` names the axes from the placement side: for `right`/`left` its `mainAxis`
+            // is the VERTICAL one. The defaults (`mainAxis: true`, `crossAxis: false`) are
+            // therefore exactly what is needed: slide the bubble up/down back inside the
+            // viewport, and never clamp it horizontally (pushing it sideways would lay it over
+            // the pointer; the left/right fit is already decided by the flip above).
+            shift({ padding: VIEWPORT_PADDING, rootBoundary: viewportRect }),
+        ],
+    });
+
+    useLayoutEffect(() => {
+        refs.setReference(reference);
+    }, [reference, refs]);
+
+    useLayoutEffect(() => {
+        updateRef.current = update;
+        return () => {
+            if (updateRef.current === update) updateRef.current = null;
+        };
+    }, [update, updateRef]);
+
+    return (
+        <CommonTooltipCard
+            ref={refs.setFloating}
+            id={id}
+            role="tooltip"
+            style={floatingStyles}
+            variant={variant}
+            maxWidthClassName={maxWidthClassName}
+            className={`z-9999 ${tooltipClassName}`}
+        >
+            {variant === 'text'
+                ? <div className={textClassName}>{content}</div>
+                : content}
+        </CommonTooltipCard>
     );
 };
 

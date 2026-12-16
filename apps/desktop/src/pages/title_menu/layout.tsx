@@ -56,30 +56,78 @@ export function TitleMenuLayout({ children }: TitleMenuLayoutProps) {
 
     useEffect(() => {
         let cancelled = false;
+        let retryTimer: number | null = null;
 
-        particlesLifecycle.current = particlesLifecycle.current
-            .then(async () => {
-                const element = particlesRef.current;
-                if (cancelled || !element) return;
+        const scheduleRetry = () => {
+            if (cancelled || retryTimer !== null) return;
+            retryTimer = window.setTimeout(() => {
+                retryTimer = null;
+                ensureLayer();
+            }, 400);
+        };
 
-                const container = await createParticleLayer(element, PARTICLES_OPTIONS);
-                if (!container) return;
+        /** Mounts the layer if the element has no live canvas (first mount, failure or external destroy). */
+        const ensureLayer = () => {
+            particlesLifecycle.current = particlesLifecycle.current
+                .then(async () => {
+                    const element = particlesRef.current;
+                    if (cancelled || !element) return;
+                    if (element.querySelector('canvas') && particlesContainer.current && !particlesContainer.current.destroyed) {
+                        return;
+                    }
 
-                // Only ever destroy our own container: on a StrictMode remount this one is
-                // the discarded layer's, while the survivor is the successor's.
-                if (cancelled) {
-                    container.destroy();
-                    return;
-                }
+                    const existing = particlesContainer.current;
+                    if (existing && !existing.destroyed) {
+                        // Canvas vanished while the container was still alive: drop the
+                        // orphaned container before mounting a replacement.
+                        existing.destroy();
+                    }
+                    particlesContainer.current = null;
 
-                particlesContainer.current = container;
+                    const container = await createParticleLayer(element, PARTICLES_OPTIONS);
+                    if (!container) {
+                        // A failed/dead load would otherwise leave the shell with no background
+                        // until the next full mount; try again shortly.
+                        scheduleRetry();
+                        return;
+                    }
+
+                    // Only ever destroy our own container: on a StrictMode remount this one is
+                    // the discarded layer's, while the survivor is the successor's.
+                    if (cancelled) {
+                        container.destroy();
+                        return;
+                    }
+
+                    particlesContainer.current = container;
+                })
+                .catch(() => {
+                    // The layer is decorative: swallow failures instead of breaking the shell.
+                    scheduleRetry();
+                });
+        };
+
+        ensureLayer();
+
+        // Self-heal if the container ever gets torn down or its canvas removed while the
+        // layout is still mounted (for example by another particle layer colliding with it).
+        const element = particlesRef.current;
+        const observer = element
+            ? new MutationObserver(() => {
+                if (cancelled) return;
+                const layer = particlesRef.current;
+                if (!layer || layer.querySelector('canvas')) return;
+                const current = particlesContainer.current;
+                if (current?.destroyed) particlesContainer.current = null;
+                ensureLayer();
             })
-            .catch(() => {
-                // The layer is decorative: swallow failures instead of breaking the shell.
-            });
+            : null;
+        if (element && observer) observer.observe(element, { childList: true });
 
         return () => {
             cancelled = true;
+            observer?.disconnect();
+            if (retryTimer !== null) window.clearTimeout(retryTimer);
             particlesLifecycle.current = particlesLifecycle.current
                 .then(() => {
                     particlesContainer.current?.destroy();

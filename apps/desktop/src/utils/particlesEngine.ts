@@ -9,6 +9,18 @@ function initParticlesEngine(): Promise<void> {
     return pluginsPromise;
 }
 
+// tsParticles keys its containers by id and treats an empty id as a real key: every
+// id-less layer therefore shares the same slot, and loading one destroys whichever
+// layer was loaded before it (e.g. the arena bursts tearing down the title background).
+// The random suffix keeps ids unique even if HMR reloads this module while containers
+// from the previous instance are still alive.
+let layerCounter = 0;
+
+function nextLayerId(): string {
+    layerCounter += 1;
+    return `galatime-particle-layer-${layerCounter}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 /**
  * Mounts a particle layer inside `element` and returns its container.
  *
@@ -24,7 +36,7 @@ export async function createParticleLayer(
     try {
         await initParticlesEngine();
 
-        const container = await tsParticles.load({ element, options });
+        const container = await tsParticles.load({ element, id: element.id || nextLayerId(), options });
 
         return container && !container.destroyed ? container : undefined;
     } catch {

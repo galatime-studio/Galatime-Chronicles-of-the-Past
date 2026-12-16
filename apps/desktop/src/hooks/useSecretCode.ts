@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** The Konami code, as the keyboard spells it. Letters are compared case-insensitively. */
+/** The hidden sequence, as the keyboard spells it. Letters are compared case-insensitively. */
 const SEQUENCE = [
     'ArrowUp',
     'ArrowUp',
@@ -22,7 +22,7 @@ const SEQUENCE = [
 let unlockedForSession = false;
 
 /** True once the code has been typed in this session. */
-export function isKonamiUnlocked(): boolean {
+export function isSecretCodeUnlocked(): boolean {
     return unlockedForSession;
 }
 
@@ -39,14 +39,14 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Listens for the Konami code and reports whether it has been entered.
+ * Listens for the hidden key sequence and reports whether it has been entered.
  *
  * The listener only watches while `enabled` and the code is still locked, and `onUnlock`
  * fires once, on the press that completes the sequence — the caller plays the sound there.
  * A key that breaks the sequence can still start it again, so typing ↑↑↑↑↓↓←→←→BA works.
  */
-export function useKonamiCode(onUnlock?: () => void, enabled = true): boolean {
-    const [unlocked, setUnlocked] = useState(isKonamiUnlocked);
+export function useSecretCode(onUnlock?: () => void, enabled = true): boolean {
+    const [unlocked, setUnlocked] = useState(isSecretCodeUnlocked);
 
     // Read through a ref so an inline callback never re-subscribes and resets the progress.
     const onUnlockRef = useRef(onUnlock);
@@ -80,8 +80,11 @@ export function useKonamiCode(onUnlock?: () => void, enabled = true): boolean {
             progress = key === SEQUENCE[0] ? 1 : 0;
         };
 
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        // Capture phase: arrow-key focus navigation listens on `window` in capture too and
+        // stops propagation for its arrows, which would hide them from a bubble listener.
+        // Listeners on the same target and phase still run, so both features coexist.
+        window.addEventListener('keydown', handleKeyDown, true);
+        return () => window.removeEventListener('keydown', handleKeyDown, true);
     }, [enabled, unlocked]);
 
     return unlocked;

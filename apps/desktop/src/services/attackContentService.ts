@@ -63,12 +63,12 @@ function parseYaml<T>(text: string): T {
 }
 
 /**
- * Loads the game catalogue, containing gameplay content only.
- *
- * The catalogue is spread over as many files as the content needs — the
- * skill forger exports one file per group of elements — so every YAML in the
- * folder is read and their skills are merged into a single catalogue. A file
- * that is not a skill catalogue is skipped rather than breaking the load.
+ * Loads the gameplay catalogue from its YAML files, merging every skill file into
+ * one catalogue. The catalogue is spread over as many files as the content needs
+ * (the skill forger exports one file per group of elements); a file that is not a
+ * skill catalogue is skipped rather than breaking the load. Nothing else is built
+ * here, so callers that only need the skill list do not pay for the per-element
+ * learning trees.
  */
 async function loadSkillCatalog(): Promise<SkillCatalog> {
     if (catalogCache) return catalogCache;
@@ -109,14 +109,17 @@ function buildTrees(skills: AttackSkill[]): PublicSkillTree[] {
     return elements.map((elementId) => buildSkillTreeFromSkills(elementId, skills));
 }
 
-async function loadContent(): Promise<{ catalog: SkillCatalog; trees: PublicSkillTree[] }> {
-    const catalog = await loadSkillCatalog();
+/**
+ * Derives one tree per element straight from the catalogue (no tree files).
+ * Built lazily: only catalogue queries that need the trees trigger this work.
+ */
+function loadTrees(catalog: SkillCatalog): PublicSkillTree[] {
     if (treeCache === null) treeCache = buildTrees(catalog.skills);
-    return { catalog, trees: treeCache };
+    return treeCache;
 }
 
 export async function getAttackList(filters: AttackFilters = {}): Promise<PublicAttack[]> {
-    const { catalog, trees } = await loadContent();
+    const catalog = await loadSkillCatalog();
     let result = catalog.skills;
 
     if (filters.element_id) result = result.filter((skill) => skill.element_id === filters.element_id);
@@ -124,7 +127,7 @@ export async function getAttackList(filters: AttackFilters = {}): Promise<Public
         const treeElementId = filters.tree_id.endsWith('_tree')
             ? filters.tree_id.slice(0, -'_tree'.length)
             : filters.tree_id;
-        const tree = trees.find((entry) => entry.element_id === treeElementId);
+        const tree = loadTrees(catalog).find((entry) => entry.element_id === treeElementId);
         const nodeIds = new Set(tree?.nodes.map((node) => node.attack_id) ?? []);
         result = result.filter((skill) => nodeIds.has(skill.id));
     }
@@ -150,7 +153,7 @@ export async function getAttackList(filters: AttackFilters = {}): Promise<Public
 }
 
 export async function getAttack(attackId: string): Promise<PublicAttack | null> {
-    const { catalog } = await loadContent();
+    const catalog = await loadSkillCatalog();
     const skill = skillIndexFor(catalog).get(attackId);
     return skill ? projectAttack(skill) : null;
 }
@@ -177,7 +180,7 @@ export interface ResolvedAttack {
  * and an unknown id returns `null` — matching `getAttack`.
  */
 export async function resolveAttack(attackId: string): Promise<ResolvedAttack | null> {
-    const { catalog } = await loadContent();
+    const catalog = await loadSkillCatalog();
 
     const cached = resolvedAttackCache.get(attackId);
     if (cached !== undefined) return cached;
@@ -236,7 +239,7 @@ export async function resolveEntitySkill(
 }
 
 export async function getAttackRequirementsData(attackId: string, includeDependencies = false) {
-    const { catalog } = await loadContent();
+    const catalog = await loadSkillCatalog();
     const index = skillIndexFor(catalog);
     const skill = index.get(attackId);
     if (!skill) return null;
@@ -271,7 +274,7 @@ export async function getAttackRequirementsData(attackId: string, includeDepende
 }
 
 export async function getAttackDependentsData(attackId: string): Promise<PublicAttack[] | null> {
-    const { catalog } = await loadContent();
+    const catalog = await loadSkillCatalog();
     if (!skillIndexFor(catalog).has(attackId)) return null;
     return buildAttackDependents(attackId, catalog.skills);
 }
@@ -289,14 +292,15 @@ export async function getAttackAreaData(attackId: string): Promise<unknown | nul
 }
 
 export async function getLearningTrees(): Promise<PublicSkillTree[]> {
-    const { trees } = await loadContent();
+    const catalog = await loadSkillCatalog();
+    const trees = loadTrees(catalog);
     if (treeJsonCache === null) treeJsonCache = JSON.stringify(trees);
     return JSON.parse(treeJsonCache) as PublicSkillTree[];
 }
 
 export async function getLearningTree(treeId: string): Promise<PublicSkillTree | null> {
     const elementId = treeId.endsWith('_tree') ? treeId.slice(0, -'_tree'.length) : treeId;
-    const { trees } = await loadContent();
+    const trees = loadTrees(await loadSkillCatalog());
     const tree = trees.find((entry) => entry.id === `${elementId}_tree`);
     return tree ? cloneContent(tree) : null;
 }
@@ -312,7 +316,7 @@ export async function getLearningTreeAttack(treeId: string, attackId: string) {
 }
 
 export async function getAttackLearningPathData(attackId: string) {
-    const { catalog } = await loadContent();
+    const catalog = await loadSkillCatalog();
     if (!skillIndexFor(catalog).has(attackId)) return null;
     const path = buildLearningPath(attackId, catalog.skills).map((skill) => ({
         ...skill,
@@ -327,7 +331,8 @@ export async function getAttackLearningPathData(attackId: string) {
 }
 
 export async function getAttackContentSnapshot() {
-    const { catalog, trees } = await loadContent();
+    const catalog = await loadSkillCatalog();
+    const trees = loadTrees(catalog);
     return {
         attacks: catalog.skills.map(projectAttack),
         learning_trees: trees.map(toSkillTreeReference),

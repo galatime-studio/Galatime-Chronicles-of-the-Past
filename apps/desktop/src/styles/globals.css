@@ -1129,7 +1129,7 @@ img {
    modality, on every navigable element inside an opted-in page. Inset so clipped panels
    never cut it off; white ink stays visible on both dark surfaces and the lavender
    selected/primary fills. Text fields keep their accent field border instead. */
-html[data-focus-modality='keyboard'] [data-focus-nav-root] [data-focus-id]:focus:not(input):not(textarea):not([data-focus-id^='settings-tab-']) {
+html[data-focus-modality='keyboard'] [data-focus-nav-root] [data-focus-id]:focus:not(input):not(textarea) {
   outline: 2px solid #EAE9F2;
   outline-offset: -2px;
 }

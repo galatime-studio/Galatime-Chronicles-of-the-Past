@@ -14,7 +14,7 @@ import CommonButton from '../../components/common/CommonButton';
 import CommonImage from '../../components/common/CommonImage';
 import { CommonPopup } from '../../components/common/CommonPopup';
 import { ArrowRight, CloseIcon } from '../../assets/GalatimeIcon';
-import { useKonamiCode } from '../../hooks/useKonamiCode';
+import { useSecretCode } from '../../hooks/useSecretCode';
 import { useGame, useControlListener } from '../../context/GameContext';
 import { focusNavAttributes } from '../../context/FocusNavigationContext';
 import { hasAnySave } from '../../services/saveService';
@@ -151,7 +151,7 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
         { id: 'credits', label: t('titleMenu.credits'), onClick: onCredits },
     ];
 
-    // The Konami code reveals the Test Playground for the rest of the session. The sound and
+    // The hidden code reveals the Test Playground for the rest of the session. The sound and
     // the reveal animation belong to the press that completes it; a menu re-mounted after a
     // visit finds the code already entered and shows the button in place.
     const [justUnlockedPlayground, setJustUnlockedPlayground] = useState(false);
@@ -159,7 +159,7 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
         setJustUnlockedPlayground(true);
         void playSfx('learn_skill');
     }, []);
-    const playgroundUnlocked = useKonamiCode(unlockPlayground, !showAiDisclosure && !confirmExit);
+    const playgroundUnlocked = useSecretCode(unlockPlayground, !showAiDisclosure && !confirmExit);
     //endregion — Menu Data
 
     //region — Render
@@ -213,7 +213,7 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
                         </motion.div>
                     ))}
 
-                    {/* Test Playground — hidden until the Konami code is typed */}
+                    {/* Test Playground — hidden until the secret code is typed */}
                     {playgroundUnlocked && (
                         <motion.div
                             key="playground"
