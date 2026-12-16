@@ -84,6 +84,8 @@ export interface EntitiesData {
     boss?: BossMechanicData;
     /** Items this entity carries. Key is item id, value is quantity. */
     inventory?: EntityInventoryState;
+    /** Explicit Survival importance; when valid it overrides rarity for sell price. */
+    importance?: ItemRarity;
 }
 
 /**

@@ -26,6 +26,7 @@ import {
 } from '@/services/progressionService';
 import type { PlayerStatKey } from '@/types/ProgressionType';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
+import type { EntityInventoryState } from '@/types/InventoryType';
 import type {
     CombatEncounter as CombatEncounterData,
     CombatOutcome,
@@ -54,6 +55,7 @@ import {
     rollSurvivalArthurStats,
     sellSurvivalEntity,
     setSurvivalTeamSlot,
+    survivalAmmoInventories,
     survivalCurrentHp,
     survivalMaxHp,
     survivalPackPool,
@@ -116,6 +118,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         [allMobs],
     );
     const [characters, setCharacters] = useState<CharacterData[] | null>(null);
+    const [recruitInventories, setRecruitInventories] = useState<Record<string, EntityInventoryState> | null>(null);
     const [arthurBaseStats, setArthurBaseStats] = useState<BaseStats | null>(null);
     const [packReveal, setPackReveal] = useState<SurvivalRevealDisplay | null>(null);
     // The first-round launch must happen once, even across the state updates it causes.
@@ -136,12 +139,20 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     useEffect(() => {
         let active = true;
 
-        void Promise.all([fetchAllMobs(), fetchAllCharacters()]).then(([mobs, loadedCharacters]) => {
+        void (async () => {
+            const [mobs, loadedCharacters] = await Promise.all([
+                fetchAllMobs(),
+                fetchAllCharacters(),
+            ]);
+            const ammoInventories = await survivalAmmoInventories(loadedCharacters, mobs);
             if (!active) return;
             setAllMobs(mobs);
             setCharacters(loadedCharacters);
+            setRecruitInventories(ammoInventories);
             const arthur = loadedCharacters.find((character) => character.id === SURVIVAL_CHARACTER_ID);
             setArthurBaseStats(arthur ? arthur.base_stats : null);
+        })().catch((error) => {
+            console.error('Failed to prepare Survival data:', error);
         });
 
         return () => { active = false; };
@@ -235,7 +246,8 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         && allMobs !== null
         && waveMobs !== null
         && waveMobs.length > 0
-        && characters !== null;
+        && characters !== null
+        && recruitInventories !== null;
     const bossCharacters = useMemo(
         () => (characters ?? []).filter((character) => (
             character.id !== SURVIVAL_CHARACTER_ID
@@ -392,6 +404,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             name: arenaName,
             characterStats,
             recruitStats,
+            recruitInventories: recruitInventories ?? undefined,
             characters: bossCharacters,
             allyControl: record.allyControl,
             difficulty: record.difficulty,
@@ -402,7 +415,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setEncounter(nextEncounter);
         setPhase('combat');
         void persist(nextRecord);
-    }, [ready, waveMobs, run, maxHp, characterStats, recruitStats, bossCharacters, record, t, persist]);
+    }, [ready, waveMobs, run, maxHp, characterStats, recruitStats, recruitInventories, bossCharacters, record, t, persist]);
 
     // A fresh run opens directly on round 1; later rounds open on the market.
     useEffect(() => {

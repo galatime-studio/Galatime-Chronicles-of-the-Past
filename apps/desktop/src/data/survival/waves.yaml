@@ -12,8 +12,8 @@ schedule:
     first_round: 4
     interval: 3
   boss:
-    first_round: 13
-    interval: 12
+    first_round: 10
+    interval: 9
 
 # Normal-wave mobs. `difficulty` is the authored difficulty degree and also the
 # earliest round the mob may appear. `weight` multiplies the rarity weight

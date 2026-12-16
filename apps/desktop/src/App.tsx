@@ -9,12 +9,16 @@ import { TestPlaygroundScreen } from './pages/title_menu/TestPlaygroundScreen';
 import { TitleMenuLayout } from './pages/title_menu/layout';
 import { NowPlayingCard } from './components/common/NowPlayingCard';
 import { useControlListener, useGame } from './context/GameContext';
+import { useSecretCodeListener } from './hooks/useSecretCode';
 
 type Screen = 'splash' | 'title' | 'newGame' | 'loadGame' | 'settings' | 'credits' | 'playground';
 
 function App() {
   const [screen, setScreen] = useState<Screen>('splash');
   const { setGameState } = useGame();
+
+  // Every hidden sequence listens from the root, so codes work on any screen.
+  useSecretCodeListener();
 
   // The fullscreen shortcut is offered wherever the game is: it is a display setting like the
   // one in Settings, so it goes through the same state and is applied/persisted from there.

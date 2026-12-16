@@ -1848,6 +1848,37 @@ async function getEntityData(entityId: string, entityType: 'character' | 'mob') 
     return entityType === 'mob' ? await getMobData(entityId) : await getCharacterData(entityId);
 }
 
+/**
+ * Refills every living player-controlled unit's mana and stamina to its maximum.
+ *
+ * Used by the in-combat secret code. Costs no turn and keeps the active unit where
+ * it is; only the resource pools change, through `changeResource` so the arena and
+ * log receive the same `resource_changed` feedback as any other restore.
+ */
+export function restoreCombatResources(sessionId: string): CombatResult<CombatTurnResult> {
+    const session = sessions.get(sessionId);
+    if (!session) {
+        return combatFail(createCombatError('session_not_found', `Session "${sessionId}" was not found.`, { sessionId }));
+    }
+
+    const { state } = session;
+    if (state.phase === 'finished') {
+        return combatFail(createCombatError('session_finished', 'This fight is already over.', { sessionId }));
+    }
+
+    const events: CombatEvent[] = [];
+    for (const unit of state.units) {
+        if (unit.status !== 'alive' || !unit.isPlayerControlled) continue;
+
+        const stats = effectiveStats(unit);
+        events.push(...changeResource(unit, 'mana', stats.maxMana - unit.currentMana));
+        events.push(...changeResource(unit, 'stamina', stats.maxStamina - unit.currentStamina));
+    }
+
+    if (events.length > 0) appendCombatLog(state, events);
+    return combatOk({ state, events, outcome: state.outcome });
+}
+
 /** Abandons a fight and releases its session. */
 export function endCombat(sessionId: string): CombatResult<CombatState> {
     const session = sessions.get(sessionId);

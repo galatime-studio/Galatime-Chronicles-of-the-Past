@@ -151,15 +151,16 @@ export function TitleMenu({ onNewGame, onContinue, onSettings, onCredits, onPlay
         { id: 'credits', label: t('titleMenu.credits'), onClick: onCredits },
     ];
 
-    // The hidden code reveals the Test Playground for the rest of the session. The sound and
-    // the reveal animation belong to the press that completes it; a menu re-mounted after a
-    // visit finds the code already entered and shows the button in place.
+    // The hidden code reveals the Test Playground for the rest of the session, wherever
+    // it is typed. The sound and the reveal animation belong to the press that completes
+    // it; a menu re-mounted after a visit finds the code already entered and shows the
+    // button in place.
     const [justUnlockedPlayground, setJustUnlockedPlayground] = useState(false);
     const unlockPlayground = useCallback(() => {
         setJustUnlockedPlayground(true);
         void playSfx('learn_skill');
     }, []);
-    const playgroundUnlocked = useSecretCode(unlockPlayground, !showAiDisclosure && !confirmExit);
+    const playgroundUnlocked = useSecretCode('playground', unlockPlayground);
     //endregion — Menu Data
 
     //region — Render

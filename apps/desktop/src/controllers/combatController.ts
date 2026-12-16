@@ -21,6 +21,7 @@ import {
     getCombatWeapons,
     listEncounters,
     readEncounter,
+    restoreCombatResources as restoreCombatResourcesSession,
     startCombat,
     submitCombatAction,
     submitItemDrop,
@@ -137,6 +138,11 @@ export function takeCombatAction(
     request: CombatActionRequest,
 ): CombatResult<CombatTurnResult> {
     return submitCombatAction(sessionId, request);
+}
+
+/** Refills living player-controlled units' mana and stamina. Costs no turn. */
+export function restoreCombatResources(sessionId: string): CombatResult<CombatTurnResult> {
+    return restoreCombatResourcesSession(sessionId);
 }
 
 /** Abandons a fight and releases its session. */

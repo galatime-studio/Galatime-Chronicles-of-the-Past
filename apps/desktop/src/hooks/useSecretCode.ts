@@ -1,30 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import {
+    acquireSecretCodeScope,
+    getSecretCodeDefinition,
+    handleSecretCodeKey,
+    isSecretCodeEntered,
+    isSecretCodeUnlocked,
+    subscribeSecretCode,
+    subscribeSecretCodeState,
+} from '../services/secretCodeService';
+import type { SecretCodeId } from '../types/SecretCodeType';
 
-/** The hidden sequence, as the keyboard spells it. Letters are compared case-insensitively. */
-const SEQUENCE = [
-    'ArrowUp',
-    'ArrowUp',
-    'ArrowDown',
-    'ArrowDown',
-    'ArrowLeft',
-    'ArrowRight',
-    'ArrowLeft',
-    'ArrowRight',
-    'b',
-    'a',
-] as const;
-
-/**
- * Whether the code has already been entered in this app session. Kept at module level so the
- * unlock survives `TitleMenu` re-mounts (returning from Settings or the playground) and lasts
- * until the game is closed.
- */
-let unlockedForSession = false;
-
-/** True once the code has been typed in this session. */
-export function isSecretCodeUnlocked(): boolean {
-    return unlockedForSession;
-}
+export { isSecretCodeUnlocked };
 
 /** True when the keystroke is going into a field rather than the game. */
 function isTyping(target: EventTarget | null): boolean {
@@ -39,53 +25,53 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Listens for the hidden key sequence and reports whether it has been entered.
+ * Mounts the single global secret-code listener.
  *
- * The listener only watches while `enabled` and the code is still locked, and `onUnlock`
- * fires once, on the press that completes the sequence — the caller plays the sound there.
- * A key that breaks the sequence can still start it again, so typing ↑↑↑↑↓↓←→←→BA works.
+ * Lives at the app root so sequences can be typed on any screen. The listener
+ * uses the capture phase because arrow-key focus navigation also listens in
+ * capture and stops propagation for its arrows; listeners on the same target and
+ * phase still run, so both features coexist.
  */
-export function useSecretCode(onUnlock?: () => void, enabled = true): boolean {
-    const [unlocked, setUnlocked] = useState(isSecretCodeUnlocked);
-
-    // Read through a ref so an inline callback never re-subscribes and resets the progress.
-    const onUnlockRef = useRef(onUnlock);
+export function useSecretCodeListener(): void {
     useEffect(() => {
-        onUnlockRef.current = onUnlock;
-    });
-
-    useEffect(() => {
-        if (!enabled || unlocked) return;
-
-        let progress = 0;
-
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.repeat || isTyping(event.target)) return;
 
             const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-
-            if (key === SEQUENCE[progress]) {
-                progress += 1;
-
-                if (progress === SEQUENCE.length) {
-                    progress = 0;
-                    unlockedForSession = true;
-                    setUnlocked(true);
-                    onUnlockRef.current?.();
-                }
-                return;
-            }
-
-            // The sequence broke; this key may still be its first step.
-            progress = key === SEQUENCE[0] ? 1 : 0;
+            handleSecretCodeKey(key);
         };
 
-        // Capture phase: arrow-key focus navigation listens on `window` in capture too and
-        // stops propagation for its arrows, which would hide them from a bubble listener.
-        // Listeners on the same target and phase still run, so both features coexist.
         window.addEventListener('keydown', handleKeyDown, true);
         return () => window.removeEventListener('keydown', handleKeyDown, true);
-    }, [enabled, unlocked]);
+    }, []);
+}
 
-    return unlocked;
+/**
+ * Subscribes a component to one secret code.
+ *
+ * While mounted (and `enabled`), a code's scope is active and its handler fires
+ * each time the sequence completes. Once-per-session codes return whether they
+ * have already been entered this session, regardless of which screen typed them.
+ */
+export function useSecretCode(id: SecretCodeId, onActivate?: () => void, enabled = true): boolean {
+    const callbackRef = useRef(onActivate);
+    useEffect(() => {
+        callbackRef.current = onActivate;
+    });
+
+    useEffect(() => {
+        if (!enabled) return undefined;
+        const definition = getSecretCodeDefinition(id);
+        if (!definition) return undefined;
+
+        const release = acquireSecretCodeScope(definition.scope);
+        const unsubscribe = subscribeSecretCode(id, () => callbackRef.current?.());
+
+        return () => {
+            unsubscribe();
+            release();
+        };
+    }, [enabled, id]);
+
+    return useSyncExternalStore(subscribeSecretCodeState, () => isSecretCodeEntered(id));
 }

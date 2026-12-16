@@ -23,6 +23,7 @@ import {
     fetchCombatDecisionContext,
     fetchCombatInventory,
     fetchCombatWeapons,
+    restoreCombatResources,
     startCombatEncounter,
     takeCombatAction,
     takeCombatItemDrop,
@@ -54,6 +55,7 @@ import type {
 } from '../../../types/CombatType';
 import { useGame, useControlListener } from '../../../context/GameContext';
 import type { ControlId } from '../../../constants/ControlConstants';
+import { useSecretCode } from '../../../hooks/useSecretCode';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { resolveCombatControlAction } from '../../../utils/combatHotkeys';
 import { CombatInventoryPopup, type CombatFallenAlly } from './hud/CombatInventoryPopup';
@@ -368,6 +370,29 @@ export function CombatEncounter({
         pendingRef.current = { state: next, events: result.data.events };
         setSequence(arena);
     }, [state, sequence, animate]);
+
+    /**
+     * The hidden in-combat code refills the player's mana and stamina.
+     *
+     * It costs no turn, so the active unit stays put and the HUD simply redraws
+     * from the new snapshot. A step mid-choreography is left alone: its pending
+     * snapshot is already holding the next state, so the code can be entered
+     * again once the board settles.
+     */
+    const restoreResourcesFromSecretCode = useCallback(() => {
+        if (!state || state.phase !== 'active' || sequence) return;
+
+        const result = restoreCombatResources(state.sessionId);
+        if (!result.ok || result.data.events.length === 0) return;
+
+        const next = snapshotCombatState(state, result.data.state);
+        setNotice(null);
+        setState(next);
+        onEventsRef.current?.(result.data.events, next);
+        void playSfx('learn_skill');
+    }, [state, sequence]);
+
+    useSecretCode('combatRestore', restoreResourcesFromSecretCode);
 
     /**
      * Plays the choreography: the blow lands at IMPACT, the turn resumes at TOTAL.

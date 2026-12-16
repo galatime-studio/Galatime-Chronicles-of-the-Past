@@ -20,7 +20,7 @@ skills:
 
   - id: ember_dart
     name: Ember Dart
-    description: "The caster fires a small ember at one enemy. Deals 20% more damage and ignores 10% more defense against burning targets."
+    description: "The caster fires a small ember at one enemy, leaving 1 Burn stack for 2 turns. Deals 20% more damage and ignores 10% more defense against burning targets."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -32,10 +32,20 @@ skills:
     accuracy: 100
     hit_count: 1
     costs: { mana: 3, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: ember_dart_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
 
   - id: fireball
     name: Fireball
-    description: "The caster launches a fireball at one enemy. Deals 20% more damage and ignores 10% more defense against burning targets."
+    description: "The caster launches a fireball at one enemy, leaving 1 Burn stack for 2 turns. Deals 20% more damage and ignores 10% more defense against burning targets."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -47,10 +57,20 @@ skills:
     accuracy: 95
     hit_count: 1
     costs: { mana: 6, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: fireball_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
 
   - id: flame_break
     name: Flame Break
-    description: "The caster blasts an enemy with fire, dealing magical damage and lowering PDEF and MDEF by 10% for 2 turns. Deals 20% more damage and ignores 10% more defense against burning targets."
+    description: "The caster blasts an enemy with fire, leaving 1 Burn stack for 2 turns and lowering PDEF and MDEF by 10% for 2 turns. Deals 20% more damage and ignores 10% more defense against burning targets."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -69,10 +89,19 @@ skills:
         turns: 2
         polarity: negative
         debuff: { physical_defense: 10, magical_defense: 10 }
+      - effect_id: flame_break_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
 
   - id: molten_lance
     name: Molten Lance
-    description: "The caster strikes with molten flame that pierces part of the target's defenses; against a burning target it deals 20% more damage and ignores 10% more defense."
+    description: "The caster strikes with molten flame that pierces part of the target's defenses and leaves 1 Burn stack for 2 turns; against a burning target it deals 20% more damage and ignores 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -85,10 +114,20 @@ skills:
     accuracy: 90
     hit_count: 1
     costs: { mana: 8, stamina: 0, cooldown: 0 }
+    effects:
+      - effect_id: molten_lance_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
 
   - id: sunder_lance
     name: Sunder Lance
-    description: "A piercing flame strike that ignores part of the target's defenses and lowers PDEF and MDEF by 10% for 2 turns; against a burning target it deals 20% more damage and ignores 10% more defense."
+    description: "A piercing flame strike that ignores part of the target's defenses, leaves 1 Burn stack for 2 turns and lowers PDEF and MDEF by 10% for 2 turns; against a burning target it deals 20% more damage and ignores 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -108,6 +147,15 @@ skills:
         turns: 2
         polarity: negative
         debuff: { physical_defense: 10, magical_defense: 10 }
+      - effect_id: sunder_lance_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
 
   - id: ember_hail
     name: Ember Hail
@@ -161,7 +209,7 @@ skills:
 
   - id: starfall
     name: Starfall
-    description: "Deals magical damage to the target, then 60% of the same damage to one enemy directly behind them. Burning targets take 20% more damage and lose 10% more defense."
+    description: "Deals magical damage to the target and leaves 1 Burn stack for 2 turns, then deals 60% of the same damage to one enemy directly behind them. Burning targets take 20% more damage and lose 10% more defense."
     element_id: ignis
     sfx: ignis
     kind: attack
@@ -174,6 +222,16 @@ skills:
     hit_count: 1
     costs: { mana: 11, stamina: 0, cooldown: 0 }
     backlane_splash: { chance: 1, percent_of_damage: 0.6 }
+    effects:
+      - effect_id: starfall_burn
+        status_effect: Burn
+        apply_to: target
+        turns: 2
+        polarity: negative
+        damage_per_turn: 6
+        damage_timing: turn_end
+        stacking: { initial: 1, extend_turns: 1 }
+        expire_on_elements: [aqua, caeli]
 
   - id: flame
     name: Flame

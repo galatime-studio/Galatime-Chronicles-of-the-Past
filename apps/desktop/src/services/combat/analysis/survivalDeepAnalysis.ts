@@ -191,7 +191,6 @@ export async function runSurvivalDeepAnalysis(options: SurvivalDeepOptions = {})
                         playerDamageByDifficulty: arm.playerDamageByDifficulty,
                         roundScaling: arm.roundScaling,
                         enemyStatsMultiplier: arm.enemyStatsMultiplier,
-                        packsPerShelf: arm.packsPerShelf,
                         arthurStatMultiplier: arm.arthurStatMultiplier,
                         enemyCountCap: arm.enemyCountCap,
                         coinsPerRound: arm.coinsPerRound,

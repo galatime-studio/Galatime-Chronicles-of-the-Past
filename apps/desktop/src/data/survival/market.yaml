@@ -1,6 +1,12 @@
 
 shelf_size: 6
-packs_per_shelf: 2
+
+sell_prices:
+  common: 2
+  uncommon: 4
+  rare: 8
+  epic: 16
+  legendary: 30
 
 importance:
   - id: common

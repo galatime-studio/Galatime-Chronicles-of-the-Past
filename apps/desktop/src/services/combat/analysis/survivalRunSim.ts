@@ -71,9 +71,9 @@ import {
     setSurvivalTeamSlot,
     markSurvivalOfferPurchased,
     isSurvivalOfferPurchased,
+    survivalAmmoInventories,
     survivalPackPool,
     rollSurvivalArthurStats,
-    survivalLootValue,
     survivalRecruitNextUpgradeCost,
     survivalRecruitStatOverlay,
     upgradeSurvivalRecruit,
@@ -103,7 +103,7 @@ import type {
     CombatUnit,
 } from '@/types/CombatType';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
-import type { ItemDefinition } from '@/types/InventoryType';
+import type { EntityInventoryState, ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression } from '@/types/ProgressionType';
 import type { PlayerStatKey } from '@/types/ProgressionType';
 
@@ -256,7 +256,6 @@ export interface SurvivalSimOptions {
     playerDamageByDifficulty?: Partial<Record<Difficulty, number>>;
     roundScaling?: number;
     enemyStatsMultiplier?: number;
-    packsPerShelf?: number;
     arthurStatMultiplier?: number;
     enemyCountCap?: number;
     coinsPerRound?: number;
@@ -275,7 +274,6 @@ export interface SurvivalArm {
     playerDamageByDifficulty?: Partial<Record<Difficulty, number>>;
     roundScaling?: number;
     enemyStatsMultiplier?: number;
-    packsPerShelf?: number;
     arthurStatMultiplier?: number;
     enemyCountCap?: number;
     coinsPerRound?: number;
@@ -313,6 +311,7 @@ export interface SurvivalContext {
     catalogue: ItemDefinition[];
     catalogueById: Map<string, ItemDefinition>;
     packPool: SurvivalPackEntity[];
+    recruitInventories: Record<string, EntityInventoryState>;
     market: SurvivalMarketConfig;
     imageRoot: string;
 }
@@ -342,6 +341,7 @@ export async function loadSurvivalContext(): Promise<SurvivalContext> {
         catalogue,
         catalogueById: new Map(catalogue.map((item) => [item.id, item])),
         packPool: survivalPackPool(characters, waveMobs),
+        recruitInventories: await survivalAmmoInventories(characters, mobs),
         market: loadSurvivalMarket(),
         imageRoot: ENTITY_IMAGE_ROOT,
     };
@@ -354,17 +354,13 @@ export function hasEntitySprite(entityType: 'character' | 'mob', id: string, ima
 function marketWithOverrides(
     market: SurvivalMarketConfig,
     price: number | undefined,
-    packsPerShelf: number | undefined,
 ): SurvivalMarketConfig {
-    if (price === undefined && packsPerShelf === undefined) return market;
+    if (price === undefined) return market;
     return {
         ...market,
-        ...(packsPerShelf !== undefined ? { packsPerShelf: Math.max(0, Math.round(packsPerShelf)) } : {}),
-        packs: price === undefined
-            ? market.packs
-            : market.packs.map((pack) => (
-                pack.id === RECRUIT_PACK_ID ? { ...pack, price: Math.max(0, Math.round(price)) } : pack
-            )),
+        packs: market.packs.map((pack) => (
+            pack.id === RECRUIT_PACK_ID ? { ...pack, price: Math.max(0, Math.round(price)) } : pack
+        )),
     };
 }
 
@@ -1138,7 +1134,6 @@ async function simulateRun(
     const market = marketWithOverrides(
         context.market,
         options.recruitPackPrice,
-        options.packsPerShelf,
     );
     const playerDamageMultiplier = options.playerDamageByDifficulty?.[difficulty] ?? 1;
     const tuning = SURVIVAL_DIFFICULTY_TUNING[difficulty] ?? SURVIVAL_DIFFICULTY_TUNING.normal;
@@ -1239,6 +1234,7 @@ async function simulateRun(
             name: `Survival round ${round}`,
             characterStats: overlay,
             recruitStats: recruitOverlays(run, context),
+            recruitInventories: context.recruitInventories,
             characters: context.bossCharacters,
             allyControl: 'alliesPlayer' satisfies AllyControl,
             teamProgress: progressionUpgradeCount(progression),
@@ -1448,4 +1444,3 @@ function countGoldFromHistory(history: readonly AiTurnHistoryEntry[]): number {
 }
 
 export const SURVIVAL_ANALYSIS_ENTITY_IMAGE_ROOT = ENTITY_IMAGE_ROOT;
-export { survivalLootValue };

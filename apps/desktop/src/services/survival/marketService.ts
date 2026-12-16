@@ -10,7 +10,8 @@
  */
 
 import * as yaml from 'js-yaml';
-import { isItemRarity } from '@/constants/SurvivalConstants';
+import { SURVIVAL_RARITY_ORDER, isItemRarity } from '@/constants/SurvivalConstants';
+import type { ItemRarity } from '@/types/InventoryType';
 import type {
     SurvivalMarketConfig,
     SurvivalMarketImportance,
@@ -23,14 +24,13 @@ import { asRecord, readNumber, readString } from '@/utils/combatUtils';
 interface MarketFile {
     version?: number;
     shelf_size?: unknown;
-    packs_per_shelf?: unknown;
+    sell_prices?: unknown;
     importance?: unknown[];
     items?: unknown[];
     packs?: unknown[];
 }
 
 const DEFAULT_SHELF_SIZE = 6;
-const DEFAULT_PACKS_PER_SHELF = 1;
 
 // Vite's `import.meta.glob` needs a literal pattern. `eager` + `?raw` keeps the
 // catalogue readable synchronously, the same contract as the item catalogue.
@@ -40,6 +40,22 @@ const marketModules = import.meta.glob(
 ) as Record<string, string>;
 
 let marketCache: SurvivalMarketConfig | null = null;
+
+/** Reads the authored sell price of every rarity; missing or invalid rarities pay 0. */
+function normalizeSellPrices(raw: unknown): Record<ItemRarity, number> {
+    const record = asRecord(raw);
+    const prices = Object.fromEntries(
+        SURVIVAL_RARITY_ORDER.map((rarity) => [rarity, 0]),
+    ) as Record<ItemRarity, number>;
+    if (!record) return prices;
+
+    for (const rarity of SURVIVAL_RARITY_ORDER) {
+        const price = readNumber(record[rarity], 0);
+        prices[rarity] = Number.isFinite(price) ? Math.max(0, Math.round(price)) : 0;
+    }
+
+    return prices;
+}
 
 /** Reads the authored importance ladder in declaration order. */
 function normalizeImportance(raw: unknown[] | undefined): SurvivalMarketImportance[] {
@@ -202,7 +218,7 @@ export function loadSurvivalMarket(): SurvivalMarketConfig {
 
     marketCache = {
         shelfSize: Math.max(1, Math.round(readNumber(file?.shelf_size, DEFAULT_SHELF_SIZE))),
-        packsPerShelf: Math.max(0, Math.round(readNumber(file?.packs_per_shelf, DEFAULT_PACKS_PER_SHELF))),
+        sellPrices: normalizeSellPrices(file?.sell_prices),
         importance: normalizeImportance(file?.importance),
         items: normalizeItems(file?.items),
         packs: normalizePacks(file?.packs),

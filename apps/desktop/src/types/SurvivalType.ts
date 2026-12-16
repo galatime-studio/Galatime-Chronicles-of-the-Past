@@ -112,8 +112,8 @@ export interface SurvivalMarketPack {
     importance: ItemRarity;
     price: number;
     /**
-     * Relative chance the pack is drawn onto a shelf; omitted reads as 1.
-     * Higher rarities use smaller weights so they appear less often.
+     * Relative chance among eligible packs when a shelf slot rolls a pack;
+     * omitted reads as 1. Higher rarities use smaller weights so they appear less often.
      */
     weight?: number;
     contents: SurvivalPackContent[];
@@ -122,7 +122,8 @@ export interface SurvivalMarketPack {
 /** The whole authored market, as loaded from `data/survival/market.yaml`. */
 export interface SurvivalMarketConfig {
     shelfSize: number;
-    packsPerShelf: number;
+    /** Coins a sold entity fetches at each rarity, authored in `market.yaml`. */
+    sellPrices: Record<ItemRarity, number>;
     importance: SurvivalMarketImportance[];
     items: SurvivalMarketItemEntry[];
     packs: SurvivalMarketPack[];
