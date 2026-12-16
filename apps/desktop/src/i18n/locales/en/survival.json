@@ -13,7 +13,6 @@
 		"start": "Start round {{round}}",
 		"loading": "Preparing the waves...",
 		"roundCleared": "Round {{round}} cleared.",
-		"returnToSaves": "Return to saves",
 		"comingSoon": "Soon",
 		"tabs": {
 			"label": "Market sections",
@@ -133,7 +132,9 @@
 			"reached": "You fell on round {{round}}.",
 			"retreated": "You left the run at round {{round}}.",
 			"reachedLabel": "Round reached",
-			"bestLabel": "Best round"
+			"bestLabel": "Best round",
+			"retry": "Retry",
+			"mainMenu": "Main menu"
 		}
 	}
 }

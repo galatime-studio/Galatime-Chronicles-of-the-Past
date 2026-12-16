@@ -33,12 +33,15 @@ import {
     survivalRecruitUpgradeCost,
 } from '../../../constants/SurvivalConstants';
 import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
+import { createDefaultProgression } from '../../../constants/ProgressionConstants';
+import type { SaveData } from '../../../services/saveService';
 import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
 import { loadSurvivalWaves } from '../../../services/survival/waveService';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
 import { addItem } from '../../../services/inventory/entityInventoryService';
 import { applyAllyControl } from '../../../utils/allyControlUtils';
+import { createRandomSeed } from '../../../utils/seedUtils';
 import type { BaseStats, CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
 import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
 import type {
@@ -1257,5 +1260,23 @@ export function resolveSurvivalDefeat(run: SurvivalRun, round: number): Survival
     return {
         ...createDefaultSurvivalRun(),
         bestRound: Math.max(run.bestRound, round),
+    };
+}
+
+/**
+ * The save after a defeat: the next run starts from a fresh seed and a reset
+ * progression, so every run rolls new Arthur stats, waves, shelves and combat
+ * streams. Only the chronicle identity and its best round survive.
+ */
+export function resolveSurvivalDefeatSave(
+    save: SaveData,
+    round: number,
+    nextSeed: number = createRandomSeed(),
+): SaveData {
+    return {
+        ...save,
+        seed: nextSeed >>> 0,
+        progression: createDefaultProgression(),
+        survival: resolveSurvivalDefeat(save.survival, round),
     };
 }

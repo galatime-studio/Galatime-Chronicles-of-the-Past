@@ -212,7 +212,6 @@ export function NewGameScreen({ onBack, startInSetup = false }: NewGameScreenPro
                         key={`survival-${run.slot}`}
                         save={run.save}
                         onSave={saveRun}
-                        onExit={() => setRun(null)}
                         onQuit={onBack}
                     />
                 ) : flow ? (

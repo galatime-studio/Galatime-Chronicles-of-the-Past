@@ -11,11 +11,12 @@ export interface SurvivalDefeatSummary {
 
 interface SurvivalDefeatProps {
     summary: SurvivalDefeatSummary;
-    onExit: () => void;
+    onRetry: () => void;
+    onMainMenu: () => void;
 }
 
 /** The run-over screen: full-width result instead of a centred settings card. */
-export function SurvivalDefeat({ summary, onExit }: SurvivalDefeatProps) {
+export function SurvivalDefeat({ summary, onRetry, onMainMenu }: SurvivalDefeatProps) {
     const { t } = useTranslation(['survival', 'common']);
 
     return (
@@ -57,9 +58,12 @@ export function SurvivalDefeat({ summary, onExit }: SurvivalDefeatProps) {
                     </div>
                 </div>
 
-                <div className="mt-8 flex justify-end">
-                    <CommonButton variant="primary" particles onPress={onExit}>
-                        {t('survival.returnToSaves')}
+                <div className="mt-8 flex flex-wrap justify-end gap-2">
+                    <CommonButton variant="ghost" onPress={onMainMenu}>
+                        {t('survival.defeat.mainMenu')}
+                    </CommonButton>
+                    <CommonButton variant="primary" particles onPress={onRetry}>
+                        {t('survival.defeat.retry')}
                     </CommonButton>
                 </div>
             </div>

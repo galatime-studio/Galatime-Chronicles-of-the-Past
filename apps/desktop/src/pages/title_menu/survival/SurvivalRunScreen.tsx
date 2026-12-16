@@ -49,7 +49,7 @@ import {
     markSurvivalOfferPurchased,
     openSurvivalPack,
     raiseSurvivalMaxHp,
-    resolveSurvivalDefeat,
+    resolveSurvivalDefeatSave,
     resolveSurvivalVictory,
     rollSurvivalArthurStats,
     sellSurvivalEntity,
@@ -74,8 +74,7 @@ import {
 interface SurvivalRunScreenProps {
     save: SaveData;
     onSave: (data: SaveData) => Promise<void>;
-    onExit: () => void;
-    /** Leaves the run for the title menu, used by the in-run Settings screen. */
+    /** Leaves the run for the title menu, used by Pause → Exit and the defeat screen. */
     onQuit: () => void;
 }
 
@@ -92,7 +91,7 @@ type SurvivalPhase = 'market' | 'combat' | 'victory' | 'defeat';
  * straight into the fight, and the market appears only after a wave has been
  * cleared.
  */
-export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunScreenProps) {
+export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenProps) {
     const { t } = useTranslation(['survival', 'common']);
     const [record, setRecord] = useState(save);
     const [phase, setPhase] = useState<SurvivalPhase>('market');
@@ -476,8 +475,27 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             retreated: outcome === 'fled',
         });
         setPhase('defeat');
-        void persist({ ...record, survival: resolveSurvivalDefeat(run, run.round) });
+        // The loss ends the run for good: the next one gets a fresh seed and a
+        // reset progression, so the Retry button can start it straight away.
+        void persist(resolveSurvivalDefeatSave(record, run.round));
     };
+
+    /** Starts the next run immediately from round 1, without leaving the screen. */
+    const retryRun = useCallback(() => {
+        if (!ready) return;
+        autoStarted.current = false;
+        packOpening.current = false;
+        settingsFromPause.current = false;
+        waveEnemiesPlaced.current = 0;
+        setEncounter(null);
+        setPackReveal(null);
+        setVictory(null);
+        setSummary(null);
+        setClearedRound(null);
+        setPauseOpen(false);
+        setSettingsOpen(false);
+        setPhase('market');
+    }, [ready]);
 
     /**
      * `deny` (Escape / the east face button) pauses the run — in the marketplace
@@ -603,7 +621,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 exit={{ opacity: 0 }}
                 transition={PAGE_FADE_TRANSITION}
             >
-                <SurvivalDefeat summary={summary} onExit={onExit} />
+                <SurvivalDefeat summary={summary} onRetry={retryRun} onMainMenu={onQuit} />
             </motion.div>
         );
     }
