@@ -1003,14 +1003,16 @@ export function normalizeAccuracy(accuracy: number): number {
 /**
  * Rolls a percentage chance, consuming a keyed bag draw when available.
  *
- * Plain RNGs keep the exact `random() * 100 < chance` sequence that direct
- * damage-chain tests rely on; bag-enabled draws skip deterministic endpoints so
- * a guaranteed hit does not burn a card.
+ * Bag-enabled RNGs use a hit/miss deck sized by the chance's smallest
+ * denominator (`80%` → 4 hits and 1 miss per 5 draws); other RNGs keep the
+ * exact `random() * 100 < chance` sequence that direct tests rely on. Chance
+ * endpoints are deterministic and do not burn a card.
  */
 export function rollChance(random: CombatRandom, chance: number, deckKey?: string): boolean {
+    if (chance <= 0) return false;
+    if (chance >= 100) return true;
+    if (deckKey && typeof random.bagChance === 'function') return random.bagChance(deckKey, chance);
     if (deckKey && typeof random.bagQuantile === 'function') {
-        if (chance <= 0) return false;
-        if (chance >= 100) return true;
         return random.bagQuantile(deckKey) * 100 < chance;
     }
     return random() * 100 < chance;

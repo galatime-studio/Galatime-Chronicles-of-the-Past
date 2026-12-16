@@ -1673,12 +1673,15 @@ export interface CombatElementIndex {
  * Injectable randomness so turns can be replayed deterministically in tests.
  *
  * A bag-enabled RNG (see `services/combat/bagRandom.ts`) also carries
- * `bagQuantile`, which draws a shuffled without-replacement quantile per key.
+ * `bagQuantile` for continuous roll families and `bagChance` for probability
+ * outcomes drawn from reduced-denominator hit/miss decks.
  */
 export type CombatRandom = {
     (): number;
     /** Optional keyed bag quantile in `[0, 1)`. */
     bagQuantile?(key: string): number;
+    /** Optional keyed binary bag roll for a percentage chance. */
+    bagChance?(key: string, chance: number): boolean;
 };
 
 /** Stable error codes, safe to branch on in the presentation layer. */
