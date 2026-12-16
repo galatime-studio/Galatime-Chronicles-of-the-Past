@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonPopup from '@/components/common/CommonPopup';
-import { RemoveIcon } from '@/assets/GalatimeIcon';
+import { RemoveIcon, UnknownIcon } from '@/assets/GalatimeIcon';
 import {
     SURVIVAL_RECRUIT_UPGRADE_RATE,
     SURVIVAL_TEAM_LINE_SIZE,
@@ -167,7 +167,9 @@ export function SurvivalTeam({
                                                                 alt=""
                                                                 className="h-full w-full"
                                                             />
-                                                        ) : null}
+                                                        ) : (
+                                                            <UnknownIcon className="h-6 w-6 text-galatime-line" />
+                                                        )}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <p className="truncate text-xs uppercase tracking-[0.08em] text-white">
@@ -223,7 +225,9 @@ export function SurvivalTeam({
                                                     alt=""
                                                     className="h-full w-full"
                                                 />
-                                            ) : null}
+                                            ) : (
+                                                <UnknownIcon className="h-7 w-7 text-galatime-line" />
+                                            )}
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-xs uppercase tracking-[0.08em] text-white">

@@ -100,7 +100,18 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
     const [summary, setSummary] = useState<SurvivalDefeatSummary | null>(null);
     const [victory, setVictory] = useState<SurvivalVictorySummary | null>(null);
     const [clearedRound, setClearedRound] = useState<number | null>(null);
-    const [waveMobs, setWaveMobs] = useState<MobData[] | null>(null);
+    // Every mob in the catalogue, so names and packs keep working for mobs
+    // that do not ship sprites; waves still draw only from sprite-backed ones
+    // because every enemy has to stand in the arena.
+    const [allMobs, setAllMobs] = useState<MobData[] | null>(null);
+    const waveMobs = useMemo(
+        () => (allMobs
+            ? allMobs.filter((mob) => (
+                getEntityImages({ type: 'mob', id: mob.id, name: mob.name }).length > 0
+            ))
+            : null),
+        [allMobs],
+    );
     const [characters, setCharacters] = useState<CharacterData[] | null>(null);
     const [arthurBaseStats, setArthurBaseStats] = useState<BaseStats | null>(null);
     const [packReveal, setPackReveal] = useState<SurvivalRevealDisplay | null>(null);
@@ -124,11 +135,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
 
         void Promise.all([fetchAllMobs(), fetchAllCharacters()]).then(([mobs, loadedCharacters]) => {
             if (!active) return;
-            // Waves draw from the mob folder; only mobs that actually ship
-            // sprites in `public/images/entities/mobs` can stand in the arena.
-            setWaveMobs(mobs.filter((mob) => (
-                getEntityImages({ type: 'mob', id: mob.id, name: mob.name }).length > 0
-            )));
+            setAllMobs(mobs);
             setCharacters(loadedCharacters);
             const arthur = loadedCharacters.find((character) => character.id === SURVIVAL_CHARACTER_ID);
             setArthurBaseStats(arthur ? arthur.base_stats : null);
@@ -210,18 +217,19 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             if (upgrades <= 0) continue;
             const entity = entry.entityType === 'character'
                 ? characters?.find((character) => character.id === entry.entityId)
-                : waveMobs?.find((mob) => mob.id === entry.entityId);
+                : allMobs?.find((mob) => mob.id === entry.entityId);
             if (!entity) continue;
             overlays[entry.uid] = survivalRecruitStatOverlay(entity.base_stats, upgrades);
         }
         return overlays;
-    }, [run.roster, characters, waveMobs]);
+    }, [run.roster, characters, allMobs]);
     const baseMaxHp = typeof characterStats.maxHp === 'number'
         ? characterStats.maxHp
         : (rolledArthurBaseStats?.hp ?? 0);
     const maxHp = survivalMaxHp(run, Math.max(1, baseMaxHp));
     const currentHp = survivalCurrentHp(run, maxHp);
     const ready = rolledArthurBaseStats !== null
+        && allMobs !== null
         && waveMobs !== null
         && waveMobs.length > 0
         && characters !== null;
@@ -237,8 +245,8 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         [characters],
     );
     const packPool = useMemo(
-        () => survivalPackPool(characters ?? [], waveMobs ?? []),
-        [characters, waveMobs],
+        () => survivalPackPool(characters ?? [], allMobs ?? []),
+        [characters, allMobs],
     );
     const market = useMemo(() => loadSurvivalMarket(), []);
     const catalogue = useMemo(() => [...loadItemCatalogue().values()], []);
@@ -271,7 +279,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
             return;
         }
 
-        if (packOpening.current || packReveal || !characters || !waveMobs) return;
+        if (packOpening.current || packReveal || !characters || !allMobs) return;
 
         const result = openSurvivalPack(
             run,
@@ -282,7 +290,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         );
         if (!result) return;
 
-        const display = survivalRevealDisplay(result.prize, characters, waveMobs);
+        const display = survivalRevealDisplay(result.prize, characters, allMobs);
         if (!display) return;
 
         packOpening.current = true;
@@ -298,7 +306,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
         catalogue,
         packReveal,
         characters,
-        waveMobs,
+        allMobs,
         persist,
     ]);
 
@@ -608,7 +616,7 @@ export function SurvivalRunScreen({ save, onSave, onExit, onQuit }: SurvivalRunS
                 progression={record.progression}
                 baseStats={rolledArthurBaseStats}
                 characters={characters ?? []}
-                mobs={waveMobs ?? []}
+                mobs={allMobs ?? []}
                 onHeal={heal}
                 onBuy={buyOffer}
                 onSetTeamSlot={setTeamSlot}
