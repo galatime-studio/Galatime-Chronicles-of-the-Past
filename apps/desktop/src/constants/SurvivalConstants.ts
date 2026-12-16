@@ -1,5 +1,6 @@
 import type { Difficulty } from './DifficultyConstants';
 import type { EntityInventoryState, ItemRarity } from '../types/InventoryType';
+import type { PlayerStatKey } from '../types/ProgressionType';
 import type { SurvivalLine, SurvivalRosterEntry, SurvivalRun, SurvivalTeamSlot } from '../types/SurvivalType';
 
 /** Entity id of the player character in Survival Mode. */
@@ -8,8 +9,20 @@ export const SURVIVAL_CHARACTER_ID = 'arthur';
 /** Roster uid of Arthur, whose place in the team is never optional. */
 export const SURVIVAL_ARTHUR_UID = `character:${SURVIVAL_CHARACTER_ID}`;
 
-/** How many recruits fit on each lane of the formation. */
-export const SURVIVAL_TEAM_LINE_SIZE = 3;
+/** How many recruits fit on each lane of the formation (matches combat lane capacity). */
+export const SURVIVAL_TEAM_LINE_SIZE = 10;
+
+/** Reference ceilings for the numberless stat sliders on the team and character views. */
+export const SURVIVAL_STAT_DISPLAY_MAX: Record<PlayerStatKey, number> = {
+    maxHp: 1200,
+    maxMana: 150,
+    maxStamina: 150,
+    physicalAttack: 150,
+    magicalAttack: 150,
+    physicalDefense: 150,
+    magicalDefense: 150,
+    speed: 150,
+};
 
 /** Rarities from weakest to strongest. */
 export const SURVIVAL_RARITY_ORDER: readonly ItemRarity[] = [
@@ -24,6 +37,12 @@ export const SURVIVAL_RARITY_ORDER: readonly ItemRarity[] = [
 export function isItemRarity(value: unknown): value is ItemRarity {
     return SURVIVAL_RARITY_ORDER.includes(value as ItemRarity);
 }
+
+/** Extra coins added to an entity's sell price for every bought upgrade. */
+export const SURVIVAL_SELL_UPGRADE_BONUS = 1;
+
+/** Ammo units a Survival recruit's ammo-consuming weapon gets each match. */
+export const SURVIVAL_RECRUIT_AMMO_COUNT = 30;
 
 /** Coins a fresh run begins with; the wave income funds the camp instead. */
 export const SURVIVAL_STARTING_COINS = 0;

@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
-import { ChangeIcon, ControlIcon, InventoryIcon, SelectorIcon, UnknownIcon } from '@/assets/GalatimeIcon';
+import { UnknownIcon } from '@/assets/GalatimeIcon';
 import { SURVIVAL_HEAL_COST, SURVIVAL_HEAL_FRACTION } from '@/constants/SurvivalConstants';
 import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
@@ -48,7 +48,6 @@ type MarketTabId = 'shop' | 'team' | 'inventory' | 'character' | 'skillTree' | '
 interface MarketTab {
     id: MarketTabId;
     labelKey: string;
-    icon?: ReactNode;
     disabled: boolean;
 }
 
@@ -56,8 +55,6 @@ interface OwnedItem {
     item: ItemDefinition;
     quantity: number;
 }
-
-const TAB_ICON_CLASS = 'h-4 w-4';
 
 const RESOURCE_LABEL: Record<string, string> = {
     hp: 'HP',
@@ -216,25 +213,21 @@ export function SurvivalMarket({
         {
             id: 'team',
             labelKey: 'survival.tabs.team',
-            icon: <ChangeIcon className={TAB_ICON_CLASS} />,
             disabled: false,
         },
         {
             id: 'inventory',
             labelKey: 'survival.tabs.inventory',
-            icon: <InventoryIcon className={TAB_ICON_CLASS} />,
             disabled: false,
         },
         {
             id: 'character',
             labelKey: 'survival.tabs.character',
-            icon: <ControlIcon className={TAB_ICON_CLASS} />,
             disabled: false,
         },
         {
             id: 'skillTree',
             labelKey: 'survival.tabs.skillTree',
-            icon: <SelectorIcon className={TAB_ICON_CLASS} />,
             disabled: true,
         },
         {
@@ -285,7 +278,6 @@ export function SurvivalMarket({
                                 >
                                     <span className="flex w-full items-center justify-between gap-2">
                                         <span className="flex min-w-0 items-center gap-2">
-                                            {tab.icon}
                                             <span className="truncate">{t(tab.labelKey)}</span>
                                         </span>
                                         {tab.disabled && (
@@ -350,6 +342,8 @@ export function SurvivalMarket({
                             run={run}
                             characters={characters}
                             mobs={mobs}
+                            progression={progression}
+                            baseStats={baseStats}
                             onSetSlot={onSetTeamSlot}
                             onSell={onSell}
                             onUpgrade={onUpgradeRecruit}
@@ -358,8 +352,6 @@ export function SurvivalMarket({
                         <SurvivalCharacter
                             progression={progression}
                             baseStats={baseStats}
-                            currentHp={currentHp}
-                            maxHp={maxHp}
                             onImproveStat={onImproveStat}
                         />
                     ) : activeTab === 'fountain' ? (

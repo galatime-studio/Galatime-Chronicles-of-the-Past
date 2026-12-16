@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
+import StatBar from '@/components/common/StatBar';
 import { PLAYER_STAT_ORDER } from '@/constants/ProgressionConstants';
+import { SURVIVAL_STAT_DISPLAY_MAX } from '@/constants/SurvivalConstants';
 import {
     canImproveStat,
     progressionStatOverlay,
@@ -13,8 +15,6 @@ import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 interface SurvivalCharacterProps {
     progression: PlayerProgression;
     baseStats: BaseStats | null;
-    currentHp: number;
-    maxHp: number;
     onImproveStat: (stat: PlayerStatKey) => void;
 }
 
@@ -29,8 +29,6 @@ interface SurvivalCharacterProps {
 export function SurvivalCharacter({
     progression,
     baseStats,
-    currentHp,
-    maxHp,
     onImproveStat,
 }: SurvivalCharacterProps) {
     const { t } = useTranslation(['survival']);
@@ -51,10 +49,9 @@ export function SurvivalCharacter({
         speed: 'speed',
     };
 
-    const statValue = (stat: PlayerStatKey): string => {
-        if (stat === 'maxHp') return `${currentHp} / ${maxHp}`;
+    const statValue = (stat: PlayerStatKey): number => {
         const value = overlay[combatKey[stat]];
-        return typeof value === 'number' ? Math.round(value).toLocaleString() : '-';
+        return typeof value === 'number' ? value : 0;
     };
 
     return (
@@ -121,12 +118,13 @@ export function SurvivalCharacter({
                                 key={stat}
                                 className="flex flex-col gap-1 border-game border-galatime-line bg-galatime-darkHover/40 p-2.5"
                             >
-                                <p className="truncate text-xs uppercase tracking-[0.16em] text-galatime-inkFaint">
-                                    {label}
-                                </p>
-                                <p className="mt-1 text-base leading-none text-white">
-                                    {statValue(stat)}
-                                </p>
+                                <StatBar
+                                    label={label}
+                                    value={statValue(stat)}
+                                    max={SURVIVAL_STAT_DISPLAY_MAX[stat]}
+                                    showValue={false}
+                                    compact
+                                />
                                 <p
                                     className={`text-xs leading-none ${
                                         bonus > 0 ? 'text-galatime-accent' : 'text-galatime-inkFaint'

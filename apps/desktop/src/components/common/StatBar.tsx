@@ -4,10 +4,20 @@ interface StatBarProps {
     label: string;
     value: number;
     max: number;
+    /** Hide the trailing number so the bar reads as a pure meter. */
+    showValue?: boolean;
+    /** Tighter row used inside cards and tooltips. */
+    compact?: boolean;
 }
 
-const StatBar: React.FC<StatBarProps> = ({ label, value, max }) => {
-    const percentage = Math.max(0, Math.min(100, (value / max) * 100));
+const StatBar: React.FC<StatBarProps> = ({
+    label,
+    value,
+    max,
+    showValue = true,
+    compact = false,
+}) => {
+    const percentage = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
 
     let barColor = 'bg-galatime-accent';
     if (percentage < 25) {
@@ -19,19 +29,23 @@ const StatBar: React.FC<StatBarProps> = ({ label, value, max }) => {
     }
 
     return (
-        <div className="flex items-center gap-4">
-            <span className="w-36 shrink-0 whitespace-nowrap text-xs capitalize text-galatime-inkMuted font-custom">
+        <div className={compact ? 'flex items-center gap-2' : 'flex items-center gap-4'}>
+            <span
+                className={`${compact ? 'w-24 text-2xs' : 'w-36 text-xs'} shrink-0 truncate whitespace-nowrap text-galatime-inkMuted font-custom capitalize`}
+            >
                 {label.replace(/_/g, ' ')}
             </span>
-            <div className="flex-1 h-2 bg-galatime-panelInset overflow-hidden">
+            <div className={`flex-1 overflow-hidden bg-galatime-panelInset ${compact ? 'h-1.5' : 'h-2'}`}>
                 <div
                     className={`h-full transition-all duration-300 ${barColor}`}
                     style={{ width: `${percentage}%` }}
                 />
             </div>
-            <span className="w-10 text-right text-xs font-custom text-white">
-                {value}
-            </span>
+            {showValue && (
+                <span className="w-10 text-right text-xs font-custom text-white">
+                    {value}
+                </span>
+            )}
         </div>
     );
 };

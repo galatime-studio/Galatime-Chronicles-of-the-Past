@@ -24,9 +24,12 @@ import {
     SURVIVAL_ENEMY_INCOME,
     SURVIVAL_ENEMY_STAT_MULTIPLIER,
     SURVIVAL_MINI_BOSS_STAT_SCALE,
+    SURVIVAL_RECRUIT_AMMO_COUNT,
     SURVIVAL_RECRUIT_UPGRADE_RATE,
+    SURVIVAL_SELL_UPGRADE_BONUS,
     type SurvivalDifficultyTuning,
     SURVIVAL_ROUND_INCOME,
+    SURVIVAL_RARITY_ORDER,
     SURVIVAL_TEAM_LINE_SIZE,
     createDefaultSurvivalRun,
     isItemRarity,
@@ -37,9 +40,13 @@ import { createDefaultProgression } from '../../../constants/ProgressionConstant
 import type { SaveData } from '../../../services/saveService';
 import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
+import { loadSurvivalMarket } from '../../../services/survival/marketService';
 import { loadSurvivalWaves } from '../../../services/survival/waveService';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
 import { addItem } from '../../../services/inventory/entityInventoryService';
+import { loadItemCatalogue } from '../../../services/inventory/itemService';
+import { itemIsAmmo } from '../../../services/inventory/ammoService';
+import { resolveWeaponReference } from '../../../services/weaponCatalogService';
 import { applyAllyControl } from '../../../utils/allyControlUtils';
 import { createRandomSeed } from '../../../utils/seedUtils';
 import type { BaseStats, CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
@@ -79,6 +86,8 @@ export interface SurvivalWaveOptions {
     characterStats?: Partial<CombatStats>;
     /** Coin-upgrade overlays for recruitable allies, keyed by roster uid. */
     recruitStats?: Readonly<Record<string, Partial<CombatStats>>>;
+    /** Per-match inventories for recruits, keyed by `entityType:entityId`. */
+    recruitInventories?: Readonly<Record<string, EntityInventoryState>>;
     /** Characters that may headline a boss round. */
     characters?: readonly CharacterData[];
     /** Who commands the team; defaults to the most hands-on option. */
@@ -233,7 +242,7 @@ export function rollSurvivalArthurStats(base: BaseStats, seed: number): BaseStat
 /** One supply on a round's shelf. */
 export interface SurvivalItemOffer {
     kind: 'item';
-    /** Shelf key (`item:<id>`), unique across item and pack offers. */
+    /** Shelf key (`item:<id>:<slot>`), unique per shelf slot so duplicates can be bought separately. */
     key: string;
     item: ItemDefinition;
     /** Price authored in the market, independent of the item's own price. */
@@ -244,7 +253,7 @@ export interface SurvivalItemOffer {
 /** One sealed pack on a round's shelf. */
 export interface SurvivalPackOffer {
     kind: 'pack';
-    /** Shelf key (`pack:<id>`), unique across item and pack offers. */
+    /** Shelf key (`pack:<id>:<slot>`), unique per shelf slot so duplicates can be bought separately. */
     key: string;
     pack: SurvivalMarketPack;
     price: number;
@@ -267,23 +276,6 @@ function importanceUnlocked(
 ): boolean {
     const entry = market.importance.find((candidate) => candidate.id === rarity);
     return entry !== undefined && entry.minRound <= round;
-}
-
-/** Returns a shuffled copy, leaving the caller's pool untouched. */
-function shuffleCopy<T>(pool: readonly T[], random: () => number): T[] {
-    const shuffled = [...pool];
-    for (let index = shuffled.length - 1; index > 0; index -= 1) {
-        const swap = Math.min(index, Math.floor(random() * (index + 1)));
-        [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
-    }
-    return shuffled;
-}
-
-/** Draws up to `count` distinct entries uniformly, without replacement. */
-function drawUniform<T>(pool: readonly T[], count: number, random: () => number): T[] {
-    if (count <= 0 || pool.length === 0) return [];
-
-    return shuffleCopy(pool, random).slice(0, Math.min(count, pool.length));
 }
 
 /** Draws up to `count` distinct entries, weighted and without replacement. */
@@ -337,16 +329,32 @@ function contentAvailable(
     ));
 }
 
+type ShelfCandidate =
+    | {
+        kind: 'item';
+        entry: SurvivalMarketConfig['items'][number];
+        item: ItemDefinition;
+    }
+    | {
+        kind: 'pack';
+        pack: SurvivalMarketPack;
+    };
+
 /**
  * The offers a round's shelf holds.
  *
  * The market catalogue is the only source of stock. Packs and supplies are
- * filtered by the ladder's `minRound`. Packs are drawn weighted without
- * replacement by their authored `weight`, so rarer packs appear less often,
- * while supplies are drawn uniformly; the combined result is shuffled, so no
- * rarity and no shelf position is guaranteed. The draw is seeded by the round and, when the save has one, by its
- * save seed: the shelf is stable while the player shops, differs between saves,
- * and rolls over only when the run advances.
+ * filtered by the ladder's `minRound`. Each shelf slot first rolls one unlocked
+ * rarity uniformly (only rarities that have at least one eligible offer), then
+ * draws uniformly among that rarity's items and packs. A pack's authored
+ * `weight` still biases it against its rarity neighbours, while items weigh 1.
+ *
+ * Slots draw independently, so the same item or pack can appear several times
+ * on one shelf. Each offer key carries its slot (`item:<id>:<slot>` /
+ * `pack:<id>:<slot>`) so duplicates remain separately selectable and buyable.
+ * The draw is seeded by the round and, when the save has one, by its save seed:
+ * the shelf is stable while the player shops, differs between saves, and rolls
+ * over only when the run advances.
  */
 export function survivalShopStock(
     round: number,
@@ -360,6 +368,13 @@ export function survivalShopStock(
         seed === undefined ? `survival-shop:${safeRound}` : `survival-shop:${seed}:${safeRound}`,
     );
     const catalogueById = new Map(catalogue.map((item) => [item.id, item]));
+    const candidatesByRarity = new Map<ItemRarity, ShelfCandidate[]>();
+
+    const pushCandidate = (rarity: ItemRarity, candidate: ShelfCandidate) => {
+        const list = candidatesByRarity.get(rarity);
+        if (list) list.push(candidate);
+        else candidatesByRarity.set(rarity, [candidate]);
+    };
 
     const eligiblePacks = market.packs
         .filter((pack) => (
@@ -367,13 +382,9 @@ export function survivalShopStock(
             && pack.contents.some((content) => contentAvailable(content, catalogueById, packPool))
         ))
         .sort((a, b) => a.id.localeCompare(b.id));
-
-    const packCount = Math.min(
-        market.packsPerShelf,
-        market.shelfSize,
-        eligiblePacks.length,
-    );
-    const packs = drawWeighted(eligiblePacks, packCount, (pack) => pack.weight ?? 1, random);
+    for (const pack of eligiblePacks) {
+        pushCandidate(pack.importance, { kind: 'pack', pack });
+    }
 
     const eligibleItems = market.items
         .flatMap((entry) => {
@@ -383,31 +394,56 @@ export function survivalShopStock(
                 : [];
         })
         .sort((a, b) => a.entry.itemId.localeCompare(b.entry.itemId));
+    for (const { entry, item } of eligibleItems) {
+        pushCandidate(entry.importance, { kind: 'item', entry, item });
+    }
 
-    const items = drawUniform(
-        eligibleItems,
-        Math.max(0, market.shelfSize - packs.length),
-        random,
+    if (candidatesByRarity.size === 0) return [];
+
+    const unlockedRarities = SURVIVAL_RARITY_ORDER.filter(
+        (rarity) => (candidatesByRarity.get(rarity)?.length ?? 0) > 0,
     );
+    if (unlockedRarities.length === 0) return [];
 
-    const offers: SurvivalMarketOffer[] = [
-        ...items.map(({ entry, item }): SurvivalMarketOffer => ({
-            kind: 'item',
-            key: `item:${item.id}`,
-            item,
-            price: entry.price,
-            importance: entry.importance,
-        })),
-        ...packs.map((pack): SurvivalMarketOffer => ({
-            kind: 'pack',
-            key: `pack:${pack.id}`,
-            pack,
-            price: pack.price,
-            importance: pack.importance,
-        })),
-    ];
+    const shelfSize = Math.max(0, market.shelfSize);
+    const offers: SurvivalMarketOffer[] = [];
 
-    return shuffleCopy(offers, random);
+    for (let slot = 0; slot < shelfSize; slot += 1) {
+        const rarityIndex = Math.min(
+            unlockedRarities.length - 1,
+            Math.floor(random() * unlockedRarities.length),
+        );
+        const rarity = unlockedRarities[rarityIndex];
+        if (!rarity) continue;
+        const candidates = candidatesByRarity.get(rarity) ?? [];
+        const [picked] = drawWeighted(
+            candidates,
+            1,
+            (candidate) => candidate.kind === 'pack' ? candidate.pack.weight ?? 1 : 1,
+            random,
+        );
+        if (!picked) continue;
+
+        if (picked.kind === 'item') {
+            offers.push({
+                kind: 'item',
+                key: `item:${picked.item.id}:${slot}`,
+                item: picked.item,
+                price: picked.entry.price,
+                importance: picked.entry.importance,
+            });
+        } else {
+            offers.push({
+                kind: 'pack',
+                key: `pack:${picked.pack.id}:${slot}`,
+                pack: picked.pack,
+                price: picked.pack.price,
+                importance: picked.pack.importance,
+            });
+        }
+    }
+
+    return offers;
 }
 
 /** Whether the run can pay for one more of an item and still carry it. */
@@ -648,15 +684,32 @@ export function openSurvivalPack(
     };
 }
 
-/** Gold coins the entity's own loot table carries. */
-export function survivalLootValue(entity: EntitiesData | null | undefined): number {
-    return (entity?.loot ?? []).reduce((total, entry) => {
-        const itemId = entry.item_id ?? entry.item;
-        if (itemId !== 'gold_coin') return total;
+/**
+ * Coins an entity sells for: authored importance, else its rarity; characters
+ * always resolve a rarity. Prices come from `market.yaml`'s `sell_prices`, and
+ * every bought upgrade adds `SURVIVAL_SELL_UPGRADE_BONUS` coins.
+ */
+export function survivalEntitySellValue(
+    entity: EntitiesData | null | undefined,
+    entityType: SurvivalEntityType,
+    upgrades = 0,
+    sellPrices: Readonly<Record<ItemRarity, number>> = loadSurvivalMarket().sellPrices,
+): number {
+    if (!entity) return 0;
+    const rarity = isItemRarity(entity.importance)
+        ? entity.importance
+        : entityType === 'character'
+            ? characterRarity(entity as CharacterData)
+            : mobRarity(entity as MobData);
+    if (!rarity) return 0;
 
-        const quantity = Math.max(1, Math.round(entry.quantity ?? 1));
-        return total + quantity;
-    }, 0);
+    const basePrice = sellPrices[rarity] ?? 0;
+    if (basePrice <= 0) return 0;
+
+    const upgradeCount = typeof upgrades === 'number' && Number.isFinite(upgrades)
+        ? Math.max(0, Math.round(upgrades))
+        : 0;
+    return basePrice + upgradeCount * SURVIVAL_SELL_UPGRADE_BONUS;
 }
 
 /** Whether a roster entry is Arthur, who is never removable or sellable. */
@@ -664,7 +717,7 @@ export function isSurvivalArthur(entityType: SurvivalEntityType, entityId: strin
     return entityType === 'character' && entityId === SURVIVAL_CHARACTER_ID;
 }
 
-/** Sells one owned recruit for its loot gold; Arthur, unknown uids and invalid amounts are refused. */
+/** Sells one owned recruit for its sell price; Arthur, unknown uids and invalid amounts are refused. */
 export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
@@ -765,6 +818,45 @@ export function setSurvivalTeamSlot(
 }
 
 /**
+ * Ammo inventory for every recruitable ammo-consuming entity.
+ *
+ * Gives each weapon with an `ammo` rule `SURVIVAL_RECRUIT_AMMO_COUNT` units of
+ * the first catalogue item matching it, keyed by `entityType:entityId`. Arthur
+ * is excluded because he carries the run's own bag.
+ */
+export async function survivalAmmoInventories(
+    characters: readonly CharacterData[],
+    mobs: readonly MobData[],
+): Promise<Record<string, EntityInventoryState>> {
+    const sortedItems = [...loadItemCatalogue().values()]
+        .sort((a, b) => a.id.localeCompare(b.id));
+    const entries: Array<{ entityType: SurvivalEntityType; entity: EntitiesData }> = [
+        ...characters
+            .filter((character) => character.id !== SURVIVAL_CHARACTER_ID)
+            .map((character) => ({ entityType: 'character' as const, entity: character })),
+        ...mobs.map((mob) => ({ entityType: 'mob' as const, entity: mob })),
+    ];
+    const result: Record<string, EntityInventoryState> = {};
+
+    for (const { entityType, entity } of entries) {
+        if (!entity.weapon) continue;
+        try {
+            const weapon = await resolveWeaponReference(entity.weapon);
+            const ammo = weapon?.ammo;
+            if (!ammo) continue;
+            const ammoItem = sortedItems.find((item) => itemIsAmmo(item, ammo));
+            if (!ammoItem) continue;
+            result[`${entityType}:${entity.id}`] = {
+                [ammoItem.id]: SURVIVAL_RECRUIT_AMMO_COUNT,
+            };
+        } catch (error) {
+            console.error(`Failed to resolve weapon ammo for ${entityType}:${entity.id}`, error);
+        }
+    }
+    return result;
+}
+
+/**
  * The allies a wave starts with.
  *
  * Every recruit on the formation is built, with its progression overlay when
@@ -772,14 +864,16 @@ export function setSurvivalTeamSlot(
  * preference: the protagonist plus every recruit under `alliesPlayer`, only
  * Arthur under `player`, and Arthur alone â€” no recruits on the field â€” under
  * `playerOnly`. Only Arthur carries the run's inventory, bought stat increases
- * and current health into the fight; recruits always enter at full health.
- * Arthur is unshifted if a malformed run somehow lacks him.
+ * and current health into the fight; recruits always enter at full health and
+ * receive their per-match ammo inventory when supplied. Arthur is unshifted if
+ * a malformed run somehow lacks him.
  */
 export function survivalAllies(
     run: SurvivalRun,
     characterStats?: Partial<CombatStats>,
     allyControl: AllyControl = 'alliesPlayer',
     recruitStats?: Readonly<Record<string, Partial<CombatStats>>>,
+    recruitInventories?: Readonly<Record<string, EntityInventoryState>>,
 ): CombatEncounterMember[] {
     const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
     const allies: CombatEncounterMember[] = [];
@@ -790,6 +884,9 @@ export function survivalAllies(
 
         const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
         const recruitStatsFor = arthur ? undefined : recruitStats?.[entry.uid];
+        const recruitInventory = arthur
+            ? undefined
+            : recruitInventories?.[`${entry.entityType}:${entry.entityId}`];
         allies.push({
             entityId: entry.entityId,
             entityType: entry.entityType,
@@ -799,7 +896,10 @@ export function survivalAllies(
                 inventory: { ...run.inventory },
                 ...(characterStats ? { stats: characterStats } : {}),
                 ...(run.hp === null ? {} : { currentHp: run.hp }),
-            } : recruitStatsFor ? { stats: recruitStatsFor } : {}),
+            } : {
+                ...(recruitStatsFor ? { stats: recruitStatsFor } : {}),
+                ...(recruitInventory ? { inventory: { ...recruitInventory } } : {}),
+            }),
         });
     }
 
@@ -1090,6 +1190,7 @@ export function createSurvivalEncounter({
     name,
     characterStats,
     recruitStats,
+    recruitInventories,
     characters,
     allyControl,
     difficulty = 'normal',
@@ -1101,7 +1202,7 @@ export function createSurvivalEncounter({
     const kind = survivalRoundKind(safeRound, waves);
     const tuning = SURVIVAL_DIFFICULTY_TUNING[difficulty] ?? SURVIVAL_DIFFICULTY_TUNING.normal;
     const scale = 1 + Math.max(0, safeRound - 1) * tuning.roundScaling;
-    const allies = survivalAllies(run, characterStats, allyControl, recruitStats);
+    const allies = survivalAllies(run, characterStats, allyControl, recruitStats, recruitInventories);
     const teamSize = run.team.length;
     const progress = Math.max(0, teamProgress);
 

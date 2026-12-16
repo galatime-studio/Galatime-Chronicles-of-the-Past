@@ -31,6 +31,13 @@
 			"rosterCount_other": "{{count}} recruits",
 			"emptySlot": "Empty slot",
 			"noRecruits": "No recruits yet. Buy a pack in the shop to find one.",
+			"allPlaced": "Every recruit is in the formation.",
+			"dragHint": "Drag a card between lanes or back to the pool to bench it.",
+			"tooltip": {
+				"stats": "Stats",
+				"elements": "Elements",
+				"noElements": "No elements"
+			},
 			"starter": "Starter",
 			"remove": "Remove",
 			"laneFull": "That lane is full.",
