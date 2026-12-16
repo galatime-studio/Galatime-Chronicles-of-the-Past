@@ -27,7 +27,7 @@ import { AI_TARGET_STRATEGY_ACTION_LIMIT } from '../../../constants/AiConstants'
 import type { AiCandidate, AiDecisionContext } from '../../../types/AiType';
 import type { CombatUnit } from '../../../types/CombatType';
 import { clamp } from '../../../utils/combatUtils';
-import { legalTargetIds } from '../targetResolver';
+import { boardIndexOf } from './aiBoardIndex';
 import { candidateTargetUnits } from './aiCandidates';
 import { expectedDamageFor } from './aiImpacts';
 
@@ -123,7 +123,8 @@ function rearDamageRates(
     if (cached !== undefined) return cached;
 
     const { actor } = context;
-    const promotedById = new Map(promoted.state.units.map((unit) => [unit.id, unit]));
+    const currentIndex = boardIndexOf(context);
+    const promotedIndex = boardIndexOf(promoted);
     let before = 0;
     let after = 0;
     let priced = 0;
@@ -133,15 +134,15 @@ function rearDamageRates(
         if (priced >= AI_TARGET_STRATEGY_ACTION_LIMIT) break;
         priced += 1;
 
-        const legalNow = legalTargetIds(context.state, actor, action);
-        const legalAfter = legalTargetIds(promoted.state, actor, action);
+        const legalNow = currentIndex.legalTargetIds(actor, action);
+        const legalAfter = promotedIndex.legalTargetIds(actor, action);
 
         let now = 0;
         let later = 0;
         for (const unit of rear) {
             if (legalNow.includes(unit.id)) now += expectedDamageFor(context, action, unit);
             if (legalAfter.includes(unit.id)) {
-                later += expectedDamageFor(promoted, action, promotedById.get(unit.id) ?? unit);
+                later += expectedDamageFor(promoted, action, promotedIndex.unit(unit.id) ?? unit);
             }
         }
         if (now > before) before = now;

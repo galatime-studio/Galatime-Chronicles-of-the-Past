@@ -94,6 +94,7 @@ import {
     elementScoreShiftFor,
     hasStatusEffect,
     isImmuneToDamageType,
+    statusKey,
 } from './effectResolver';
 import { positionAccuracyPenalty, positionDamageModifier } from './positionRules';
 import { weatherElementMultiplierFor } from './weather';
@@ -646,11 +647,10 @@ function instabilityMultiplier(attacker: CombatUnit | null | undefined, action: 
     const spec = action.instability;
     if (!attacker || !spec) return 1;
 
-    const wanted = (spec.status?.trim() || 'Instability').toLowerCase().replace(/\s+/g, '_');
+    const wanted = statusKey(spec.status || 'Instability');
     const holder = attacker.effects.find((effect) => (
         effect.chargeMax !== undefined
-        && ((effect.statusEffect ?? '').trim().toLowerCase().replace(/\s+/g, '_') === wanted
-            || effect.effectId.trim().toLowerCase() === wanted)
+        && (statusKey(effect.statusEffect) === wanted || statusKey(effect.effectId) === wanted)
     ));
     if (!holder) return 1;
 

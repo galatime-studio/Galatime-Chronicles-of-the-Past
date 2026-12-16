@@ -247,15 +247,28 @@ function toStatusBadges(unit: CombatUnit, t: TFunction<'combat'>): CombatStatusB
     });
 }
 
+interface FormationEntityCacheEntry {
+    t: TFunction<'combat'>;
+    resolveSpriteUrl?: CombatSpriteResolver;
+    entity: CombatFormationEntity;
+}
+
+const formationEntityCache = new WeakMap<CombatUnit, FormationEntityCacheEntry>();
+
 /** One unit as the formation HUD renders it. */
 export function toFormationEntity(
     unit: CombatUnit,
     t: TFunction<'combat'>,
     resolveSpriteUrl?: CombatSpriteResolver,
 ): CombatFormationEntity {
+    const cached = formationEntityCache.get(unit);
+    if (cached && cached.t === t && cached.resolveSpriteUrl === resolveSpriteUrl) {
+        return cached.entity;
+    }
+
     const sprite = resolveSpriteUrl?.(unit);
 
-    return {
+    const entity: CombatFormationEntity = {
         id: unit.id,
         name: unit.name,
         elementIds: unit.elementIds,
@@ -288,6 +301,8 @@ export function toFormationEntity(
         currentHp: unit.currentHp,
         maxHp: unit.stats.maxHp,
     };
+    formationEntityCache.set(unit, { t, resolveSpriteUrl, entity });
+    return entity;
 }
 
 function laneUnits(

@@ -29,8 +29,22 @@ import { canPlaceInLine, moveUnitToLine } from './positionRules';
 import { rewindUnit } from './rewind';
 import { hasActedThisRound, postponeUnitTurn } from './turnOrderService';
 
+const conditionRecordCache = new WeakMap<object, AttackEffectCondition | null>();
+
 /** Reads a condition clause as authored; an absent clause lets everything through. */
 export function readConditionRecord(source: unknown): AttackEffectCondition | null {
+    if (source !== null && typeof source === 'object') {
+        const key = source as object;
+        const cached = conditionRecordCache.get(key);
+        if (cached !== undefined) return cached;
+        const parsed = parseConditionRecord(source);
+        conditionRecordCache.set(key, parsed);
+        return parsed;
+    }
+    return parseConditionRecord(source);
+}
+
+function parseConditionRecord(source: unknown): AttackEffectCondition | null {
     const record = asRecord(source);
     if (!record) return null;
 

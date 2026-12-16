@@ -25,6 +25,7 @@ import {
     readString,
 } from '../../../utils/combatUtils';
 import { effectiveStats, resolveEffectTargets, unitHpFraction } from '../effectResolver';
+import { boardIndexOf } from './aiBoardIndex';
 
 /** Authored durations without a number default to a short three-turn effect. */
 const DEFAULT_EFFECT_TURNS = 3;
@@ -52,7 +53,7 @@ export function healScore(
 ): number {
     if (!action.heals) return 0;
 
-    const maxHp = effectiveStats(target).maxHp;
+    const maxHp = boardIndexOf(context).statsOf(target).maxHp;
     if (maxHp <= 0) return 0;
 
     const missing = 1 - unitHpFraction(target);

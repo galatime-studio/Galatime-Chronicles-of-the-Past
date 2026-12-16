@@ -30,6 +30,8 @@ export type AbilityTriggerEvent =
     | 'turn_start'
     /** At the end of the unit's own turn. */
     | 'turn_end'
+    /** Once per round, for every living unit; round 1 fires after `battle_start`. */
+    | 'round_start'
     /** Before the unit's own action resolves. */
     | 'before_attack'
     /** After the unit's own action resolves. */
@@ -73,6 +75,8 @@ export type AbilityStatTarget = 'self' | 'attacker' | 'defender' | 'source' | 't
 export interface AbilityTriggerCooldown {
     /** Own turns the ability waits before it may fire again. */
     turns?: number;
+    /** Whole rounds the ability waits; wins over `turns` when both are authored. */
+    rounds?: number;
 }
 
 export interface AbilityTrigger {
@@ -206,13 +210,14 @@ export type AbilityStacking = 'replace' | 'refresh' | 'stack' | 'ignore';
 export type AbilityDurationType =
     | 'instant'
     | 'turns'
+    | 'rounds'
     | 'until_death'
     | 'until_battle_end'
     | 'permanent';
 
 export interface AbilityDuration {
     type?: AbilityDurationType;
-    /** Turn count, when `type` is `turns`. */
+    /** Turn or round count, when `type` is `turns` / `rounds`. */
     value?: number;
 }
 

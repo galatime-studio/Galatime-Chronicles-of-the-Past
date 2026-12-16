@@ -10,16 +10,21 @@
 
 import { SPEED_PER_TURN } from '../../../constants/CombatConstants';
 import type { AiDecisionContext } from '../../../types/AiType';
-import type { CombatState, CombatUnit } from '../../../types/CombatType';
-import { effectiveStats, isActionPrevented, preventedActionKinds } from '../effectResolver';
-import { legalTargetIds } from '../targetResolver';
+import type { CombatUnit } from '../../../types/CombatType';
+import { isActionPrevented } from '../effectResolver';
 import { attackerContext, expectedDamageFor } from './aiImpacts';
+import { boardIndexOf, type AiBoardIndex } from './aiBoardIndex';
 
 const threatCache = new WeakMap<AiDecisionContext, Map<string, number>>();
+const threatPairCache = new WeakMap<AiDecisionContext, Map<string, number>>();
 
 /** Turns a unit is expected to take in the round it is about to play. */
-function turnsNextRound(state: CombatState, unit: CombatUnit): number {
-    const total = (state.turnGauges[unit.id] ?? 0) + Math.max(0, effectiveStats(unit).speed);
+function turnsNextRound(
+    context: AiDecisionContext,
+    unit: CombatUnit,
+    index: AiBoardIndex,
+): number {
+    const total = (context.state.turnGauges[unit.id] ?? 0) + Math.max(0, index.statsOf(unit).speed);
     return Math.max(1, Math.floor(total / SPEED_PER_TURN));
 }
 
@@ -39,21 +44,33 @@ export function threatFrom(
     attacker: CombatUnit,
     defender: CombatUnit,
 ): number {
-    const turns = turnsNextRound(context.state, attacker);
+    let byPair = threatPairCache.get(context);
+    if (!byPair) {
+        byPair = new Map();
+        threatPairCache.set(context, byPair);
+    }
+    const pairKey = `${attacker.id}::${defender.id}`;
+    const cached = byPair.get(pairKey);
+    if (cached !== undefined) return cached;
+
+    const index = boardIndexOf(context);
+    const turns = turnsNextRound(context, attacker, index);
     const asAttacker = attackerContext(context, attacker);
-    const prevented = preventedActionKinds(attacker);
+    const prevented = index.preventedKindsOf(attacker);
     let bestHit = 0;
 
     for (const action of attacker.actions) {
         if (!action.dealsDamage) continue;
         if (isActionPrevented(action, prevented)) continue;
-        if (!legalTargetIds(context.state, attacker, action).includes(defender.id)) continue;
+        if (!index.legalTargetIds(attacker, action).includes(defender.id)) continue;
 
         const expected = expectedDamageFor(asAttacker, action, defender);
         if (expected > bestHit) bestHit = expected;
     }
 
-    return turns * bestHit;
+    const threat = turns * bestHit;
+    byPair.set(pairKey, threat);
+    return threat;
 }
 
 /** Total damage the opposing side is expected to land on `defender` next round. */

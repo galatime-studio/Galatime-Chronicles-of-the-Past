@@ -18,7 +18,7 @@
 import { AI_RACE_HEAL_PENALTY } from '../../../constants/AiConstants';
 import type { AiCandidate, AiDecisionContext } from '../../../types/AiType';
 import type { AiSituationUnit } from '../../../types/AiSituationType';
-import { effectiveStats } from '../effectResolver';
+import { boardIndexOf } from './aiBoardIndex';
 import { estimateHealing } from './aiHealing';
 
 /**
@@ -46,7 +46,7 @@ export function selfHealRacePenalty(
     const turnsToDie = allyPool / enemyDamagePerRound;
     if (turnsToKill <= turnsToDie) return 1;
 
-    const maxHp = Math.max(1, effectiveStats(actor).maxHp);
+    const maxHp = Math.max(1, boardIndexOf(context).statsOf(actor).maxHp);
     const missing = Math.max(0, maxHp - actor.currentHp);
     if (missing <= 0) return 1;
 

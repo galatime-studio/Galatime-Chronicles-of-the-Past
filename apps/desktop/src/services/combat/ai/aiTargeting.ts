@@ -38,7 +38,7 @@ import type { AbilityCondition } from '../../../types/AbilityType';
 import type { CombatAction, CombatUnit } from '../../../types/CombatType';
 import { clamp } from '../../../utils/combatUtils';
 import { attackStat, defenseStat } from '../damageCalculator';
-import { effectiveStats } from '../effectResolver';
+import { boardIndexOf } from './aiBoardIndex';
 import { candidateTargetUnits } from './aiCandidates';
 import { damageShareOfSide } from './aiDamage';
 import { actionIntent, isWrongSideTarget } from './aiIntent';
@@ -99,10 +99,7 @@ function aimPool(context: AiDecisionContext, candidate: AiCandidate): CombatUnit
     );
     if (!preview) return candidateTargetUnits(context, candidate);
 
-    const byId = new Map(context.state.units.map((unit) => [unit.id, unit]));
-    return preview.targetIds
-        .map((id) => byId.get(id))
-        .filter((unit): unit is CombatUnit => unit !== undefined);
+    return boardIndexOf(context).units(preview.targetIds);
 }
 
 function biasForTarget(
@@ -295,7 +292,7 @@ function preferenceScore(
             if (expected > 0 && expected >= target.currentHp) return 1;
 
             const threat = threatFrom(context, target, context.actor);
-            const maxHp = Math.max(1, effectiveStats(target).maxHp);
+            const maxHp = Math.max(1, boardIndexOf(context).statsOf(target).maxHp);
             const danger = clamp(threat / (threat + maxHp), 0, 1);
             if (!action.dealsDamage) return danger;
             if (expected <= 0) return danger * 0.35;
@@ -312,20 +309,21 @@ function preferenceScore(
             return clamp(danger * (0.35 + 0.65 * reach), 0, 1);
         }
         case 'weakest': {
-            const maxHp = effectiveStats(target).maxHp;
+            const maxHp = boardIndexOf(context).statsOf(target).maxHp;
             return maxHp > 0 ? 1 - clamp(target.currentHp / maxHp, 0, 1) : 0;
         }
         case 'squishiest': {
-            const attackerStats = effectiveStats(context.actor);
+            const index = boardIndexOf(context);
+            const attackerStats = index.statsOf(context.actor);
             const attack = Math.max(1, attackStat(attackerStats, action.damageType));
-            const defense = defenseStat(effectiveStats(target), action.damageType);
+            const defense = defenseStat(index.statsOf(target), action.damageType);
             return clamp(1 - defense / (defense + attack), 0, 1);
         }
         case 'healers':
             return targetHasHeals(target) ? 1 : 0;
         case 'threat': {
             const threat = threatFrom(context, target, context.actor);
-            const maxHp = Math.max(1, effectiveStats(target).maxHp);
+            const maxHp = Math.max(1, boardIndexOf(context).statsOf(target).maxHp);
             return clamp(threat / (threat + maxHp), 0, 1);
         }
         case 'damage':

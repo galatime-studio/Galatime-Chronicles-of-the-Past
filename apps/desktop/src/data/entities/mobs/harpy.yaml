@@ -117,10 +117,10 @@ loot:
 abilities:
   - id: skyward_shelter
     name: Skyward Shelter
-    description: "Every fourth turn she climbs above the battlefield and cannot be targeted for a round."
+    description: "Every fourth round she climbs above the battlefield and cannot be targeted for that round."
     trigger:
-      event: turn_start
-      cooldown: { turns: 4 }
+      event: round_start
+      cooldown: { rounds: 4 }
     action:
       type: add_status
       target: self
@@ -130,7 +130,7 @@ abilities:
         polarity: positive
         untargetable: true
     duration:
-      type: turns
+      type: rounds
       value: 1
     display:
       visible: true

@@ -8,17 +8,15 @@
  * re-exports the shape callers read.
  */
 
-import { buildElementDamageIndex } from '../services/combat/damageCalculator';
 import { previewCombatDamage } from '../services/combatService';
-import { getAllElementsDataService } from '../services/elementService';
+import { getElementDamageIndexService } from '../services/elementService';
 import type { CombatActionImpact, CombatElementIndex, CombatResult } from '../types/CombatType';
 
 export type { CombatActionImpact } from '../types/CombatType';
 
 /** Builds the element efficacy index from the bundled element catalogue. */
-export async function fetchCombatElementIndex(): Promise<CombatElementIndex> {
-    const elements = await getAllElementsDataService();
-    return buildElementDamageIndex(elements);
+export function fetchCombatElementIndex(): Promise<CombatElementIndex> {
+    return getElementDamageIndexService();
 }
 
 /**

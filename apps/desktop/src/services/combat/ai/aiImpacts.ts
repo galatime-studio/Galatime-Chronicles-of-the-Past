@@ -10,10 +10,10 @@
 import type { AiDecisionContext } from '../../../types/AiType';
 import type { CombatAction, CombatActionImpact, CombatUnit } from '../../../types/CombatType';
 import { effectiveAccuracy, normalizeAccuracy } from '../damageCalculator';
-import { effectiveStats } from '../effectResolver';
 import { previewImpact } from '../damagePreview';
 import { effectiveTimePhase } from '../phaseOverride';
 import { scatterCandidates } from '../targetResolver';
+import { boardIndexOf, shareBoardIndex } from './aiBoardIndex';
 
 const impactCache = new WeakMap<AiDecisionContext, Map<string, CombatActionImpact>>();
 const attackerContextCache = new WeakMap<AiDecisionContext, Map<string, AiDecisionContext>>();
@@ -42,6 +42,7 @@ export function attackerContext(
     if (cached) return cached;
 
     const derived: AiDecisionContext = { ...context, actor: attacker };
+    shareBoardIndex(derived, context);
     byAttacker.set(attacker.id, derived);
     return derived;
 }
@@ -118,10 +119,11 @@ export function expectedDamageFor(
     // it aims, and the AI has to see that. The live stats are read, so a buff
     // or a debuff is worth what it is worth. The lines go in as well, so the
     // rear-line penalty is priced exactly like the real hit.
+    const index = boardIndexOf(context);
     const accuracy = effectiveAccuracy(
         action,
-        effectiveStats(context.actor),
-        effectiveStats(target),
+        index.statsOf(context.actor),
+        index.statsOf(target),
         {
             attackerLine: context.actor.line,
             defenderLine: target.line,

@@ -24,6 +24,7 @@ import {
     legalItemTargetIds,
     resolveItemTargets,
 } from '../../inventory/itemTargetResolver';
+import { boardIndexOf } from './aiBoardIndex';
 import { actionIntent, isWrongSideTarget, type ActionIntent } from './aiIntent';
 
 /**
@@ -101,6 +102,7 @@ function buildItemCandidates(
     const { actor } = context;
     const inventory = (context.inventory ?? {}) as Record<string, number>;
     const candidates: AiCandidate[] = [];
+    const index = boardIndexOf(context);
 
     for (const { itemId, item } of getUsableCombatItems(inventory)) {
         if (item.effects.length === 0) continue;
@@ -113,7 +115,7 @@ function buildItemCandidates(
 
         if (targetIds.length > 0) {
             for (const targetId of targetIds) {
-                const target = context.state.units.find((unit) => unit.id === targetId) ?? null;
+                const target = index.unit(targetId) ?? null;
                 const affected = uniqueIds(rules.flatMap(
                     (rule) => resolveItemTargets(context.state, actor, rule, target)
                         .map((unit) => unit.id),
@@ -161,7 +163,7 @@ function isOwnSideAim(
     intent: ActionIntent,
     targetId: string,
 ): boolean {
-    const target = context.state.units.find((unit) => unit.id === targetId);
+    const target = boardIndexOf(context).unit(targetId);
     if (!target) return false;
     return isWrongSideTarget(context.actor, intent, target);
 }
@@ -189,12 +191,12 @@ function laneTargetIds(
     legalTargetIds: readonly string[],
     aimId: string,
 ): string[] {
-    const aim = context.state.units.find((unit) => unit.id === aimId);
+    const index = boardIndexOf(context);
+    const aim = index.unit(aimId);
     if (!aim) return [aimId];
 
-    const byId = new Map(context.state.units.map((unit) => [unit.id, unit]));
     const lane = legalTargetIds.filter((id) => {
-        const unit = byId.get(id);
+        const unit = index.unit(id);
         return unit !== undefined && unit.side === aim.side && unit.line === aim.line;
     });
 
@@ -206,8 +208,5 @@ export function candidateTargetUnits(
     context: AiDecisionContext,
     candidate: AiCandidate,
 ): CombatUnit[] {
-    const byId = new Map(context.state.units.map((unit) => [unit.id, unit]));
-    return candidate.targetIds
-        .map((id) => byId.get(id))
-        .filter((unit): unit is CombatUnit => unit !== undefined);
+    return boardIndexOf(context).units(candidate.targetIds);
 }

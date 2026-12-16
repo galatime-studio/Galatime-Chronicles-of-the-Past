@@ -17,7 +17,7 @@ import type { AbilityDefinition, CombatAbilityInstance } from '../../types/Abili
 import type { CombatEffectPolarity, CombatState, CombatUnit } from '../../types/CombatType';
 import { readStatDelta, readString, asRecord, readNumber } from '../../utils/combatUtils';
 import type { AbilityTriggerContext } from './abilityContext';
-import { abilityEffectTurns } from './abilityDuration';
+import { abilityEffectDuration } from './abilityDuration';
 import { createStatusEffect, effectiveStats, scaleStatDelta } from './effectResolver';
 import { reflectDamage } from './abilityReflect';
 import { dealDamageAbility, healAbility } from './abilityResources';
@@ -74,7 +74,7 @@ function applyStatAbility(
     );
     if (!amplify && !delta) return abilityNotFired();
 
-    const turns = abilityEffectTurns(definition);
+    const duration = abilityEffectDuration(definition);
     const count = readNumber(amplify?.count, 3);
     const multiplier = readNumber(amplify?.multiplier, 1.15);
 
@@ -95,7 +95,8 @@ function applyStatAbility(
         const effect = createStatusEffect({
             effectId: definition.id,
             sourceId: definition.id,
-            turns,
+            turns: duration.turns,
+            durationUnit: duration.unit,
             buff: delta,
             statMultipliers,
             polarity,

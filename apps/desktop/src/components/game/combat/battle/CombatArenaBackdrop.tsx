@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { memo, type FC } from 'react';
 import type { CombatTimePhase, EffectiveCombatTimePhase } from '../../../../types/CombatType';
 import { timePhaseForHour } from '../../../../services/state/worldClock';
 
@@ -204,7 +204,7 @@ function glowOf(color: string): string {
 const LEFT_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#FF5B4C10 0%,#00000000 100%)';
 const RIGHT_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#4DE3A412 0%,#00000000 100%)';
 
-export const CombatArenaBackdrop: FC<CombatArenaBackdropProps> = ({ hour, timePhase, className = '' }) => {
+const CombatArenaBackdropBase: FC<CombatArenaBackdropProps> = ({ hour, timePhase, className = '' }) => {
 	// The base band drives the palette and the sky: a `no_solar`/`no_lunar`
 	// state still belongs to dawn, day, dusk or night.
 	const basePhase: CombatTimePhase = timePhase
@@ -611,5 +611,11 @@ export const CombatArenaBackdrop: FC<CombatArenaBackdropProps> = ({ hour, timePh
 		</div>
 	);
 };
+
+/**
+ * Memoised: the sky only reads `hour`/`timePhase`, which stay fixed through a
+ * fight, so a state swap must not reconcile the whole city/star tree again.
+ */
+export const CombatArenaBackdrop = memo(CombatArenaBackdropBase);
 
 export default CombatArenaBackdrop;

@@ -14,7 +14,7 @@ import type {
     CombatUnit,
 } from '../../types/CombatType';
 import { asRecord, readNumber, readString } from '../../utils/combatUtils';
-import { abilityEffectTurns } from './abilityDuration';
+import { abilityEffectDuration } from './abilityDuration';
 import { abilityNotFired } from './abilityResult';
 import type { AbilityActionResult } from './abilityResult';
 import type { EffectAppliedEvent } from './effectResolver';
@@ -75,6 +75,7 @@ interface StatusSpec {
     statusId: string;
     label: string;
     turns: number | null;
+    durationUnit: 'turn' | 'round';
     buff: CombatStatDelta | null;
     multipliers: CombatStatDelta | null;
     preventActions: string[] | null;
@@ -107,6 +108,7 @@ function writeStatus(unit: CombatUnit, spec: StatusSpec): EffectAppliedEvent | n
         sourceId: spec.sourceId,
         statusEffect: spec.label,
         turns: spec.turns,
+        durationUnit: spec.durationUnit,
         buff: spec.buff,
         statMultipliers: spec.multipliers,
         polarity: spec.polarity,
@@ -162,11 +164,13 @@ function applyStatusToTargets(
 
     const parameters = definition.action.parameters ?? {};
     const { buff, multipliers } = readStatusEffects(parameters.effects, outputMultiplier);
+    const duration = abilityEffectDuration(definition);
 
     const merged: Omit<StatusSpec, 'polarity'> = {
         statusId,
         label: readString(parameters.status_label, '') || statusId,
-        turns: abilityEffectTurns(definition),
+        turns: duration.turns,
+        durationUnit: duration.unit,
         buff,
         multipliers,
         preventActions: readStringList(parameters.prevent_actions),

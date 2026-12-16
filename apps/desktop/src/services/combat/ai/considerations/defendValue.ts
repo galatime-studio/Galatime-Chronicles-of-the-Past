@@ -27,7 +27,8 @@ import {
 import { DEFEND_DAMAGE_REDUCTION } from '../../../../constants/CombatConstants';
 import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats, unitHpFraction } from '../../effectResolver';
+import { unitHpFraction } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { estimateThreatAgainst } from '../aiThreat';
 
 /** Share of the avoided-damage value that survives while both pools are healthy. */
@@ -39,7 +40,7 @@ export const defendValue: AiConsideration = {
         if (candidate.action.kind !== 'defend') return 0;
 
         const { actor, thresholds } = context;
-        const stats = effectiveStats(actor);
+        const stats = boardIndexOf(context).statsOf(actor);
         if (stats.maxHp <= 0) return 0;
 
         const manaPressure = poolPressure(actor.currentMana, stats.maxMana, thresholds.restMana);

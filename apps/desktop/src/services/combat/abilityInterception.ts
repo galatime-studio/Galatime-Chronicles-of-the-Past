@@ -17,6 +17,7 @@ import type {
 import { readBoolean } from '../../utils/combatUtils';
 import { evaluateAbilityCondition } from './abilityConditions';
 import type { AbilityTriggerContext } from './abilityContext';
+import { startAbilityCooldown } from './abilityTriggers';
 
 export interface ForcedMiss {
     /** The hit is voided: the caller reports a miss instead of resolving damage. */
@@ -80,8 +81,7 @@ export function resolveForcedMiss(
         }];
 
         if (definition.trigger.once) ability.triggered = true;
-        const cooldown = definition.trigger.cooldown?.turns ?? 0;
-        if (cooldown > 0) ability.cooldownRemaining = cooldown;
+        startAbilityCooldown(ability);
 
         if (readBoolean(definition.action.parameters?.consume_next_turn, false)) {
             defender.flags.skipTurn = true;

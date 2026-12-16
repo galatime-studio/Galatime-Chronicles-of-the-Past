@@ -12,7 +12,7 @@ import type { AiConsideration, AiDecisionContext } from '../../../../types/AiTyp
 import type { CombatUnit } from '../../../../types/CombatType';
 import type { ItemEffect, ItemResourceId } from '../../../../types/InventoryType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { getItemDefinition } from '../../../inventory/itemService';
 import { resolveItemTargets } from '../../../inventory/itemTargetResolver';
 import { threatFrom } from '../aiThreat';
@@ -26,7 +26,7 @@ export const itemValue: AiConsideration = {
         if (!item) return 0;
 
         const explicitTarget = candidate.targetId
-            ? context.state.units.find((unit) => unit.id === candidate.targetId) ?? null
+            ? boardIndexOf(context).unit(candidate.targetId) ?? null
             : null;
 
         let total = 0;
@@ -45,35 +45,36 @@ export const itemValue: AiConsideration = {
 /** Scores one item effect on one resolved target. */
 function scoreEffect(context: AiDecisionContext, target: CombatUnit, effect: ItemEffect): number {
     const actor = context.actor;
+    const index = boardIndexOf(context);
 
     switch (effect.type) {
         case 'restore': {
             const amount = effect.amountMax === undefined
                 ? effect.amount
                 : (effect.amount + effect.amountMax) / 2;
-            return restoreValue(actor, target, effect.resource, amount);
+            return restoreValue(context, actor, target, effect.resource, amount);
         }
         case 'restore_percent': {
-            const max = poolMax(target, effect.resource);
-            return restoreValue(actor, target, effect.resource, max * effect.amountPercent / 100);
+            const max = poolMax(context, target, effect.resource);
+            return restoreValue(context, actor, target, effect.resource, max * effect.amountPercent / 100);
         }
         case 'damage': {
-            const maxHp = Math.max(1, effectiveStats(target).maxHp);
+            const maxHp = Math.max(1, index.statsOf(target).maxHp);
             const value = clamp(effect.amount / maxHp, 0, 1);
             return target.side === actor.side ? -value : value;
         }
         case 'drain': {
-            const maxHp = Math.max(1, effectiveStats(target).maxHp);
+            const maxHp = Math.max(1, index.statsOf(target).maxHp);
             const damage = clamp(effect.amount / maxHp, 0, 1);
             if (target.side === actor.side) return -damage;
-            const actorMax = Math.max(1, effectiveStats(actor).maxHp);
+            const actorMax = Math.max(1, index.statsOf(actor).maxHp);
             const actorMissing = 1 - actor.currentHp / actorMax;
             const heal = (effect.amount * (effect.drainPercent ?? 100) / 100) / actorMax;
             return damage + clamp(heal, 0, 1) * (0.25 + 0.75 * clamp(actorMissing, 0, 1));
         }
         case 'status': {
             const turns = effect.turns ?? 3;
-            const maxHp = Math.max(1, effectiveStats(target).maxHp);
+            const maxHp = Math.max(1, index.statsOf(target).maxHp);
             const dot = (effect.damagePerTurn ?? 0) * turns / maxHp;
             const buff = statMagnitude(effect.buff);
             const debuff = statMagnitude(effect.debuff);
@@ -156,12 +157,13 @@ function reviveValue(
 
 /** Missing-pool-aware restore value; a full pool receives nothing. */
 function restoreValue(
+    context: AiDecisionContext,
     actor: CombatUnit,
     target: CombatUnit,
     resource: ItemResourceId,
     amount: number,
 ): number {
-    const max = poolMax(target, resource);
+    const max = poolMax(context, target, resource);
     const current = poolCurrent(target, resource);
     if (max <= 0 || amount <= 0 || current >= max) return 0;
 
@@ -172,8 +174,8 @@ function restoreValue(
     return target.side === actor.side ? value : -value;
 }
 
-function poolMax(target: CombatUnit, resource: ItemResourceId): number {
-    const stats = effectiveStats(target);
+function poolMax(context: AiDecisionContext, target: CombatUnit, resource: ItemResourceId): number {
+    const stats = boardIndexOf(context).statsOf(target);
     if (resource === 'hp') return Math.max(1, stats.maxHp);
     if (resource === 'mana') return Math.max(1, stats.maxMana);
     return Math.max(1, stats.maxStamina);

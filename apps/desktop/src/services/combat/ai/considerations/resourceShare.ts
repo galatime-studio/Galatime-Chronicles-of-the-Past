@@ -8,10 +8,11 @@
  */
 
 import { AI_HEAL_REFERENCE_FRACTION } from '../../../../constants/AiConstants';
-import type { AiConsideration } from '../../../../types/AiType';
+import type { AiConsideration, AiDecisionContext } from '../../../../types/AiType';
 import type { CombatUnit } from '../../../../types/CombatType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats, readResourceTransferSpec } from '../../effectResolver';
+import { readResourceTransferSpec } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { candidateTargetUnits } from '../aiCandidates';
 
 export const resourceShare: AiConsideration = {
@@ -27,7 +28,7 @@ export const resourceShare: AiConsideration = {
             for (const target of candidateTargetUnits(context, candidate)) {
                 if (target.side !== actor.side || target.id === actor.id) continue;
                 if (target.status !== 'alive') continue;
-                total += transferScore(target, spec.resource, spec.amount);
+                total += transferScore(context, target, spec.resource, spec.amount);
             }
         }
 
@@ -41,11 +42,12 @@ export const resourceShare: AiConsideration = {
  * transfer covers it. A full pool scores `0`.
  */
 function transferScore(
+    context: AiDecisionContext,
     target: CombatUnit,
     resource: 'hp' | 'mana' | 'stamina',
     amount: number,
 ): number {
-    const stats = effectiveStats(target);
+    const stats = boardIndexOf(context).statsOf(target);
     const max = resource === 'hp' ? stats.maxHp
         : resource === 'mana' ? stats.maxMana
             : stats.maxStamina;

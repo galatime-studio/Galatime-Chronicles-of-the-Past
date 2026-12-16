@@ -27,10 +27,9 @@ import {
 import type { AiCandidate, AiDecisionContext } from '../../../types/AiType';
 import type { CombatUnit } from '../../../types/CombatType';
 import { clamp } from '../../../utils/combatUtils';
-import { effectiveStats } from '../effectResolver';
 import { idleRegenAmount } from '../resourceRegen';
-import { legalTargetIds } from '../targetResolver';
 import { effectiveActionCost } from '../weaponEffects';
+import { boardIndexOf } from './aiBoardIndex';
 import { expectedDamageFor } from './aiImpacts';
 import { estimateThreatAgainst } from './aiThreat';
 
@@ -48,7 +47,7 @@ export function pacingPlanBonus(context: AiDecisionContext, candidate: AiCandida
     const { actor } = context;
     if (estimateThreatAgainst(context, actor) >= actor.currentHp) return 0;
 
-    const stats = effectiveStats(actor);
+    const stats = boardIndexOf(context).statsOf(actor);
     const bestNow = bestDamageFraction(context, actor, actor.currentMana, actor.currentStamina);
     const roundsLeft = Math.max(
         1,
@@ -109,6 +108,7 @@ function bestDamageFraction(
 ): number {
     let best = 0;
     let priced = 0;
+    const index = boardIndexOf(context);
 
     for (const action of actor.actions) {
         if (!action.dealsDamage) continue;
@@ -122,11 +122,11 @@ function bestDamageFraction(
         if (cost.mana > mana || cost.stamina > stamina || cost.hp > actor.currentHp) continue;
 
         let fraction = 0;
-        for (const targetId of legalTargetIds(context.state, actor, action)) {
-            const target = context.state.units.find((unit) => unit.id === targetId);
+        for (const targetId of index.legalTargetIds(actor, action)) {
+            const target = index.unit(targetId);
             if (!target || target.status !== 'alive' || target.side === actor.side) continue;
             fraction += expectedDamageFor(context, action, target)
-                / Math.max(1, effectiveStats(target).maxHp);
+                / Math.max(1, index.statsOf(target).maxHp);
         }
 
         if (fraction > best) best = fraction;

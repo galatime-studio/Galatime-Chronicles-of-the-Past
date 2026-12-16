@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../../../context/GameContext';
 import { ARENA_IMPACT_MS, spriteFilterForTimePhase } from '../../../../constants/CombatAnimationConstants';
 import { CombatArenaBackdrop } from '../battle/CombatArenaBackdrop';
@@ -96,10 +96,18 @@ export function CombatFormationHUD({
         }
     }, [hoveredEntity, pinnedEntity, aliveById, onEntitySelect]);
 
-    const clearPin = () => {
+    const clearPin = useCallback(() => {
         setPinnedEntity(null);
         onEntitySelect?.(null);
-    };
+    }, [onEntitySelect]);
+
+    const handleFocus = useCallback((value: FocusedEntity) => {
+        setHoveredEntity(value);
+    }, []);
+
+    const handleClearHover = useCallback((key: string) => {
+        setHoveredEntity((current) => (current?.key === key ? null : current));
+    }, []);
 
     useEffect(() => {
         if (!pinnedKey) return undefined;
@@ -120,7 +128,7 @@ export function CombatFormationHUD({
         return () => window.removeEventListener('keydown', handleKeyDown, true);
     }, [pinnedKey, onEntitySelect, isModalLayerOpen]);
 
-    const togglePin = (key: string, entity: CombatFormationEntity) => {
+    const togglePin = useCallback((key: string, entity: CombatFormationEntity) => {
         // While a target is being chosen, a click on a legal target *is* that choice:
         // it must not be swallowed as a pin toggle, or the first click on an already
         // pinned unit would do nothing but close its tooltip.
@@ -135,7 +143,7 @@ export function CombatFormationHUD({
         }
         setPinnedEntity({ key, id: entity.id });
         onEntitySelect?.(entity);
-    };
+    }, [targetable, pinnedKey, clearPin, onEntitySelect]);
 
     return (
         <section
@@ -179,9 +187,9 @@ export function CombatFormationHUD({
                     targetableIds={targetable}
                     targetPreviews={targetPreviews}
                     targetingActive={targeting}
-                    onFocus={setHoveredEntity}
+                    onFocus={handleFocus}
                     onTogglePin={togglePin}
-                    onClearHover={(key) => setHoveredEntity((current) => current?.key === key ? null : current)}
+                    onClearHover={handleClearHover}
                 />
                 <div aria-hidden="true" />
                 <CombatFormationSide
@@ -197,9 +205,9 @@ export function CombatFormationHUD({
                     targetableIds={targetable}
                     targetPreviews={targetPreviews}
                     targetingActive={targeting}
-                    onFocus={setHoveredEntity}
+                    onFocus={handleFocus}
                     onTogglePin={togglePin}
-                    onClearHover={(key) => setHoveredEntity((current) => current?.key === key ? null : current)}
+                    onClearHover={handleClearHover}
                 />
             </div>
         </section>

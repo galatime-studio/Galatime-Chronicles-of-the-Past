@@ -28,7 +28,6 @@ import type {
     CombatUnit,
     DamageType,
 } from '../types/CombatType';
-import { asRecord, readBoolean, readNumber, readString } from '../utils/combatUtils';
 import type { AbilityTriggerContext } from './combat/abilityContext';
 import { foldAttackModifiers } from './combat/abilityModifiers';
 import { resolveForcedMiss } from './combat/abilityInterception';
@@ -45,6 +44,7 @@ import {
     bonusVsHpBelowFromEffects,
     changeResource,
     claimTargetLock,
+    compiledEffectFor,
     confusionChance,
     createBurnEffect,
     effectiveStats,
@@ -169,25 +169,22 @@ function resolveForcedPhase(
     action: CombatAction,
 ): void {
     for (const effect of action.effects) {
-        const record = asRecord(effect);
-        if (!record) continue;
+        const block = compiledEffectFor(effect).phaseBlock;
+        if (!block) continue;
 
-        const rounds = Math.max(1, Math.round(readNumber(record.phase_rounds ?? record.turns, 5)));
-        const blocksLunar = readBoolean(record.block_lunar, false);
-        const blocksSolar = readBoolean(record.block_solar, false);
         // An author who writes both flags means *hide whichever body is up now*
         // (`Clouds` nulls the day's solar or the night's lunar, automatically).
-        if (blocksLunar && blocksSolar) {
+        if (block.lunar && block.solar) {
             const blocked = state.timePhase === 'night' ? 'lunar' : 'solar';
-            setPhaseBlock(state, blocked, rounds, actor.id);
+            setPhaseBlock(state, blocked, block.rounds, actor.id);
             return;
         }
-        if (blocksLunar) {
-            if (state.timePhase === 'night') setPhaseBlock(state, 'lunar', rounds, actor.id);
+        if (block.lunar) {
+            if (state.timePhase === 'night') setPhaseBlock(state, 'lunar', block.rounds, actor.id);
             return;
         }
-        if (blocksSolar) {
-            if (state.timePhase === 'day') setPhaseBlock(state, 'solar', rounds, actor.id);
+        if (block.solar) {
+            if (state.timePhase === 'day') setPhaseBlock(state, 'solar', block.rounds, actor.id);
             return;
         }
     }
@@ -828,11 +825,11 @@ function pickRandomTargets(
     effect: AttackEffect,
     random: CombatRandom,
 ): CombatUnit[] {
-    const spec = asRecord(asRecord(effect)?.random_targets);
+    const spec = compiledEffectFor(effect).randomTargets;
     if (!spec || targets.length <= 1) return targets;
 
-    const min = Math.max(1, Math.round(readNumber(spec.min, 1)));
-    const max = Math.max(min, Math.round(readNumber(spec.max, targets.length)));
+    const min = spec.min;
+    const max = Math.max(min, Math.round(spec.maxRaw ?? targets.length));
     const count = Math.min(targets.length, min + Math.floor(random() * (max - min + 1)));
 
     const pool = [...targets];
@@ -947,7 +944,8 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
     // once per bearer, no matter how many control clauses the action carries.
     const controlImmunePaid = new Set<string>();
     for (const effect of action.effects) {
-        const applyTo = readString(effect.apply_to, '') || null;
+        const compiled = compiledEffectFor(effect);
+        const applyTo = compiled.applyTo;
         const scopeTargets = applyTo === null || applyTo === 'target'
             ? targetScope
             : resolveEffectTargets(
@@ -959,7 +957,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
         const effectTargets = pickRandomTargets(scopeTargets, effect, random);
         // Weather and the caster's element power scale one effect's magnitude;
         // the strongest wording wins over pure stacking.
-        const effectElementId = readString(asRecord(effect)?.element_id, '') || action.elementId;
+        const effectElementId = compiled.authoredElementId || action.elementId;
         const weatherMult = weatherElementMultiplierFor(state, effectElementId);
         const outputBoost = effectPowerMultiplier(actor)
             * weatherMult
@@ -970,7 +968,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
 
             // A conditional effect (`Wind Funnel`'s pending seal, `Crosswind`'s
             // rear-line penalty) only lands on units matching its clause.
-            const condition = readConditionRecord((asRecord(effect) ?? {}).condition);
+            const condition = readConditionRecord(compiled.conditionSource);
             if (!effectConditionSatisfied(state, scopeTarget, condition)) continue;
 
             // A swing that missed leaves nothing behind: no status, no charges,
@@ -986,7 +984,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
             }
             // `require_all_hits`: a two-strike combo only pays its tail when
             // the whole flurry landed (`ice_blades`).
-            if (readBoolean(asRecord(effect)?.require_all_hits, false)
+            if (compiled.requireAllHits
                 && action.dealsDamage
                 && (landedResolution?.hits ?? 0) < action.hitCount) {
                 continue;
@@ -1005,10 +1003,9 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
             );
             if (applied) {
                 events.push(applied);
-                const appliedRecord = asRecord(effect) ?? {};
 
                 // A team keeps at most one rescue rune: a new one replaces the old.
-                if (appliedRecord.rescue_rune) {
+                if (compiled.rescueRunePresent) {
                     for (const ally of state.units) {
                         if (ally.side !== scopeTarget.side) continue;
                         const removed = ally.effects.filter((active) => active.rescueRune
@@ -1019,7 +1016,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                 }
 
                 // The chant remembers the aimed target so its release can find it.
-                if (appliedRecord.chant) {
+                if (compiled.chantPresent) {
                     const instance = scopeTarget.effects.find((active) => active.effectId === applied.effectId);
                     if (instance?.chant) {
                         instance.chant.targetId = primaryTarget && primaryTarget.side !== scopeTarget.side
@@ -1092,7 +1089,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                 events.push(...applyDispel(scopeTarget, effect));
                 // An `invert_buffs` landing turns the gifts the target still holds
                 // into curses of the same size (Solar Exorcism).
-                if (readBoolean((asRecord(effect) ?? {}).invert_buffs, false)) {
+                if (compiled.invertBuffs) {
                     events.push(...invertBuffsOn(scopeTarget));
                 }
                 events.push(...applyMove(state, actor, scopeTarget, effect));
@@ -1100,7 +1097,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                 events.push(...applyRewind(scopeTarget, effect));
 
                 // A cooldown tick takes turns off the target's waiting actions.
-                const cooldownTick = readNumber(asRecord(effect)?.cooldown_tick, 0);
+                const cooldownTick = compiled.staticFields.cooldownTick;
                 if (cooldownTick > 0) {
                     for (const actionId of Object.keys(scopeTarget.cooldowns)) {
                         const remaining = scopeTarget.cooldowns[actionId] - Math.round(cooldownTick);

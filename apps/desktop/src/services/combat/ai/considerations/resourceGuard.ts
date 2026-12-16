@@ -14,7 +14,7 @@
 
 import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { effectiveActionCost } from '../../weaponEffects';
 
 /** Share of the usable pool (everything above the guard floor) left after paying. */
@@ -30,7 +30,7 @@ export const resourceGuard: AiConsideration = {
         const { actor, thresholds } = context;
         const costs = effectiveActionCost(actor, candidate.action);
 
-        const stats = effectiveStats(actor);
+        const stats = boardIndexOf(context).statsOf(actor);
         const shares: number[] = [];
 
         if (costs.mana > 0 && stats.maxMana > 0) {

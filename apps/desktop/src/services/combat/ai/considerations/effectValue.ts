@@ -22,7 +22,7 @@
 
 import { AI_DAMAGE_REFERENCE_FRACTION, AI_EFFECT_REFERENCE, AI_HEAL_REFERENCE_FRACTION, AI_HORIZON_TURN_FLOOR, AI_STAT_EFFECT_CAP, AI_STAT_TURN_VALUE } from '../../../../constants/AiConstants';
 import type { AiConsideration, AiDecisionContext } from '../../../../types/AiType';
-import type { CombatUnit } from '../../../../types/CombatType';
+import type { CombatStats, CombatUnit } from '../../../../types/CombatType';
 import {
     asRecord,
     clamp,
@@ -31,7 +31,7 @@ import {
     readStatDelta,
 } from '../../../../utils/combatUtils';
 import { scoreToMultiplier } from '../../../../utils/elementUtils';
-import { effectiveStats } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { candidateTargetUnits } from '../aiCandidates';
 import { expectedDamageFor, impactFor } from '../aiImpacts';
 import { estimateThreatAgainst } from '../aiThreat';
@@ -47,7 +47,7 @@ export const effectValue: AiConsideration = {
 
         const targets = candidateTargetUnits(context, candidate);
         const primary = targets[0];
-        const reference = primary ? effectiveStats(primary) : null;
+        const reference = primary ? boardIndexOf(context).statsOf(primary) : null;
         const referenceHp = Math.max(1, reference?.maxHp ?? 1);
         const referenceMana = Math.max(1, reference?.maxMana ?? 1);
         const referenceStamina = Math.max(1, reference?.maxStamina ?? 1);
@@ -328,7 +328,7 @@ function modulationSynergy(
             for (const action of attacker.actions) {
                 if (!action.dealsDamage || action.elementId !== element) continue;
                 for (const target of targets) {
-                    const maxHp = Math.max(1, effectiveStats(target).maxHp);
+                    const maxHp = Math.max(1, boardIndexOf(context).statsOf(target).maxHp);
                     const gain = ((multiplier - 1) * expectedDamageFor(context, action, target)) / maxHp;
                     if (gain > best) best = gain;
                 }
@@ -363,7 +363,7 @@ function multiplierMagnitude(raw: unknown): number {
 }
 
 /** Authored stat keys to the field of `CombatStats` that carries the base value. */
-const STAT_BASE: Record<string, keyof ReturnType<typeof effectiveStats>> = {
+const STAT_BASE: Record<string, keyof CombatStats> = {
     physical_attack: 'physicalAttack',
     magical_attack: 'magicalAttack',
     physical_defense: 'physicalDefense',
@@ -401,7 +401,7 @@ function statValue(
 
     let share = 0;
     for (const bearer of bearers) {
-        const stats = effectiveStats(bearer);
+        const stats = boardIndexOf(context).statsOf(bearer);
         share += statShare(buff, stats);
 
         // A debuff is only a gain when it lands on the other side. `granite_hide`
@@ -423,7 +423,7 @@ function statValue(
  */
 function statShare(
     delta: Record<string, number> | null,
-    stats: ReturnType<typeof effectiveStats>,
+    stats: CombatStats,
 ): number {
     if (!delta) return 0;
     let share = 0;
@@ -495,7 +495,7 @@ function controlValue(record: Record<string, unknown>): number {
 function protectionNeed(context: AiDecisionContext, targets: readonly CombatUnit[]): number {
     let need = 0;
     for (const target of targets) {
-        const maxHp = Math.max(1, effectiveStats(target).maxHp);
+        const maxHp = Math.max(1, boardIndexOf(context).statsOf(target).maxHp);
         const incoming = clamp(estimateThreatAgainst(context, target) / maxHp, 0, 1.5);
         const missing = 1 - clamp(target.currentHp / maxHp, 0, 1);
         need = Math.max(need, incoming * (0.6 + 0.8 * missing));

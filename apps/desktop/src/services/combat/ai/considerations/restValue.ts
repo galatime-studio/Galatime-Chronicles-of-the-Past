@@ -11,7 +11,7 @@
 
 import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { idleRegenAmount } from '../../resourceRegen';
 import { effectiveActionCost } from '../../weaponEffects';
 
@@ -24,7 +24,7 @@ export const restValue: AiConsideration = {
         if (candidate.action.kind !== 'rest') return 0;
 
         const { actor, thresholds } = context;
-        const stats = effectiveStats(actor);
+        const stats = boardIndexOf(context).statsOf(actor);
 
         const manaFraction = stats.maxMana > 0 ? actor.currentMana / stats.maxMana : 1;
         const staminaFraction = stats.maxStamina > 0 ? actor.currentStamina / stats.maxStamina : 1;

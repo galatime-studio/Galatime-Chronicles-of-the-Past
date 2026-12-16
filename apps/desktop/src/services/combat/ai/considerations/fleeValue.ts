@@ -11,7 +11,8 @@
 import { AI_MIN_THREAT } from '../../../../constants/AiConstants';
 import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats, unitHpFraction } from '../../effectResolver';
+import { unitHpFraction } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { fleeChanceFor, fleeRuleFor } from '../../fleeRules';
 import { estimateThreatAgainst } from '../aiThreat';
 
@@ -27,7 +28,7 @@ export const fleeValue: AiConsideration = {
         const chance = fleeChanceFor(actor);
         if (chance <= 0) return 0;
 
-        const maxHp = effectiveStats(actor).maxHp;
+        const maxHp = boardIndexOf(context).statsOf(actor).maxHp;
         if (maxHp <= 0) return 0;
 
         const hp = unitHpFraction(actor);

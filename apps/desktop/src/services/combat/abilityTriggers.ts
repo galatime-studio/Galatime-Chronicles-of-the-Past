@@ -24,6 +24,42 @@ import type { AbilityTriggerContext } from './abilityContext';
 /** How deep an ability may wake another before the chain is cut. */
 const MAX_ABILITY_CHAIN = 4;
 
+/** True when the ability's cooldown runs on the round clock. */
+export function isRoundCooldown(ability: CombatAbilityInstance): boolean {
+    return (ability.definition.trigger.cooldown?.rounds ?? 0) > 0;
+}
+
+/**
+ * Banks the cooldown after an ability fires.
+ *
+ * A `rounds` cooldown wins over `turns` when both are authored; the countdown
+ * then advances at the round boundary instead of the owner's turn end.
+ */
+export function startAbilityCooldown(ability: CombatAbilityInstance): void {
+    const cooldown = ability.definition.trigger.cooldown;
+    if (!cooldown) return;
+
+    const rounds = cooldown.rounds ?? 0;
+    if (rounds > 0) {
+        ability.cooldownRemaining = rounds;
+        return;
+    }
+
+    const turns = cooldown.turns ?? 0;
+    if (turns > 0) ability.cooldownRemaining = turns;
+}
+
+/** Advances every round-clock ability cooldown one step at a round boundary. */
+export function tickRoundAbilityCooldowns(units: readonly CombatUnit[]): void {
+    for (const unit of units) {
+        for (const ability of unit.abilities) {
+            if (ability.cooldownRemaining <= 0) continue;
+            if (!isRoundCooldown(ability)) continue;
+            ability.cooldownRemaining -= 1;
+        }
+    }
+}
+
 /** Abilities of `unit` that match `event` and whose condition holds, in priority order. */
 export function selectTriggeredAbilities(
     unit: CombatUnit,
@@ -98,8 +134,7 @@ export function resolveAbilityEvent(
         events.push(...result.events);
 
         if (ability.definition.trigger.once) ability.triggered = true;
-        const cooldown = ability.definition.trigger.cooldown?.turns ?? 0;
-        if (cooldown > 0) ability.cooldownRemaining = cooldown;
+        startAbilityCooldown(ability);
 
         for (let index = 0; index < (result.appliedEffectIds?.length ?? 0); index += 1) {
             events.push(...resolveAbilityEvent(state, unit, 'on_status_applied', scope, nested));
@@ -136,6 +171,19 @@ export function resolveBattleStartAbilities(state: CombatState, random: CombatRa
     return events;
 }
 
+/** Fires `round_start` for every living unit, once per round. */
+export function resolveRoundStartAbilities(state: CombatState, random: CombatRandom): CombatEvent[] {
+    const context = passiveTriggerContext(random, state.units);
+    const events: CombatEvent[] = [];
+
+    for (const unit of state.units) {
+        if (unit.status !== 'alive') continue;
+        events.push(...resolveAbilityEvent(state, unit, 'round_start', context));
+    }
+
+    return events;
+}
+
 /** Fires `turn_start` for the unit whose own turn is beginning. */
 export function resolveUnitTurnStart(
     state: CombatState,
@@ -149,8 +197,9 @@ export function resolveUnitTurnStart(
  * Closes a unit's own turn.
  *
  * The counter is banked first, so a `turn_count >= 4` condition sees the turn
- * that is ending — "after four of its turns" fires on the fourth. Ability
- * cooldowns tick here too, so they are measured in the unit's own turns.
+ * that is ending — "after four of its turns" fires on the fourth. Turn-clock
+ * ability cooldowns tick here too; round-clock cooldowns tick at the round
+ * boundary instead.
  */
 export function resolveUnitTurnEnd(
     state: CombatState,
@@ -160,7 +209,9 @@ export function resolveUnitTurnEnd(
     unit.turnCount += 1;
 
     for (const ability of unit.abilities) {
-        if (ability.cooldownRemaining > 0) ability.cooldownRemaining -= 1;
+        if (ability.cooldownRemaining <= 0) continue;
+        if (isRoundCooldown(ability)) continue;
+        ability.cooldownRemaining -= 1;
     }
 
     return resolveAbilityEvent(state, unit, 'turn_end', passiveTriggerContext(random, state.units));

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ARENA_IMPACT_MS } from '../../../../constants/CombatAnimationConstants';
 import { CombatFormationEntity } from './CombatFormationEntity';
 import type { ArenaSequence } from '../battle/combatArenaSequence';
@@ -202,14 +202,27 @@ export function CombatFormationSide({
      */
     const [buried, setBuried] = useState<ReadonlySet<string>>(() => new Set<string>());
 
-    const bury = (id: string) => {
+    const bury = useCallback((id: string) => {
         setBuried((current) => {
             if (current.has(id)) return current;
             const next = new Set(current);
             next.add(id);
             return next;
         });
-    };
+    }, []);
+
+    const notifyFocus = useCallback(
+        (key: string, entity: CombatFormationEntityData) => onFocus({ key, entity }),
+        [onFocus],
+    );
+    const notifyClearHover = useCallback(
+        (key: string) => onClearHover(key),
+        [onClearHover],
+    );
+    const notifyTogglePin = useCallback(
+        (key: string, entity: CombatFormationEntityData) => onTogglePin(key, entity),
+        [onTogglePin],
+    );
 
     // The mark belongs to one fight: once the unit has left the roster it means nothing, and
     // keeping it would hide a later unit that happened to reuse the id.
@@ -423,6 +436,7 @@ export function CombatFormationSide({
                             return (
                                 <CombatFormationEntity
                                     key={key}
+                                    entityKey={key}
                                     entity={entity}
                                     side={side}
                                     lane={lane}
@@ -446,10 +460,10 @@ export function CombatFormationSide({
                                     sequence={sequence}
                                     animationsEnabled={animationsEnabled}
                                     showDetails={showDetails}
-                                    onFocus={() => onFocus({ key, entity })}
-                                    onClearHover={() => onClearHover(key)}
-                                    onClick={() => onTogglePin(key, entity)}
-                                    onGone={() => bury(entity.id)}
+                                    onFocus={notifyFocus}
+                                    onClearHover={notifyClearHover}
+                                    onClick={notifyTogglePin}
+                                    onGone={bury}
                                 />
                             );
                         })}

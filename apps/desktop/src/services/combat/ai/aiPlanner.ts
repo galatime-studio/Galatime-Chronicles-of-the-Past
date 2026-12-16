@@ -26,7 +26,8 @@ import type {
     CombatUnit,
 } from '../../../types/CombatType';
 import { asRecord, clamp, readNumber, readStatDelta } from '../../../utils/combatUtils';
-import { createStatusEffect, effectiveStats } from '../effectResolver';
+import { createStatusEffect } from '../effectResolver';
+import { boardIndexOf } from './aiBoardIndex';
 import { candidateTargetUnits } from './aiCandidates';
 import { expectedDamageFor } from './aiImpacts';
 
@@ -78,7 +79,7 @@ export function tacticalPlanBonus(
             const dot = allyTarget
                 ? 0
                 : (readNumber(effect.damage_per_turn, 0) * effectTurns(effect, horizon))
-                    / Math.max(1, effectiveStats(target).maxHp);
+                    / Math.max(1, boardIndexOf(context).statsOf(target).maxHp);
             const control = allyTarget ? 0 : controlValue(effect, virtual);
 
             const value = followUp
@@ -102,7 +103,7 @@ function followUpDelta(
     afterTarget: CombatUnit,
     afterUnits: readonly CombatUnit[],
 ): number {
-    const maxHp = Math.max(1, effectiveStats(beforeTarget).maxHp);
+    const maxHp = Math.max(1, boardIndexOf(context).statsOf(beforeTarget).maxHp);
     const sameSide = afterTarget.side === context.actor.side;
 
     const attackers = sameSide

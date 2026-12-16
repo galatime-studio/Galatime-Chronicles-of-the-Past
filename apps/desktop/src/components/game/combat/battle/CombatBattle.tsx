@@ -12,7 +12,7 @@
  * the player's reserve unit, inert, so the battlefield never changes size.
  */
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CombatAction, CombatUnit } from '../../../../types/CombatType';
 import { effectiveTimePhase } from '../../../../services/combat/phaseOverride';
@@ -21,6 +21,7 @@ import { useKeyHeld } from '../../../../hooks/useControlHeld';
 import { controlKeyLabel, movementControl, skillControl } from '../../../../utils/combatHotkeys';
 import CommonButton from '../../../common/CommonButton';
 import type { CombatBattleProps } from './CombatBattle.types';
+import type { CombatFormationEntity } from '../formation/CombatFormationHUD.types';
 import { CombatFormationHUD } from '../formation/CombatFormationHUD';
 import { CombatHUD } from '../hud/CombatHUD';
 import {
@@ -149,6 +150,9 @@ export function CombatBattle({
         const action = actionsById.get(actionId);
         if (action) handler?.(action);
     };
+    const handleFormationSelect = useCallback((entity: CombatFormationEntity | null) => {
+        if (entity) onEntitySelect?.(entity.id);
+    }, [onEntitySelect]);
 
     return (
         <section
@@ -173,9 +177,7 @@ export function CombatBattle({
                     animationsEnabled={animationsEnabled}
                     hour={state.hour}
                     timePhase={effectiveTimePhase(state)}
-                    onEntitySelect={(entity) => {
-                        if (entity) onEntitySelect?.(entity.id);
-                    }}
+                    onEntitySelect={handleFormationSelect}
                     tooltipVisible={tooltipVisible}
                     className="h-full"
                 />

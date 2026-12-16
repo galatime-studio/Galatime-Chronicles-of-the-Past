@@ -18,7 +18,6 @@
  * weigh.
  */
 
-import { asRecord, readNumber, readString } from '../../utils/combatUtils';
 import type {
     CombatAction,
     CombatActionImpact,
@@ -30,7 +29,7 @@ import type {
 } from '../../types/CombatType';
 import { foldAttackModifiers } from './abilityModifiers';
 import { averageDamageFor, DETERMINISTIC_PREVIEW_RANDOM, resolveDamage } from './damageCalculator';
-import { effectiveStats, bonusVsHpBelowFromEffects, resolveEffectTargets } from './effectResolver';
+import { compiledEffectFor, effectiveStats, bonusVsHpBelowFromEffects, resolveEffectTargets } from './effectResolver';
 import { weaponStackMultiplier } from './weaponEffects';
 
 /**
@@ -50,10 +49,11 @@ export function previewHealOn(
     let total = 0;
 
     for (const effect of action.effects) {
-        const scope = resolveEffectTargets(readString(effect.apply_to, '') || null, actor, target, units);
+        const compiled = compiledEffectFor(effect);
+        const scope = resolveEffectTargets(compiled.applyTo, actor, target, units);
         if (!scope.some((unit) => unit.id === target.id)) continue;
 
-        total += readNumber(asRecord(effect)?.heal, 0);
+        total += compiled.healRaw;
     }
 
     return total;

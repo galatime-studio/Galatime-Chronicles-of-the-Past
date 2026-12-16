@@ -28,6 +28,29 @@ type RawYamlLoader = Record<string, () => Promise<{ default: string }>>;
 let skillsGlob: RawYamlLoader | null = null;
 let catalogCache: SkillCatalog | null = null;
 let treeCache: PublicSkillTree[] | null = null;
+/** Id → authored skill lookup for the loaded catalogue. */
+let skillIndexCache: Map<string, AttackSkill> | null = null;
+/** Resolved ids/tiers, keyed by the requested id (`freeze`, `freeze_ii`). */
+const resolvedAttackCache = new Map<string, ResolvedAttack | null>();
+/** Serialised learning trees; every read hands the caller a fresh parse. */
+let treeJsonCache: string | null = null;
+/** Cached projections of catalogue skills; treat them as read-only. */
+const publicAttackCache = new WeakMap<AttackSkill, PublicAttack>();
+
+function projectAttack(skill: AttackSkill): PublicAttack {
+    const cached = publicAttackCache.get(skill);
+    if (cached) return cached;
+    const projected = toPublicAttack(skill);
+    publicAttackCache.set(skill, projected);
+    return projected;
+}
+
+function skillIndexFor(catalog: SkillCatalog): Map<string, AttackSkill> {
+    if (skillIndexCache === null) {
+        skillIndexCache = new Map(catalog.skills.map((skill) => [skill.id, skill]));
+    }
+    return skillIndexCache;
+}
 
 async function initializeGlobs(): Promise<void> {
     if (skillsGlob === null) {
@@ -72,6 +95,9 @@ async function loadSkillCatalog(): Promise<SkillCatalog> {
     catalogCache = {
         skills: selectGameSkills(skills),
     };
+    skillIndexCache = null;
+    resolvedAttackCache.clear();
+    treeJsonCache = null;
 
     return catalogCache;
 }
@@ -120,13 +146,13 @@ export async function getAttackList(filters: AttackFilters = {}): Promise<Public
 
     const offset = Number.isInteger(filters.offset) && filters.offset! > 0 ? filters.offset! : 0;
     const limit = Number.isInteger(filters.limit) && filters.limit! >= 0 ? filters.limit! : result.length;
-    return result.slice(offset, offset + limit).map(toPublicAttack);
+    return result.slice(offset, offset + limit).map(projectAttack);
 }
 
 export async function getAttack(attackId: string): Promise<PublicAttack | null> {
     const { catalog } = await loadContent();
-    const skill = catalog.skills.find((entry) => entry.id === attackId);
-    return skill ? toPublicAttack(skill) : null;
+    const skill = skillIndexFor(catalog).get(attackId);
+    return skill ? projectAttack(skill) : null;
 }
 
 /** A skill id resolved to its definition, including its upgrade tier. */
@@ -153,16 +179,26 @@ export interface ResolvedAttack {
 export async function resolveAttack(attackId: string): Promise<ResolvedAttack | null> {
     const { catalog } = await loadContent();
 
-    const authored = catalog.skills.find((entry) => entry.id === attackId);
-    if (authored) return { attack: toPublicAttack(authored), level: 1, baseId: authored.id };
+    const cached = resolvedAttackCache.get(attackId);
+    if (cached !== undefined) return cached;
+
+    const resolved = resolveAttackUncached(catalog, attackId);
+    resolvedAttackCache.set(attackId, resolved);
+    return resolved;
+}
+
+function resolveAttackUncached(catalog: SkillCatalog, attackId: string): ResolvedAttack | null {
+    const index = skillIndexFor(catalog);
+    const authored = index.get(attackId);
+    if (authored) return { attack: projectAttack(authored), level: 1, baseId: authored.id };
 
     const { baseId, level } = parseSkillLevelId(attackId);
     if (level <= 1) return null;
 
-    const base = catalog.skills.find((entry) => entry.id === baseId);
+    const base = index.get(baseId);
     if (!base) return null;
 
-    return { attack: applySkillLevel(toPublicAttack(base), level), level, baseId };
+    return { attack: applySkillLevel(projectAttack(base), level), level, baseId };
 }
 
 /**
@@ -201,11 +237,12 @@ export async function resolveEntitySkill(
 
 export async function getAttackRequirementsData(attackId: string, includeDependencies = false) {
     const { catalog } = await loadContent();
-    const skill = catalog.skills.find((entry) => entry.id === attackId);
+    const index = skillIndexFor(catalog);
+    const skill = index.get(attackId);
     if (!skill) return null;
 
     const requirements = attackRequirements(skill).flatMap((requiredId) => {
-        const required = catalog.skills.find((entry) => entry.id === requiredId);
+        const required = index.get(requiredId);
         if (!required) return [];
         return [{
             attack_id: required.id,
@@ -235,7 +272,7 @@ export async function getAttackRequirementsData(attackId: string, includeDepende
 
 export async function getAttackDependentsData(attackId: string): Promise<PublicAttack[] | null> {
     const { catalog } = await loadContent();
-    if (!catalog.skills.some((skill) => skill.id === attackId)) return null;
+    if (!skillIndexFor(catalog).has(attackId)) return null;
     return buildAttackDependents(attackId, catalog.skills);
 }
 
@@ -252,12 +289,14 @@ export async function getAttackAreaData(attackId: string): Promise<unknown | nul
 }
 
 export async function getLearningTrees(): Promise<PublicSkillTree[]> {
-    return cloneContent((await loadContent()).trees);
+    const { trees } = await loadContent();
+    if (treeJsonCache === null) treeJsonCache = JSON.stringify(trees);
+    return JSON.parse(treeJsonCache) as PublicSkillTree[];
 }
 
 export async function getLearningTree(treeId: string): Promise<PublicSkillTree | null> {
     const elementId = treeId.endsWith('_tree') ? treeId.slice(0, -'_tree'.length) : treeId;
-    const trees = await getLearningTrees();
+    const { trees } = await loadContent();
     const tree = trees.find((entry) => entry.id === `${elementId}_tree`);
     return tree ? cloneContent(tree) : null;
 }
@@ -274,7 +313,7 @@ export async function getLearningTreeAttack(treeId: string, attackId: string) {
 
 export async function getAttackLearningPathData(attackId: string) {
     const { catalog } = await loadContent();
-    if (!catalog.skills.some((skill) => skill.id === attackId)) return null;
+    if (!skillIndexFor(catalog).has(attackId)) return null;
     const path = buildLearningPath(attackId, catalog.skills).map((skill) => ({
         ...skill,
         tree_id: `${skill.element_id}_tree`,
@@ -290,7 +329,7 @@ export async function getAttackLearningPathData(attackId: string) {
 export async function getAttackContentSnapshot() {
     const { catalog, trees } = await loadContent();
     return {
-        attacks: catalog.skills.map(toPublicAttack),
+        attacks: catalog.skills.map(projectAttack),
         learning_trees: trees.map(toSkillTreeReference),
     };
 }
@@ -299,4 +338,7 @@ export async function getAttackContentSnapshot() {
 export function clearAttackContentCache(): void {
     catalogCache = null;
     treeCache = null;
+    skillIndexCache = null;
+    resolvedAttackCache.clear();
+    treeJsonCache = null;
 }

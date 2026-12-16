@@ -37,6 +37,7 @@ import { playSfx } from '../../../controllers/audioController';
 import { elementSfxId } from '../../../utils/elementSfx';
 import { DAMAGE_SFX_ID, LANE_CHANGE_SFX_ID } from '../../../constants/CombatSoundConstants';
 import { chooseCombatAction } from '../../../services/combat/combatAi';
+import { snapshotCombatState } from './battle/combatSnapshot';
 import CommonButton from '../../common/CommonButton';
 import CommonPopup from '../../common/CommonPopup';
 import type {
@@ -141,18 +142,6 @@ export interface CombatEncounterProps {
      */
     paused?: boolean;
     className?: string;
-}
-
-/**
- * Copies the fight so React sees a change.
- *
- * The combat service resolves a turn by mutating the state it owns and handing
- * back the same object, so storing it as-is would leave every memo in the HUD
- * pointing at unchanged references. Copying the state and its units gives them
- * something new to re-render from.
- */
-function snapshot(state: CombatState): CombatState {
-    return { ...state, units: state.units.map((unit) => ({ ...unit })) };
 }
 
 export function CombatEncounter({
@@ -307,7 +296,7 @@ export function CombatEncounter({
             }
 
             opened = result.data.sessionId;
-            const opening = snapshot(result.data);
+            const opening = snapshotCombatState(null, result.data);
             setState(opening);
             onEventsRef.current?.(opening.log, opening);
         })();
@@ -358,7 +347,7 @@ export function CombatEncounter({
         // without them there is no impact to wait for, so it follows the swap.
         const lineChanged = result.data.events.some((event) => event.type === 'unit_line_changed');
 
-        const next = snapshot(result.data.state);
+        const next = snapshotCombatState(state, result.data.state);
         setNotice(null);
         setPending(null);
         setPendingItem(null);
@@ -613,7 +602,7 @@ export function CombatEncounter({
             return;
         }
 
-        const next = snapshot(result.data.state);
+        const next = snapshotCombatState(state, result.data.state);
         setNotice(null);
         setState(next);
         onEventsRef.current?.(result.data.events, next);
@@ -634,7 +623,7 @@ export function CombatEncounter({
             return;
         }
 
-        const next = snapshot(result.data.state);
+        const next = snapshotCombatState(state, result.data.state);
         setNotice(null);
         setState(next);
         onEventsRef.current?.(result.data.events, next);
@@ -654,7 +643,7 @@ export function CombatEncounter({
             return;
         }
 
-        const next = snapshot(result.data.state);
+        const next = snapshotCombatState(state, result.data.state);
         setNotice(null);
         setState(next);
         onEventsRef.current?.(result.data.events, next);
@@ -675,7 +664,7 @@ export function CombatEncounter({
             return;
         }
 
-        const next = snapshot(result.data.state);
+        const next = snapshotCombatState(state, result.data.state);
         setNotice(null);
         setState(next);
         onEventsRef.current?.(result.data.events, next);

@@ -20,7 +20,7 @@
 import type { AiConsideration } from '../../../../types/AiType';
 import type { CombatLine, CombatState, CombatUnit } from '../../../../types/CombatType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { legalTargetIds } from '../../targetResolver';
 import { estimateThreatAgainst } from '../aiThreat';
 
@@ -69,7 +69,7 @@ export const repositionValue: AiConsideration = {
         if (candidate.action.kind !== 'switch_line') return 0;
 
         const { actor } = context;
-        const maxHp = effectiveStats(actor).maxHp;
+        const maxHp = boardIndexOf(context).statsOf(actor).maxHp;
         if (maxHp <= 0) return 0;
 
         const destination: CombatLine = actor.line === 'front' ? 'rear' : 'front';

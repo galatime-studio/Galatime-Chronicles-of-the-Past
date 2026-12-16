@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+﻿import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
@@ -142,7 +142,89 @@ const AMBIENT_NUMBER_STYLE: CSSProperties = {
     WebkitTextStroke: '1.5px rgba(0,0,0,0.85)',
 };
 
+interface EntityTooltipProps {
+    anchorReference: ReturnType<typeof useLayoutReference>['reference'];
+    tooltipId: string;
+    entity: CombatFormationEntityData;
+    side: CombatFormationSideId;
+    showDetails: boolean;
+    onPointerEnter: () => void;
+    onPointerLeave: () => void;
+}
+
+/**
+ * The inspection bubble for one unit, mounted only while it is focused.
+ *
+ * Positioning is the tooltip's own business: keeping `useFloating` and the
+ * viewport measurement out of the sprite component means a closed unit never
+ * pays for floating-ui or a `getComputedStyle` read on every state swap.
+ */
+function EntityTooltip({
+    anchorReference,
+    tooltipId,
+    entity,
+    side,
+    showDetails,
+    onPointerEnter,
+    onPointerLeave,
+}: EntityTooltipProps) {
+    const [compactTooltip, setCompactTooltip] = useState(() => (
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+    ));
+
+    useEffect(() => {
+        const media = window.matchMedia('(max-width: 639px)');
+        const update = () => setCompactTooltip(media.matches);
+        update();
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
+
+    const viewportRect = getViewportRect();
+    const { refs, floatingStyles } = useFloating({
+        open: true,
+        // Details sit outside each force on wider screens, leaving the opposing stacks open.
+        // On touch widths, use the compact top alignment, then flip/shift at viewport edges.
+        placement: compactTooltip
+            ? (side === 'allies' ? 'top-end' : 'top-start')
+            : (side === 'allies' ? 'left-start' : 'right-start'),
+        whileElementsMounted: autoUpdate,
+        middleware: [
+            offset(8),
+            flip({ rootBoundary: viewportRect }),
+            shift({ padding: 12, rootBoundary: viewportRect }),
+            size({
+                padding: 12,
+                rootBoundary: viewportRect,
+                apply({ availableWidth, elements }) {
+                    const cap = compactTooltip ? 300 : 280;
+                    elements.floating.style.maxWidth = `${Math.max(0, Math.min(availableWidth, cap))}px`;
+                },
+            }),
+        ],
+    });
+
+    useLayoutEffect(() => {
+        refs.setReference(anchorReference);
+    }, [refs, anchorReference]);
+
+    return createPortal(
+        <CombatFormationTooltip
+            id={tooltipId}
+            entity={entity}
+            showDetails={showDetails}
+            floatingRef={refs.setFloating}
+            style={floatingStyles}
+            onPointerEnter={onPointerEnter}
+            onPointerLeave={onPointerLeave}
+        />,
+        document.body,
+    );
+}
+
 interface CombatFormationEntityProps {
+    /** Stable board key of the unit (`side:lane:id`), passed back to callbacks. */
+    entityKey: string;
     entity: CombatFormationEntityData;
     side: CombatFormationSideId;
     lane: CombatFormationLaneId;
@@ -223,20 +305,21 @@ interface CombatFormationEntityProps {
      */
     animationsEnabled?: boolean;
     showDetails: boolean;
-    onFocus: () => void;
-    onClearHover: () => void;
-    onClick: () => void;
+    onFocus: (key: string, entity: CombatFormationEntityData) => void;
+    onClearHover: (key: string) => void;
+    onClick: (key: string, entity: CombatFormationEntityData) => void;
     /**
      * The death animation has finished, so the lane can stop drawing and counting this unit.
      *
      * A defeated unit keeps its place on the board while it sinks — the movement has to start
      * somewhere — and is taken off its line once it is gone.
      */
-    onGone?: () => void;
+    onGone?: (entityId: string) => void;
 }
 
 /** Accessible, compact sprite button with a viewport-aware tooltip. */
-export function CombatFormationEntity({
+function CombatFormationEntityBase({
+    entityKey,
     entity,
     side,
     lane,
@@ -267,7 +350,6 @@ export function CombatFormationEntity({
     const { t } = useTranslation('combat');
     const tooltipId = useId();
     const [keyboardFocused, setKeyboardFocused] = useState(false);
-    const [compactTooltip, setCompactTooltip] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
     const [isDying, setIsDying] = useState(false);
     const pointerOnEntity = useRef(false);
     const pointerOnTooltip = useRef(false);
@@ -419,7 +501,7 @@ export function CombatFormationEntity({
     const reportGone = useCallback(() => {
         if (goneReported.current) return;
         goneReported.current = true;
-        onGoneRef.current?.();
+        onGoneRef.current?.(entity.id);
     }, []);
 
     useEffect(() => {
@@ -437,38 +519,7 @@ export function CombatFormationEntity({
         return () => clearTimeout(timer);
     }, [isDying, animationsEnabled, reportGone]);
 
-    useEffect(() => {
-        const media = window.matchMedia('(max-width: 639px)');
-        const update = () => setCompactTooltip(media.matches);
-        update();
-        media.addEventListener('change', update);
-        return () => media.removeEventListener('change', update);
-    }, []);
-
-    const viewportRect = getViewportRect();
     const { reference: anchorReference, setAnchorElement } = useLayoutReference();
-    const { refs, floatingStyles } = useFloating({
-        open: isFocused,
-        // Details sit outside each force on wider screens, leaving the opposing stacks open.
-        // On touch widths, use the compact top alignment, then flip/shift at viewport edges.
-        placement: compactTooltip
-            ? (side === 'allies' ? 'top-end' : 'top-start')
-            : (side === 'allies' ? 'left-start' : 'right-start'),
-        whileElementsMounted: autoUpdate,
-        middleware: [
-            offset(8),
-            flip({ rootBoundary: viewportRect }),
-            shift({ padding: 12, rootBoundary: viewportRect }),
-            size({
-                padding: 12,
-                rootBoundary: viewportRect,
-                apply({ availableWidth, elements }) {
-                    const cap = compactTooltip ? 300 : 280;
-                    elements.floating.style.maxWidth = `${Math.max(0, Math.min(availableWidth, cap))}px`;
-                },
-            }),
-        ],
-    });
 
     const cancelPendingClear = () => {
         if (clearHoverTimer.current !== null) {
@@ -482,7 +533,7 @@ export function CombatFormationEntity({
         clearHoverTimer.current = setTimeout(() => {
             clearHoverTimer.current = null;
             if (!pointerOnEntity.current && !pointerOnTooltip.current && !pinnedRef.current) {
-                onClearHover();
+                onClearHover(entityKey);
             }
         }, 100);
     };
@@ -493,7 +544,7 @@ export function CombatFormationEntity({
         if (isDefeated || inert) return;
         pointerOnEntity.current = true;
         cancelPendingClear();
-        onFocus();
+        onFocus(entityKey, entity);
     };
 
     const handlePointerLeave = () => {
@@ -524,10 +575,7 @@ export function CombatFormationEntity({
     return (
         <>
             <button
-                ref={(node) => {
-                    setAnchorElement(node);
-                    refs.setReference(anchorReference);
-                }}
+                ref={setAnchorElement}
                 type="button"
                 data-unit-id={entity.id}
                 disabled={isDefeated || undefined}
@@ -541,7 +589,7 @@ export function CombatFormationEntity({
                     if (isDefeated || inert) return;
                     cancelPendingClear();
                     setKeyboardFocused(event.currentTarget.matches(':focus-visible'));
-                    onFocus();
+                    onFocus(entityKey, entity);
                 }}
                 onBlur={handleBlur}
                 onPointerDown={() => setKeyboardFocused(false)}
@@ -549,7 +597,7 @@ export function CombatFormationEntity({
                     event.stopPropagation();
                     // A corpse answers to nothing: it is on its way out of the arena.
                     if (isDefeated) return;
-                    onClick();
+                    onClick(entityKey, entity);
                 }}
                 style={{
                     // The unit's spot on its 45° wall. For the allies the wall climbs from
@@ -809,18 +857,50 @@ export function CombatFormationEntity({
                 )}
             </button>
 
-            {isFocused && typeof document !== 'undefined' && createPortal(
-                <CombatFormationTooltip
-                    id={tooltipId}
+            {isFocused && typeof document !== 'undefined' && (
+                <EntityTooltip
+                    anchorReference={anchorReference}
+                    tooltipId={tooltipId}
                     entity={entity}
+                    side={side}
                     showDetails={showDetails}
-                    floatingRef={refs.setFloating}
-                    style={floatingStyles}
                     onPointerEnter={handleTooltipPointerEnter}
                     onPointerLeave={handleTooltipPointerLeave}
-                />,
-                document.body,
+                />
             )}
         </>
     );
 }
+
+function areFormationEntityPropsEqual(
+    prev: CombatFormationEntityProps,
+    next: CombatFormationEntityProps,
+): boolean {
+    const prevRecord = prev as unknown as Record<string, unknown>;
+    const nextRecord = next as unknown as Record<string, unknown>;
+    for (const key in prevRecord) {
+        if (key === 'stepFrom' || key === 'birth') continue;
+        if (prevRecord[key] !== nextRecord[key]) return false;
+    }
+    for (const key in nextRecord) {
+        if (!(key in prevRecord)) return false;
+    }
+    const prevStep = prev.stepFrom;
+    const nextStep = next.stepFrom;
+    if ((prevStep === undefined) !== (nextStep === undefined)) return false;
+    if (prevStep && nextStep && (prevStep.dx !== nextStep.dx || prevStep.dy !== nextStep.dy)) {
+        return false;
+    }
+    const prevBirth = prev.birth;
+    const nextBirth = next.birth;
+    if ((prevBirth === undefined) !== (nextBirth === undefined)) return false;
+    if (prevBirth && nextBirth
+        && (prevBirth.dx !== nextBirth.dx
+            || prevBirth.dy !== nextBirth.dy
+            || prevBirth.delayMs !== nextBirth.delayMs)) {
+        return false;
+    }
+    return true;
+}
+
+export const CombatFormationEntity = memo(CombatFormationEntityBase, areFormationEntityPropsEqual);

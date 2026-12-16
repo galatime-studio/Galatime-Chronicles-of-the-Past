@@ -35,6 +35,7 @@ const TRIGGER_EVENTS: readonly AbilityTriggerEvent[] = [
     'battle_start',
     'turn_start',
     'turn_end',
+    'round_start',
     'before_attack',
     'after_attack',
     'before_damage',
@@ -88,6 +89,7 @@ const STAT_TARGETS: readonly AbilityStatTarget[] = ['self', 'attacker', 'defende
 const DURATION_TYPES: readonly AbilityDurationType[] = [
     'instant',
     'turns',
+    'rounds',
     'until_death',
     'until_battle_end',
     'permanent',
@@ -243,8 +245,14 @@ function normalizeTrigger(raw: unknown): AbilityTrigger | null {
 
     if (typeof record.once === 'boolean') trigger.once = record.once;
 
-    const turns = readNumber(asRecord(record.cooldown)?.turns, 0);
-    if (turns > 0) trigger.cooldown = { turns };
+    const cooldown = asRecord(record.cooldown);
+    if (cooldown) {
+        // A round cooldown wins when both clocks are authored.
+        const rounds = readNumber(cooldown.rounds, 0);
+        const turns = readNumber(cooldown.turns, 0);
+        if (rounds > 0) trigger.cooldown = { rounds };
+        else if (turns > 0) trigger.cooldown = { turns };
+    }
 
     return trigger;
 }

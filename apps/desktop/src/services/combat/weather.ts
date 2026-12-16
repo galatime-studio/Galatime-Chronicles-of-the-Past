@@ -13,8 +13,22 @@ export interface WeatherAppSpec {
     elementEffectMultipliers: Record<string, number>;
 }
 
+const weatherSpecCache = new WeakMap<object, WeatherAppSpec | null>();
+
 /** Reads an effect's `weather` clause; authored values, no defaults imposed. */
 export function readWeatherSpec(effect: AttackEffect | unknown): WeatherAppSpec | null {
+    if (effect !== null && (typeof effect === 'object' || typeof effect === 'function')) {
+        const key = effect as object;
+        const cached = weatherSpecCache.get(key);
+        if (cached !== undefined) return cached;
+        const parsed = parseWeatherSpec(effect);
+        weatherSpecCache.set(key, parsed);
+        return parsed;
+    }
+    return parseWeatherSpec(effect);
+}
+
+function parseWeatherSpec(effect: unknown): WeatherAppSpec | null {
     const record = asRecord(asRecord(effect)?.weather);
     if (!record) return null;
 

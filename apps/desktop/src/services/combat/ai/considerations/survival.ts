@@ -32,7 +32,8 @@ import {
 import type { AiConsideration } from '../../../../types/AiType';
 import type { CombatUnit } from '../../../../types/CombatType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats, unitHpFraction } from '../../effectResolver';
+import { unitHpFraction } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { candidateTargetUnits } from '../aiCandidates';
 import { expectedDamageFor } from '../aiImpacts';
 import { estimateThreatAgainst, threatFrom } from '../aiThreat';
@@ -41,7 +42,7 @@ export const survival: AiConsideration = {
     id: 'survival',
     evaluate(context, candidate) {
         const { actor } = context;
-        const maxHp = effectiveStats(actor).maxHp;
+        const maxHp = boardIndexOf(context).statsOf(actor).maxHp;
         if (maxHp <= 0) return 0;
 
         const threat = estimateThreatAgainst(context, actor);

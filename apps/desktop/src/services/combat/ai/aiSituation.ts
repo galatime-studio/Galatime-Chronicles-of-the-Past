@@ -44,11 +44,12 @@ import type {
     CombatEvent,
     CombatSide,
     CombatStatDelta,
+    CombatStats,
     CombatUnit,
 } from '../../../types/CombatType';
 import { clamp } from '../../../utils/combatUtils';
-import { effectiveStats } from '../effectResolver';
 import { actionIntent } from './aiIntent';
+import { boardIndexOf, type AiBoardIndex } from './aiBoardIndex';
 import { estimateThreatAgainst, threatFrom } from './aiThreat';
 
 /** Builds the snapshot for the context's actor. */
@@ -69,17 +70,23 @@ export function buildAiSituation(context: AiDecisionContext): AiSituation {
 
     const allyThreat = livingAllies.length > 0 ? enemyDamagePerRound / livingAllies.length : 0;
     const enemyThreat = livingEnemies.length > 0 ? allyDamagePerRound / livingEnemies.length : 0;
+    const index = boardIndexOf(context);
 
     const allies = state.units
         .filter((unit) => unit.side === actor.side)
-        .map((unit) => buildUnit(unit, actor, unit.id === actor.id ? actorThreat : allyThreat))
+        .map((unit) => buildUnit(
+            unit,
+            actor,
+            unit.id === actor.id ? actorThreat : allyThreat,
+            index.statsOf(unit),
+        ))
         .sort(bySlot);
     const enemies = state.units
         .filter((unit) => unit.side !== actor.side)
-        .map((unit) => buildUnit(unit, actor, enemyThreat))
+        .map((unit) => buildUnit(unit, actor, enemyThreat, index.statsOf(unit)))
         .sort(bySlot);
 
-    const history = buildHistory(state.log, state.units, actor, actor.side);
+    const history = buildHistory(state.log, state.units, actor, actor.side, index);
     const horizon = buildHorizon(
         history,
         allyDamagePerRound,
@@ -95,7 +102,8 @@ export function buildAiSituation(context: AiDecisionContext): AiSituation {
         round: state.round,
         actorId: actor.id,
         actorSide: actor.side,
-        actor: allies.find((unit) => unit.isActor) ?? buildUnit(actor, actor, actorThreat),
+        actor: allies.find((unit) => unit.isActor)
+            ?? buildUnit(actor, actor, actorThreat, index.statsOf(actor)),
         allies,
         enemies,
         history,
@@ -186,8 +194,12 @@ function isAllySupport(action: CombatAction): boolean {
 }
 
 /** One unit, with every pool and every effect. */
-function buildUnit(unit: CombatUnit, actor: CombatUnit, threatValue: number): AiSituationUnit {
-    const stats = effectiveStats(unit);
+function buildUnit(
+    unit: CombatUnit,
+    actor: CombatUnit,
+    threatValue: number,
+    stats: CombatStats,
+): AiSituationUnit {
     const maxHp = Math.max(1, stats.maxHp);
     const maxMana = Math.max(1, stats.maxMana);
     const maxStamina = Math.max(1, stats.maxStamina);
@@ -280,6 +292,7 @@ function buildHistory(
     units: readonly CombatUnit[],
     actor: CombatUnit,
     actorSide: CombatSide,
+    index: AiBoardIndex,
 ): AiSituationHistory {
     const window = events.slice(-AI_SITUATION_HISTORY_EVENTS);
     const byId = new Map<string, CombatUnit>();
@@ -291,7 +304,7 @@ function buildHistory(
     };
     const maxHpOf = (unitId: string): number => {
         const unit = byId.get(unitId);
-        return unit ? Math.max(1, effectiveStats(unit).maxHp) : 1;
+        return unit ? Math.max(1, index.statsOf(unit).maxHp) : 1;
     };
     const ally = (unitId: string): boolean => sideOf(unitId) === actorSide;
     const enemy = (unitId: string): boolean => {

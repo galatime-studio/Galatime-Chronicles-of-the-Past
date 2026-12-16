@@ -44,10 +44,12 @@ import { advanceBossMechanics, prepareBossMechanics, tickBossRegen } from './com
 import {
     resolveAbilityEvent,
     resolveBattleStartAbilities,
+    resolveRoundStartAbilities,
     resolveUnitTurnEnd,
     resolveUnitTurnStart,
+    tickRoundAbilityCooldowns,
 } from './combat/abilityTriggers';
-import { buildElementDamageIndex } from './combat/damageCalculator';
+import { getElementDamageIndexService } from './elementService';
 import { previewImpact } from './combat/damagePreview';
 import { reapDefeated } from './combat/defeatResolver';
 import { deployHoldLanes, sideHasLivingUnits } from './combat/holdLanes';
@@ -66,7 +68,7 @@ import {
     preventedActionRanges,
     preventedActionElements,
     preventedDamageChannels,
-    readResourceTransferSpec,
+    compiledEffectFor,
     resolveEffectTargets,
     tickRoundBasedEffects,
     tickUnitEffects,
@@ -106,7 +108,6 @@ import {
     resolveCarriedWeapon,
     unequipCarriedWeapon,
 } from './combat/weaponLoadout';
-import { getAllElementsDataService } from './elementService';
 import { getCharacterData, getMobData } from './entityService';
 import { getInventory } from './inventory/entityInventoryStore';
 import { removeItem } from './inventory/entityInventoryService';
@@ -295,11 +296,12 @@ function transferObligation(
     let transferEffects = 0;
 
     for (const effect of action.effects) {
-        const spec = readResourceTransferSpec(effect.resource_transfer);
+        const compiled = compiledEffectFor(effect);
+        const spec = compiled.resourceTransfer;
         if (!spec) continue;
         transferEffects += 1;
 
-        const applyTo = effect.apply_to ?? null;
+        const applyTo = compiled.applyTo;
         const scope = applyTo === null || applyTo === 'target'
             ? reachableTargets(state.units, actor, action)
             : resolveEffectTargets(applyTo, actor, null, state.units);
@@ -324,82 +326,110 @@ function transferObligation(
     return { totals, recipients, transferEffects };
 }
 
-export function actionAvailability(state: CombatState, actor: CombatUnit, action: CombatAction): CombatErrorCode | null {
-    if (actor.status !== 'alive') return 'unit_not_found';
+/** Result of validating one action: why it is unusable, plus targets it already resolved. */
+interface ActionEvaluation {
+    reason: CombatErrorCode | null;
+    /**
+     * Legal target ids computed while validating a target-needing action, or
+     * `null` when validation ended without computing them.
+     */
+    targetIds: string[] | null;
+}
+
+/**
+ * Validates one action once, sharing the legal-target list with the preview
+ * builder: a target-needing action used to be resolved twice per preview.
+ */
+function evaluateCombatAction(
+    state: CombatState,
+    actor: CombatUnit,
+    action: CombatAction,
+): ActionEvaluation {
+    const denied = (reason: CombatErrorCode): ActionEvaluation => ({ reason, targetIds: null });
+
+    if (actor.status !== 'alive') return denied('unit_not_found');
     // A `silenced`-style status forbids the action outright; the reference schema
     // uses `attack` as the umbrella for the offensive kinds.
-    if (isActionPrevented(action, preventedActionKinds(actor))) return 'action_unavailable';
+    if (isActionPrevented(action, preventedActionKinds(actor))) return denied('action_unavailable');
     // A harbour-bound status forbids its damage channel outright (the ice wall
     // stops physical attacks while it stands). Universal moves are tagged with
     // a channel too, but they deal no damage: a brace or a rest must remain
     // legal even while that channel is sealed, or the unit is left with nothing
     // it can do.
     if (action.dealsDamage && preventedDamageChannels(actor).includes(action.damageType)) {
-        return 'action_unavailable';
+        return denied('action_unavailable');
     }
     // An earth trap forbids a reach or an element outright (buried units cannot
     // use short-range or Corporis actions).
-    if (preventedActionRanges(actor).includes(action.range)) return 'action_unavailable';
-    if (preventedActionElements(actor).includes(action.elementId)) return 'action_unavailable';
+    if (preventedActionRanges(actor).includes(action.range)) return denied('action_unavailable');
+    if (preventedActionElements(actor).includes(action.elementId)) return denied('action_unavailable');
     // A sealed unit may not use its skills, though it may still brace or rest.
-    if (action.kind === 'skill' && areSkillsPrevented(actor)) return 'action_unavailable';
+    if (action.kind === 'skill' && areSkillsPrevented(actor)) return denied('action_unavailable');
     // Running is a panic move: only a unit below its own health gate may pick it.
-    if (action.kind === 'flee' && !canAttemptFlee(actor)) return 'flee_unavailable';
-    if ((actor.cooldowns[action.id] ?? 0) > 0) return 'action_on_cooldown';
+    if (action.kind === 'flee' && !canAttemptFlee(actor)) return denied('flee_unavailable');
+    if ((actor.cooldowns[action.id] ?? 0) > 0) return denied('action_on_cooldown');
 
     // A ranged weapon with no rounds left cannot be fired (Fairy Bow).
     if (action.kind === 'weapon' && action.weapon?.ammo
         && (!actor.weapon || (actor.weapon.ammo ?? 0) <= 0)) {
-        return 'out_of_ammo';
+        return denied('out_of_ammo');
     }
 
     // A weapon can discount the cost (Staff of God: mana of aqua/lapis skills), so
     // affordability is judged on the effective cost the holder actually pays.
     const costs = effectiveActionCost(actor, action);
-    if (actor.currentMana < costs.mana) return 'insufficient_mana';
-    if (actor.currentStamina < costs.stamina) return 'insufficient_stamina';
+    if (actor.currentMana < costs.mana) return denied('insufficient_mana');
+    if (actor.currentStamina < costs.stamina) return denied('insufficient_stamina');
     // A skill that costs blood cannot be paid for with more blood than there is:
     // the price would kill its own user.
-    if (costs.hp > 0 && costs.hp >= actor.currentHp) return 'action_unavailable';
+    if (costs.hp > 0 && costs.hp >= actor.currentHp) return denied('action_unavailable');
 
     // A transfer skill pays its recipients out of the caster's own pocket: the
     // promise must be affordable next to the skill's own costs, and a pure
     // transfer skill needs somebody who can still receive it.
     const transfer = transferObligation(state, actor, action);
-    if (actor.currentMana < costs.mana + transfer.totals.mana) return 'insufficient_mana';
-    if (actor.currentStamina < costs.stamina + transfer.totals.stamina) return 'insufficient_stamina';
+    if (actor.currentMana < costs.mana + transfer.totals.mana) return denied('insufficient_mana');
+    if (actor.currentStamina < costs.stamina + transfer.totals.stamina) return denied('insufficient_stamina');
     if (transfer.totals.hp > 0 && actor.currentHp <= costs.hp + transfer.totals.hp) {
-        return 'action_unavailable';
+        return denied('action_unavailable');
     }
     if (transfer.transferEffects > 0
         && transfer.transferEffects === action.effects.length
         && !action.dealsDamage
         && transfer.recipients === 0) {
-        return 'target_invalid';
+        return denied('target_invalid');
     }
 
-    if (!isRangeAllowedFromLine(action.range, actor.line)) return 'out_of_range';
+    if (!isRangeAllowedFromLine(action.range, actor.line)) return denied('out_of_range');
 
     if (action.kind === 'switch_line') {
         const targetLine = actor.line === 'front' ? 'rear' : 'front';
-        if (!canPlaceInLine(state.units, actor.side, targetLine)) return 'action_unavailable';
+        if (!canPlaceInLine(state.units, actor.side, targetLine)) return denied('action_unavailable');
         // The moving unit does not count as the living front-line company it
         // leaves behind; neither do the fallen.
-        if (wouldLeaveFrontLineEmpty(state.units, actor, targetLine)) return 'action_unavailable';
+        if (wouldLeaveFrontLineEmpty(state.units, actor, targetLine)) return denied('action_unavailable');
     }
 
     const needsTarget = action.targeting === 'any_one'
         || action.targeting === 'enemies_all'
         || action.targeting === 'both_teams';
-    if (needsTarget && legalTargetIds(state, actor, action).length === 0) return 'target_invalid';
+    let targetIds: string[] | null = null;
+    if (needsTarget) {
+        targetIds = legalTargetIds(state, actor, action);
+        if (targetIds.length === 0) return denied('target_invalid');
+    }
 
     // A skill that borrows its power from the sky only works while the
     // natural hour is the one it was written for; eclipse blocks do not change
     // the natural day/night for this gate.
-    if (action.onlyDuringDay && state.timePhase !== 'day') return 'action_unavailable';
-    if (action.onlyDuringNight && state.timePhase !== 'night') return 'action_unavailable';
+    if (action.onlyDuringDay && state.timePhase !== 'day') return denied('action_unavailable');
+    if (action.onlyDuringNight && state.timePhase !== 'night') return denied('action_unavailable');
 
-    return null;
+    return { reason: null, targetIds };
+}
+
+export function actionAvailability(state: CombatState, actor: CombatUnit, action: CombatAction): CombatErrorCode | null {
+    return evaluateCombatAction(state, actor, action).reason;
 }
 
 /** Removes the action's resource costs and starts its cooldown. */
@@ -552,6 +582,7 @@ function advanceToNextUnit(
             // many turns a fast bearer gets.
             const clocked = state.units.filter((unit) => unit.status === 'alive' && !isSuspended(unit));
             tickRoundCooldowns(clocked);
+            tickRoundAbilityCooldowns(clocked);
 
             // `round_end` statuses (`Gale Force`) drop the moment a new round
             // is planned, whoever set them. Round-duration statuses spend one
@@ -574,6 +605,9 @@ function advanceToNextUnit(
             // phase before the next turn is handed out.
             tickBossRegen(state, events);
             advanceBossMechanics(state, events);
+            // `round_start` abilities fire once per round for every living
+            // unit, after the boundary ticks above have settled.
+            events.push(...resolveRoundStartAbilities(state, random));
         }
 
         if (!advance.unit) return { events, unit: null };
@@ -868,8 +902,7 @@ export async function startCombat(
     // synchronously when a threshold is crossed.
     const bossMechanics = await prepareBossMechanics([...units, ...holdUnits]);
 
-    const elements = await getAllElementsDataService();
-    const elementIndex = buildElementDamageIndex(elements);
+    const elementIndex = await getElementDamageIndexService();
 
     const inventories = new Map<string, Record<string, number>>();
     const loot = new Map<string, LootEntry[]>();
@@ -950,6 +983,9 @@ export async function startCombat(
     deployHoldLanes(state, opening);
     // An authored boss that already starts below a threshold phases at once.
     advanceBossMechanics(state, opening);
+    // Round 1 opens after `battle_start`, on the same round clock as later rounds.
+    opening.push(...resolveRoundStartAbilities(state, random));
+    reapDefeated(state, opening, random);
 
     const plan = planTurnOrder(state.units);
     state.order = plan.order;
@@ -995,12 +1031,14 @@ function buildActionPreviews(state: CombatState, actor: CombatUnit): CombatActio
     return actor.actions
         .filter((action) => action.kind !== 'flee' || fleeRuleFor(actor) !== null)
         .map((action) => {
-            const reason = actionAvailability(state, actor, action);
+            const evaluation = evaluateCombatAction(state, actor, action);
             return {
                 action,
-                usable: reason === null,
-                reason,
-                targetIds: reason === null ? legalTargetIds(state, actor, action) : [],
+                usable: evaluation.reason === null,
+                reason: evaluation.reason,
+                targetIds: evaluation.reason === null
+                    ? evaluation.targetIds ?? legalTargetIds(state, actor, action)
+                    : [],
             };
         });
 }

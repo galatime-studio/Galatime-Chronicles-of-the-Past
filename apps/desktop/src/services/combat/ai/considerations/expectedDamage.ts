@@ -21,7 +21,7 @@
 import { AI_AOE_DAMAGE_CAP, AI_DAMAGE_REFERENCE_FRACTION } from '../../../../constants/AiConstants';
 import type { AiConsideration } from '../../../../types/AiType';
 import { clamp } from '../../../../utils/combatUtils';
-import { effectiveStats } from '../../effectResolver';
+import { boardIndexOf } from '../aiBoardIndex';
 import { candidateTargetUnits } from '../aiCandidates';
 import { expectedDamageFor } from '../aiImpacts';
 
@@ -35,8 +35,9 @@ export const expectedDamage: AiConsideration = {
         if (targets.length === 0) return 0;
 
         let fraction = 0;
+        const index = boardIndexOf(context);
         for (const target of targets) {
-            const maxHp = effectiveStats(target).maxHp;
+            const maxHp = index.statsOf(target).maxHp;
             if (maxHp <= 0) continue;
 
             const hit = expectedDamageFor(context, action, target) / maxHp;
