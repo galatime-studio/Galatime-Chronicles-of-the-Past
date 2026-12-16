@@ -94,29 +94,41 @@ mobs:
 mini_bosses:
   - id: big_slime
     entity_type: mob
-    difficulty: 7
-    weight: 1
-  - id: crystal_mage
-    entity_type: mob
     difficulty: 4
-    weight: 1
-  - id: imp
-    entity_type: mob
-    difficulty: 7
     weight: 1
   - id: harpy
     entity_type: mob
-    difficulty: 7
+    difficulty: 4
+    weight: 1
+  - id: fire_cloak
+    entity_type: mob
+    difficulty: 4
     weight: 1
   - id: shadow
     entity_type: mob
     difficulty: 7
     weight: 1
-  - id: fire_cloak
+  - id: snow_wyvern
     entity_type: mob
     difficulty: 7
     weight: 1
-  - id: voltantu
+  - id: elder_snowver
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: good_soul
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: bad_soul
+    entity_type: mob
+    difficulty: 7
+    weight: 1
+  - id: corrupted_soul
+    entity_type: mob
+    difficulty: 10
+    weight: 1
+  - id: pure_soul
     entity_type: mob
     difficulty: 10
     weight: 1
