@@ -36,6 +36,7 @@ import type {
 import { combatFail, combatOk, createCombatError, trimLog } from '../utils/combatUtils';
 import type { AiDecisionContext } from '../types/AiType';
 import type { LootEntry } from '../types/EntityDataType';
+import { createBaggedCombatRandom } from './combat/bagRandom';
 import { resolveCombatAction } from './actionResolver';
 import { createUniversalActions } from './combat/actionFactory';
 import { passiveTriggerContext } from './combat/abilityContext';
@@ -909,7 +910,7 @@ export async function startCombat(
 
     sessionCounter += 1;
     const sessionId = `combat_${sessionCounter}`;
-    const random = options.random ?? Math.random;
+    const random = createBaggedCombatRandom(options.random ?? Math.random);
 
     // The hour of the day the fight happens at: the world clock's hour, unless
     // the fight (or the caller) says otherwise. The sun does not move while two

@@ -1669,8 +1669,17 @@ export interface CombatElementIndex {
     defenseScores: Record<string, Record<string, number>>;
 }
 
-/** Injectable randomness so turns can be replayed deterministically in tests. */
-export type CombatRandom = () => number;
+/**
+ * Injectable randomness so turns can be replayed deterministically in tests.
+ *
+ * A bag-enabled RNG (see `services/combat/bagRandom.ts`) also carries
+ * `bagQuantile`, which draws a shuffled without-replacement quantile per key.
+ */
+export type CombatRandom = {
+    (): number;
+    /** Optional keyed bag quantile in `[0, 1)`. */
+    bagQuantile?(key: string): number;
+};
 
 /** Stable error codes, safe to branch on in the presentation layer. */
 export type CombatErrorCode =

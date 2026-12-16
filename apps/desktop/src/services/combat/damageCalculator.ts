@@ -87,6 +87,7 @@ import type {
 import type { ElementData } from '../../types/ElementDataType';
 import { clamp } from '../../utils/combatUtils';
 import { elementDefenseScore, scoreToMultiplier } from '../../utils/elementUtils';
+import { drawBagQuantile, unitBagKey } from './bagRandom';
 import {
     critDamageTakenFor,
     elementModulationFor,
@@ -765,7 +766,10 @@ export function resolveDamage(request: DamageRequest): DamageResult {
             request.sameSide,
         );
     const defenseReduction = request.defenderDefending ? DEFEND_DAMAGE_REDUCTION : 0;
-    const variance = rolling ? rollVariance(random, action.damageVariance) : 1;
+    const bagOwner = request.attacker?.id;
+    const variance = rolling
+        ? rollVariance(random, action.damageVariance, unitBagKey(bagOwner, 'variance'))
+        : 1;
 
     // Per-range accuracy (staff/bow): the target's line stands in for distance,
     // so a shot at the back line is judged by the `rear` value and a swing at the
@@ -827,15 +831,20 @@ export function resolveDamage(request: DamageRequest): DamageResult {
     const hitDamages: number[] = [];
 
     for (let hit = 0; hit < attempts; hit += 1) {
-        if (rolling && !rollHit(random, accuracy)) continue;
+        if (rolling && !rollHit(random, accuracy, unitBagKey(bagOwner, 'hit'))) continue;
 
         const hitPower = rolling && randomizePower
-            ? hitPowerBase * (powerMin + random() * (powerMax - powerMin))
+            ? hitPowerBase * (
+                powerMin
+                + drawBagQuantile(random, unitBagKey(bagOwner, 'power')) * (powerMax - powerMin)
+            )
             : hitPowerBase;
 
         // A critical hit is rolled per hit: a skill that hits four times can
         // crit once and miss the rest.
-        const critical = rolling && critChance > 0 && random() * 100 < critChance;
+        const critical = rolling
+            && critChance > 0
+            && rollChance(random, critChance, unitBagKey(bagOwner, 'crit'));
         if (critical) isCrit = true;
         // An authored `crit_multiplier` (`Meteor Drop` doubles) replaces the
         // global ×1.5 when it is strictly bigger.
@@ -991,9 +1000,25 @@ export function normalizeAccuracy(accuracy: number): number {
     return clamp(percent, 0, 100);
 }
 
+/**
+ * Rolls a percentage chance, consuming a keyed bag draw when available.
+ *
+ * Plain RNGs keep the exact `random() * 100 < chance` sequence that direct
+ * damage-chain tests rely on; bag-enabled draws skip deterministic endpoints so
+ * a guaranteed hit does not burn a card.
+ */
+export function rollChance(random: CombatRandom, chance: number, deckKey?: string): boolean {
+    if (deckKey && typeof random.bagQuantile === 'function') {
+        if (chance <= 0) return false;
+        if (chance >= 100) return true;
+        return random.bagQuantile(deckKey) * 100 < chance;
+    }
+    return random() * 100 < chance;
+}
+
 /** Rolls a single hit against an authored accuracy. */
-export function rollHit(random: CombatRandom, accuracy: number): boolean {
-    return random() * 100 < normalizeAccuracy(accuracy);
+export function rollHit(random: CombatRandom, accuracy: number, deckKey?: string): boolean {
+    return rollChance(random, normalizeAccuracy(accuracy), deckKey);
 }
 
 /**
@@ -1001,8 +1026,16 @@ export function rollHit(random: CombatRandom, accuracy: number): boolean {
  *
  * An action that authors no `damage_variance` uses {@link DAMAGE_VARIANCE_RANGE}.
  */
-export function rollVariance(random: CombatRandom, variance: [number, number] | null): number {
+export function rollVariance(
+    random: CombatRandom,
+    variance: [number, number] | null,
+    deckKey?: string,
+): number {
     const [min, max] = variance ?? DAMAGE_VARIANCE_RANGE;
+    if (deckKey && typeof random.bagQuantile === 'function') {
+        if (min === max) return min;
+        return min + random.bagQuantile(deckKey) * (max - min);
+    }
     return min + random() * (max - min);
 }
 

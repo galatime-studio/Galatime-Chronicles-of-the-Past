@@ -46,6 +46,7 @@ import {
     HEAL_REFERENCE_HP,
     HEAL_REFERENCE_MATK,
 } from '../../constants/CombatConstants';
+import { unitBagKey } from './bagRandom';
 import { rollVariance } from './damageCalculator';
 
 /**
@@ -2573,7 +2574,7 @@ export function tickUnitEffects(
             // A variable DoT rolls its own `damage_variance` every tick, so a
             // rot can bite hard one turn and barely the next.
             const variance = effect.damagePerTurnVariance
-                ? rollVariance(random, effect.damagePerTurnVariance)
+                ? rollVariance(random, effect.damagePerTurnVariance, unitBagKey(unit.id, 'variance'))
                 : 1;
             const amount = Math.max(
                 1,

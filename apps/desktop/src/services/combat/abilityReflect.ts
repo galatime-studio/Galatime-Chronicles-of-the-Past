@@ -13,6 +13,7 @@ import { clamp, readNumber } from '../../utils/combatUtils';
 import type { AbilityTriggerContext } from './abilityContext';
 import { abilityNotFired } from './abilityResult';
 import type { AbilityActionResult } from './abilityResult';
+import { unitBagKey } from './bagRandom';
 import { rollHit } from './damageCalculator';
 import { reflectHealthDamage } from './healthDamage';
 
@@ -28,7 +29,7 @@ export function reflectDamage(
     const fraction = clamp(readNumber(definition.action.parameters?.fraction, DEFAULT_REFLECT_FRACTION), 0, 1);
     const accuracy = readNumber(definition.action.parameters?.accuracy, 100);
 
-    const isHit = rollHit(context.random, accuracy);
+    const isHit = rollHit(context.random, accuracy, unitBagKey(reflector.id, 'hit'));
     const amount = isHit ? Math.max(1, Math.round(context.damage * fraction)) : 0;
 
     return {
