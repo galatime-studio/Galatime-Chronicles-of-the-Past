@@ -1,0 +1,449 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '@/assets/GalatimeIcon';
+import CommonButton from '@/components/common/CommonButton';
+import CommonImage from '@/components/common/CommonImage';
+import CommonLoading from '@/components/common/CommonLoading';
+import { SkillTreeMap, type SkillTreeNodeView } from '@/components/game/skills/SkillTreeMap';
+import {
+    getProtagonistTabIds,
+    PROTAGONIST_LOADOUT_SLOT_COUNT,
+    PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS,
+} from '@/constants/ProtagonistConstants';
+import { useSkillTreeLayout } from '@/hooks/useSkillTreeLayout';
+import { getAttackList } from '@/services/attackContentService';
+import { isProtagonistTabUnlocked, type ProtagonistSkillError } from '@/services/protagonistService';
+import type { PublicAttack } from '@/types/AttackDataType';
+import { getElementDataSync } from '@/types/ElementDataType';
+import type { PlayerProgression } from '@/types/ProgressionType';
+import type { ProtagonistData } from '@/types/ProtagonistType';
+import { getRequiredAttackIds } from '@/utils/skillTreeLayout';
+
+interface SurvivalSkillTreeProps {
+    protagonist: ProtagonistData;
+    progression: PlayerProgression;
+    /** Ancient Books currently carried in the run bag. */
+    ancientBooks: number;
+    onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
+    onEquipSkill: (skillId: string, slotIndex: number) => void;
+    onUnequipSkill: (slotIndex: number) => void;
+    onUseAncientBook: () => void;
+}
+
+/**
+ * The protagonist's skill trees, opened from the Survival marketplace.
+ *
+ * Tabs cover the universal trees and the two chosen elements only. A tab shows
+ * the roots of its tree, the learned skills and the children of learned skills;
+ * every other node stays hidden until its parent is learned. Learning spends
+ * SKP through the screen callback, which owns persistence; equipping fills one
+ * of the four combat loadout slots.
+ */
+export function SurvivalSkillTree({
+    protagonist,
+    progression,
+    ancientBooks,
+    onLearnSkill,
+    onEquipSkill,
+    onUnequipSkill,
+    onUseAncientBook,
+}: SurvivalSkillTreeProps) {
+    const { t } = useTranslation(['survival']);
+    const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [activeTab, setActiveTab] = useState('corporis');
+    const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [learnError, setLearnError] = useState<ProtagonistSkillError | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        void getAttackList()
+            .then((list) => {
+                if (active) setAttacks(list);
+            })
+            .catch(() => {
+                if (active) setLoadFailed(true);
+            });
+        return () => { active = false; };
+    }, []);
+
+    const tabIds = useMemo(
+        () => getProtagonistTabIds(protagonist.elements),
+        [protagonist.elements],
+    );
+    const attackById = useMemo(
+        () => new Map((attacks ?? []).map((attack) => [attack.id, attack])),
+        [attacks],
+    );
+    const learned = useMemo(
+        () => new Set(protagonist.learnedSkillIds),
+        [protagonist.learnedSkillIds],
+    );
+    const tabUnlocked = isProtagonistTabUnlocked(protagonist, activeTab);
+    const visLearned = useMemo(
+        () => (attacks ?? []).filter((attack) => attack.element_id === 'vis' && learned.has(attack.id)).length,
+        [attacks, learned],
+    );
+    const visibleSkills = useMemo(() => {
+        if (!tabUnlocked) return [];
+        return (attacks ?? []).filter((attack) => {
+            if (attack.element_id !== activeTab) return false;
+            if (learned.has(attack.id)) return true;
+            const required = getRequiredAttackIds(attack);
+            return required.length === 0 || required.some((id) => learned.has(id));
+        });
+    }, [attacks, activeTab, learned, tabUnlocked]);
+
+    const { layout, loading: layoutLoading } = useSkillTreeLayout(
+        visibleSkills.length > 0 ? visibleSkills : null,
+    );
+
+    const nodeViews = useMemo(() => {
+        const views: Record<string, SkillTreeNodeView> = {};
+        for (const skill of visibleSkills) {
+            const required = getRequiredAttackIds(skill);
+            const status = learned.has(skill.id)
+                ? 'learned'
+                : required.every((id) => learned.has(id))
+                    ? 'learnable'
+                    : 'locked';
+            const slot = protagonist.loadout.indexOf(skill.id);
+            views[skill.id] = { status, equippedSlot: slot >= 0 ? slot : null };
+        }
+        return views;
+    }, [visibleSkills, learned, protagonist.loadout]);
+
+    const selected = selectedSkillId ? attackById.get(selectedSkillId) ?? null : null;
+    const selectedNode = selected ? nodeViews[selected.id] : undefined;
+    const selectedStatus = selectedNode?.status ?? (selected && learned.has(selected.id) ? 'learned' : 'locked');
+    const selectedSlot = selected ? protagonist.loadout.indexOf(selected.id) : -1;
+    const cost = selected?.learning_cost?.experience_points ?? 0;
+    const missingRequired = selected
+        ? getRequiredAttackIds(selected).filter((id) => !learned.has(id))
+        : [];
+    const missingNames = missingRequired.map((id) => attackById.get(id)?.name ?? id);
+    const canLearn = selected !== null
+        && selectedStatus !== 'learned'
+        && missingRequired.length === 0
+        && progression.skillPoints >= cost
+        && !busy;
+
+    function selectTab(tabId: string) {
+        setActiveTab(tabId);
+        setSelectedSkillId(null);
+        setLearnError(null);
+    }
+
+    async function learnSelected() {
+        if (!selected || !canLearn || busy) return;
+        setBusy(true);
+        setLearnError(null);
+        try {
+            const error = await onLearnSkill(selected.id);
+            if (error) setLearnError(error);
+        } catch {
+            setLearnError('unknown_skill');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const canUseBook = activeTab === 'vetus' && ancientBooks > 0;
+    const lockedMessage = activeTab === 'vetus'
+        ? canUseBook
+            ? t('survival.skillTree.locked.hasBook')
+            : t('survival.skillTree.locked.vetus')
+        : t('survival.skillTree.locked.chosen', {
+            required: PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS,
+            learned: visLearned,
+        });
+
+    return (
+        <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line px-3 py-2">
+                <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
+                    {t('survival.skillTree.title')}
+                </h2>
+                <p className="text-xs text-galatime-accent">
+                    {t('survival.skillTree.skillPointsOwned', { total: progression.skillPoints })}
+                </p>
+            </div>
+
+            <nav
+                aria-label={t('survival.skillTree.tabsLabel')}
+                className="flex shrink-0 flex-wrap items-center gap-1 border-b-game border-galatime-line px-3 py-2"
+            >
+                {tabIds.map((tabId) => {
+                    const element = getElementDataSync(tabId);
+                    const active = tabId === activeTab;
+                    const unlocked = isProtagonistTabUnlocked(protagonist, tabId);
+                    return (
+                        <CommonButton
+                            key={tabId}
+                            variant="ghost"
+                            size="sm"
+                            selected={active}
+                            aria-pressed={active}
+                            onPress={() => selectTab(tabId)}
+                            className="min-w-0 gap-1.5 px-2 py-1.5 text-xs tracking-[0.08em]"
+                        >
+                            <span className="flex items-center gap-1.5">
+                                <ElementIcon id={tabId} className="h-4 w-4 shrink-0" />
+                                <span className="truncate">{element?.name ?? tabId}</span>
+                                {!unlocked && (
+                                    <span className="text-xs uppercase tracking-[0.1em] text-galatime-warning/80">
+                                        {t('survival.skillTree.lockedBadge')}
+                                    </span>
+                                )}
+                            </span>
+                        </CommonButton>
+                    );
+                })}
+            </nav>
+
+            <div className="grid min-h-0 flex-1 gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <div className="relative min-h-96 overflow-hidden border-game border-galatime-line bg-galatime-background lg:min-h-0">
+                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
+
+                    {!tabUnlocked ? (
+                        <div className="relative flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                            <ElementIcon
+                                id={activeTab}
+                                className="h-14 w-14 opacity-50 grayscale"
+                            />
+                            <p className="text-sm uppercase tracking-[0.16em] text-white">
+                                {getElementDataSync(activeTab)?.name ?? activeTab}
+                            </p>
+                            <p className="max-w-sm text-xs leading-relaxed text-galatime-inkMuted">
+                                {lockedMessage}
+                            </p>
+                            {canUseBook && (
+                                <CommonButton
+                                    variant="primary"
+                                    className="justify-center"
+                                    onPress={onUseAncientBook}
+                                >
+                                    {t('survival.skillTree.locked.useBook')}
+                                </CommonButton>
+                            )}
+                        </div>
+                    ) : !attacks ? (
+                        loadFailed ? (
+                            <div
+                                role="alert"
+                                className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkMuted"
+                            >
+                                {t('survival.skillTree.map.loadError')}
+                            </div>
+                        ) : (
+                            <div className="relative flex h-full items-center justify-center px-4">
+                                <CommonLoading
+                                    variant="section"
+                                    label={t('survival.skillTree.map.loadingCatalogue')}
+                                />
+                            </div>
+                        )
+                    ) : visibleSkills.length === 0 ? (
+                        <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkFaint">
+                            {t('survival.skillTree.map.empty')}
+                        </div>
+                    ) : layoutLoading || !layout ? (
+                        <div className="relative flex h-full items-center justify-center px-4">
+                            <CommonLoading
+                                variant="section"
+                                label={t('survival.skillTree.map.loadingLayout')}
+                            />
+                        </div>
+                    ) : (
+                        <SkillTreeMap
+                            layout={layout}
+                            labels={{
+                                zoomIn: t('survival.skillTree.map.zoomIn'),
+                                zoomOut: t('survival.skillTree.map.zoomOut'),
+                                fitView: t('survival.skillTree.map.fitView'),
+                            }}
+                            nodeViews={nodeViews}
+                            selectedSkillId={selectedSkillId}
+                            onSelectNode={(skill) => {
+                                setSelectedSkillId(skill.id);
+                                setLearnError(null);
+                            }}
+                        />
+                    )}
+                </div>
+
+                <aside className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+                    <div className="border-game border-galatime-line bg-galatime-darkHover/40 p-3">
+                        {!selected ? (
+                            <p className="text-xs leading-relaxed text-galatime-inkFaint">
+                                {t('survival.skillTree.detail.placeholder')}
+                            </p>
+                        ) : (
+                            <>
+                                <div className="flex items-start gap-2">
+                                    <CommonImage
+                                        src={`/images/skills/${selected.element_id}/${selected.id}.png`}
+                                        alt=""
+                                        className="h-10 w-10 shrink-0"
+                                        fallbackSrc={UNKNOWN_ELEMENT_ICON}
+                                    />
+                                    <div className="min-w-0">
+                                        <p className="text-xs uppercase tracking-[0.12em] text-white">
+                                            {selected.name}
+                                        </p>
+                                        <p className={`mt-0.5 text-xs uppercase tracking-[0.12em] ${
+                                            selectedStatus === 'learned'
+                                                ? 'text-galatime-success'
+                                                : selectedStatus === 'learnable'
+                                                    ? 'text-galatime-accent'
+                                                    : 'text-galatime-inkFaint'
+                                        }`}>
+                                            {t(`survival.skillTree.status.${selectedStatus}`)}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {selected.description?.trim() && (
+                                    <p className="mt-2 text-xs leading-relaxed text-galatime-inkMuted">
+                                        {selected.description.trim()}
+                                    </p>
+                                )}
+
+                                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-galatime-inkFaint">
+                                    <span>{t('survival.skillTree.detail.cost', { cost })}</span>
+                                    {selectedSlot >= 0 && (
+                                        <span className="text-galatime-accent">
+                                            {t('survival.skillTree.detail.equipped', { slot: selectedSlot + 1 })}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {missingNames.length > 0 && (
+                                    <p className="mt-2 text-xs leading-relaxed text-galatime-warning">
+                                        {t('survival.skillTree.detail.prerequisites', {
+                                            skills: missingNames.join(', '),
+                                        })}
+                                    </p>
+                                )}
+
+                                {selectedStatus === 'learned' ? (
+                                    <div className="mt-3">
+                                        <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
+                                            {t('survival.skillTree.loadout.title')}
+                                        </p>
+                                        <div className="mt-1.5 grid grid-cols-4 gap-1">
+                                            {Array.from({ length: PROTAGONIST_LOADOUT_SLOT_COUNT }, (_, index) => {
+                                                const active = selectedSlot === index;
+                                                return (
+                                                    <CommonButton
+                                                        key={index}
+                                                        variant="outline"
+                                                        size="sm"
+                                                        selected={active}
+                                                        aria-pressed={active}
+                                                        disabled={busy}
+                                                        aria-label={t('survival.skillTree.detail.equipAria', {
+                                                            name: selected.name,
+                                                            slot: index + 1,
+                                                        })}
+                                                        onPress={() => {
+                                                            if (!active) onEquipSkill(selected.id, index);
+                                                        }}
+                                                        className="justify-center px-1 text-xs"
+                                                    >
+                                                        {t('survival.skillTree.detail.equip', { slot: index + 1 })}
+                                                    </CommonButton>
+                                                );
+                                            })}
+                                        </div>
+                                        {selectedSlot >= 0 && (
+                                            <CommonButton
+                                                variant="ghost"
+                                                size="sm"
+                                                className="mt-2 w-full justify-center"
+                                                onPress={() => onUnequipSkill(selectedSlot)}
+                                            >
+                                                {t('survival.skillTree.detail.unequip')}
+                                            </CommonButton>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="mt-3">
+                                        <CommonButton
+                                            variant="primary"
+                                            className="w-full justify-center"
+                                            disabled={!canLearn}
+                                            aria-label={t('survival.skillTree.detail.learnAria', {
+                                                name: selected.name,
+                                                cost,
+                                            })}
+                                            onPress={() => { void learnSelected(); }}
+                                        >
+                                            {t('survival.skillTree.detail.learn', { cost })}
+                                        </CommonButton>
+                                        {(learnError || missingRequired.length > 0 || progression.skillPoints < cost) && (
+                                            <p className="mt-2 text-xs leading-relaxed text-galatime-warning">
+                                                {learnError
+                                                    ? t(`survival.skillTree.errors.${learnError}`)
+                                                    : missingRequired.length > 0
+                                                        ? t('survival.skillTree.errors.missing_prerequisites')
+                                                        : t('survival.skillTree.errors.not_enough_skill_points')}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    <div className="border-game border-galatime-line bg-galatime-darkHover/40 p-3">
+                        <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
+                            {t('survival.skillTree.loadout.title')}
+                        </p>
+                        <ul className="mt-2 grid gap-1.5">
+                            {protagonist.loadout.map((skillId, index) => {
+                                const skill = skillId ? attackById.get(skillId) : undefined;
+                                return (
+                                    <li
+                                        key={index}
+                                        className="flex items-center gap-2 border-game border-galatime-line bg-galatime-background p-1.5"
+                                    >
+                                        <span className="w-3 shrink-0 text-xs leading-none text-galatime-inkFaint">
+                                            {index + 1}
+                                        </span>
+                                        {skill && (
+                                            <CommonImage
+                                                src={`/images/skills/${skill.element_id}/${skill.id}.png`}
+                                                alt=""
+                                                className="h-6 w-6 shrink-0"
+                                                fallbackSrc={UNKNOWN_ELEMENT_ICON}
+                                            />
+                                        )}
+                                        <span className="min-w-0 flex-1 truncate text-xs text-white">
+                                            {skill?.name ?? t('survival.skillTree.loadout.empty')}
+                                        </span>
+                                        {skillId && (
+                                            <CommonButton
+                                                variant="ghost"
+                                                size="sm"
+                                                className="shrink-0 px-1.5 py-1 text-xs"
+                                                aria-label={t('survival.skillTree.loadout.remove')}
+                                                onPress={() => onUnequipSkill(index)}
+                                            >
+                                                {t('survival.skillTree.loadout.remove')}
+                                            </CommonButton>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <p className="mt-2 text-xs leading-relaxed text-galatime-inkFaint">
+                            {t('survival.skillTree.loadout.hint')}
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    );
+}

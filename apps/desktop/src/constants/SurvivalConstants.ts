@@ -143,13 +143,13 @@ export const SURVIVAL_FIRST_MINI_BOSS_ROUND = 4;
 export const SURVIVAL_MINI_BOSS_INTERVAL = 3;
 
 /** First round that fields a full boss. */
-export const SURVIVAL_FIRST_BOSS_ROUND = 13;
+export const SURVIVAL_FIRST_BOSS_ROUND = 10;
 
 /** How many rounds separate one full boss from the next. */
-export const SURVIVAL_BOSS_INTERVAL = 12;
+export const SURVIVAL_BOSS_INTERVAL = 9;
 
 /** Stats multiplier applied to the mini boss mob on top of round scaling. */
-export const SURVIVAL_MINI_BOSS_STAT_SCALE = 1.05;
+export const SURVIVAL_MINI_BOSS_STAT_SCALE = 1.2;
 
 /** Flat coin reward for clearing a mini-boss round. */
 export const SURVIVAL_MINI_BOSS_REWARD_BASE = 40;

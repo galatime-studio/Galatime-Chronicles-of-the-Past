@@ -14,7 +14,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CombatAction, CombatUnit } from '../../../../types/CombatType';
+import type { CombatAction, CombatSide, CombatUnit } from '../../../../types/CombatType';
 import { effectiveTimePhase } from '../../../../services/combat/phaseOverride';
 import { useControls } from '../../../../context/GameContext';
 import { useKeyHeld } from '../../../../hooks/useControlHeld';
@@ -29,6 +29,7 @@ import {
     selectTurnUnit,
     toAttackCards,
     toExtraMovements,
+    toFormationHoldLane,
     toFormationSides,
     toHudStats,
     toHudSummary,
@@ -107,6 +108,24 @@ export function CombatBattle({
             ? formation
             : { allies: formation.adversaries, adversaries: formation.allies };
     }, [state.units, resolveSpriteUrl, leftSide, t]);
+    const holds = useMemo(() => {
+        const resolve = resolveSpriteUrl
+            ? (unit: CombatUnit) => resolveSpriteUrl(
+                unit,
+                unit.side === leftSide ? 'left' : 'right',
+            )
+            : undefined;
+        const pick = (semanticSide: CombatSide) => {
+            const lane = (state.holdLanes ?? [])
+                .filter((entry) => entry.side === semanticSide)
+                .sort((a, b) => a.lane - b.lane)
+                .find((entry) => entry.units.some((unit) => unit.status !== 'defeated'));
+            return toFormationHoldLane(lane, t, resolve);
+        };
+        const left = pick(leftSide);
+        const right = pick(leftSide === 'allies' ? 'enemies' : 'allies');
+        return { allies: left, adversaries: right };
+    }, [state.holdLanes, resolveSpriteUrl, leftSide, t]);
     const stats = useMemo(() => toHudStats(hudUnit), [hudUnit]);
     // Cards are only usable on the player's own (idle) turn; while a step plays out they are
     // shown as out of reach, so the HUD can stay on screen without inviting a click.
@@ -170,6 +189,9 @@ export function CombatBattle({
                 <CombatFormationHUD
                     allies={sides.allies}
                     adversaries={sides.adversaries}
+                    alliesHold={holds.allies}
+                    adversariesHold={holds.adversaries}
+                    leftSide={leftSide}
                     activeUnitId={sequence?.actorId ?? turnUnit?.id}
                     targetableIds={playerTurn ? targetIds : undefined}
                     targetPreviews={targetPreviews}

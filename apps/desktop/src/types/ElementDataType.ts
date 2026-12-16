@@ -118,3 +118,16 @@ export async function getElementData(elementId: string): Promise<ElementData | n
 export async function getAllElementsData(): Promise<ElementData[]> {
     return loadElementCatalogue();
 }
+
+/**
+ * Synchronous catalogue read for UI that needs element metadata immediately
+ * (the protagonist picker and save summary). The catalogue is already eager.
+ */
+export function getAllElementsDataSync(): ElementData[] {
+    return loadElementCatalogue();
+}
+
+/** Synchronous lookup of one element, or null when the id is not authored. */
+export function getElementDataSync(elementId: string): ElementData | null {
+    return loadElementCatalogue().find((element) => element.id === elementId) ?? null;
+}

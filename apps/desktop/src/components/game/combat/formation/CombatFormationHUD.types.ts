@@ -1,5 +1,5 @@
 import type { AbilityDisplayEntry } from '../../../../types/AbilityType';
-import type { CombatActionImpact, CombatStats, CombatUnitStatus, EffectiveCombatTimePhase } from '../../../../types/CombatType';
+import type { CombatActionImpact, CombatSide, CombatStats, CombatUnitStatus, EffectiveCombatTimePhase } from '../../../../types/CombatType';
 import type { ArenaSequence } from '../battle/combatArenaSequence';
 
 /**
@@ -108,9 +108,21 @@ export interface CombatFormationLanes {
     rear: CombatFormationEntity[];
 }
 
+/** The next waiting wave, drawn at a side's outboard edge. */
+export interface CombatFormationHoldLane {
+    lane: number;
+    units: CombatFormationEntity[];
+}
+
 export interface CombatFormationHUDProps {
     allies: CombatFormationLanes;
     adversaries: CombatFormationLanes;
+    /** The first waiting hold lane of the left (visual allies) side, if any. */
+    alliesHold?: CombatFormationHoldLane | null;
+    /** The first waiting hold lane of the right (visual adversaries) side, if any. */
+    adversariesHold?: CombatFormationHoldLane | null;
+    /** Semantic side drawn on the left; maps deployment events to visual sides. */
+    leftSide?: CombatSide;
     /**
      * The unit the turn queue put next, if any.
      *

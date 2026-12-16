@@ -37,6 +37,11 @@ import {
 } from '../../../constants/SurvivalConstants';
 import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
 import { createDefaultProgression } from '../../../constants/ProgressionConstants';
+import {
+    PROTAGONIST_ANCIENT_BOOK_ITEM_ID,
+    PROTAGONIST_VETUS_TAB_ID,
+    resetProtagonistProgress,
+} from '../../../constants/ProtagonistConstants';
 import type { SaveData } from '../../../services/saveService';
 import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
@@ -51,6 +56,7 @@ import { applyAllyControl } from '../../../utils/allyControlUtils';
 import { createRandomSeed } from '../../../utils/seedUtils';
 import type { BaseStats, CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
 import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
+import type { ProtagonistData } from '../../../types/ProtagonistType';
 import type {
     SurvivalBossEntry,
     SurvivalBossPhaseEntry,
@@ -84,6 +90,8 @@ export interface SurvivalWaveOptions {
     name: string;
     /** Bought stat increases applied to Arthur on top of his authored stats. */
     characterStats?: Partial<CombatStats>;
+    /** Chosen elements and loadout sent to combat for Arthur. */
+    protagonist?: ProtagonistData;
     /** Coin-upgrade overlays for recruitable allies, keyed by roster uid. */
     recruitStats?: Readonly<Record<string, Partial<CombatStats>>>;
     /** Per-match inventories for recruits, keyed by `entityType:entityId`. */
@@ -121,9 +129,8 @@ export type SurvivalRoundKind = 'normal' | 'miniBoss' | 'boss';
 /**
  * The kind of wave a round fields.
  *
- * Every third round from 4 is a mini boss (4, 7, 10, â€¦). Every fourth mini boss
- * becomes a full boss instead (13, 25, 37, â€¦), so the boss cadence is twelve
- * rounds and the mini-boss cadence stays three.
+ * Every third round from 4 is a mini boss (4, 7, 10, ...). A full boss round
+ * takes precedence every ninth round from 10 (10, 19, 28, 37, ...).
  */
 export function survivalRoundKind(round: number, waves?: SurvivalWavesConfig): SurvivalRoundKind {
     const safeRound = Math.max(1, Math.round(round));
@@ -874,9 +881,16 @@ export function survivalAllies(
     allyControl: AllyControl = 'alliesPlayer',
     recruitStats?: Readonly<Record<string, Partial<CombatStats>>>,
     recruitInventories?: Readonly<Record<string, EntityInventoryState>>,
+    protagonist?: ProtagonistData,
 ): CombatEncounterMember[] {
     const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
     const allies: CombatEncounterMember[] = [];
+    const protagonistLoadout = protagonist
+        ? {
+            skillIds: protagonist.loadout.filter((skillId): skillId is string => skillId !== null),
+            elementIds: [...protagonist.elements],
+        }
+        : {};
 
     for (const slot of run.team) {
         const entry = roster.get(slot.uid);
@@ -894,6 +908,7 @@ export function survivalAllies(
             isPlayerControlled: true,
             ...(arthur ? {
                 inventory: { ...run.inventory },
+                ...protagonistLoadout,
                 ...(characterStats ? { stats: characterStats } : {}),
                 ...(run.hp === null ? {} : { currentHp: run.hp }),
             } : {
@@ -910,6 +925,7 @@ export function survivalAllies(
             line: 'front',
             isPlayerControlled: true,
             inventory: { ...run.inventory },
+            ...protagonistLoadout,
             ...(characterStats ? { stats: characterStats } : {}),
             ...(run.hp === null ? {} : { currentHp: run.hp }),
         });
@@ -1178,10 +1194,10 @@ function memberOf(
  * mini-boss rounds draw an explicit elite from the roster; boss rounds draw an
  * explicit boss (default Kelly) with `boss: true`, so her authored boss mechanic
  * runs, and the YAML may override her phase minions by difficulty, team size
- * and bought stat upgrades. Field enemies draw a front-weighted mixed line each
- * (at least one front, 10 per line), and off-field hold lanes carry squads of
- * several mobs instead of one per lane. No threat score is computed anywhere in
- * the wave path.
+ * and bought stat upgrades. Field enemies are split randomly between the front
+ * and rear lines (at least one front, 10 per line); once both field lines are
+ * full the remaining enemies wait in off-field hold lanes of up to 10 each. No
+ * threat score is computed anywhere in the wave path.
  */
 export function createSurvivalEncounter({
     round,
@@ -1189,6 +1205,7 @@ export function createSurvivalEncounter({
     mobs,
     name,
     characterStats,
+    protagonist,
     recruitStats,
     recruitInventories,
     characters,
@@ -1202,7 +1219,7 @@ export function createSurvivalEncounter({
     const kind = survivalRoundKind(safeRound, waves);
     const tuning = SURVIVAL_DIFFICULTY_TUNING[difficulty] ?? SURVIVAL_DIFFICULTY_TUNING.normal;
     const scale = 1 + Math.max(0, safeRound - 1) * tuning.roundScaling;
-    const allies = survivalAllies(run, characterStats, allyControl, recruitStats, recruitInventories);
+    const allies = survivalAllies(run, characterStats, allyControl, recruitStats, recruitInventories, protagonist);
     const teamSize = run.team.length;
     const progress = Math.max(0, teamProgress);
 
@@ -1246,8 +1263,10 @@ export function createSurvivalEncounter({
     }
 
     const fieldCount = fieldEnemyCount(safeRound, tuning);
-    const fieldSlots = Math.min(fieldCount, MAX_UNITS_PER_LINE * 2);
     const lanes = holdLaneCount(safeRound, tuning);
+    const groupSize = holdLaneGroupSize(safeRound, tuning);
+    const totalEnemies = fieldCount + lanes * groupSize;
+    const fieldSlots = Math.min(totalEnemies, MAX_UNITS_PER_LINE * 2);
     const pool = weightedWaveMobs(waves, mobs, safeRound, difficulty);
     const enemies: CombatEncounterMember[] = [];
 
@@ -1276,7 +1295,7 @@ export function createSurvivalEncounter({
     }
 
     const fieldLines = assignFieldLines(fieldSlots, miniBossMember !== null, random);
-    for (let index = 0; index < fieldCount; index += 1) {
+    for (let index = 0; index < totalEnemies; index += 1) {
         let member: CombatEncounterMember | null = null;
         if (index === 0 && miniBossMember) {
             member = miniBossMember;
@@ -1288,20 +1307,11 @@ export function createSurvivalEncounter({
                 const fieldSlot = fieldLines[index] ?? 'front';
                 member = memberOf(mob, fieldSlot, scale, undefined, tuning.enemyStatMultiplier);
             } else {
-                const overflowLane = lanes + 1 + Math.floor((index - fieldSlots) / MAX_UNITS_PER_LINE);
-                member = memberOf(mob, 'rear', scale, overflowLane, tuning.enemyStatMultiplier);
+                const holdLane = 1 + Math.floor((index - fieldSlots) / MAX_UNITS_PER_LINE);
+                member = memberOf(mob, 'rear', scale, holdLane, tuning.enemyStatMultiplier);
             }
         }
         if (member) enemies.push(member);
-    }
-
-    const groupSize = holdLaneGroupSize(safeRound, tuning);
-    for (let lane = 1; lane <= lanes; lane += 1) {
-        for (let groupIndex = 0; groupIndex < groupSize; groupIndex += 1) {
-            const mob = pickWeighted(pool, random);
-            if (!mob) break;
-            enemies.push(memberOf(mob, 'rear', scale, lane, tuning.enemyStatMultiplier));
-        }
     }
 
     if (enemies.length === 0 && mobs.length > 0) {
@@ -1326,8 +1336,10 @@ export function survivalVictoryIncome(enemiesDefeated: number): number {
  * The run after clearing one wave: health, coins and whatever is left in the
  * bag carry; everything else resets. The purse gains the fight's gold coins,
  * the wave income when the caller reports the enemy count, and the round's
- * bonus when it was a mini boss or a boss. Bought offers unlock because the
- * next round rotates the shelf.
+ * bonus when it was a mini boss or a boss. Clearing a boss round also drops
+ * an Ancient Book while Vetus is still closed, so a run that never sees the
+ * shop's legendary shelf can still open the tree. Bought offers unlock because
+ * the next round rotates the shelf.
  */
 export function resolveSurvivalVictory(
     run: SurvivalRun,
@@ -1335,10 +1347,20 @@ export function resolveSurvivalVictory(
     round: number,
     inventory: EntityInventoryState = run.inventory,
     enemiesDefeated?: number,
+    protagonist?: ProtagonistData,
 ): SurvivalRun {
     const arthur = state.units.find((unit) => (
         unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
     ));
+    const nextInventory = { ...inventory };
+    const vetusOpen = protagonist?.unlockedTabs.includes(PROTAGONIST_VETUS_TAB_ID) === true;
+    if (
+        survivalRoundKind(round) === 'boss'
+        && !vetusOpen
+        && (nextInventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID] ?? 0) < 1
+    ) {
+        addItem(nextInventory, PROTAGONIST_ANCIENT_BOOK_ITEM_ID, 1);
+    }
 
     return {
         ...run,
@@ -1349,7 +1371,7 @@ export function resolveSurvivalVictory(
             + countGoldCoins(state)
             + survivalRoundReward(round)
             + (enemiesDefeated === undefined ? 0 : survivalVictoryIncome(enemiesDefeated)),
-        inventory: { ...inventory },
+        inventory: nextInventory,
         purchased: [],
         bestRound: Math.max(run.bestRound, round),
         active: true,
@@ -1378,6 +1400,7 @@ export function resolveSurvivalDefeatSave(
         ...save,
         seed: nextSeed >>> 0,
         progression: createDefaultProgression(),
+        protagonist: resetProtagonistProgress(save.protagonist),
         survival: resolveSurvivalDefeat(save.survival, round),
     };
 }

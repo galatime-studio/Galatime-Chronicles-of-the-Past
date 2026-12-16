@@ -9,6 +9,7 @@ import type { CombatFormationEntity, CombatFormationHUDProps } from './CombatFor
 export type {
     CombatFormationEntity,
     CombatFormationHUDProps,
+    CombatFormationHoldLane,
     CombatFormationLanes,
 } from './CombatFormationHUD.types';
 
@@ -17,6 +18,9 @@ type FocusedEntity = { key: string; entity: CombatFormationEntity } | null;
 export function CombatFormationHUD({
     allies,
     adversaries,
+    alliesHold,
+    adversariesHold,
+    leftSide = 'allies',
     activeUnitId,
     targetableIds,
     targetPreviews,
@@ -176,7 +180,9 @@ export function CombatFormationHUD({
                     with their walls climbing at 45° into their own side. */}
                 <CombatFormationSide
                     side="allies"
+                    semanticSide={leftSide}
                     lanes={allies}
+                    holdLane={alliesHold}
                     spriteFilter={spriteFilter}
                     activeUnitId={activeUnitId}
                     focusedKey={focusedKey}
@@ -194,7 +200,9 @@ export function CombatFormationHUD({
                 <div aria-hidden="true" />
                 <CombatFormationSide
                     side="adversaries"
+                    semanticSide={leftSide === 'allies' ? 'enemies' : 'allies'}
                     lanes={adversaries}
+                    holdLane={adversariesHold}
                     spriteFilter={spriteFilter}
                     activeUnitId={activeUnitId}
                     focusedKey={focusedKey}

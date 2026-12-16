@@ -4,15 +4,20 @@ import { CombatFormationEntity } from './CombatFormationEntity';
 import type { ArenaSequence } from '../battle/combatArenaSequence';
 import type {
     CombatFormationEntity as CombatFormationEntityData,
+    CombatFormationHoldLane,
     CombatFormationLaneId,
     CombatFormationLanes,
     CombatFormationSideId,
 } from './CombatFormationHUD.types';
-import type { CombatActionImpact } from '../../../../types/CombatType';
+import type { CombatActionImpact, CombatSide } from '../../../../types/CombatType';
 
 export interface CombatFormationSideProps {
     side: CombatFormationSideId;
+    /** Semantic side this visual formation draws; maps hold deployment events. */
+    semanticSide?: CombatSide;
     lanes: CombatFormationLanes;
+    /** The first waiting hold lane of this side, drawn at its outboard edge. */
+    holdLane?: CombatFormationHoldLane | null;
     /** Unit id the board marks as the one acting, if any. */
     activeUnitId?: string;
     focusedKey: string | null;
@@ -98,10 +103,64 @@ function wallStep(count: number, availableWidth: number, availableHeight: number
     return Math.min(-budget / (count - 1), entitySize * MAX_WALL_OVERLAP);
 }
 
+/** Scale the visible hold lane is drawn at, matching `combat-hold-deploy`. */
+const HOLD_LANE_SCALE = 0.65;
+
+/** Maximum share of a side's width the hold lane may reserve from the field walls. */
+const HOLD_LANE_WIDTH_RATIO = 0.36;
+
+/** Gap between the hold lane strip and the field walls. */
+const HOLD_LANE_GAP_PX = 8;
+
+/** Visual step between two hold-lane columns, in scaled sprite widths. */
+const HOLD_LANE_COLUMN_STEP = 0.82;
+
+/** Visual step between two hold-lane rows, in scaled sprite heights. */
+const HOLD_LANE_ROW_STEP = 0.68;
+
+/** Most units one hold-lane column carries before a second column opens. */
+const HOLD_LANE_MAX_ROWS = 5;
+
+interface HoldLaneMetrics {
+    height: number;
+    laneWidth: number;
+    entitySize: number;
+    frontBottom: number;
+}
+
+/** Fixed strip width reserved for a side's visible hold lane. */
+function holdLaneReservedWidth(metrics: HoldLaneMetrics): number {
+    const visual = metrics.entitySize * HOLD_LANE_SCALE;
+    const inset = (metrics.entitySize - visual) / 2;
+    const extent = inset + visual * (1 + HOLD_LANE_COLUMN_STEP);
+    return Math.max(visual, Math.min(extent, metrics.laneWidth * HOLD_LANE_WIDTH_RATIO));
+}
+
+/** Compact vertical stack of the waiting lane, ordered bottom to top. */
+function holdLaneSlots(count: number, metrics: HoldLaneMetrics): Array<{ out: number; up: number }> {
+    if (count <= 0) return [];
+    const visual = metrics.entitySize * HOLD_LANE_SCALE;
+    const inset = (metrics.entitySize - visual) / 2;
+    const columns = count > HOLD_LANE_MAX_ROWS ? 2 : 1;
+    const rows = Math.ceil(count / columns);
+    const width = holdLaneReservedWidth(metrics);
+    const columnStep = columns > 1 ? Math.max(0, width - inset - visual) / (columns - 1) : 0;
+    const availableHeight = Math.max(0, metrics.height - metrics.frontBottom - WALL_EDGE_PX - visual);
+    const verticalStep = rows > 1
+        ? Math.min(visual * HOLD_LANE_ROW_STEP, availableHeight / (rows - 1))
+        : 0;
+    return Array.from({ length: count }, (_, index) => ({
+        out: WALL_EDGE_PX + (index % columns) * columnStep,
+        up: metrics.frontBottom + Math.floor(index / columns) * verticalStep,
+    }));
+}
+
 /** One side of the formation. Two diagonal walls of units climbing into the field. */
 export function CombatFormationSide({
     side,
+    semanticSide = side === 'allies' ? 'allies' : 'enemies',
     lanes,
+    holdLane,
     activeUnitId,
     focusedKey,
     pinnedKey,
@@ -191,7 +250,8 @@ export function CombatFormationSide({
         lift: 0,
         frontBottom: 0,
     });
-    const rosterSize = lanes.front.length + lanes.rear.length;
+    const holdUnits = holdLane?.units ?? [];
+    const rosterSize = lanes.front.length + lanes.rear.length + holdUnits.length;
 
     /**
      * Units whose death animation has finished, i.e. that are no longer on the board.
@@ -325,6 +385,19 @@ export function CombatFormationSide({
     // a snapshot keeps the corpse's true last spot instead of its re-spaced position.
     const previousSlots = new Map(lastSlots.current);
 
+    const holdReserved = holdUnits.length > 0
+        ? holdLaneReservedWidth(metrics) + HOLD_LANE_GAP_PX
+        : 0;
+    const holdSlots = holdLaneSlots(holdUnits.length, metrics);
+    const holdPlaced = holdUnits.map((entity, index) => ({
+        entity,
+        out: holdSlots[index]?.out ?? WALL_EDGE_PX,
+        up: holdSlots[index]?.up ?? metrics.frontBottom,
+    }));
+    const holdDeployedGroup = sequence?.holdDeployed.find((group) => group.side === semanticSide);
+    const holdDeployedIds = holdDeployedGroup?.unitIds ?? [];
+    const holdDeployedSlots = holdLaneSlots(holdDeployedIds.length, metrics);
+
     return (
         <div ref={boardRef} role="group" aria-label={`${sideLabel} formation`} className="relative h-full min-w-0">
             {rows.map((lane) => {
@@ -367,10 +440,11 @@ export function CombatFormationSide({
                 // fighters, and only the diagonal climb lifts the deeper slots.
                 const graphicSize = metrics.spriteSize > 0 ? metrics.spriteSize : Math.round(metrics.entitySize * 0.6);
                 const feetBase = 0;
-                const usableWidth = metrics.laneWidth - WALL_EDGE_PX * 2;
+                const usableWidth = metrics.laneWidth - WALL_EDGE_PX * 2 - holdReserved;
                 const lowOut = Math.max(0, (usableWidth - groundSpan - graphicSize) / 2);
                 /** Front leans in; rear keeps the lift as extra outboard room. */
                 const rowShift = isRearWall ? -metrics.lift : FRONT_INBOARD_PX;
+                const outboardStart = WALL_EDGE_PX + holdReserved;
                 /** Where a rear twin of this wall's slots stands: up, out and behind. */
                 const stepFrom = lane === 'front' && metrics.lift > 0
                     ? (side === 'allies'
@@ -387,8 +461,8 @@ export function CombatFormationSide({
                     up: Math.max(0, feetBase - laneBottom)
                         + (roster.length - 1 - index) * step * climb,
                     out: Math.max(
-                        WALL_EDGE_PX,
-                        WALL_EDGE_PX + lowOut + rowShift,
+                        outboardStart,
+                        outboardStart + lowOut + rowShift,
                     ) + (roster.length - 1 - index) * step,
                 }));
                 // Remember every drawn spot, corpses included: the born units read the
@@ -432,6 +506,18 @@ export function CombatFormationSide({
                             // is inert and dimmed, with neither health nor a preview on them.
                             const isTargetable = targetableIds?.has(entity.id) === true;
                             const inert = targetingActive && !isTargetable;
+                            const holdDeployIndex = holdDeployedIds.indexOf(entity.id);
+                            const holdSource = holdDeployIndex >= 0
+                                ? holdDeployedSlots[holdDeployIndex]
+                                : undefined;
+                            const holdDeploy = holdSource
+                                ? {
+                                    dx: side === 'allies'
+                                        ? holdSource.out - out
+                                        : out - holdSource.out,
+                                    dy: up + laneBottom - holdSource.up,
+                                }
+                                : undefined;
 
                             return (
                                 <CombatFormationEntity
@@ -447,6 +533,7 @@ export function CombatFormationSide({
                                     wallUp={up}
                                     stepFrom={stepFrom}
                                     birth={birth}
+                                    holdDeploy={holdDeploy}
                                     // A corpse cannot be inspected: it is on its way off the board.
                                     isFocused={focusedKey === key && entity.status !== 'defeated'}
                                     hasFocus={focusedKey !== null}
@@ -470,6 +557,54 @@ export function CombatFormationSide({
                     </div>
                 );
             })}
+            {holdPlaced.length > 0 && (
+                <div
+                    key="hold"
+                    role="group"
+                    aria-label={`${sideLabel} hold lane`}
+                    className="combat-arena-row opacity-80"
+                    style={{ bottom: 0 }}
+                >
+                    {holdPlaced.map(({ entity, out, up }, index) => {
+                        const key = `${side}:hold:${entity.id}`;
+                        const holdAdvance = sequence?.holdAdvanced.includes(entity.id)
+                            ? {
+                                dx: side === 'allies'
+                                    ? -Math.round(metrics.entitySize * 0.9 + 24)
+                                    : Math.round(metrics.entitySize * 0.9 + 24),
+                            }
+                            : undefined;
+
+                        return (
+                            <CombatFormationEntity
+                                key={key}
+                                entityKey={key}
+                                entity={entity}
+                                side={side}
+                                lane="front"
+                                laneLabel="hold lane"
+                                spriteMirrored={entity.spriteMirrored}
+                                spriteFilter={spriteFilter}
+                                spriteScale={HOLD_LANE_SCALE}
+                                stackIndex={index}
+                                wallOut={out}
+                                wallUp={up}
+                                holdAdvance={holdAdvance}
+                                isFocused={focusedKey === key && entity.status !== 'defeated'}
+                                hasFocus={focusedKey !== null}
+                                isPinned={pinnedKey === key}
+                                revealHealth={false}
+                                sequence={null}
+                                animationsEnabled={animationsEnabled}
+                                showDetails={showDetails}
+                                onFocus={notifyFocus}
+                                onClearHover={notifyClearHover}
+                                onClick={notifyTogglePin}
+                            />
+                        );
+                    })}
+                </div>
+            )}
         </div>
     );
 }

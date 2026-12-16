@@ -782,8 +782,9 @@ async function buildUnits(
             // Generated units replace the authored loadout: the blueprint still
             // supplies the sprite, abilities and default weapon, while skills,
             // stats, elements and opening statuses come from the overlay.
-            const generatedActions = override?.skillIds
-                ? [...await resolveSkillActionsFromIds(override.skillIds), ...createUniversalActions()]
+            const declaredSkillIds = member.skillIds ?? override?.skillIds;
+            const generatedActions = declaredSkillIds
+                ? [...await resolveSkillActionsFromIds(declaredSkillIds), ...createUniversalActions()]
                 : undefined;
 
             // A declared loadout replaces the entity's own weapon; without one the
@@ -826,7 +827,7 @@ async function buildUnits(
                 weapons,
                 actions: generatedActions,
                 stats: override?.stats ?? member.stats,
-                elementIds: override?.elementIds,
+                elementIds: override?.elementIds ?? member.elementIds,
                 startingEffects: override?.startingEffects,
                 aiProfile: override?.aiStyle
                     ? createAiProfile({ style: override.aiStyle }, blueprint.abilities)

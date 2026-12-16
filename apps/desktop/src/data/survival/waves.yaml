@@ -140,7 +140,7 @@ mini_bosses:
 bosses:
   - id: kelly
     entity_type: character
-    difficulty: 13
+    difficulty: 10
     weight: 1
     # Quality of the bodies Kelly summons (multiplies the encounter scale).
     minion_scale: 0.75

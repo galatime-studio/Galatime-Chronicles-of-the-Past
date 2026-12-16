@@ -3,8 +3,9 @@
  *
  * A wave waits off the battlefield until its side's rear line is empty, then
  * steps onto the field together. Hold lanes are not part of `state.units` while
- * they wait: the formation board never draws them, nothing can target them and
- * the turn queue never sees them. Deployment is the only way in.
+ * they wait: the board draws the first waiting lane as a reserve at the side's
+ * outboard edge, but nothing can target them and the turn queue never sees
+ * them. Deployment is the only way in.
  */
 
 import { MAX_UNITS_PER_LINE } from '../../constants/CombatConstants';

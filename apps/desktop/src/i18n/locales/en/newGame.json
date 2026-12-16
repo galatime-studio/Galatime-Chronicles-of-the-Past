@@ -22,9 +22,44 @@
 		"labels": {
 			"mode": "Mode",
 			"difficulty": "Difficulty",
+			"elements": "Elements",
 			"seed": "Seed",
 			"allies": "Control",
 			"notApplicable": "—"
+		},
+		"elements": {
+			"aqua": {
+				"name": "Aqua",
+				"description": "The element of water and ice."
+			},
+			"caeli": {
+				"name": "Caeli",
+				"description": "The element of wind and sky."
+			},
+			"chaos": {
+				"name": "Chaos",
+				"description": "The element of explosions and electricity."
+			},
+			"florere": {
+				"name": "Florere",
+				"description": "The element of flora and plant life."
+			},
+			"ignis": {
+				"name": "Ignis",
+				"description": "The element of fire and heat."
+			},
+			"lapis": {
+				"name": "Lapis",
+				"description": "The element of earth and stone."
+			},
+			"lux": {
+				"name": "Lux",
+				"description": "The element of day and light."
+			},
+			"umbra": {
+				"name": "Umbra",
+				"description": "The element of night and darkness."
+			}
 		},
 		"modes": {
 			"story": {
@@ -47,6 +82,13 @@
 			"saving": "Creating...",
 			"on": "On",
 			"off": "Off",
+			"elements": {
+				"title": "Choose your elements",
+				"description": "Pick two different elements to shape your protagonist. They cannot be changed later.",
+				"slot": "Element {{slot}}",
+				"previous": "Previous element (currently {{element}})",
+				"next": "Next element (currently {{element}})"
+			},
 			"seed": {
 				"label": "Seed",
 				"placeholder": "Leave empty for a random seed"

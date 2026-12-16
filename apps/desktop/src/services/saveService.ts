@@ -3,8 +3,10 @@ import { isAllyControl, type AllyControl } from '../constants/AllyControlConstan
 import { isDifficulty, type Difficulty } from '../constants/DifficultyConstants';
 import { isGameMode, type GameMode } from '../constants/GameModeConstants';
 import { normalizeProgression } from '../constants/ProgressionConstants';
+import { normalizeProtagonistData } from '../constants/ProtagonistConstants';
 import { normalizeSurvivalRun } from '../constants/SurvivalConstants';
 import type { PlayerProgression } from '../types/ProgressionType';
+import type { ProtagonistData } from '../types/ProtagonistType';
 import type { SurvivalRun } from '../types/SurvivalType';
 import { resolveSeed } from '../utils/seedUtils';
 
@@ -32,6 +34,8 @@ export interface SaveData {
   allyControl: AllyControl;
   /** Survival Mode's carried state; unused by the other modes. */
   survival: SurvivalRun;
+  /** Chosen elements, learned skills and combat loadout of the protagonist. */
+  protagonist: ProtagonistData;
   /** Experience and skill points earned across the save. */
   progression: PlayerProgression;
   /** Total time spent playing this chronicle, in milliseconds. */
@@ -86,6 +90,7 @@ function normalizeSaveData(raw: unknown): SaveData | null {
     difficulty: isDifficulty(data.difficulty) ? data.difficulty : 'normal',
     allyControl: isAllyControl(data.allyControl) ? data.allyControl : 'player',
     survival: normalizeSurvivalRun(data.survival),
+    protagonist: normalizeProtagonistData(data.protagonist),
     progression: normalizeProgression(data.progression),
     playtimeMs: typeof data.playtimeMs === 'number' && Number.isFinite(data.playtimeMs)
       ? Math.max(0, Math.floor(data.playtimeMs))

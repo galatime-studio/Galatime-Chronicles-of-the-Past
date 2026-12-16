@@ -11,6 +11,8 @@ import {
     ARENA_ENTER_STAGGER_MS,
     ARENA_EVADE_MS,
     ARENA_HIT_MS,
+    ARENA_HOLD_ADVANCE_MS,
+    ARENA_HOLD_DEPLOY_MS,
     ARENA_IMPACT_MS,
     ARENA_LUNGE_MS,
     ARENA_MULTI_HIT_STAGGER_MS,
@@ -39,6 +41,9 @@ type ArenaLayerStyle = CSSProperties & {
     '--arena-step-dy'?: string;
     '--arena-birth-dx'?: string;
     '--arena-birth-dy'?: string;
+    '--arena-hold-dx'?: string;
+    '--arena-hold-dy'?: string;
+    '--arena-hold-advance-dx'?: string;
 };
 
 /** Status chips drawn on a sprite before the rest are dropped; the tooltip lists them all. */
@@ -257,6 +262,14 @@ interface CombatFormationEntityProps {
     birth?: { dx: number; dy: number; delayMs: number };
     /** The resolved sprite faces away from this unit's side; draw it flipped. */
     spriteMirrored?: boolean;
+    /** Extra visual scale for a waiting hold-lane sprite, composed over the row scale. */
+    spriteScale?: number;
+    /** Travel from a visible hold lane slot onto the rear line. */
+    holdDeploy?: { dx: number; dy: number };
+    /** Slide of the next hold lane into the first hold lane's spot. */
+    holdAdvance?: { dx: number };
+    /** Accessible lane wording, e.g. `hold lane`; defaults to `${lane} line`. */
+    laneLabel?: string;
     /** Time-of-day wash applied to the sprite, e.g. a colder, dimmer night. */
     spriteFilter?: string;
     isFocused: boolean;
@@ -329,6 +342,10 @@ function CombatFormationEntityBase({
     stepFrom,
     birth,
     spriteMirrored = false,
+    spriteScale,
+    holdDeploy,
+    holdAdvance,
+    laneLabel,
     spriteFilter,
     isFocused,
     hasFocus,
@@ -429,21 +446,32 @@ function CombatFormationEntityBase({
     const stepDelay = stepped ? steppedIndex * ARENA_STEP_STAGGER_MS : 0;
 
     /** Inline vars carrying where this unit's wall journey starts, if it just climbed rows. */
-    const journey: ArenaLayerStyle = stepFrom
-        ? {
-            '--arena-step-dx': `${Math.round(stepFrom.dx)}px`,
-            '--arena-step-dy': `${Math.round(stepFrom.dy)}px`,
-        }
-        : {};
-
-    const lungeStyle: ArenaLayerStyle = {
-        ...journey,
+    const journey: ArenaLayerStyle = {
+        ...(stepFrom
+            ? {
+                '--arena-step-dx': `${Math.round(stepFrom.dx)}px`,
+                '--arena-step-dy': `${Math.round(stepFrom.dy)}px`,
+            }
+            : {}),
+        ...(holdDeploy
+            ? {
+                '--arena-hold-dx': `${Math.round(holdDeploy.dx)}px`,
+                '--arena-hold-dy': `${Math.round(holdDeploy.dy)}px`,
+            }
+            : {}),
+        ...(holdAdvance
+            ? { '--arena-hold-advance-dx': `${Math.round(holdAdvance.dx)}px` }
+            : {}),
         ...(birth
             ? {
                 '--arena-birth-dx': `${Math.round(birth.dx)}px`,
                 '--arena-birth-dy': `${Math.round(birth.dy)}px`,
             }
             : {}),
+    };
+
+    const lungeStyle: ArenaLayerStyle = {
+        ...journey,
         '--arena-dir': arenaDir,
         animation: [
             isActor ? `combat-lunge ${ARENA_LUNGE_MS}ms ease-in-out both` : null,
@@ -451,8 +479,13 @@ function CombatFormationEntityBase({
             birth
                 ? `combat-birth ${ARENA_BIRTH_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both ${birth.delayMs}ms`
                 : null,
-            stepped
-                ? `combat-step-${lane === 'front' ? 'forward' : 'back'} ${ARENA_STEP_MS}ms ease-out both ${stepDelay}ms`
+            holdDeploy
+                ? `combat-hold-deploy ${ARENA_HOLD_DEPLOY_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both ${stepDelay}ms`
+                : stepped
+                    ? `combat-step-${lane === 'front' ? 'forward' : 'back'} ${ARENA_STEP_MS}ms ease-out both ${stepDelay}ms`
+                    : null,
+            holdAdvance
+                ? `combat-hold-advance ${ARENA_HOLD_ADVANCE_MS}ms ease-out both`
                 : null,
         ].filter(Boolean).join(', ') || undefined,
     };
@@ -580,7 +613,7 @@ function CombatFormationEntityBase({
                 data-unit-id={entity.id}
                 disabled={isDefeated || undefined}
                 inert={inert || undefined}
-                aria-label={`${entity.name}, ${side === 'allies' ? 'left' : 'right'} ${lane} line${isPinned ? ', pinned' : ''}${isTargetable ? ', target' : ''}${statusLabel}`}
+                aria-label={`${entity.name}, ${side === 'allies' ? 'left' : 'right'} ${laneLabel ?? `${lane} line`}${isPinned ? ', pinned' : ''}${isTargetable ? ', target' : ''}${statusLabel}`}
                 aria-pressed={isPinned}
                 aria-describedby={isFocused ? tooltipId : undefined}
                 onPointerEnter={handlePointerEnter}
@@ -610,7 +643,13 @@ function CombatFormationEntityBase({
                     // meet. The origin keeps the feet on the wall's ground line, which
                     // the HP meter hangs from.
                     transformOrigin: '50% 100%',
-                    transform: isRearLine ? 'scale(var(--arena-row-scale, 0.9))' : undefined,
+                    transform: isRearLine
+                        ? spriteScale !== undefined
+                            ? `scale(var(--arena-row-scale, 0.9)) scale(${spriteScale})`
+                            : 'scale(var(--arena-row-scale, 0.9))'
+                        : spriteScale !== undefined
+                            ? `scale(${spriteScale})`
+                            : undefined,
                     // A unit carrying an effectiveness chip is lifted above its
                     // neighbours, which otherwise overlap it from the wall's negative
                     // spacing. The front wall owns a higher base than the rear one, so

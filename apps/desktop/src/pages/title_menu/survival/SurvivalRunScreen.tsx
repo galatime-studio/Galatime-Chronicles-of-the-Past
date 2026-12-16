@@ -13,10 +13,17 @@ import { fetchCombatInventory } from '@/controllers/combatController';
 import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController';
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
 import { resolveUnitSprite } from '@/services/combatSpriteService';
-import { getEntityImages } from '@/services/entityImageService';
 import { loadItemCatalogue } from '@/services/inventory/itemService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
 import type { SaveData } from '@/services/saveService';
+import {
+    chooseProtagonistElements,
+    consumeAncientBook,
+    equipProtagonistSkill,
+    learnProtagonistSkill,
+    unequipProtagonistSkill,
+    type ProtagonistSkillError,
+} from '@/services/protagonistService';
 import {
     defeatedEnemyExperience,
     gainExperience,
@@ -37,6 +44,7 @@ import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { useControlListener } from '@/context/GameContext';
 import { SettingsScreen } from '../SettingsScreen';
 import { SurvivalDefeat, type SurvivalDefeatSummary } from './SurvivalDefeat';
+import { SurvivalElementChoice } from './SurvivalElementChoice';
 import { SurvivalMarket } from './SurvivalMarket';
 import { SurvivalPackReveal } from './SurvivalPackReveal';
 import { SurvivalVictory, type SurvivalVictorySummary } from './SurvivalVictory';
@@ -105,18 +113,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const [summary, setSummary] = useState<SurvivalDefeatSummary | null>(null);
     const [victory, setVictory] = useState<SurvivalVictorySummary | null>(null);
     const [clearedRound, setClearedRound] = useState<number | null>(null);
-    // Every mob in the catalogue, so names and packs keep working for mobs
-    // that do not ship sprites; waves still draw only from sprite-backed ones
-    // because every enemy has to stand in the arena.
+    // Every mob in the catalogue; entities without sprites still stand in the
+    // arena through the unknown-entity fallback image.
     const [allMobs, setAllMobs] = useState<MobData[] | null>(null);
-    const waveMobs = useMemo(
-        () => (allMobs
-            ? allMobs.filter((mob) => (
-                getEntityImages({ type: 'mob', id: mob.id, name: mob.name }).length > 0
-            ))
-            : null),
-        [allMobs],
-    );
+    const waveMobs = allMobs;
     const [characters, setCharacters] = useState<CharacterData[] | null>(null);
     const [recruitInventories, setRecruitInventories] = useState<Record<string, EntityInventoryState> | null>(null);
     const [arthurBaseStats, setArthurBaseStats] = useState<BaseStats | null>(null);
@@ -249,14 +249,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         && characters !== null
         && recruitInventories !== null;
     const bossCharacters = useMemo(
-        () => (characters ?? []).filter((character) => (
-            character.id !== SURVIVAL_CHARACTER_ID
-            && getEntityImages({
-                type: 'character',
-                id: character.id,
-                name: character.name,
-            }).length > 0
-        )),
+        () => (characters ?? []).filter((character) => character.id !== SURVIVAL_CHARACTER_ID),
         [characters],
     );
     const packPool = useMemo(
@@ -378,6 +371,52 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         });
     }, [record, run, rolledArthurBaseStats, persist]);
 
+    const learnSkill = useCallback(async (skillId: string): Promise<ProtagonistSkillError | null> => {
+        const current = recordRef.current;
+        const result = await learnProtagonistSkill(current.protagonist, current.progression, skillId);
+        if (!result.ok) return result.error ?? 'unknown_skill';
+
+        await persist({
+            ...current,
+            protagonist: result.protagonist,
+            progression: result.progression,
+        });
+        return null;
+    }, [persist]);
+
+    const equipSkill = useCallback((skillId: string, slotIndex: number) => {
+        const current = recordRef.current;
+        const protagonist = equipProtagonistSkill(current.protagonist, skillId, slotIndex);
+        if (protagonist === current.protagonist) return;
+        void persist({ ...current, protagonist });
+    }, [persist]);
+
+    const chooseElements = useCallback((elements: [string, string]) => {
+        const current = recordRef.current;
+        const protagonist = chooseProtagonistElements(current.protagonist, elements);
+        if (!protagonist) return;
+        void persist({ ...current, protagonist });
+    }, [persist]);
+
+    const useAncientBook = useCallback(() => {
+        const current = recordRef.current;
+        const result = consumeAncientBook(current.protagonist, current.survival.inventory);
+        if (!result.ok) return;
+
+        void persist({
+            ...current,
+            protagonist: result.protagonist,
+            survival: { ...current.survival, inventory: result.inventory },
+        });
+    }, [persist]);
+
+    const unequipSkill = useCallback((slotIndex: number) => {
+        const current = recordRef.current;
+        const protagonist = unequipProtagonistSkill(current.protagonist, slotIndex);
+        if (protagonist === current.protagonist) return;
+        void persist({ ...current, protagonist });
+    }, [persist]);
+
     const startRound = useCallback(() => {
         if (!ready || !waveMobs) return;
 
@@ -403,6 +442,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             mobs: waveMobs,
             name: arenaName,
             characterStats,
+            protagonist: record.protagonist,
             recruitStats,
             recruitInventories: recruitInventories ?? undefined,
             characters: bossCharacters,
@@ -417,12 +457,19 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         void persist(nextRecord);
     }, [ready, waveMobs, run, maxHp, characterStats, recruitStats, recruitInventories, bossCharacters, record, t, persist]);
 
-    // A fresh run opens directly on round 1; later rounds open on the market.
+    // A fresh run opens directly on round 1 — after the element choice — and
+    // later rounds open on the market.
     useEffect(() => {
-        if (autoStarted.current || !ready || phase !== 'market' || run.round !== 1) return;
+        if (
+            autoStarted.current
+            || !ready
+            || phase !== 'market'
+            || run.round !== 1
+            || !record.protagonist.elementsChosen
+        ) return;
         autoStarted.current = true;
         startRound();
-    }, [ready, phase, run.round, startRound]);
+    }, [ready, phase, run.round, record.protagonist.elementsChosen, startRound]);
 
     const heal = () => {
         if (!canHealSurvivalRun(run, maxHp)) return;
@@ -454,7 +501,14 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 )
                 : undefined;
 
-            const nextRun = resolveSurvivalVictory(run, state, run.round, inventory, enemiesPlaced);
+            const nextRun = resolveSurvivalVictory(
+                run,
+                state,
+                run.round,
+                inventory,
+                enemiesPlaced,
+                record.protagonist,
+            );
             const gain = gainExperience(
                 record.progression,
                 defeatedEnemyExperience(state) * SURVIVAL_XP_MULTIPLIER,
@@ -556,6 +610,38 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             onExit={onQuit}
         />
     );
+
+    // A new chronicle picks its two elements before anything else in Survival:
+    // no round starts and no market opens until the pair is confirmed.
+    if (!record.protagonist.elementsChosen) {
+        return (
+            <motion.div
+                key="survival-elements"
+                className="relative h-full overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={PAGE_FADE_TRANSITION}
+            >
+                <SurvivalElementChoice onConfirm={chooseElements} />
+                {pauseMenu}
+                <AnimatePresence>
+                    {settingsOpen && (
+                        <motion.div
+                            key="survival-settings"
+                            className="absolute inset-0 z-9999 bg-galatime-background"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={PAGE_FADE_TRANSITION}
+                        >
+                            {settingsScreen}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </motion.div>
+        );
+    }
 
     if (phase === 'combat' && encounter) {
         return (
@@ -675,6 +761,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 clearedRound={clearedRound}
                 stock={shopStock}
                 progression={record.progression}
+                protagonist={record.protagonist}
                 baseStats={rolledArthurBaseStats}
                 characters={characters ?? []}
                 mobs={allMobs ?? []}
@@ -684,6 +771,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 onSell={sellEntity}
                 onUpgradeRecruit={upgradeRecruit}
                 onImproveStat={improveCharacterStat}
+                onLearnSkill={learnSkill}
+                onEquipSkill={equipSkill}
+                onUnequipSkill={unequipSkill}
+                onUseAncientBook={useAncientBook}
                 onStart={startRound}
                 onSettings={openSettingsFromMarket}
             />

@@ -1523,7 +1523,8 @@ export interface CombatState {
     /**
      * Waves still waiting off the field, one entry per authored lane.
      *
-     * A lane joins `units` when it deploys; until then it is invisible and
+     * A lane joins `units` when it deploys; until then the first waiting lane is
+     * drawn as a visible reserve at the side's outboard edge but remains
      * untouchable. Missing on hand-built states and older fixtures.
      */
     holdLanes?: CombatHoldLane[];
@@ -1629,6 +1630,18 @@ export interface CombatEncounterMember {
      * When absent, the entity's own weapon is used. An empty list fights unarmed.
      */
     weapons?: string[];
+    /**
+     * Catalogue skill ids replacing the entity's authored skills.
+     *
+     * Survival's protagonist sends the save's four-slot loadout here, so the
+     * learned skills (not Arthur's authored kit) are the ones shown in combat.
+     */
+    skillIds?: string[];
+    /**
+     * Elements replacing the entity's authored elements, used for affinity,
+     * resistances and weaknesses. Survival sends the two chosen elements.
+     */
+    elementIds?: string[];
 }
 
 /** An authored fight: who stands where. */

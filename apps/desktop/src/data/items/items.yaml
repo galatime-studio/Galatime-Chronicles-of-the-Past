@@ -257,6 +257,16 @@ items:
     consumed_on_use: true
     max_stack: 99
 
+  - id: ancient_book
+    name: Ancient Book
+    description: A forgotten tome of the old rites. Use it in the Skill Tree to open the Vetus tree.
+    category: key_item
+    rarity: legendary
+    price: 30
+    target: self
+    effects: []
+    max_stack: 1
+
   - id: arrow
     name: Arrow
     description: A plain wooden arrow

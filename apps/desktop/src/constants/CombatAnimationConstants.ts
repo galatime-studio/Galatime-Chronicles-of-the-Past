@@ -86,6 +86,12 @@ export const ARENA_STEP_MS = 460;
 /** Extra delay between consecutive line-changed units of the same event. */
 export const ARENA_STEP_STAGGER_MS = 110;
 
+/** How long a deployed hold lane takes to run from its waiting lane into the rear line. */
+export const ARENA_HOLD_DEPLOY_MS = 620;
+
+/** How long the next hold lane takes to slide into the first hold lane's spot. */
+export const ARENA_HOLD_ADVANCE_MS = 480;
+
 /**
  * Extra delay between consecutive targets of the same action.
  *

@@ -3,16 +3,20 @@ import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import { UnknownIcon } from '@/assets/GalatimeIcon';
+import { PROTAGONIST_ANCIENT_BOOK_ITEM_ID } from '@/constants/ProtagonistConstants';
 import { SURVIVAL_HEAL_COST, SURVIVAL_HEAL_FRACTION } from '@/constants/SurvivalConstants';
 import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type { ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
+import type { ProtagonistData } from '@/types/ProtagonistType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
+import type { ProtagonistSkillError } from '@/services/protagonistService';
 import { canBuySurvivalItem, isSurvivalOfferPurchased, type SurvivalMarketOffer } from './survivalModel';
 import { SurvivalCharacter } from './SurvivalCharacter';
+import { SurvivalSkillTree } from './SurvivalSkillTree';
 import { SurvivalTeam } from './SurvivalTeam';
 import { RARITY_CLASS, survivalPackContentLines } from './survivalPresentation';
 
@@ -25,8 +29,10 @@ interface SurvivalMarketProps {
     clearedRound: number | null;
     /** The supplies and packs drawn for this round. */
     stock: readonly SurvivalMarketOffer[];
-    /** Experience and unspent skill points, shared with the character page. */
+    /** Experience and unspent skill points, shared with the character and skill-tree pages. */
     progression: PlayerProgression;
+    /** Chosen elements, learned skills and loadout of the protagonist. */
+    protagonist: ProtagonistData;
     /** Arthur's authored stats, before bought increases. */
     baseStats: BaseStats | null;
     /** Every authored character, used by the team board and pack contents. */
@@ -39,6 +45,10 @@ interface SurvivalMarketProps {
     onSell: (uid: string, price: number) => void;
     onUpgradeRecruit: (uid: string) => void;
     onImproveStat: (stat: PlayerStatKey) => void;
+    onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
+    onEquipSkill: (skillId: string, slotIndex: number) => void;
+    onUnequipSkill: (slotIndex: number) => void;
+    onUseAncientBook: () => void;
     onStart: () => void;
     onSettings: () => void;
 }
@@ -135,7 +145,7 @@ function ShelfPackArt() {
  * Everything here is presentation: the shelves, the item selection, the bag and
  * the tab rail. The screen above owns the run, persistence and combat. The Shop,
  * the Inventory, the Character page and the Fountain of Life share the main
- * panel; the Skill Tree stays visible but disabled until that system exists.
+ * panel; the Skill Tree opens the protagonist's learnable trees and loadout.
  */
 export function SurvivalMarket({
     run,
@@ -146,6 +156,7 @@ export function SurvivalMarket({
     clearedRound,
     stock,
     progression,
+    protagonist,
     baseStats,
     characters,
     mobs,
@@ -155,6 +166,10 @@ export function SurvivalMarket({
     onSell,
     onUpgradeRecruit,
     onImproveStat,
+    onLearnSkill,
+    onEquipSkill,
+    onUnequipSkill,
+    onUseAncientBook,
     onStart,
     onSettings,
 }: SurvivalMarketProps) {
@@ -228,7 +243,7 @@ export function SurvivalMarket({
         {
             id: 'skillTree',
             labelKey: 'survival.tabs.skillTree',
-            disabled: true,
+            disabled: false,
         },
         {
             id: 'fountain',
@@ -354,6 +369,16 @@ export function SurvivalMarket({
                             baseStats={baseStats}
                             onImproveStat={onImproveStat}
                         />
+                    ) : activeTab === 'skillTree' ? (
+                        <SurvivalSkillTree
+                            protagonist={protagonist}
+                            progression={progression}
+                            ancientBooks={run.inventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID] ?? 0}
+                            onLearnSkill={onLearnSkill}
+                            onEquipSkill={onEquipSkill}
+                            onUnequipSkill={onUnequipSkill}
+                            onUseAncientBook={onUseAncientBook}
+                        />
                     ) : activeTab === 'fountain' ? (
                         <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                             <div className="flex shrink-0 items-center justify-between border-b-game border-galatime-line px-3 py-2">
@@ -398,11 +423,6 @@ export function SurvivalMarket({
                             </div>
 
                             <div className="p-3 sm:p-4">
-                                {owned.length === 0 ? (
-                                    <p className="max-w-md text-xs leading-relaxed text-galatime-inkFaint">
-                                        {t('survival.inventory.empty')}
-                                    </p>
-                                ) : (
                                     <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                         {owned.map(({ item, quantity }) => (
                                             <li
@@ -434,11 +454,6 @@ export function SurvivalMarket({
                                             </li>
                                         ))}
                                     </ul>
-                                )}
-
-                                <p className="mt-3 text-xs uppercase tracking-[0.12em] text-galatime-lineStrong">
-                                    {t('survival.inventory.combatHint')}
-                                </p>
                             </div>
                         </div>
                     ) : (

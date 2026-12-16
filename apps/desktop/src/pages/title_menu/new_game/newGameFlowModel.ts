@@ -3,6 +3,7 @@ import type { SaveData } from '../../../services/saveService';
 import type { AllyControl } from '../../../constants/AllyControlConstants';
 import { flipDialogueTextSpeed } from '../../../constants/DialogueConstants';
 import { createDefaultProgression } from '../../../constants/ProgressionConstants';
+import { createUnchosenProtagonistData } from '../../../constants/ProtagonistConstants';
 import { createDefaultSurvivalRun } from '../../../constants/SurvivalConstants';
 import type { Difficulty } from '../../../constants/DifficultyConstants';
 import { GAME_MODES, type GameMode } from '../../../constants/GameModeConstants';
@@ -46,7 +47,9 @@ export function getNewGameSteps(mode: GameMode): readonly NewGameStepId[] {
   const capabilities = GAME_MODES[mode];
   const steps: NewGameStepId[] = ['mode'];
 
-  if (capabilities.hasCombat) steps.push('difficulty');
+  if (capabilities.hasCombat) {
+    steps.push('difficulty');
+  }
   steps.push('tooltips');
   if (capabilities.configuresAllyControl) steps.push('allies');
   steps.push('presentation');
@@ -101,7 +104,8 @@ export function withGameMode(draft: NewGameDraft, mode: GameMode): NewGameDraft 
 
 /** Whether the player may leave the given step. Only the name is required. */
 export function canAdvanceNewGameStep(step: NewGameStepId, draft: NewGameDraft): boolean {
-  return step !== 'name' || draft.saveName.trim().length > 0;
+  if (step === 'name') return draft.saveName.trim().length > 0;
+  return true;
 }
 
 /** The three bands the text-speed slider is labelled with in the review step. */
@@ -130,6 +134,9 @@ export function toSaveData(draft: NewGameDraft, previous?: SaveData | null): Sav
     difficulty: draft.difficulty,
     allyControl: draft.allyControl,
     survival: previous?.survival ?? createDefaultSurvivalRun(),
+    // A new chronicle picks its elements on the first Survival screen; editing
+    // setup must never reroll the protagonist.
+    protagonist: previous?.protagonist ?? createUnchosenProtagonistData(),
     progression: previous?.progression ?? createDefaultProgression(),
     // Playtime accumulates while the chronicle is played; editing its setup
     // must never reset it.

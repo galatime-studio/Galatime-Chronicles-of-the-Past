@@ -153,7 +153,17 @@ export function snapshotCombatState(previous: CombatState | null, live: CombatSt
         return copy;
     });
 
-    const snapshot = { ...live, units };
+    // Hold lanes are mutated in place when a wave deploys (splice + push). Copy
+    // their containers so the previous snapshot keeps the pre-deploy roster.
+    const holdLanes = live.holdLanes?.map((lane) => ({
+        ...lane,
+        units: [...lane.units],
+    }));
+    const snapshot = {
+        ...live,
+        units,
+        ...(holdLanes === undefined ? {} : { holdLanes }),
+    };
     snapshotMeta.set(snapshot, meta);
     return snapshot;
 }

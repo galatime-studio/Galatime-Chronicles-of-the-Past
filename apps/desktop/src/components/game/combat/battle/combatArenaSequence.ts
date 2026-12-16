@@ -15,6 +15,8 @@ import {
     ARENA_ENTER_MS,
     ARENA_ENTER_STAGGER_MS,
     ARENA_HIT_STAGGER_MS,
+    ARENA_HOLD_ADVANCE_MS,
+    ARENA_HOLD_DEPLOY_MS,
     ARENA_IMPACT_MS,
     ARENA_MULTI_HIT_STAGGER_MS,
     ARENA_QUIET_TOTAL_MS,
@@ -27,7 +29,7 @@ import {
     ARENA_STEP_STAGGER_MS,
     ARENA_TOTAL_MS,
 } from '../../../../constants/CombatAnimationConstants';
-import type { CombatEvent, CombatState, CombatUnit } from '../../../../types/CombatType';
+import type { CombatEvent, CombatSide, CombatState, CombatUnit } from '../../../../types/CombatType';
 import { isMarkerOnlyStatusEffect } from '../../../../services/combat/effectResolver';
 
 /** One unit taking damage or being healed, already totalled per source. */
@@ -148,6 +150,10 @@ export interface ArenaSequence {
      * when the state swaps, so the row hands the entrance animation its part.
      */
     stepped: string[];
+    /** Hold lanes that stepped onto the field this step, grouped by semantic side. */
+    holdDeployed: Array<{ side: CombatSide; unitIds: string[] }>;
+    /** Units of the next waiting lane sliding into the first hold lane's spot. */
+    holdAdvanced: string[];
     /** The board should jolt: a fatal blow, or one that took a huge share of a health pool. */
     shake: boolean;
 }
@@ -215,6 +221,9 @@ export function buildArenaSequence(
     const summoned: string[] = [];
     const transformed: string[] = [];
     const stepped: string[] = [];
+    const holdDeployed: Array<{ side: CombatSide; unitIds: string[] }> = [];
+    const holdDeployedSides: CombatSide[] = [];
+    const holdAdvanced: string[] = [];
     /** Summon events kept whole: the source is what decides whether it is a birth. */
     const summonEvents: Array<{ unitId: string; sourceId: string }> = [];
     let shake = false;
@@ -365,8 +374,32 @@ export function buildArenaSequence(
             case 'unit_line_changed':
                 if (!stepped.includes(event.unitId)) stepped.push(event.unitId);
                 break;
+            case 'hold_lane_deployed': {
+                const existing = holdDeployed.find((group) => group.side === event.side);
+                if (existing) {
+                    existing.unitIds.push(...event.unitIds.filter((unitId) => !existing.unitIds.includes(unitId)));
+                } else {
+                    holdDeployed.push({ side: event.side, unitIds: [...event.unitIds] });
+                }
+                if (!holdDeployedSides.includes(event.side)) holdDeployedSides.push(event.side);
+                break;
+            }
             default:
                 break;
+        }
+    }
+
+    // After a lane deploys, the next waiting lane slides into the first hold
+    // lane's visible spot. The post-state still lists it off the field.
+    for (const side of holdDeployedSides) {
+        const nextLane = (state.holdLanes ?? [])
+            .filter((lane) => lane.side === side && lane.units.some((unit) => unit.status === 'alive'))
+            .sort((a, b) => a.lane - b.lane)[0];
+        if (!nextLane) continue;
+        for (const unit of nextLane.units) {
+            if (unit.status === 'alive' && !holdAdvanced.includes(unit.id)) {
+                holdAdvanced.push(unit.id);
+            }
         }
     }
 
@@ -406,7 +439,9 @@ export function buildArenaSequence(
         || reflected.length > 0
         || summoned.length > 0
         || transformed.length > 0
-        || stepped.length > 0;
+        || stepped.length > 0
+        || holdDeployed.length > 0
+        || holdAdvanced.length > 0;
 
     if (!worthShowing) return null;
 
@@ -417,7 +452,9 @@ export function buildArenaSequence(
         && reflected.length === 0
         && summoned.length === 0
         && transformed.length === 0
-        && stepped.length === 0;
+        && stepped.length === 0
+        && holdDeployed.length === 0
+        && holdAdvanced.length === 0;
 
     // Entrances and line changes mount at the impact and can run longer than the
     // settle that follows a blow, so they extend the whole beat when they need to —
@@ -433,6 +470,7 @@ export function buildArenaSequence(
     ), 0);
     const lastStatusDelay = Math.max(0, Math.min(statuses.length - 1, 3)) * ARENA_STATUS_STAGGER_MS;
     const lastBirthDelay = births.reduce((latest, birth) => Math.max(latest, birth.delayMs), 0);
+    const holdDeployedCount = holdDeployed.reduce((total, group) => total + group.unitIds.length, 0);
     const totalMs = Math.max(
         quiet ? ARENA_QUIET_TOTAL_MS : ARENA_TOTAL_MS,
         hits.length > 0 ? ARENA_IMPACT_MS + lastHitDelay + ARENA_SETTLE_MS : 0,
@@ -443,6 +481,10 @@ export function buildArenaSequence(
         stepBursts > 0
             ? ARENA_IMPACT_MS + ARENA_STEP_MS + Math.max(0, stepBursts - 1) * ARENA_STEP_STAGGER_MS
             : 0,
+        holdDeployedCount > 0
+            ? ARENA_IMPACT_MS + ARENA_HOLD_DEPLOY_MS + Math.max(0, holdDeployedCount - 1) * ARENA_STEP_STAGGER_MS
+            : 0,
+        holdAdvanced.length > 0 ? ARENA_IMPACT_MS + ARENA_HOLD_ADVANCE_MS : 0,
         // The brood is the last beat of a death-split: the turn may only resume once
         // the last born unit has reached its post.
         births.length > 0 ? ARENA_IMPACT_MS + lastBirthDelay + ARENA_BIRTH_MS : 0,
@@ -463,6 +505,8 @@ export function buildArenaSequence(
         transformed,
         births,
         stepped,
+        holdDeployed,
+        holdAdvanced,
         shake,
     };
 }

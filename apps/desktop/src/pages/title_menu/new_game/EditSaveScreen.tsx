@@ -1,6 +1,7 @@
 ﻿import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { ElementIcon } from '../../../assets/GalatimeIcon';
 import { BackButton } from '../../../components/common/BackButton';
 import CommonButton from '../../../components/common/CommonButton';
 import CommonInput from '../../../components/common/CommonInput';
@@ -11,6 +12,7 @@ import { isDifficulty } from '../../../constants/DifficultyConstants';
 import { GAME_MODES } from '../../../constants/GameModeConstants';
 import { focusNavAttributes } from '../../../context/FocusNavigationContext';
 import type { SaveData } from '../../../services/saveService';
+import { getElementDataSync } from '../../../types/ElementDataType';
 import {
     createDraftFromSave,
     toSaveData,
@@ -107,6 +109,28 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                         </div>
 
                         <div className="space-y-2">
+                            {capabilities.hasCombat && save.protagonist.elementsChosen && (
+                                <div className="setting-line border-b-game border-galatime-line py-4">
+                                    <div>
+                                        <span className="text-base text-white">{t('newGame.labels.elements')}</span>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-3">
+                                        {save.protagonist.elements.map((elementId) => {
+                                            const element = getElementDataSync(elementId);
+                                            const name = t(`newGame.elements.${elementId}.name`, { defaultValue: element?.name ?? elementId });
+                                            return (
+                                                <span key={elementId} className="flex items-center gap-1.5 text-galatime-inkMuted">
+                                                    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center">
+                                                        <ElementIcon id={elementId} className="h-full w-full" />
+                                                    </span>
+                                                    {name}
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
                             {capabilities.hasCombat && (
                                 <CommonSelector
                                     focusId="edit-save-difficulty"

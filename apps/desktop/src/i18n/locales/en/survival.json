@@ -12,6 +12,11 @@
 		"heal": "Heal",
 		"start": "Start round {{round}}",
 		"loading": "Preparing the waves...",
+		"elementChoice": {
+			"title": "Choose your elements",
+			"description": "Pick two different elements before the first wave. They fix your affinity and open their skill trees later in the run.",
+			"confirm": "Confirm elements"
+		},
 		"roundCleared": "Round {{round}} cleared.",
 		"comingSoon": "Soon",
 		"tabs": {
@@ -85,6 +90,58 @@
 				"speed": "Speed"
 			}
 		},
+		"skillTree": {
+			"title": "Skill Tree",
+			"skillPointsOwned": "{{total}} SKP",
+			"tabsLabel": "Skill trees",
+			"lockedBadge": "Locked",
+			"locked": {
+				"vetus": "Find and use an Ancient Book to open the Vetus tree.",
+				"chosen": "Learn {{required}} Vis skills to open your chosen element trees ({{learned}}/{{required}}).",
+				"hasBook": "You carry an Ancient Book. Use it to open the Vetus tree.",
+				"useBook": "Use Ancient Book"
+			},
+			"map": {
+				"loadingCatalogue": "Loading skills...",
+				"loadError": "The skill catalogue could not be loaded.",
+				"loadingLayout": "Arranging the tree...",
+				"empty": "No skills are visible in this tree yet.",
+				"zoomIn": "Zoom in",
+				"zoomOut": "Zoom out",
+				"fitView": "Fit the whole tree"
+			},
+			"loadout": {
+				"title": "Loadout",
+				"slot": "Slot {{slot}}",
+				"empty": "Empty",
+				"remove": "Remove",
+				"hint": "Learned skills can be placed in any of the four combat slots."
+			},
+			"detail": {
+				"placeholder": "Select a skill on the tree to inspect it.",
+				"learn": "Learn · {{cost}} SKP",
+				"learnAria": "Learn {{name}} for {{cost}} SKP",
+				"equip": "Slot {{slot}}",
+				"equipAria": "Place {{name}} in slot {{slot}}",
+				"unequip": "Remove from loadout",
+				"equipped": "Equipped in slot {{slot}}",
+				"notEquipped": "Not equipped",
+				"cost": "Cost: {{cost}} SKP",
+				"prerequisites": "Requires: {{skills}}"
+			},
+			"status": {
+				"learned": "Learned",
+				"learnable": "Available",
+				"locked": "Locked"
+			},
+			"errors": {
+				"unknown_skill": "This skill does not exist.",
+				"already_learned": "This skill is already learned.",
+				"tab_locked": "This skill tree is still locked.",
+				"missing_prerequisites": "Learn the prerequisite skills first.",
+				"not_enough_skill_points": "You need more skill points."
+			}
+		},
 		"fountain": {
 			"title": "Fountain of Life",
 			"description": "Restores {{percent}}% of maximum HP.",
@@ -106,9 +163,7 @@
 			"title": "Bag",
 			"count_one": "{{count}} item",
 			"count_other": "{{count}} items",
-			"quantity": "×{{quantity}}",
-			"empty": "Nothing carried yet. Supplies bought in the shop wait here for the next wave.",
-			"combatHint": "Supplies can be used during combat on Arthur's turn."
+			"quantity": "×{{quantity}}"
 		},
 		"rarity": {
 			"common": "Common",

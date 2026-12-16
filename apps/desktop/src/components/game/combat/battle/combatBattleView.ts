@@ -11,6 +11,7 @@ import type {
     CombatAction,
     CombatActionPreview,
     CombatErrorCode,
+    CombatHoldLane,
     CombatLine,
     CombatOutcome,
     CombatSide,
@@ -27,6 +28,7 @@ import type { Attack } from '../hud/AttackCard';
 import type { CombatExtraMovement } from '../hud/CombatHUD';
 import type {
     CombatFormationEntity,
+    CombatFormationHoldLane,
     CombatFormationLanes,
     CombatStatModifier,
     CombatStatusBadge,
@@ -334,6 +336,20 @@ export function toFormationSides(
             rear: laneUnits(units, 'enemies', 'rear', t, resolveSpriteUrl),
         },
     };
+}
+
+/** Converts a backend hold lane into the waiting roster drawn on the board. */
+export function toFormationHoldLane(
+    lane: CombatHoldLane | undefined,
+    t: TFunction<'combat'>,
+    resolveSpriteUrl?: CombatSpriteResolver,
+): CombatFormationHoldLane | null {
+    if (!lane) return null;
+    const units = lane.units
+        .filter((unit) => unit.status !== 'defeated')
+        .sort((a, b) => a.slot - b.slot)
+        .map((unit) => toFormationEntity(unit, t, resolveSpriteUrl));
+    return units.length > 0 ? { lane: lane.lane, units } : null;
 }
 
 /** The icon/colour family an attack card shows. */
