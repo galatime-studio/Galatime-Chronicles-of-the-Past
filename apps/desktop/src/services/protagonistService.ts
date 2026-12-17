@@ -2,7 +2,6 @@ import {
     createDefaultProtagonistData,
     getProtagonistTabIds,
     isProtagonistElementSelection,
-    PROTAGONIST_ANCIENT_BOOK_ITEM_ID,
     PROTAGONIST_LOADOUT_SLOT_COUNT,
     PROTAGONIST_VETUS_TAB_ID,
     PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS,
@@ -18,6 +17,7 @@ export type ProtagonistSkillError =
     | 'already_learned'
     | 'tab_locked'
     | 'missing_prerequisites'
+    | 'missing_required_items'
     | 'not_enough_skill_points';
 
 export interface LearnProtagonistSkillResult {
@@ -25,11 +25,28 @@ export interface LearnProtagonistSkillResult {
     error?: ProtagonistSkillError;
     protagonist: ProtagonistData;
     progression: PlayerProgression;
+    /** The run bag after consuming the required tomes; unchanged on failure. */
+    inventory: Record<string, number>;
 }
 
 function requiredSkillIds(skill: PublicAttack): string[] {
     const required = skill.learning_requirements?.required_attack_ids;
     return Array.isArray(required) ? required.filter((id): id is string => typeof id === 'string') : [];
+}
+
+export function requiredItemIds(skill: PublicAttack): string[] {
+    const required = skill.learning_requirements?.required_item_ids;
+    return Array.isArray(required)
+        ? [...new Set(required.filter((id): id is string => typeof id === 'string'))]
+        : [];
+}
+
+/** The tomes the player still lacks to pay for learning this skill (one of each). */
+export function missingRequiredItemIds(
+    skill: PublicAttack,
+    inventory: Readonly<Record<string, number>>,
+): string[] {
+    return requiredItemIds(skill).filter((itemId) => (inventory[itemId] ?? 0) < 1);
 }
 
 function selectedTabs(protagonist: ProtagonistData): string[] {
@@ -57,11 +74,38 @@ export function chooseProtagonistElements(
     };
 }
 
-/** Whether the protagonist may currently learn from the given tree tab. */
+/** Whether the protagonist may currently learn from the given unlocked tree tab. */
 export function isProtagonistTabUnlocked(protagonist: ProtagonistData, tabId: string): boolean {
     return protagonist.elementsChosen
+        && tabId !== PROTAGONIST_VETUS_TAB_ID
         && selectedTabs(protagonist).includes(tabId)
         && protagonist.unlockedTabs.includes(tabId);
+}
+
+/**
+ * Whether the Vetus tab should be open. Vetus has no stored unlock: it appears
+ * as soon as one of its skills can actually be learned (prerequisites met and
+ * the right tome in the bag) and stays open once any Vetus skill is learned, so
+ * the tree never hides progress when the last tome is spent.
+ */
+export function isVetusTabAvailable(
+    protagonist: ProtagonistData,
+    inventory: Readonly<Record<string, number>>,
+    skills: readonly PublicAttack[],
+): boolean {
+    if (!protagonist.elementsChosen || !selectedTabs(protagonist).includes(PROTAGONIST_VETUS_TAB_ID)) {
+        return false;
+    }
+
+    const learned = new Set(protagonist.learnedSkillIds);
+    const vetusSkills = skills.filter((skill) => skill.element_id === PROTAGONIST_VETUS_TAB_ID);
+    if (vetusSkills.some((skill) => learned.has(skill.id))) return true;
+
+    return vetusSkills.some((skill) => (
+        !learned.has(skill.id)
+        && requiredSkillIds(skill).every((id) => learned.has(id))
+        && missingRequiredItemIds(skill, inventory).length === 0
+    ));
 }
 
 function evaluateLearn(
@@ -69,15 +113,27 @@ function evaluateLearn(
     progression: PlayerProgression,
     skillId: string,
     skills: readonly PublicAttack[],
+    inventory: Readonly<Record<string, number>>,
 ): ProtagonistSkillError | null {
     const skill = skills.find((entry) => entry.id === skillId);
     if (!skill) return 'unknown_skill';
     if (protagonist.learnedSkillIds.includes(skillId)) return 'already_learned';
-    if (!isProtagonistTabUnlocked(protagonist, skill.element_id)) return 'tab_locked';
+
+    if (skill.element_id === PROTAGONIST_VETUS_TAB_ID) {
+        if (!protagonist.elementsChosen || !selectedTabs(protagonist).includes(skill.element_id)) {
+            return 'tab_locked';
+        }
+    } else if (!isProtagonistTabUnlocked(protagonist, skill.element_id)) {
+        return 'tab_locked';
+    }
 
     const learned = new Set(protagonist.learnedSkillIds);
     if (!requiredSkillIds(skill).every((requiredId) => learned.has(requiredId))) {
         return 'missing_prerequisites';
+    }
+
+    if (missingRequiredItemIds(skill, inventory).length > 0) {
+        return 'missing_required_items';
     }
 
     const cost = skill.learning_cost?.experience_points ?? 0;
@@ -90,26 +146,32 @@ export async function canLearnProtagonistSkill(
     protagonist: ProtagonistData,
     progression: PlayerProgression,
     skillId: string,
+    inventory: Readonly<Record<string, number>> = {},
 ): Promise<ProtagonistSkillError | null> {
-    return evaluateLearn(protagonist, progression, skillId, await getAttackList());
+    return evaluateLearn(protagonist, progression, skillId, await getAttackList(), inventory);
 }
 
 function withUnlockedTabs(protagonist: ProtagonistData, unlocked: Set<string>): string[] {
-    return selectedTabs(protagonist).filter((tabId) => unlocked.has(tabId));
+    return selectedTabs(protagonist).filter((tabId) => (
+        tabId !== PROTAGONIST_VETUS_TAB_ID && unlocked.has(tabId)
+    ));
 }
 
 /**
- * Spends skill points to learn a skill and applies the tab-unlock rules:
- * learning the third Vis skill opens both chosen element trees.
+ * Spends skill points to learn a skill. Vetus skills also consume one tome of
+ * their branch; learning the third Vis skill opens both chosen element trees.
  */
 export async function learnProtagonistSkill(
     protagonist: ProtagonistData,
     progression: PlayerProgression,
     skillId: string,
+    inventory: Readonly<Record<string, number>> = {},
 ): Promise<LearnProtagonistSkillResult> {
     const skills = await getAttackList();
-    const error = evaluateLearn(protagonist, progression, skillId, skills);
-    if (error) return { ok: false, error, protagonist, progression };
+    const error = evaluateLearn(protagonist, progression, skillId, skills, inventory);
+    if (error) {
+        return { ok: false, error, protagonist, progression, inventory: { ...inventory } };
+    }
 
     const skill = skills.find((entry) => entry.id === skillId)!;
     const cost = skill.learning_cost?.experience_points ?? 0;
@@ -126,6 +188,13 @@ export async function learnProtagonistSkill(
         }
     }
 
+    const nextInventory: Record<string, number> = { ...inventory };
+    for (const itemId of requiredItemIds(skill)) {
+        const count = nextInventory[itemId] ?? 0;
+        if (count <= 1) delete nextInventory[itemId];
+        else nextInventory[itemId] = count - 1;
+    }
+
     return {
         ok: true,
         protagonist: {
@@ -137,24 +206,36 @@ export async function learnProtagonistSkill(
             ...progression,
             skillPoints: progression.skillPoints - cost,
         },
+        inventory: nextInventory,
     };
 }
 
-/**
- * Adds an unlocked tab without spending points. Vetus calls this after the
- * Ancient Book is consumed; chosen elements are opened by the Vis rule above.
- */
-export function unlockProtagonistTab(protagonist: ProtagonistData, tabId: string): ProtagonistData {
-    if (
-        !protagonist.elementsChosen
-        || !selectedTabs(protagonist).includes(tabId)
-        || protagonist.unlockedTabs.includes(tabId)
-    ) {
-        return protagonist;
+/** Books whose Vetus branch still has at least one unlearned skill. */
+export function unlearnedVetusBookIds(
+    protagonist: ProtagonistData,
+    skills: readonly PublicAttack[],
+): string[] {
+    const learned = new Set(protagonist.learnedSkillIds);
+    const bookIds: string[] = [];
+    for (const skill of skills) {
+        if (skill.element_id !== PROTAGONIST_VETUS_TAB_ID || learned.has(skill.id)) continue;
+        for (const itemId of requiredItemIds(skill)) {
+            if (!bookIds.includes(itemId)) bookIds.push(itemId);
+        }
     }
+    return bookIds;
+}
 
-    const unlocked = new Set([...protagonist.unlockedTabs, tabId]);
-    return { ...protagonist, unlockedTabs: withUnlockedTabs(protagonist, unlocked) };
+/** Picks one tome for a branch the protagonist has not finished, or `null`. */
+export function pickVetusBookDrop(
+    protagonist: ProtagonistData,
+    skills: readonly PublicAttack[],
+    random: () => number,
+): string | null {
+    const candidates = unlearnedVetusBookIds(protagonist, skills);
+    if (candidates.length === 0) return null;
+    const index = Math.min(candidates.length - 1, Math.floor(random() * candidates.length));
+    return candidates[Math.max(0, index)];
 }
 
 /** Places a learned skill in a loadout slot, moving it if it was elsewhere. */
@@ -184,41 +265,3 @@ export function unequipProtagonistSkill(protagonist: ProtagonistData, slotIndex:
     loadout[slotIndex] = null;
     return { ...protagonist, loadout };
 }
-
-/** Result of spending an Ancient Book; `ok` is false when no book or tab is open. */
-export interface ConsumeAncientBookResult {
-    ok: boolean;
-    protagonist: ProtagonistData;
-    inventory: Record<string, number>;
-}
-
-/**
- * Consumes one Ancient Book from the run inventory and opens the Vetus tab.
- * Runs unchanged when the bag holds no book or Vetus is already open.
- */
-export function consumeAncientBook(
-    protagonist: ProtagonistData,
-    inventory: Readonly<Record<string, number>>,
-): ConsumeAncientBookResult {
-    const count = inventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID] ?? 0;
-    if (
-        !protagonist.elementsChosen
-        || count <= 0
-        || protagonist.unlockedTabs.includes(PROTAGONIST_VETUS_TAB_ID)
-    ) {
-        return { ok: false, protagonist, inventory: { ...inventory } };
-    }
-
-    const nextInventory = { ...inventory };
-    if (count <= 1) delete nextInventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID];
-    else nextInventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID] = count - 1;
-
-    return {
-        ok: true,
-        protagonist: unlockProtagonistTab(protagonist, PROTAGONIST_VETUS_TAB_ID),
-        inventory: nextInventory,
-    };
-}
-
-/** The tab id the Ancient Book unlocks. */
-export const ANCIENT_BOOK_TAB_ID = PROTAGONIST_VETUS_TAB_ID;

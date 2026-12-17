@@ -257,15 +257,35 @@ items:
     consumed_on_use: true
     max_stack: 99
 
-  - id: ancient_book
-    name: Ancient Book
-    description: A forgotten tome of the old rites. Use it in the Skill Tree to open the Vetus tree.
+  - id: book_of_runes
+    name: Book of Runes
+    description: A weathered tome of rune craft. Consumed to learn one Rune skill in the Vetus tree.
     category: key_item
-    rarity: legendary
-    price: 30
+    rarity: rare
+    price: 10
     target: self
     effects: []
-    max_stack: 1
+    max_stack: 9
+
+  - id: book_of_chants
+    name: Book of Chants
+    description: A weathered tome of chant craft. Consumed to learn one Chant skill in the Vetus tree.
+    category: key_item
+    rarity: rare
+    price: 10
+    target: self
+    effects: []
+    max_stack: 9
+
+  - id: book_of_oaths
+    name: Book of Oaths
+    description: A weathered tome of oath craft. Consumed to learn one Oath skill in the Vetus tree.
+    category: key_item
+    rarity: rare
+    price: 10
+    target: self
+    effects: []
+    max_stack: 9
 
   - id: arrow
     name: Arrow

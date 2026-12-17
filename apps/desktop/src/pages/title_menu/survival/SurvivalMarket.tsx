@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import { UnknownIcon } from '@/assets/GalatimeIcon';
-import { PROTAGONIST_ANCIENT_BOOK_ITEM_ID } from '@/constants/ProtagonistConstants';
 import { SURVIVAL_HEAL_COST, SURVIVAL_HEAL_FRACTION } from '@/constants/SurvivalConstants';
 import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
@@ -48,7 +47,6 @@ interface SurvivalMarketProps {
     onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onEquipSkill: (skillId: string, slotIndex: number) => void;
     onUnequipSkill: (slotIndex: number) => void;
-    onUseAncientBook: () => void;
     onStart: () => void;
     onSettings: () => void;
 }
@@ -169,7 +167,6 @@ export function SurvivalMarket({
     onLearnSkill,
     onEquipSkill,
     onUnequipSkill,
-    onUseAncientBook,
     onStart,
     onSettings,
 }: SurvivalMarketProps) {
@@ -373,11 +370,10 @@ export function SurvivalMarket({
                         <SurvivalSkillTree
                             protagonist={protagonist}
                             progression={progression}
-                            ancientBooks={run.inventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID] ?? 0}
+                            inventory={run.inventory}
                             onLearnSkill={onLearnSkill}
                             onEquipSkill={onEquipSkill}
                             onUnequipSkill={onUnequipSkill}
-                            onUseAncientBook={onUseAncientBook}
                         />
                     ) : activeTab === 'fountain' ? (
                         <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">

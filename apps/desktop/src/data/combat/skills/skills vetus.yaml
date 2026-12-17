@@ -6,6 +6,8 @@ skills:
     element_id: vetus
     sfx: vetus
     kind: buff
+    learning_requirements:
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 1
     targeting: any_one
@@ -31,6 +33,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [rune_of_life]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 2
     targeting: any_one
@@ -58,6 +61,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [rune_of_survival]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 3
     targeting: any_one
@@ -85,6 +89,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [rune_of_life]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 2
     targeting: any_one
@@ -113,6 +118,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [rune_of_memory]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 3
     targeting: any_one
@@ -141,6 +147,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [rune_of_restoration]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 5
     targeting: any_one
@@ -170,6 +177,7 @@ skills:
     kind: control
     learning_requirements:
       required_attack_ids: [rune_of_memory]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 4
     targeting: self
@@ -197,6 +205,7 @@ skills:
     kind: control
     learning_requirements:
       required_attack_ids: [rune_of_return]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 5
     targeting: self
@@ -224,6 +233,7 @@ skills:
     kind: utility
     learning_requirements:
       required_attack_ids: [rune_of_restoration, rune_of_retribution]
+      required_item_ids: [book_of_runes]
     learning_cost:
       experience_points: 7
     targeting: self
@@ -241,6 +251,8 @@ skills:
     element_id: vetus
     sfx: vetus
     kind: buff
+    learning_requirements:
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 1
     targeting: self
@@ -270,6 +282,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [chant_of_echoes]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 2
     targeting: self
@@ -299,6 +312,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [chant_of_echoes]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 2
     targeting: self
@@ -329,6 +343,7 @@ skills:
     kind: buff
     learning_requirements:
       required_attack_ids: [chant_of_gathering]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 3
     targeting: self
@@ -358,6 +373,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [chant_of_gathering]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 3
     targeting: any_one
@@ -395,6 +411,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [chant_of_endurance]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 4
     targeting: any_one
@@ -433,6 +450,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [chant_of_heroes, chant_of_sacrifice]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 6
     targeting: enemies_lane
@@ -471,6 +489,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [chant_of_unity]
+      required_item_ids: [book_of_chants]
     learning_cost:
       experience_points: 8
     targeting: enemies_all
@@ -508,6 +527,8 @@ skills:
     element_id: vetus
     sfx: vetus
     kind: buff
+    learning_requirements:
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 1
     targeting: self
@@ -534,6 +555,7 @@ skills:
     kind: heal
     learning_requirements:
       required_attack_ids: [oath_of_life]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 2
     targeting: any_one
@@ -558,6 +580,7 @@ skills:
     kind: utility
     learning_requirements:
       required_attack_ids: [oath_of_life]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 3
     targeting: any_one
@@ -579,6 +602,7 @@ skills:
     kind: utility
     learning_requirements:
       required_attack_ids: [oath_of_return]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 4
     targeting: any_one
@@ -600,6 +624,7 @@ skills:
     kind: utility
     learning_requirements:
       required_attack_ids: [oath_of_rebirth]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 6
     targeting: any_one
@@ -621,6 +646,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [oath_of_life]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 3
     targeting: any_one
@@ -646,6 +672,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [oath_of_sacrifice]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 5
     targeting: enemies_lane
@@ -671,6 +698,7 @@ skills:
     kind: attack
     learning_requirements:
       required_attack_ids: [oath_of_destruction, oath_of_life_link]
+      required_item_ids: [book_of_oaths]
     learning_cost:
       experience_points: 8
     targeting: any_one

@@ -66,9 +66,15 @@ items:
   - id: phoenix_feather
     importance: epic
     price: 18
-  - id: ancient_book
-    importance: legendary
-    price: 30
+  - id: book_of_runes
+    importance: rare
+    price: 10
+  - id: book_of_chants
+    importance: rare
+    price: 10
+  - id: book_of_oaths
+    importance: rare
+    price: 10
 
 packs:
   - id: recruit

@@ -95,10 +95,8 @@
 			"skillPointsOwned": "{{total}} SKP",
 			"tabsLabel": "Skill trees",
 			"locked": {
-				"vetus": "Find and use an Ancient Book to open the Vetus tree.",
-				"chosen": "Learn {{required}} Vis skills to open your chosen element trees ({{learned}}/{{required}}).",
-				"hasBook": "You carry an Ancient Book. Use it to open the Vetus tree.",
-				"useBook": "Use Ancient Book"
+				"vetus": "Find a Book of Runes, Book of Chants or Book of Oaths to begin learning Vetus skills.",
+				"chosen": "Learn {{required}} Vis skills to open your chosen element trees ({{learned}}/{{required}})."
 			},
 			"map": {
 				"loadingCatalogue": "Loading skills...",
@@ -126,6 +124,7 @@
 				"equipped": "Equipped in slot {{slot}}",
 				"notEquipped": "Not equipped",
 				"cost": "Cost: {{cost}} SKP",
+				"requiresItems": "Requires: {{items}}",
 				"prerequisites": "Requires: {{skills}}"
 			},
 			"status": {
@@ -138,6 +137,7 @@
 				"already_learned": "This skill is already learned.",
 				"tab_locked": "This skill tree is still locked.",
 				"missing_prerequisites": "Learn the prerequisite skills first.",
+				"missing_required_items": "You need the required book to learn this skill.",
 				"not_enough_skill_points": "You need more skill points."
 			}
 		},

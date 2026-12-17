@@ -37,11 +37,7 @@ import {
 } from '../../../constants/SurvivalConstants';
 import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
 import { createDefaultProgression } from '../../../constants/ProgressionConstants';
-import {
-    PROTAGONIST_ANCIENT_BOOK_ITEM_ID,
-    PROTAGONIST_VETUS_TAB_ID,
-    resetProtagonistProgress,
-} from '../../../constants/ProtagonistConstants';
+import { resetProtagonistProgress } from '../../../constants/ProtagonistConstants';
 import type { SaveData } from '../../../services/saveService';
 import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
@@ -1336,10 +1332,9 @@ export function survivalVictoryIncome(enemiesDefeated: number): number {
  * The run after clearing one wave: health, coins and whatever is left in the
  * bag carry; everything else resets. The purse gains the fight's gold coins,
  * the wave income when the caller reports the enemy count, and the round's
- * bonus when it was a mini boss or a boss. Clearing a boss round also drops
- * an Ancient Book while Vetus is still closed, so a run that never sees the
- * shop's legendary shelf can still open the tree. Bought offers unlock because
- * the next round rotates the shelf.
+ * bonus when it was a mini boss or a boss. Clearing a boss round may also drop
+ * one Vetus tome chosen by the caller for a branch still left to learn.
+ * Bought offers unlock because the next round rotates the shelf.
  */
 export function resolveSurvivalVictory(
     run: SurvivalRun,
@@ -1347,19 +1342,14 @@ export function resolveSurvivalVictory(
     round: number,
     inventory: EntityInventoryState = run.inventory,
     enemiesDefeated?: number,
-    protagonist?: ProtagonistData,
+    vetusBookDropId?: string | null,
 ): SurvivalRun {
     const arthur = state.units.find((unit) => (
         unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
     ));
     const nextInventory = { ...inventory };
-    const vetusOpen = protagonist?.unlockedTabs.includes(PROTAGONIST_VETUS_TAB_ID) === true;
-    if (
-        survivalRoundKind(round) === 'boss'
-        && !vetusOpen
-        && (nextInventory[PROTAGONIST_ANCIENT_BOOK_ITEM_ID] ?? 0) < 1
-    ) {
-        addItem(nextInventory, PROTAGONIST_ANCIENT_BOOK_ITEM_ID, 1);
+    if (survivalRoundKind(round) === 'boss' && vetusBookDropId) {
+        addItem(nextInventory, vetusBookDropId, 1);
     }
 
     return {

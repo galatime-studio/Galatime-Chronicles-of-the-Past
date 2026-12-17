@@ -9,6 +9,7 @@ import type {
 } from '../types/AttackDataType';
 import type { EntitySkillReference } from '../types/EntityDataType';
 import {
+    attackItemRequirements,
     attackRequirements,
     buildAttackDependents,
     buildLearningPath,
@@ -258,7 +259,10 @@ export async function getAttackRequirementsData(attackId: string, includeDepende
     const result: Record<string, unknown> = {
         attack_id: skill.id,
         learning_cost: { experience_points: skill.learning_cost?.experience_points ?? 0 },
-        learning_requirements: { required_attack_ids: attackRequirements(skill) },
+        learning_requirements: {
+            required_attack_ids: attackRequirements(skill),
+            required_item_ids: attackItemRequirements(skill),
+        },
         direct_requirements: requirements,
     };
 

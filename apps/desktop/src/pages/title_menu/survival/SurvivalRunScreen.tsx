@@ -11,6 +11,7 @@ import {
 } from '@/constants/SurvivalConstants';
 import { fetchCombatInventory } from '@/controllers/combatController';
 import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController';
+import { getAttackList } from '@/services/attackContentService';
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
 import { resolveUnitSprite } from '@/services/combatSpriteService';
 import { loadItemCatalogue } from '@/services/inventory/itemService';
@@ -18,9 +19,9 @@ import { loadSurvivalMarket } from '@/services/survival/marketService';
 import type { SaveData } from '@/services/saveService';
 import {
     chooseProtagonistElements,
-    consumeAncientBook,
     equipProtagonistSkill,
     learnProtagonistSkill,
+    pickVetusBookDrop,
     unequipProtagonistSkill,
     type ProtagonistSkillError,
 } from '@/services/protagonistService';
@@ -32,6 +33,7 @@ import {
     progressionUpgradeCount,
 } from '@/services/progressionService';
 import type { PlayerStatKey } from '@/types/ProgressionType';
+import type { PublicAttack } from '@/types/AttackDataType';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
 import type { EntityInventoryState } from '@/types/InventoryType';
 import type {
@@ -118,6 +120,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const [allMobs, setAllMobs] = useState<MobData[] | null>(null);
     const waveMobs = allMobs;
     const [characters, setCharacters] = useState<CharacterData[] | null>(null);
+    const [allAttacks, setAllAttacks] = useState<PublicAttack[] | null>(null);
     const [recruitInventories, setRecruitInventories] = useState<Record<string, EntityInventoryState> | null>(null);
     const [arthurBaseStats, setArthurBaseStats] = useState<BaseStats | null>(null);
     const [packReveal, setPackReveal] = useState<SurvivalRevealDisplay | null>(null);
@@ -140,14 +143,16 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         let active = true;
 
         void (async () => {
-            const [mobs, loadedCharacters] = await Promise.all([
+            const [mobs, loadedCharacters, attacks] = await Promise.all([
                 fetchAllMobs(),
                 fetchAllCharacters(),
+                getAttackList().catch(() => []),
             ]);
             const ammoInventories = await survivalAmmoInventories(loadedCharacters, mobs);
             if (!active) return;
             setAllMobs(mobs);
             setCharacters(loadedCharacters);
+            setAllAttacks(attacks);
             setRecruitInventories(ammoInventories);
             const arthur = loadedCharacters.find((character) => character.id === SURVIVAL_CHARACTER_ID);
             setArthurBaseStats(arthur ? arthur.base_stats : null);
@@ -373,13 +378,19 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
 
     const learnSkill = useCallback(async (skillId: string): Promise<ProtagonistSkillError | null> => {
         const current = recordRef.current;
-        const result = await learnProtagonistSkill(current.protagonist, current.progression, skillId);
+        const result = await learnProtagonistSkill(
+            current.protagonist,
+            current.progression,
+            skillId,
+            current.survival.inventory,
+        );
         if (!result.ok) return result.error ?? 'unknown_skill';
 
         await persist({
             ...current,
             protagonist: result.protagonist,
             progression: result.progression,
+            survival: { ...current.survival, inventory: result.inventory },
         });
         return null;
     }, [persist]);
@@ -396,18 +407,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         const protagonist = chooseProtagonistElements(current.protagonist, elements);
         if (!protagonist) return;
         void persist({ ...current, protagonist });
-    }, [persist]);
-
-    const useAncientBook = useCallback(() => {
-        const current = recordRef.current;
-        const result = consumeAncientBook(current.protagonist, current.survival.inventory);
-        if (!result.ok) return;
-
-        void persist({
-            ...current,
-            protagonist: result.protagonist,
-            survival: { ...current.survival, inventory: result.inventory },
-        });
     }, [persist]);
 
     const unequipSkill = useCallback((slotIndex: number) => {
@@ -501,13 +500,20 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 )
                 : undefined;
 
+            const vetusBookDropId = allAttacks && record.protagonist
+                ? pickVetusBookDrop(
+                    record.protagonist,
+                    allAttacks,
+                    createSeededCombatRandom(`survival-boss-book:${record.seed}:${run.round}`),
+                )
+                : null;
             const nextRun = resolveSurvivalVictory(
                 run,
                 state,
                 run.round,
                 inventory,
                 enemiesPlaced,
-                record.protagonist,
+                vetusBookDropId,
             );
             const gain = gainExperience(
                 record.progression,
@@ -774,7 +780,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 onLearnSkill={learnSkill}
                 onEquipSkill={equipSkill}
                 onUnequipSkill={unequipSkill}
-                onUseAncientBook={useAncientBook}
                 onStart={startRound}
                 onSettings={openSettingsFromMarket}
             />

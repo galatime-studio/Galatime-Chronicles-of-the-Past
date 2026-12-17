@@ -265,6 +265,7 @@ export function toPublicAttack(skill: AttackSkill): PublicAttack {
             } else if (field === 'learning_requirements') {
                 result.learning_requirements = {
                     required_attack_ids: attackRequirements(skill),
+                    required_item_ids: attackItemRequirements(skill),
                 };
             } else if (field === 'learning_cost') {
                 result.learning_cost = { experience_points: skill.learning_cost?.experience_points ?? 0 };
@@ -300,6 +301,11 @@ export function toPublicAttack(skill: AttackSkill): PublicAttack {
 
 export function attackRequirements(skill: AttackSkill): string[] {
     const requirements = skill.learning_requirements?.required_attack_ids;
+    return Array.isArray(requirements) ? [...new Set(requirements)] : [];
+}
+
+export function attackItemRequirements(skill: AttackSkill): string[] {
+    const requirements = skill.learning_requirements?.required_item_ids;
     return Array.isArray(requirements) ? [...new Set(requirements)] : [];
 }
 

@@ -5,14 +5,27 @@ import type {
     ProtagonistLoadout,
 } from '../types/ProtagonistType';
 
-/** The tab unlocked by spending an Ancient Book. */
+/** The Vetus tree tab, available while one of its skills can be learned or is learned. */
 export const PROTAGONIST_VETUS_TAB_ID = 'vetus';
 
 /** The tree whose learned skills open the chosen element tabs. */
 export const PROTAGONIST_VIS_TAB_ID = 'vis';
 
-/** Key item consumed once to open the Vetus tab. */
-export const PROTAGONIST_ANCIENT_BOOK_ITEM_ID = 'ancient_book';
+/** Rune tome: every Rune skill consumes one when learned. */
+export const PROTAGONIST_VETUS_BOOK_RUNES_ITEM_ID = 'book_of_runes';
+
+/** Chant tome: every Chant skill consumes one when learned. */
+export const PROTAGONIST_VETUS_BOOK_CHANTS_ITEM_ID = 'book_of_chants';
+
+/** Oath tome: every Oath skill consumes one when learned. */
+export const PROTAGONIST_VETUS_BOOK_OATHS_ITEM_ID = 'book_of_oaths';
+
+/** The three Vetus tomes carried by the player and dropped by bosses. */
+export const PROTAGONIST_VETUS_BOOK_ITEM_IDS = [
+    PROTAGONIST_VETUS_BOOK_RUNES_ITEM_ID,
+    PROTAGONIST_VETUS_BOOK_CHANTS_ITEM_ID,
+    PROTAGONIST_VETUS_BOOK_OATHS_ITEM_ID,
+] as const;
 
 /** Starting knowledge: every prerequisite-free Corporis skill. */
 export const PROTAGONIST_STARTING_SKILL_IDS = [
@@ -180,7 +193,7 @@ function normalizeUnlockedTabs(raw: unknown, elements: ProtagonistElements): str
     const unlocked: string[] = [...baseTabs];
 
     for (const id of allowed) {
-        if (baseTabs.has(id)) continue;
+        if (baseTabs.has(id) || id === PROTAGONIST_VETUS_TAB_ID) continue;
         if (rawIds.has(id)) unlocked.push(id);
     }
 

@@ -6,6 +6,7 @@ export interface LearningCost {
 
 export interface LearningRequirements {
     required_attack_ids?: string[];
+    required_item_ids?: string[];
     [key: string]: unknown;
 }
 

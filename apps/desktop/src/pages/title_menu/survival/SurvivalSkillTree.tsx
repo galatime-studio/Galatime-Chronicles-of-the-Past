@@ -15,7 +15,14 @@ import {
 } from '@/constants/ProtagonistConstants';
 import { useSkillTreeLayout } from '@/hooks/useSkillTreeLayout';
 import { getAttackList } from '@/services/attackContentService';
-import { isProtagonistTabUnlocked, type ProtagonistSkillError } from '@/services/protagonistService';
+import { getItemDefinition } from '@/services/inventory/itemService';
+import {
+    isProtagonistTabUnlocked,
+    isVetusTabAvailable,
+    missingRequiredItemIds,
+    requiredItemIds,
+    type ProtagonistSkillError,
+} from '@/services/protagonistService';
 import type { PublicAttack } from '@/types/AttackDataType';
 import { getElementDataSync } from '@/types/ElementDataType';
 import type { PlayerProgression } from '@/types/ProgressionType';
@@ -25,12 +32,11 @@ import { getRequiredAttackIds } from '@/utils/skillTreeLayout';
 interface SurvivalSkillTreeProps {
     protagonist: ProtagonistData;
     progression: PlayerProgression;
-    /** Ancient Books currently carried in the run bag. */
-    ancientBooks: number;
+    /** The run bag, read for Vetus tomes when learning and opening the tab. */
+    inventory: Readonly<Record<string, number>>;
     onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onEquipSkill: (skillId: string, slotIndex: number) => void;
     onUnequipSkill: (slotIndex: number) => void;
-    onUseAncientBook: () => void;
 }
 
 /**
@@ -45,11 +51,10 @@ interface SurvivalSkillTreeProps {
 export function SurvivalSkillTree({
     protagonist,
     progression,
-    ancientBooks,
+    inventory,
     onLearnSkill,
     onEquipSkill,
     onUnequipSkill,
-    onUseAncientBook,
 }: SurvivalSkillTreeProps) {
     const { t } = useTranslation(['survival']);
     const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
@@ -83,7 +88,10 @@ export function SurvivalSkillTree({
         () => new Set(protagonist.learnedSkillIds),
         [protagonist.learnedSkillIds],
     );
-    const tabUnlocked = isProtagonistTabUnlocked(protagonist, activeTab);
+    const tabUnlocked = activeTab === PROTAGONIST_VETUS_TAB_ID
+        ? isVetusTabAvailable(protagonist, inventory, attacks ?? [])
+        : isProtagonistTabUnlocked(protagonist, activeTab);
+    const awaitingVetusCatalogue = activeTab === PROTAGONIST_VETUS_TAB_ID && attacks === null;
     const visLearned = useMemo(
         () => (attacks ?? []).filter((attack) => attack.element_id === PROTAGONIST_VIS_TAB_ID && learned.has(attack.id)).length,
         [attacks, learned],
@@ -106,16 +114,17 @@ export function SurvivalSkillTree({
         const views: Record<string, SkillTreeNodeView> = {};
         for (const skill of visibleSkills) {
             const required = getRequiredAttackIds(skill);
+            const hasBooks = missingRequiredItemIds(skill, inventory).length === 0;
             const status = learned.has(skill.id)
                 ? 'learned'
-                : required.every((id) => learned.has(id))
+                : required.every((id) => learned.has(id)) && hasBooks
                     ? 'learnable'
                     : 'locked';
             const slot = protagonist.loadout.indexOf(skill.id);
             views[skill.id] = { status, equippedSlot: slot >= 0 ? slot : null };
         }
         return views;
-    }, [visibleSkills, learned, protagonist.loadout]);
+    }, [visibleSkills, learned, inventory, protagonist.loadout]);
 
     const selected = selectedSkillId ? attackById.get(selectedSkillId) ?? null : null;
     const selectedNode = selected ? nodeViews[selected.id] : undefined;
@@ -126,9 +135,14 @@ export function SurvivalSkillTree({
         ? getRequiredAttackIds(selected).filter((id) => !learned.has(id))
         : [];
     const missingNames = missingRequired.map((id) => attackById.get(id)?.name ?? id);
+    const missingRequiredItems = selected ? missingRequiredItemIds(selected, inventory) : [];
+    const requiredItemNames = selected
+        ? requiredItemIds(selected).map((itemId) => getItemDefinition(itemId)?.name ?? itemId)
+        : [];
     const canLearn = selected !== null
         && selectedStatus !== 'learned'
         && missingRequired.length === 0
+        && missingRequiredItems.length === 0
         && progression.skillPoints >= cost
         && !busy;
 
@@ -152,11 +166,8 @@ export function SurvivalSkillTree({
         }
     }
 
-    const canUseBook = activeTab === PROTAGONIST_VETUS_TAB_ID && ancientBooks > 0;
     const lockedMessage = activeTab === PROTAGONIST_VETUS_TAB_ID
-        ? canUseBook
-            ? t('survival.skillTree.locked.hasBook')
-            : t('survival.skillTree.locked.vetus')
+        ? t('survival.skillTree.locked.vetus')
         : t('survival.skillTree.locked.chosen', {
             required: PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS,
             learned: visLearned,
@@ -204,7 +215,23 @@ export function SurvivalSkillTree({
                         })}
                     </nav>
 
-                    {!tabUnlocked ? (
+                    {awaitingVetusCatalogue ? (
+                        loadFailed ? (
+                            <div
+                                role="alert"
+                                className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkMuted"
+                            >
+                                {t('survival.skillTree.map.loadError')}
+                            </div>
+                        ) : (
+                            <div className="relative flex h-full items-center justify-center px-4">
+                                <CommonLoading
+                                    variant="section"
+                                    label={t('survival.skillTree.map.loadingCatalogue')}
+                                />
+                            </div>
+                        )
+                    ) : !tabUnlocked ? (
                         <div className="relative flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
                             <ElementIcon
                                 id={activeTab}
@@ -216,15 +243,6 @@ export function SurvivalSkillTree({
                             <p className="max-w-sm text-xs leading-relaxed text-galatime-inkMuted">
                                 {lockedMessage}
                             </p>
-                            {canUseBook && (
-                                <CommonButton
-                                    variant="primary"
-                                    className="justify-center"
-                                    onPress={onUseAncientBook}
-                                >
-                                    {t('survival.skillTree.locked.useBook')}
-                                </CommonButton>
-                            )}
                         </div>
                     ) : !attacks ? (
                         loadFailed ? (
@@ -310,6 +328,13 @@ export function SurvivalSkillTree({
 
                                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-galatime-inkFaint">
                                     <span>{t('survival.skillTree.detail.cost', { cost })}</span>
+                                    {requiredItemNames.length > 0 && (
+                                        <span>
+                                            {t('survival.skillTree.detail.requiresItems', {
+                                                items: requiredItemNames.join(', '),
+                                            })}
+                                        </span>
+                                    )}
                                     {selectedSlot >= 0 && (
                                         <span className="text-galatime-accent">
                                             {t('survival.skillTree.detail.equipped', { slot: selectedSlot + 1 })}
@@ -380,13 +405,18 @@ export function SurvivalSkillTree({
                                         >
                                             {t('survival.skillTree.detail.learn', { cost })}
                                         </CommonButton>
-                                        {(learnError || missingRequired.length > 0 || progression.skillPoints < cost) && (
+                                        {(learnError
+                                            || missingRequired.length > 0
+                                            || missingRequiredItems.length > 0
+                                            || progression.skillPoints < cost) && (
                                             <p className="mt-2 text-xs leading-relaxed text-galatime-warning">
                                                 {learnError
                                                     ? t(`survival.skillTree.errors.${learnError}`)
                                                     : missingRequired.length > 0
                                                         ? t('survival.skillTree.errors.missing_prerequisites')
-                                                        : t('survival.skillTree.errors.not_enough_skill_points')}
+                                                        : missingRequiredItems.length > 0
+                                                            ? t('survival.skillTree.errors.missing_required_items')
+                                                            : t('survival.skillTree.errors.not_enough_skill_points')}
                                             </p>
                                         )}
                                     </div>
