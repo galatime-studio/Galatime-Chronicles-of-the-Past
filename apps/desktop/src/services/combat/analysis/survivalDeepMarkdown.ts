@@ -7,6 +7,7 @@ import {
     SURVIVAL_DIFFICULTY_TUNING,
     SURVIVAL_ENEMY_INCOME,
     SURVIVAL_HEAL_FRACTION,
+    SURVIVAL_RECRUIT_UPGRADE_BASE_COST,
     SURVIVAL_ROUND_INCOME,
     SURVIVAL_STARTING_COINS,
     SURVIVAL_XP_MULTIPLIER,
@@ -536,7 +537,8 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
         + 'e o serviço de combate real via `runHeadlessCombat`. O baseline já inclui o pacote inicial: Arthur com rolagem '
         + `${SURVIVAL_ARTHUR_STAT_MIN}-${SURVIVAL_ARTHUR_STAT_MAX} x${SURVIVAL_ARTHUR_STAT_MULTIPLIER}, `
         + `${SURVIVAL_STARTING_COINS} moedas iniciais, renda de ${SURVIVAL_ROUND_INCOME} + ${SURVIVAL_ENEMY_INCOME} por inimigo, `
-        + `fonte curando ${Math.round(SURVIVAL_HEAL_FRACTION * 100)}%, recrutas custando ${recruitPackPrice()} e recebendo upgrades próprios com moedas (+5% em todos os atributos por compra, preço 1, 2, 3… moedas), `
+        + `fonte curando ${Math.round(SURVIVAL_HEAL_FRACTION * 100)}%, recrutas custando ${recruitPackPrice()} e recebendo upgrades próprios com moedas (+5% em todos os atributos por compra, preço `
+        + `${SURVIVAL_RECRUIT_UPGRADE_BASE_COST}, ${SURVIVAL_RECRUIT_UPGRADE_BASE_COST * 2}, ${SURVIVAL_RECRUIT_UPGRADE_BASE_COST * 3}… moedas), `
         + `${SURVIVAL_XP_MULTIPLIER}x XP, upgrades de Arthur separados com ganho fixo e custo de 1 a 4 SKP conforme o bônus sobre o valor base. `
         + `A dificuldade define a escala e a contagem média de inimigos (${tuningSummary()}), sem máximo fixo de inimigos. `
         + 'O jogador é uma política heurística determinística: compra recrutas enquanto há vaga, cura no mercado quando o HP '

@@ -36,11 +36,11 @@ function selectedTabs(protagonist: ProtagonistData): string[] {
 }
 
 /**
- * Confirms the two elements picked on the first Survival screen.
+ * Confirms the one or two elements picked on the first Survival screen.
  *
- * The choice is immutable once confirmed: invalid pairs or an already chosen
- * protagonist return `null`. The fresh element pair starts with only the base
- * tabs open, so no chosen element tree is learnable before the Vis rule.
+ * The choice is immutable once confirmed: invalid selections or an already
+ * chosen protagonist return `null`. The fresh selection starts with only the
+ * base tabs open, so no chosen element tree is learnable before the Vis rule.
  */
 export function chooseProtagonistElements(
     protagonist: ProtagonistData,
@@ -120,7 +120,9 @@ export async function learnProtagonistSkill(
         entry.element_id === 'vis' && learnedSkills.has(entry.id)
     )).length;
     if (learnedVisSkills >= PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS) {
-        for (const elementId of protagonist.elements) unlocked.add(elementId);
+        for (const elementId of protagonist.elements) {
+            if (elementId !== null) unlocked.add(elementId);
+        }
     }
 
     return {

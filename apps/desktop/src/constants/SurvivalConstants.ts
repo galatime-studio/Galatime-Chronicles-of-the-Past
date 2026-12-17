@@ -59,10 +59,10 @@ export const SURVIVAL_XP_MULTIPLIER = 4;
 /** Fraction of every base stat each coin-bought recruit upgrade adds. */
 export const SURVIVAL_RECRUIT_UPGRADE_RATE = 0.05;
 
-/** First coin price of a recruit upgrade; later upgrades cost one coin more each. */
-export const SURVIVAL_RECRUIT_UPGRADE_BASE_COST = 1;
+/** First coin price of a recruit upgrade; later upgrades cost three coins more each. */
+export const SURVIVAL_RECRUIT_UPGRADE_BASE_COST = 3;
 
-/** Coin price of a recruit's next upgrade: 1, 2, 3, … for the first, second, third. */
+/** Coin price of a recruit's next upgrade: 3, 6, 9, … for the first, second, third. */
 export function survivalRecruitUpgradeCost(upgrades: number): number {
     const count = typeof upgrades === 'number' && Number.isFinite(upgrades)
         ? Math.max(0, Math.round(upgrades))

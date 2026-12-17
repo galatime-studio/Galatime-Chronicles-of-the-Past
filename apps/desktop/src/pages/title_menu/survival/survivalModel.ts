@@ -888,7 +888,7 @@ export function survivalAllies(
     const protagonistLoadout = protagonist
         ? {
             skillIds: protagonist.loadout.filter((skillId): skillId is string => skillId !== null),
-            elementIds: [...protagonist.elements],
+            elementIds: protagonist.elements.filter((elementId): elementId is string => elementId !== null),
         }
         : {};
 

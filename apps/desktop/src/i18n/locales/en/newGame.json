@@ -59,6 +59,10 @@
 			"umbra": {
 				"name": "Umbra",
 				"description": "The element of night and darkness."
+			},
+			"none": {
+				"name": "No element",
+				"description": "Leave this slot empty."
 			}
 		},
 		"modes": {
@@ -84,7 +88,7 @@
 			"off": "Off",
 			"elements": {
 				"title": "Choose your elements",
-				"description": "Pick two different elements to shape your protagonist. They cannot be changed later.",
+				"description": "Pick one or two different elements to shape your protagonist. They cannot be changed later.",
 				"slot": "Element {{slot}}",
 				"previous": "Previous element (currently {{element}})",
 				"next": "Next element (currently {{element}})"

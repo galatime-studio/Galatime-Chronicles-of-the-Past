@@ -4,6 +4,7 @@ import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonLoading from '@/components/common/CommonLoading';
+import CommonTooltip from '@/components/common/CommonTooltip';
 import { SkillTreeMap, type SkillTreeNodeView } from '@/components/game/skills/SkillTreeMap';
 import {
     getProtagonistTabIds,
@@ -170,41 +171,36 @@ export function SurvivalSkillTree({
                 </p>
             </div>
 
-            <nav
-                aria-label={t('survival.skillTree.tabsLabel')}
-                className="flex shrink-0 flex-wrap items-center gap-1 border-b-game border-galatime-line px-3 py-2"
-            >
-                {tabIds.map((tabId) => {
-                    const element = getElementDataSync(tabId);
-                    const active = tabId === activeTab;
-                    const unlocked = isProtagonistTabUnlocked(protagonist, tabId);
-                    return (
-                        <CommonButton
-                            key={tabId}
-                            variant="ghost"
-                            size="sm"
-                            selected={active}
-                            aria-pressed={active}
-                            onPress={() => selectTab(tabId)}
-                            className="min-w-0 gap-1.5 px-2 py-1.5 text-xs tracking-[0.08em]"
-                        >
-                            <span className="flex items-center gap-1.5">
-                                <ElementIcon id={tabId} className="h-4 w-4 shrink-0" />
-                                <span className="truncate">{element?.name ?? tabId}</span>
-                                {!unlocked && (
-                                    <span className="text-xs uppercase tracking-[0.1em] text-galatime-warning/80">
-                                        {t('survival.skillTree.lockedBadge')}
-                                    </span>
-                                )}
-                            </span>
-                        </CommonButton>
-                    );
-                })}
-            </nav>
-
             <div className="grid min-h-0 flex-1 gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <div className="relative min-h-96 overflow-hidden border-game border-galatime-line bg-galatime-background lg:min-h-0">
                     <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-size-[32px_32px]" />
+
+                    {/* Element pages sit on the map's left edge, like the Test Playground tree.
+                        Locked tabs carry no marker: opening one reveals its requirement. */}
+                    <nav
+                        aria-label={t('survival.skillTree.tabsLabel')}
+                        className="absolute left-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 border-game border-galatime-line bg-black/50 p-1"
+                        onPointerDown={(event) => event.stopPropagation()}
+                    >
+                        {tabIds.map((tabId) => {
+                            const elementName = getElementDataSync(tabId)?.name ?? tabId;
+                            const active = tabId === activeTab;
+                            return (
+                                <CommonTooltip key={tabId} content={elementName}>
+                                    <CommonButton
+                                        variant="ghost"
+                                        selected={active}
+                                        aria-pressed={active}
+                                        aria-label={elementName}
+                                        onPress={() => selectTab(tabId)}
+                                        className="h-7 w-7 p-0"
+                                    >
+                                        <ElementIcon id={tabId} className="h-5 w-5" />
+                                    </CommonButton>
+                                </CommonTooltip>
+                            );
+                        })}
+                    </nav>
 
                     {!tabUnlocked ? (
                         <div className="relative flex h-full flex-col items-center justify-center gap-3 px-6 text-center">

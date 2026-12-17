@@ -1,25 +1,35 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
-import { PROTAGONIST_DEFAULT_ELEMENTS } from '@/constants/ProtagonistConstants';
+import {
+    getProtagonistElementChoices,
+    isProtagonistElementSelection,
+} from '@/constants/ProtagonistConstants';
+import type { ProtagonistElements } from '@/types/ProtagonistType';
 import { ProtagonistElementPicker } from '../new_game/ProtagonistElementPicker';
 
 interface SurvivalElementChoiceProps {
-    initialElements?: [string, string];
-    onConfirm: (elements: [string, string]) => void;
+    initialElements?: ProtagonistElements;
+    onConfirm: (elements: ProtagonistElements) => void;
 }
 
+const INITIAL_ELEMENT_CHOICE: ProtagonistElements = [
+    null,
+    getProtagonistElementChoices()[0]?.id ?? null,
+];
+
 /**
- * The first Survival screen of a new chronicle: the player confirms the two
- * protagonist elements before round 1 starts. The clock dials skip the other
- * slot's element, so the pair can never repeat.
+ * The first Survival screen of a new chronicle: the player confirms the
+ * protagonist elements before round 1 starts. The left dial opens on the empty
+ * option and the right dial on the first element; a player may leave one slot
+ * empty. The dials skip the other slot's element, so the pair can never repeat.
  */
 export function SurvivalElementChoice({
-    initialElements = PROTAGONIST_DEFAULT_ELEMENTS,
+    initialElements = INITIAL_ELEMENT_CHOICE,
     onConfirm,
 }: SurvivalElementChoiceProps) {
     const { t } = useTranslation(['survival']);
-    const [elements, setElements] = useState<[string, string]>([
+    const [elements, setElements] = useState<ProtagonistElements>([
         initialElements[0],
         initialElements[1],
     ]);
@@ -38,6 +48,7 @@ export function SurvivalElementChoice({
                     <CommonButton
                         variant="primary"
                         particles
+                        disabled={!isProtagonistElementSelection(elements)}
                         onPress={() => onConfirm(elements)}
                     >
                         {t('survival.elementChoice.confirm')}

@@ -1,5 +1,9 @@
 import { getAllElementsDataSync, type ElementData } from '../types/ElementDataType';
-import type { ProtagonistData, ProtagonistLoadout } from '../types/ProtagonistType';
+import type {
+    ProtagonistData,
+    ProtagonistElements,
+    ProtagonistLoadout,
+} from '../types/ProtagonistType';
 
 /** The tabs every protagonist can learn from from the start. */
 export const PROTAGONIST_BASE_TAB_IDS = ['corporis', 'vis'] as const;
@@ -32,7 +36,7 @@ export const PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS = 3;
 export const PROTAGONIST_LOADOUT_SLOT_COUNT = 4;
 
 /** Legacy saves and Story saves fall back to Arthur's authored elements. */
-export const PROTAGONIST_DEFAULT_ELEMENTS: [string, string] = ['chaos', 'ignis'];
+export const PROTAGONIST_DEFAULT_ELEMENTS: ProtagonistElements = ['chaos', 'ignis'];
 
 /**
  * The elements a protagonist may choose at New Game: selectable natural
@@ -47,27 +51,41 @@ export function getProtagonistElementChoices(): ElementData[] {
     ));
 }
 
-/** Whether the two ids form a valid, non-repeating choice. */
-export function isProtagonistElementSelection(value: unknown): value is [string, string] {
+/**
+ * Whether the two slots form a valid, non-repeating choice: one or two
+ * eligible elements, at least one present. A `null` slot is the empty option.
+ */
+export function isProtagonistElementSelection(value: unknown): value is ProtagonistElements {
     if (!Array.isArray(value) || value.length !== 2) return false;
     const [first, second] = value;
-    if (typeof first !== 'string' || typeof second !== 'string' || first === second) return false;
     const validIds = new Set(getProtagonistElementChoices().map((element) => element.id));
-    return validIds.has(first) && validIds.has(second);
+    let chosen = 0;
+
+    for (const slot of [first, second]) {
+        if (slot === null) continue;
+        if (typeof slot !== 'string' || !validIds.has(slot)) return false;
+        chosen += 1;
+    }
+
+    if (chosen === 0) return false;
+    return first === null || second === null || first !== second;
 }
 
-/** Every tab that can ever appear for this element pair, in display order. */
-export function getProtagonistTabIds(elements: readonly [string, string]): string[] {
+/** Every tab that can ever appear for this element choice, in display order. */
+export function getProtagonistTabIds(elements: readonly (string | null)[]): string[] {
+    const chosen = elements.filter((elementId): elementId is string => (
+        typeof elementId === 'string' && elementId.length > 0
+    ));
     return [
         ...PROTAGONIST_BASE_TAB_IDS,
-        ...elements,
+        ...chosen,
         PROTAGONIST_VETUS_TAB_ID,
     ];
 }
 
 /** A fresh chronicle's protagonist customisation for the chosen elements. */
 export function createDefaultProtagonistData(
-    elements: [string, string] = PROTAGONIST_DEFAULT_ELEMENTS,
+    elements: ProtagonistElements = PROTAGONIST_DEFAULT_ELEMENTS,
     elementsChosen = true,
 ): ProtagonistData {
     const resolved = isProtagonistElementSelection(elements) ? elements : PROTAGONIST_DEFAULT_ELEMENTS;
@@ -81,11 +99,13 @@ export function createDefaultProtagonistData(
 }
 
 /**
- * A brand-new chronicle before its first Survival visit. The element pair is a
- * placeholder until the player confirms it on the in-game selection screen.
+ * A brand-new chronicle before its first Survival visit. The empty left slot
+ * and first element on the right are the selection screen's starting dials
+ * until the player confirms a choice.
  */
 export function createUnchosenProtagonistData(): ProtagonistData {
-    return createDefaultProtagonistData(PROTAGONIST_DEFAULT_ELEMENTS, false);
+    const firstChoice = getProtagonistElementChoices()[0]?.id ?? null;
+    return createDefaultProtagonistData([null, firstChoice], false);
 }
 
 /** Clears learned skills, loadout and tabs while keeping the fixed elements. */
@@ -96,7 +116,7 @@ export function resetProtagonistProgress(protagonist: ProtagonistData): Protagon
     };
 }
 
-function normalizeElements(raw: unknown): [string, string] {
+function normalizeElements(raw: unknown): ProtagonistElements {
     return isProtagonistElementSelection(raw)
         ? [raw[0], raw[1]]
         : [PROTAGONIST_DEFAULT_ELEMENTS[0], PROTAGONIST_DEFAULT_ELEMENTS[1]];
@@ -132,7 +152,7 @@ function normalizeLoadout(raw: unknown, learnedSkillIds: readonly string[]): Pro
     return loadout;
 }
 
-function normalizeUnlockedTabs(raw: unknown, elements: readonly [string, string]): string[] {
+function normalizeUnlockedTabs(raw: unknown, elements: ProtagonistElements): string[] {
     const allowed = getProtagonistTabIds(elements);
     const rawIds = new Set(Array.isArray(raw)
         ? raw.filter((id): id is string => typeof id === 'string')

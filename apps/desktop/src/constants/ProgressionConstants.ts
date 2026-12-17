@@ -9,21 +9,28 @@ import type {
  *
  * The first point is deliberately cheap: a player should feel one purchase in
  * the opening fights, not spend the first two stretches at the starting stat
- * line. Later thresholds grow slowly so a long route (30–40 fights) can fund
- * both stat purchases and skill learning without either becoming trivial.
+ * line. Later thresholds grow gently so a route can fund both stat purchases
+ * and skill-tree learning with the same points without either becoming
+ * trivial.
  */
-export const PLAYER_XP_BASE_THRESHOLD = 60;
+export const PLAYER_XP_BASE_THRESHOLD = 30;
 
-/** How much the bar's limit grows after each skill point is earned. */
-export const PLAYER_XP_THRESHOLD_GROWTH = 1.2;
+/**
+ * How much the bar's limit grows after each skill point is earned.
+ *
+ * Skill points now pay for skills as well as stat upgrades, so the growth is
+ * kept shallow enough that a typical Survival run earns roughly a dozen points
+ * — enough for a small element path or Vis unlock plus a few stat tiers.
+ */
+export const PLAYER_XP_THRESHOLD_GROWTH = 1.12;
 
 /**
  * Threat points that buy one experience point.
  *
- * `7` keeps a ten-fight chapter worth five skill points before its boss: the
- * party reaches Kelly, the first of the campaign's four bosses, with five
- * upgrades' worth of points. Paying faster funds several extra upgrades per
- * chapter and turns the boss into a formality.
+ * `7` keeps a ten-fight chapter worth about eight skill points before its boss:
+ * the party reaches Kelly, the first of the campaign's four bosses, with enough
+ * points to afford several stat upgrades and the first skills on a path.
+ * Paying faster would turn the boss and the skill tree into formalities.
  */
 export const PLAYER_XP_THREAT_DIVISOR = 7;
 

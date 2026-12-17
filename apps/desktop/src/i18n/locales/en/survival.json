@@ -14,7 +14,7 @@
 		"loading": "Preparing the waves...",
 		"elementChoice": {
 			"title": "Choose your elements",
-			"description": "Pick two different elements before the first wave. They fix your affinity and open their skill trees later in the run.",
+			"description": "Pick one or two different elements before the first wave. They fix your affinity and open their skill trees later in the run.",
 			"confirm": "Confirm elements"
 		},
 		"roundCleared": "Round {{round}} cleared.",
@@ -94,7 +94,6 @@
 			"title": "Skill Tree",
 			"skillPointsOwned": "{{total}} SKP",
 			"tabsLabel": "Skill trees",
-			"lockedBadge": "Locked",
 			"locked": {
 				"vetus": "Find and use an Ancient Book to open the Vetus tree.",
 				"chosen": "Learn {{required}} Vis skills to open your chosen element trees ({{learned}}/{{required}}).",

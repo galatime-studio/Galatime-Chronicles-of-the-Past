@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { ChevronDown, ElementIcon } from '../../../assets/GalatimeIcon';
+import { ChevronDown, ElementIcon, UnknownIcon } from '../../../assets/GalatimeIcon';
 import CommonButton from '../../../components/common/CommonButton';
 import { getProtagonistElementChoices } from '../../../constants/ProtagonistConstants';
 import { focusNavAttributes } from '../../../context/FocusNavigationContext';
@@ -18,26 +18,39 @@ interface ProtagonistElementPickerProps {
     focusIdPrefix?: string;
 }
 
-const ELEMENT_CHOICES = getProtagonistElementChoices();
 const SLOTS = [0, 1] as const;
+/** The dial ring: the empty option first, then every selectable element. */
+const ELEMENT_RING: ReadonlyArray<string | null> = [
+    null,
+    ...getProtagonistElementChoices().map((element) => element.id),
+];
 
-/** Moves through the element ring, skipping the element held by the other slot. */
-function stepElement(currentId: string, blockedId: string, delta: 1 | -1): string {
-    const currentIndex = ELEMENT_CHOICES.findIndex((element) => element.id === currentId);
+/**
+ * Moves through the ring, skipping the element held by the other slot and
+ * refusing to empty both slots at once.
+ */
+function stepElement(
+    currentId: string | null,
+    blockedId: string | null,
+    delta: 1 | -1,
+): string | null {
+    const currentIndex = ELEMENT_RING.findIndex((id) => id === currentId);
     if (currentIndex < 0) return currentId;
 
-    for (let step = 1; step <= ELEMENT_CHOICES.length; step += 1) {
-        const index = ((currentIndex + delta * step) % ELEMENT_CHOICES.length + ELEMENT_CHOICES.length) % ELEMENT_CHOICES.length;
-        const candidate = ELEMENT_CHOICES[index];
-        if (candidate.id !== blockedId) return candidate.id;
+    for (let step = 1; step <= ELEMENT_RING.length; step += 1) {
+        const index = ((currentIndex + delta * step) % ELEMENT_RING.length + ELEMENT_RING.length) % ELEMENT_RING.length;
+        const candidate = ELEMENT_RING[index];
+        if (candidate !== null && candidate === blockedId) continue;
+        if (candidate === null && blockedId === null) continue;
+        return candidate;
     }
 
     return currentId;
 }
 
 /**
- * Two clock-style element dials. Each dial cycles the selectable elements up
- * and down without ever repeating the other slot.
+ * Two clock-style element dials. Each dial cycles the selectable elements and
+ * the empty option up and down without repeating the other slot's element.
  */
 export function ProtagonistElementPicker({
     value,
@@ -71,9 +84,13 @@ export function ProtagonistElementPicker({
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
                 {SLOTS.map((slot) => {
                     const elementId = value[slot];
-                    const element = getElementDataSync(elementId);
-                    const name = t(`newGame.elements.${elementId}.name`, { defaultValue: element?.name ?? elementId });
-                    const description = t(`newGame.elements.${elementId}.description`, { defaultValue: element?.description ?? '' });
+                    const element = elementId === null ? null : getElementDataSync(elementId);
+                    const name = elementId === null
+                        ? t('newGame.elements.none.name')
+                        : t(`newGame.elements.${elementId}.name`, { defaultValue: element?.name ?? elementId });
+                    const description = elementId === null
+                        ? t('newGame.elements.none.description')
+                        : t(`newGame.elements.${elementId}.description`, { defaultValue: element?.description ?? '' });
 
                     return (
                         <section
@@ -96,15 +113,21 @@ export function ProtagonistElementPicker({
                                 />
 
                                 <motion.div
-                                    key={elementId}
+                                    key={elementId ?? 'empty'}
                                     className="flex h-32 w-32 items-center justify-center"
                                     initial={reducedMotion ? false : { opacity: 0, y: -8 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ duration: reducedMotion ? 0 : 0.18 }}
                                 >
-                                    <span aria-hidden="true" className="flex h-full w-full items-center justify-center">
-                                        <ElementIcon id={elementId} className="h-full w-full" />
-                                    </span>
+                                    {elementId === null ? (
+                                        <span aria-hidden="true" className="flex h-full w-full items-center justify-center border-game border-dashed border-galatime-line bg-galatime-darkHover/30">
+                                            <UnknownIcon className="h-16 w-16 text-galatime-line" />
+                                        </span>
+                                    ) : (
+                                        <span aria-hidden="true" className="flex h-full w-full items-center justify-center">
+                                            <ElementIcon id={elementId} className="h-full w-full" />
+                                        </span>
+                                    )}
                                 </motion.div>
 
                                 <CommonButton

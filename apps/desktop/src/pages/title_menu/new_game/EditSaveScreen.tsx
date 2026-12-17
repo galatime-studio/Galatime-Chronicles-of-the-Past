@@ -115,18 +115,20 @@ export function EditSaveScreen({ save, onSubmit, onCancel }: EditSaveScreenProps
                                         <span className="text-base text-white">{t('newGame.labels.elements')}</span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-3">
-                                        {save.protagonist.elements.map((elementId) => {
-                                            const element = getElementDataSync(elementId);
-                                            const name = t(`newGame.elements.${elementId}.name`, { defaultValue: element?.name ?? elementId });
-                                            return (
-                                                <span key={elementId} className="flex items-center gap-1.5 text-galatime-inkMuted">
-                                                    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center">
-                                                        <ElementIcon id={elementId} className="h-full w-full" />
+                                        {save.protagonist.elements
+                                            .filter((elementId): elementId is string => elementId !== null)
+                                            .map((elementId) => {
+                                                const element = getElementDataSync(elementId);
+                                                const name = t(`newGame.elements.${elementId}.name`, { defaultValue: element?.name ?? elementId });
+                                                return (
+                                                    <span key={elementId} className="flex items-center gap-1.5 text-galatime-inkMuted">
+                                                        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center">
+                                                            <ElementIcon id={elementId} className="h-full w-full" />
+                                                        </span>
+                                                        {name}
                                                     </span>
-                                                    {name}
-                                                </span>
-                                            );
-                                        })}
+                                                );
+                                            })}
                                     </div>
                                 </div>
                             )}

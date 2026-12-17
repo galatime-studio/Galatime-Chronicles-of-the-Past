@@ -391,7 +391,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         void persist({ ...current, protagonist });
     }, [persist]);
 
-    const chooseElements = useCallback((elements: [string, string]) => {
+    const chooseElements = useCallback((elements: [string | null, string | null]) => {
         const current = recordRef.current;
         const protagonist = chooseProtagonistElements(current.protagonist, elements);
         if (!protagonist) return;
