@@ -9,7 +9,9 @@ import { SkillTreeMap, type SkillTreeNodeView } from '@/components/game/skills/S
 import {
     getProtagonistTabIds,
     PROTAGONIST_LOADOUT_SLOT_COUNT,
+    PROTAGONIST_VETUS_TAB_ID,
     PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS,
+    PROTAGONIST_VIS_TAB_ID,
 } from '@/constants/ProtagonistConstants';
 import { useSkillTreeLayout } from '@/hooks/useSkillTreeLayout';
 import { getAttackList } from '@/services/attackContentService';
@@ -52,7 +54,7 @@ export function SurvivalSkillTree({
     const { t } = useTranslation(['survival']);
     const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
-    const [activeTab, setActiveTab] = useState('corporis');
+    const [activeTab, setActiveTab] = useState(() => getProtagonistTabIds(protagonist.elements)[0] ?? '');
     const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [learnError, setLearnError] = useState<ProtagonistSkillError | null>(null);
@@ -83,7 +85,7 @@ export function SurvivalSkillTree({
     );
     const tabUnlocked = isProtagonistTabUnlocked(protagonist, activeTab);
     const visLearned = useMemo(
-        () => (attacks ?? []).filter((attack) => attack.element_id === 'vis' && learned.has(attack.id)).length,
+        () => (attacks ?? []).filter((attack) => attack.element_id === PROTAGONIST_VIS_TAB_ID && learned.has(attack.id)).length,
         [attacks, learned],
     );
     const visibleSkills = useMemo(() => {
@@ -150,8 +152,8 @@ export function SurvivalSkillTree({
         }
     }
 
-    const canUseBook = activeTab === 'vetus' && ancientBooks > 0;
-    const lockedMessage = activeTab === 'vetus'
+    const canUseBook = activeTab === PROTAGONIST_VETUS_TAB_ID && ancientBooks > 0;
+    const lockedMessage = activeTab === PROTAGONIST_VETUS_TAB_ID
         ? canUseBook
             ? t('survival.skillTree.locked.hasBook')
             : t('survival.skillTree.locked.vetus')

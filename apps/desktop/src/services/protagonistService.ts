@@ -6,6 +6,7 @@ import {
     PROTAGONIST_LOADOUT_SLOT_COUNT,
     PROTAGONIST_VETUS_TAB_ID,
     PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS,
+    PROTAGONIST_VIS_TAB_ID,
 } from '../constants/ProtagonistConstants';
 import type { PublicAttack } from '../types/AttackDataType';
 import type { PlayerProgression } from '../types/ProgressionType';
@@ -117,7 +118,7 @@ export async function learnProtagonistSkill(
 
     const learnedSkills = new Set(learnedSkillIds);
     const learnedVisSkills = skills.filter((entry) => (
-        entry.element_id === 'vis' && learnedSkills.has(entry.id)
+        entry.element_id === PROTAGONIST_VIS_TAB_ID && learnedSkills.has(entry.id)
     )).length;
     if (learnedVisSkills >= PROTAGONIST_VIS_SKILLS_FOR_CHOSEN_TABS) {
         for (const elementId of protagonist.elements) {

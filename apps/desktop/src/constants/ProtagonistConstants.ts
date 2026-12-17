@@ -1,21 +1,18 @@
-import { getAllElementsDataSync, type ElementData } from '../types/ElementDataType';
+import { getAllElementsDataSync, getElementDataSync, type ElementData } from '../types/ElementDataType';
 import type {
     ProtagonistData,
     ProtagonistElements,
     ProtagonistLoadout,
 } from '../types/ProtagonistType';
 
-/** The tabs every protagonist can learn from from the start. */
-export const PROTAGONIST_BASE_TAB_IDS = ['corporis', 'vis'] as const;
-
 /** The tab unlocked by spending an Ancient Book. */
 export const PROTAGONIST_VETUS_TAB_ID = 'vetus';
 
+/** The tree whose learned skills open the chosen element tabs. */
+export const PROTAGONIST_VIS_TAB_ID = 'vis';
+
 /** Key item consumed once to open the Vetus tab. */
 export const PROTAGONIST_ANCIENT_BOOK_ITEM_ID = 'ancient_book';
-
-/** Tabs that are not offered as the protagonist's two element choices. */
-const RESERVED_ELEMENT_IDS = new Set(['corporis', 'vis', 'vetus', 'inanus']);
 
 /** Starting knowledge: every prerequisite-free Corporis skill. */
 export const PROTAGONIST_STARTING_SKILL_IDS = [
@@ -39,16 +36,11 @@ export const PROTAGONIST_LOADOUT_SLOT_COUNT = 4;
 export const PROTAGONIST_DEFAULT_ELEMENTS: ProtagonistElements = ['chaos', 'ignis'];
 
 /**
- * The elements a protagonist may choose at New Game: selectable natural
- * elements that are neither universal nor the hidden sentinel.
+ * The elements a protagonist may choose: every element the catalogue marks
+ * with `selectable: true`, in catalogue order.
  */
 export function getProtagonistElementChoices(): ElementData[] {
-    return getAllElementsDataSync().filter((element) => (
-        element.selectable
-        && element.type === 'natural'
-        && element.tooltipVisible
-        && !RESERVED_ELEMENT_IDS.has(element.id)
-    ));
+    return getAllElementsDataSync().filter((element) => element.selectable);
 }
 
 /**
@@ -71,16 +63,43 @@ export function isProtagonistElementSelection(value: unknown): value is Protagon
     return first === null || second === null || first !== second;
 }
 
-/** Every tab that can ever appear for this element choice, in display order. */
-export function getProtagonistTabIds(elements: readonly (string | null)[]): string[] {
-    const chosen = elements.filter((elementId): elementId is string => (
+/** The non-empty element slots of a selection, in slot order. */
+function chosenElementIds(elements: readonly (string | null)[]): string[] {
+    return elements.filter((elementId): elementId is string => (
         typeof elementId === 'string' && elementId.length > 0
     ));
-    return [
-        ...PROTAGONIST_BASE_TAB_IDS,
-        ...chosen,
-        PROTAGONIST_VETUS_TAB_ID,
-    ];
+}
+
+/** Every tree the chosen elements open, deduplicated in authored order. */
+function openedSkillTrees(elements: readonly (string | null)[]): string[] {
+    const trees: string[] = [];
+    for (const elementId of chosenElementIds(elements)) {
+        for (const treeId of getElementDataSync(elementId)?.skillTrees ?? []) {
+            if (!trees.includes(treeId)) trees.push(treeId);
+        }
+    }
+    return trees;
+}
+
+/** The shared trees every protagonist starts with, read from `skill_trees`. */
+export function getProtagonistBaseTabIds(elements: readonly (string | null)[]): string[] {
+    const chosen = new Set(chosenElementIds(elements));
+    return openedSkillTrees(elements).filter((treeId) => (
+        !chosen.has(treeId) && treeId !== PROTAGONIST_VETUS_TAB_ID
+    ));
+}
+
+/** Every tab that can ever appear for this element choice, in display order. */
+export function getProtagonistTabIds(elements: readonly (string | null)[]): string[] {
+    const chosen = chosenElementIds(elements);
+    const trees = openedSkillTrees(elements);
+    const baseTabs = getProtagonistBaseTabIds(elements);
+    const chosenTabs = chosen.filter((elementId) => (
+        trees.includes(elementId) && !baseTabs.includes(elementId)
+    ));
+    const vetusTabs = trees.includes(PROTAGONIST_VETUS_TAB_ID) ? [PROTAGONIST_VETUS_TAB_ID] : [];
+    // Chosen element trees only ever replace themselves, never a base tab.
+    return [...baseTabs, ...chosenTabs, ...vetusTabs];
 }
 
 /** A fresh chronicle's protagonist customisation for the chosen elements. */
@@ -94,7 +113,7 @@ export function createDefaultProtagonistData(
         elementsChosen,
         learnedSkillIds: [...PROTAGONIST_STARTING_SKILL_IDS],
         loadout: [...PROTAGONIST_STARTING_LOADOUT] as ProtagonistLoadout,
-        unlockedTabs: [...PROTAGONIST_BASE_TAB_IDS],
+        unlockedTabs: getProtagonistBaseTabIds(resolved),
     };
 }
 
@@ -154,13 +173,14 @@ function normalizeLoadout(raw: unknown, learnedSkillIds: readonly string[]): Pro
 
 function normalizeUnlockedTabs(raw: unknown, elements: ProtagonistElements): string[] {
     const allowed = getProtagonistTabIds(elements);
+    const baseTabs = new Set(getProtagonistBaseTabIds(elements));
     const rawIds = new Set(Array.isArray(raw)
         ? raw.filter((id): id is string => typeof id === 'string')
         : []);
-    const unlocked: string[] = [...PROTAGONIST_BASE_TAB_IDS];
+    const unlocked: string[] = [...baseTabs];
 
     for (const id of allowed) {
-        if (id === PROTAGONIST_BASE_TAB_IDS[0] || id === PROTAGONIST_BASE_TAB_IDS[1]) continue;
+        if (baseTabs.has(id)) continue;
         if (rawIds.has(id)) unlocked.push(id);
     }
 

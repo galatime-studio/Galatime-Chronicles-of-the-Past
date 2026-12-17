@@ -19,9 +19,6 @@ import { TestElementWeaknessMatrix } from './components/TestElementWeaknessMatri
 import { TestSkillTreeMap } from './components/TestSkillTreeMap';
 import { groupElementsByType, humanizeElementType } from './elementGroups';
 
-/** The element the page opens on. */
-const DEFAULT_ELEMENT_ID = 'aqua';
-
 /**
  * How tall the skill tree map is drawn inside the scrolling page.
  *
@@ -45,7 +42,7 @@ export function TestElementsPanel() {
     const { t } = useTranslation('playground');
     const [elements, setElements] = useState<ElementData[] | null>(null);
     const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
-    const [selectedElementId, setSelectedElementId] = useState(DEFAULT_ELEMENT_ID);
+    const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
     const [activeTreeId, setActiveTreeId] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [loadFailed, setLoadFailed] = useState(false);
