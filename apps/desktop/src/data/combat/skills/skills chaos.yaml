@@ -72,7 +72,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [flicker_mark] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -144,7 +144,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [burst] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -164,7 +164,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [volley_burst] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -194,7 +194,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [detonate] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -220,7 +220,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [detonate, unstable_blast] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_all
     damage:
       kind: magical
@@ -270,7 +270,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [explosion] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: enemies_all
     damage:
       kind: magical
@@ -295,7 +295,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [explosion] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -320,7 +320,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [concussive_blast] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -351,7 +351,7 @@ skills:
     sfx: chaos_explosion
     kind: utility
     learning_requirements: { required_attack_ids: [explosion] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_all
     costs: { mana: 20, stamina: 0, cooldown: 0 }
     effects:
@@ -377,7 +377,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [shockwave, concussive_blast] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_all
     damage:
       kind: magical
@@ -395,7 +395,7 @@ skills:
     sfx: chaos_explosion
     kind: attack
     learning_requirements: { required_attack_ids: [shrapnel_storm] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_all
     damage:
       kind: magical
@@ -420,7 +420,7 @@ skills:
     sfx: chaos_explosion
     kind: buff
     learning_requirements: { required_attack_ids: [shrapnel_storm] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
@@ -459,7 +459,7 @@ skills:
     sfx: chaos_explosion
     kind: buff
     learning_requirements: { required_attack_ids: [overcharge] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
@@ -479,7 +479,7 @@ skills:
     sfx: chaos_explosion
     kind: buff
     learning_requirements: { required_attack_ids: [overcharge] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
@@ -500,7 +500,7 @@ skills:
     sfx: chaos_explosion
     kind: buff
     learning_requirements: { required_attack_ids: [adrenal_surge, recoil_guard] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: self
     costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
@@ -554,7 +554,7 @@ skills:
     sfx: chaos_electricity
     kind: attack
     learning_requirements: { required_attack_ids: [lightning_bolt] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -650,7 +650,7 @@ skills:
     sfx: chaos_electricity
     kind: attack
     learning_requirements: { required_attack_ids: [chain_lightning] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -668,7 +668,7 @@ skills:
     sfx: chaos_electricity
     kind: attack
     learning_requirements: { required_attack_ids: [discharge] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -698,7 +698,7 @@ skills:
     sfx: chaos_electricity
     kind: attack
     learning_requirements: { required_attack_ids: [arc_lash] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_all
     damage:
       kind: magical
@@ -716,7 +716,7 @@ skills:
     sfx: chaos_electricity
     kind: attack
     learning_requirements: { required_attack_ids: [cascading_arc, arc_burst] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     damage:
       kind: magical
@@ -809,7 +809,7 @@ skills:
     sfx: chaos_electricity
     kind: debuff
     learning_requirements: { required_attack_ids: [numbing_current] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_all
     costs: { mana: 24, stamina: 0, cooldown: 0 }
     effects:
@@ -834,7 +834,7 @@ skills:
     sfx: chaos_electricity
     kind: control
     learning_requirements: { required_attack_ids: [stun_bolt, numbing_current] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_all
     costs: { mana: 24, stamina: 0, cooldown: 0 }
     effects:
@@ -887,7 +887,7 @@ skills:
     sfx: chaos_electricity
     kind: buff
     learning_requirements: { required_attack_ids: [static_field] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 10, stamina: 0, cooldown: 0 }
     effects:
@@ -908,7 +908,7 @@ skills:
     sfx: chaos_electricity
     kind: buff
     learning_requirements: { required_attack_ids: [conductive_skin] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
@@ -934,7 +934,7 @@ skills:
     sfx: chaos_electricity
     kind: utility
     learning_requirements: { required_attack_ids: [charge] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: enemies_all
     costs: { mana: 20, stamina: 0, cooldown: 0 }
     effects:
@@ -967,7 +967,7 @@ skills:
     sfx: chaos_electricity
     kind: buff
     learning_requirements: { required_attack_ids: [grounding] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: allies_all
     costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
@@ -986,7 +986,7 @@ skills:
     sfx: chaos_electricity
     kind: attack
     learning_requirements: { required_attack_ids: [capacitor, insulating_aura] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_all
     damage:
       kind: magical

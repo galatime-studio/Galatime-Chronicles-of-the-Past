@@ -5,7 +5,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - mana_crush
@@ -30,7 +30,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - restorative_touch
@@ -53,7 +53,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - mana_recall
@@ -102,7 +102,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - mana_aegis
@@ -150,7 +150,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mana_guard
@@ -222,7 +222,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 8
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - arcane_pulse
@@ -257,7 +257,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mana_lance
@@ -329,7 +329,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - mana_burst
@@ -425,7 +425,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mana_volley
@@ -473,7 +473,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - mana_flurry
@@ -497,7 +497,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - piercing_bolt
@@ -522,7 +522,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - focused_bolt
@@ -547,7 +547,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mana_shell
@@ -594,7 +594,7 @@ skills:
     element_id: vis
     sfx: vis
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - efficient_recall

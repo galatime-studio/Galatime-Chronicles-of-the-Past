@@ -43,7 +43,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [cleansing_pollen] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 8, stamina: 0, cooldown: 1 }
     effects:
@@ -62,7 +62,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [regrowth] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 10, stamina: 0, cooldown: 3 }
     effects:
@@ -81,7 +81,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [mending_bloom] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 12, stamina: 0, cooldown: 2 }
     effects:
@@ -100,7 +100,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [mending_bloom] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 14, stamina: 0, cooldown: 4 }
     effects:
@@ -118,7 +118,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [regrowth] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 16, stamina: 0, cooldown: 4 }
     effects:
@@ -143,7 +143,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [cleansing_pollen] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
@@ -163,7 +163,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [flore, pollen_ward] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: allies_all
     costs: { mana: 28, stamina: 0, cooldown: 4 }
     effects:
@@ -188,7 +188,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [regrowth] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     costs: { mana: 18, stamina: 0, cooldown: 2 }
     effects:
@@ -270,7 +270,7 @@ skills:
     sfx: florere
     kind: control
     learning_requirements: { required_attack_ids: [binding_vine] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
@@ -290,7 +290,7 @@ skills:
     sfx: florere
     kind: control
     learning_requirements: { required_attack_ids: [strangling_vine] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     costs: { mana: 18, stamina: 0, cooldown: 0 }
     effects:
@@ -335,7 +335,7 @@ skills:
     sfx: florere
     kind: buff
     learning_requirements: { required_attack_ids: [photosynthesis] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
@@ -372,7 +372,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [sunlight_sap] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
@@ -390,7 +390,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [sunlight_sap] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 12, stamina: 0, cooldown: 0 }
     effects:
@@ -408,7 +408,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [lane_sap, richer_sap] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: allies_all
     costs: { mana: 18, stamina: 0, cooldown: 0 }
     effects:
@@ -426,7 +426,7 @@ skills:
     sfx: florere
     kind: buff
     learning_requirements: { required_attack_ids: [photosynthesis] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
@@ -446,7 +446,7 @@ skills:
     sfx: florere
     kind: buff
     learning_requirements: { required_attack_ids: [greenfire_focus] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     costs: { mana: 11, stamina: 0, cooldown: 0 }
     effects:
@@ -485,7 +485,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [petal_breeze] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: allies_all
     costs: { mana: 14, stamina: 0, cooldown: 0 }
     effects:
@@ -503,7 +503,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [cleansing_breeze] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: allies_all
     costs: { mana: 20, stamina: 0, cooldown: 2 }
     effects:
@@ -521,7 +521,7 @@ skills:
     sfx: florere
     kind: heal
     learning_requirements: { required_attack_ids: [garden_of_renewal, shower_of_blooms] }
-    learning_cost: { experience_points: 8 }
+    learning_cost: { experience_points: 4 }
     targeting: allies_all
     costs: { mana: 34, stamina: 0, cooldown: 4 }
     effects:
@@ -594,7 +594,7 @@ skills:
     sfx: florere
     kind: debuff
     learning_requirements: { required_attack_ids: [venom] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 10, stamina: 0, cooldown: 0 }
     effects:
@@ -611,7 +611,7 @@ skills:
     sfx: florere
     kind: debuff
     learning_requirements: { required_attack_ids: [venom] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 4, stamina: 0, cooldown: 0 }
     effects:
@@ -650,7 +650,7 @@ skills:
     sfx: florere
     kind: debuff
     learning_requirements: { required_attack_ids: [erosion] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
@@ -669,7 +669,7 @@ skills:
     sfx: florere
     kind: debuff
     learning_requirements: { required_attack_ids: [deep_erosion] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
@@ -707,7 +707,7 @@ skills:
     sfx: florere
     kind: control
     learning_requirements: { required_attack_ids: [thornskin] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
@@ -727,7 +727,7 @@ skills:
     sfx: florere
     kind: buff
     learning_requirements: { required_attack_ids: [thornskin] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
@@ -746,7 +746,7 @@ skills:
     sfx: florere
     kind: attack
     learning_requirements: { required_attack_ids: [briar_barrier] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     damage:
       kind: physical
@@ -771,7 +771,7 @@ skills:
     sfx: florere
     kind: buff
     learning_requirements: { required_attack_ids: [thornskin] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 16, stamina: 0, cooldown: 0 }
     effects:
@@ -791,7 +791,7 @@ skills:
     sfx: florere
     kind: control
     learning_requirements: { required_attack_ids: [briar_barrier] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     costs: { mana: 11, stamina: 0, cooldown: 0 }
     effects:
@@ -811,7 +811,7 @@ skills:
     sfx: florere
     kind: buff
     learning_requirements: { required_attack_ids: [ironbark, rose_mirror] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     costs: { mana: 12, stamina: 0, cooldown: 0 }
     effects:
@@ -858,7 +858,7 @@ skills:
     sfx: florere
     kind: attack
     learning_requirements: { required_attack_ids: [life_drain] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -882,7 +882,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [life_drain] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     costs: { mana: 16, stamina: 0, cooldown: 0 }
     effects:
@@ -900,7 +900,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [blood_seed] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_lane
     costs: { mana: 24, stamina: 0, cooldown: 0 }
     effects:
@@ -942,7 +942,7 @@ skills:
     sfx: florere
     kind: attack
     learning_requirements: { required_attack_ids: [mana_drain] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -966,7 +966,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [mana_drain] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     costs: { mana: 16, stamina: 0, cooldown: 0 }
     effects:
@@ -984,7 +984,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [mana_seed] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_lane
     costs: { mana: 24, stamina: 0, cooldown: 0 }
     effects:
@@ -1003,7 +1003,7 @@ skills:
     sfx: florere
     kind: debuff
     learning_requirements: { required_attack_ids: [rot] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: enemies_all
     costs: { mana: 12, stamina: 0, cooldown: 0 }
     effects:
@@ -1021,7 +1021,7 @@ skills:
     sfx: florere
     kind: debuff
     learning_requirements: { required_attack_ids: [erosion, spore_cloud] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_all
     costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
@@ -1040,7 +1040,7 @@ skills:
     sfx: florere
     kind: utility
     learning_requirements: { required_attack_ids: [life_drain, mana_drain, spore_cloud] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_all
     costs: { mana: 26, stamina: 0, cooldown: 0 }
     effects:
@@ -1064,7 +1064,7 @@ skills:
     sfx: florere
     kind: attack
     learning_requirements: { required_attack_ids: [spore_erosion, spore_drain, endless_erosion] }
-    learning_cost: { experience_points: 8 }
+    learning_cost: { experience_points: 4 }
     targeting: enemies_all
     damage:
       kind: magical

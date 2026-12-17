@@ -87,7 +87,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - quickened_pulse
@@ -175,7 +175,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - dragging_moment
@@ -206,7 +206,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - haste
@@ -263,7 +263,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - stasis
@@ -343,7 +343,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - echo_mark
@@ -379,7 +379,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - echoing_wound
@@ -414,7 +414,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - echo_mark
@@ -442,7 +442,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - time
@@ -468,7 +468,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - rewind
@@ -494,7 +494,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - deep_rewind
@@ -574,7 +574,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - stasis
@@ -603,7 +603,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - echoing_wound
@@ -630,7 +630,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - rewind
@@ -738,7 +738,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - phase_step
@@ -772,7 +772,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - blink_strike
@@ -841,7 +841,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - spatial_compression
@@ -905,7 +905,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - rift_mark
@@ -934,7 +934,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - rift_breach
@@ -989,7 +989,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - gravity_well
@@ -1018,7 +1018,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - gravity_well
@@ -1052,7 +1052,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - heavy_gravity
@@ -1091,7 +1091,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - singularity
@@ -1121,7 +1121,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - singularity
@@ -1186,7 +1186,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - spatial_mend
@@ -1237,7 +1237,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - rigid_skin
@@ -1264,7 +1264,7 @@ skills:
     element_id: spatium
     sfx: spatium
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - restorative_fold

@@ -47,7 +47,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [mud] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
@@ -69,7 +69,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [mud] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
@@ -90,7 +90,7 @@ skills:
     sfx: lapis
     kind: debuff
     learning_requirements: { required_attack_ids: [mud] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
@@ -108,7 +108,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [mud, stone] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
@@ -126,7 +126,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [clay_doll] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 11, stamina: 0, cooldown: 0 }
     effects:
@@ -211,7 +211,7 @@ skills:
     sfx: lapis
     kind: attack
     learning_requirements: { required_attack_ids: [sand_wave, sand_cloud] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -235,7 +235,7 @@ skills:
     sfx: lapis
     kind: debuff
     learning_requirements: { required_attack_ids: [sand_cloud] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_all
     costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
@@ -280,7 +280,7 @@ skills:
     sfx: lapis
     kind: debuff
     learning_requirements: { required_attack_ids: [rough_terrain] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     costs: { mana: 5, stamina: 0, cooldown: 0 }
     effects:
@@ -300,7 +300,7 @@ skills:
     sfx: lapis
     kind: control
     learning_requirements: { required_attack_ids: [earth] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -326,7 +326,7 @@ skills:
     sfx: lapis
     kind: control
     learning_requirements: { required_attack_ids: [earth_hole] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 12, stamina: 0, cooldown: 0 }
     effects:
@@ -348,7 +348,7 @@ skills:
     sfx: lapis
     kind: control
     learning_requirements: { required_attack_ids: [earth_hole] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: both_teams
     costs: { mana: 14, stamina: 0, cooldown: 0 }
     effects:
@@ -375,7 +375,7 @@ skills:
     sfx: lapis
     kind: attack
     learning_requirements: { required_attack_ids: [earth_hole, quicksand] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     damage:
       kind: magical
@@ -401,7 +401,7 @@ skills:
     sfx: lapis
     kind: utility
     learning_requirements: { required_attack_ids: [mud, earth_hole] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
@@ -448,7 +448,7 @@ skills:
     sfx: lapis
     kind: attack
     learning_requirements: { required_attack_ids: [tremor] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: both_teams
     damage:
       kind: magical
@@ -473,7 +473,7 @@ skills:
     sfx: lapis
     kind: attack
     learning_requirements: { required_attack_ids: [mud, tremor] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     damage:
       kind: magical
@@ -534,7 +534,7 @@ skills:
     sfx: lapis
     kind: attack
     learning_requirements: { required_attack_ids: [rock_throw] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -594,7 +594,7 @@ skills:
     sfx: lapis
     kind: control
     learning_requirements: { required_attack_ids: [rock_spike] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -639,7 +639,7 @@ skills:
     sfx: lapis
     kind: debuff
     learning_requirements: { required_attack_ids: [rock_spike, rocky_terrain] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: enemies_lane
     costs: { mana: 13, stamina: 0, cooldown: 0 }
     effects:
@@ -704,7 +704,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [stone_wall] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 8, stamina: 0, cooldown: 0 }
     effects:
@@ -724,7 +724,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [stone_wall, crystal] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 9, stamina: 0, cooldown: 0 }
     effects:
@@ -745,7 +745,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [stone_wall, crystal] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 16, stamina: 0, cooldown: 0 }
     effects:
@@ -770,7 +770,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [stone_wall] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
@@ -810,7 +810,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [stone_skin] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 7, stamina: 0, cooldown: 0 }
     effects:
@@ -831,7 +831,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [crystal] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     costs: { mana: 6, stamina: 0, cooldown: 0 }
     effects:
@@ -851,7 +851,7 @@ skills:
     sfx: lapis
     kind: buff
     learning_requirements: { required_attack_ids: [crystal_wall, crystal_amplifier] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 10, stamina: 0, cooldown: 0 }
     effects:
@@ -873,7 +873,7 @@ skills:
     sfx: lapis
     kind: control
     learning_requirements: { required_attack_ids: [stone] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: magical
@@ -900,7 +900,7 @@ skills:
     sfx: lapis
     kind: attack
     learning_requirements: { required_attack_ids: [petrify, crystal] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: magical
@@ -931,7 +931,7 @@ skills:
     sfx: lapis
     kind: control
     learning_requirements: { required_attack_ids: [petrify, erosion] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     costs: { mana: 15, stamina: 0, cooldown: 0 }
     effects:

@@ -30,7 +30,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - smite
@@ -147,7 +147,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - flash
@@ -171,7 +171,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - morning_blessing
@@ -198,7 +198,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - divine_blessing
@@ -255,7 +255,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - solar_nourishment
@@ -323,7 +323,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - piercing_lance
@@ -380,7 +380,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - dawn
@@ -404,7 +404,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - prayer
@@ -457,7 +457,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - prayer
@@ -508,7 +508,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - smite
@@ -649,7 +649,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - mending_light
@@ -671,7 +671,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - daybreak
@@ -720,7 +720,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - solar_burn
@@ -803,7 +803,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 12
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - solar_corona
@@ -841,7 +841,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - day
@@ -874,7 +874,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - blazing_ray
@@ -907,7 +907,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - radiant_sun
@@ -957,7 +957,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - sunray
@@ -989,7 +989,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - radiance
@@ -1015,7 +1015,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 8
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - solar_rain
@@ -1064,7 +1064,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - cleanse
@@ -1089,7 +1089,7 @@ skills:
     element_id: lux
     sfx: lux
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - purify

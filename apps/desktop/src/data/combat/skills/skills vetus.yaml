@@ -63,7 +63,7 @@ skills:
       required_attack_ids: [rune_of_survival]
       required_item_ids: [book_of_runes]
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     targeting: any_one
     costs:
       mana: 8
@@ -120,7 +120,7 @@ skills:
       required_attack_ids: [rune_of_memory]
       required_item_ids: [book_of_runes]
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     targeting: any_one
     costs:
       mana: 10
@@ -149,7 +149,7 @@ skills:
       required_attack_ids: [rune_of_restoration]
       required_item_ids: [book_of_runes]
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     targeting: any_one
     costs:
       mana: 15
@@ -179,7 +179,7 @@ skills:
       required_attack_ids: [rune_of_memory]
       required_item_ids: [book_of_runes]
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     targeting: self
     costs:
       mana: 12
@@ -207,7 +207,7 @@ skills:
       required_attack_ids: [rune_of_return]
       required_item_ids: [book_of_runes]
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     targeting: self
     costs:
       mana: 16
@@ -235,7 +235,7 @@ skills:
       required_attack_ids: [rune_of_restoration, rune_of_retribution]
       required_item_ids: [book_of_runes]
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     targeting: self
     rune_fate: true
     costs:
@@ -345,7 +345,7 @@ skills:
       required_attack_ids: [chant_of_gathering]
       required_item_ids: [book_of_chants]
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     targeting: self
     costs:
       mana: 5
@@ -375,7 +375,7 @@ skills:
       required_attack_ids: [chant_of_gathering]
       required_item_ids: [book_of_chants]
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     targeting: any_one
     damage:
       kind: magical
@@ -413,7 +413,7 @@ skills:
       required_attack_ids: [chant_of_endurance]
       required_item_ids: [book_of_chants]
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     targeting: any_one
     damage:
       kind: magical
@@ -452,7 +452,7 @@ skills:
       required_attack_ids: [chant_of_heroes, chant_of_sacrifice]
       required_item_ids: [book_of_chants]
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     targeting: enemies_lane
     damage:
       kind: magical
@@ -491,7 +491,7 @@ skills:
       required_attack_ids: [chant_of_unity]
       required_item_ids: [book_of_chants]
     learning_cost:
-      experience_points: 8
+      experience_points: 4
     targeting: enemies_all
     damage:
       kind: magical
@@ -582,7 +582,7 @@ skills:
       required_attack_ids: [oath_of_life]
       required_item_ids: [book_of_oaths]
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     targeting: any_one
     resurrect:
       hp_percent: 10
@@ -604,7 +604,7 @@ skills:
       required_attack_ids: [oath_of_return]
       required_item_ids: [book_of_oaths]
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     targeting: any_one
     resurrect:
       hp_percent: 20
@@ -626,7 +626,7 @@ skills:
       required_attack_ids: [oath_of_rebirth]
       required_item_ids: [book_of_oaths]
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     targeting: any_one
     resurrect:
       hp_percent: 35
@@ -648,7 +648,7 @@ skills:
       required_attack_ids: [oath_of_life]
       required_item_ids: [book_of_oaths]
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     targeting: any_one
     damage:
       kind: magical
@@ -674,7 +674,7 @@ skills:
       required_attack_ids: [oath_of_sacrifice]
       required_item_ids: [book_of_oaths]
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     targeting: enemies_lane
     damage:
       kind: magical
@@ -700,7 +700,7 @@ skills:
       required_attack_ids: [oath_of_destruction, oath_of_life_link]
       required_item_ids: [book_of_oaths]
     learning_cost:
-      experience_points: 8
+      experience_points: 4
     targeting: any_one
     damage:
       kind: magical

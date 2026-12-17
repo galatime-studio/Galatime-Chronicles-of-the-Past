@@ -80,7 +80,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - shadow_strike
@@ -113,7 +113,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - shadow_strike
@@ -139,7 +139,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - night_blade
@@ -173,7 +173,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - dusk_fang
@@ -234,7 +234,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - shadow_step
@@ -291,7 +291,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - darkness_shroud
@@ -323,7 +323,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - veil_walk
@@ -375,7 +375,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - fear
@@ -401,7 +401,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - fear
@@ -427,7 +427,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - fear
@@ -454,7 +454,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - dread
@@ -507,7 +507,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - moon
@@ -533,7 +533,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - moon
@@ -561,7 +561,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - keen_focus
@@ -591,7 +591,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - blind
@@ -618,7 +618,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - moon
@@ -644,7 +644,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - moon
@@ -669,7 +669,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - blood_moon
@@ -746,7 +746,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - life_drain
@@ -776,7 +776,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - life_drain
@@ -806,7 +806,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - crimson_siphon
@@ -861,7 +861,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - blind
@@ -885,7 +885,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - blind
@@ -913,7 +913,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - blind
@@ -965,7 +965,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - curse
@@ -990,7 +990,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - curse
@@ -1018,7 +1018,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - curse
@@ -1074,7 +1074,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - rot
@@ -1102,7 +1102,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - darkness
@@ -1133,7 +1133,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - shadow_beam
@@ -1164,7 +1164,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - darkness
@@ -1190,7 +1190,7 @@ skills:
     element_id: umbra
     sfx: umbra
     learning_cost:
-      experience_points: 12
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - moonstorm

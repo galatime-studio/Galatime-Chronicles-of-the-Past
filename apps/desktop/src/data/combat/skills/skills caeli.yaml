@@ -120,7 +120,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - razor_wind
@@ -148,7 +148,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - cutting_gale
@@ -182,7 +182,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - tempest_flurry
@@ -241,7 +241,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - tailwind
@@ -319,7 +319,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - updraft
@@ -350,7 +350,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - windborne
@@ -385,7 +385,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - slipstream
@@ -469,7 +469,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - pressure_edge
@@ -495,7 +495,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - gust
@@ -537,7 +537,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - squall
@@ -573,7 +573,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - galeforce_shove
@@ -608,7 +608,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - crosswind
@@ -743,7 +743,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - skyfall
@@ -775,7 +775,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - dive_bomb
@@ -800,7 +800,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - skydive
@@ -826,7 +826,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - cloudpiercer
@@ -875,7 +875,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - storm
@@ -907,7 +907,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - sky
@@ -930,7 +930,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - cloudy
@@ -955,7 +955,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - rain
@@ -987,7 +987,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - storm
@@ -1077,7 +1077,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - air_current
@@ -1106,7 +1106,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - cloudstep
@@ -1134,7 +1134,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - sky_zone
@@ -1160,7 +1160,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - cloudy
@@ -1186,7 +1186,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - sky_zone
@@ -1238,7 +1238,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - skyline_sight
@@ -1264,7 +1264,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - tailwind_trajectory
@@ -1289,7 +1289,7 @@ skills:
     element_id: caeli
     sfx: caeli
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - tailwind_trajectory

@@ -57,7 +57,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [punch] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: any_one
     damage:
       kind: physical
@@ -99,7 +99,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [flurry, uppercut] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: physical
@@ -141,7 +141,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [kick] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: physical
@@ -158,7 +158,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [punch, steady_breath] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: physical
@@ -176,7 +176,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [ripple_punch, bone_crusher] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     damage:
       kind: physical
@@ -194,7 +194,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [kick, steady_breath] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: physical
@@ -212,7 +212,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [ripple_kick, heavy_kick] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     damage:
       kind: physical
@@ -231,7 +231,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [punch, bone_crusher] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     damage:
       kind: physical
@@ -250,7 +250,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [kick, heavy_kick] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: any_one
     damage:
       kind: physical
@@ -307,7 +307,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [guard] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 0, stamina: 12, cooldown: 0 }
     effects:
@@ -326,7 +326,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [counter_stance] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: any_one
     damage:
       kind: physical
@@ -351,7 +351,7 @@ skills:
     sfx: corporis
     kind: utility
     learning_requirements: { required_attack_ids: [iron_guard] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 0, stamina: 14, cooldown: 0 }
     effects:
@@ -369,7 +369,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [iron_guard] }
-    learning_cost: { experience_points: 6 }
+    learning_cost: { experience_points: 4 }
     targeting: self
     costs: { mana: 0, stamina: 20, cooldown: 1 }
     effects:
@@ -388,7 +388,7 @@ skills:
     sfx: corporis
     kind: attack
     learning_requirements: { required_attack_ids: [retaliation] }
-    learning_cost: { experience_points: 7 }
+    learning_cost: { experience_points: 4 }
     targeting: self
     costs: { mana: 0, stamina: 22, cooldown: 2 }
     effects:
@@ -432,7 +432,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [] }
-    learning_cost: { experience_points: 2 }
+    learning_cost: { experience_points: 1 }
     targeting: self
     costs: { mana: 0, stamina: 10, cooldown: 0 }
     effects:
@@ -451,7 +451,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [steady_breath] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 0, stamina: 10, cooldown: 0 }
     effects:
@@ -476,7 +476,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [rage] }
-    learning_cost: { experience_points: 5 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 0, stamina: 16, cooldown: 1 }
     effects:
@@ -495,7 +495,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [steady_breath] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 0, stamina: 9, cooldown: 0 }
     effects:
@@ -513,7 +513,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [steady_breath] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 0, stamina: 10, cooldown: 0 }
     effects:
@@ -532,7 +532,7 @@ skills:
     sfx: corporis
     kind: heal
     learning_requirements: { required_attack_ids: [steady_breath] }
-    learning_cost: { experience_points: 3 }
+    learning_cost: { experience_points: 2 }
     targeting: self
     costs: { mana: 0, stamina: 14, cooldown: 2 }
     effects:
@@ -550,7 +550,7 @@ skills:
     sfx: corporis
     kind: buff
     learning_requirements: { required_attack_ids: [battle_fury, iron_lungs] }
-    learning_cost: { experience_points: 4 }
+    learning_cost: { experience_points: 3 }
     targeting: self
     costs: { mana: 0, stamina: 12, cooldown: 2 }
     effects:

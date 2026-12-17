@@ -93,7 +93,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - water_jet
@@ -171,7 +171,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - waterfall
@@ -215,7 +215,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - water
@@ -243,7 +243,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - undertow
@@ -271,7 +271,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - undertow
@@ -308,7 +308,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - riptide
@@ -347,7 +347,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - riptide
@@ -387,7 +387,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - water
@@ -414,7 +414,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mist
@@ -439,7 +439,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - mist
@@ -482,7 +482,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 5
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - fog
@@ -522,7 +522,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - mist
@@ -608,7 +608,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mist
@@ -638,7 +638,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - clear_water
@@ -677,7 +677,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - clear_water
@@ -701,7 +701,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - undertow
@@ -734,7 +734,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - mist
@@ -761,7 +761,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - water_spring
@@ -789,7 +789,7 @@ skills:
     element_id: aqua
     sfx: aqua_water
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - cleansing_rain
@@ -1181,7 +1181,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - frost_blades
@@ -1246,7 +1246,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - snow
@@ -1311,7 +1311,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - hoarfrost_rain
@@ -1375,7 +1375,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 6
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - hoarfrost_rain
@@ -1439,7 +1439,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - freeze
@@ -1468,7 +1468,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 7
+      experience_points: 4
     learning_requirements:
       required_attack_ids:
         - glacial_storm
@@ -1508,7 +1508,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - thin_ice
@@ -1568,7 +1568,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - ice_shield
@@ -1595,7 +1595,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 4
+      experience_points: 3
     learning_requirements:
       required_attack_ids:
         - ice_shield
@@ -1646,7 +1646,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - chill
@@ -1674,7 +1674,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - frost
@@ -1784,7 +1784,7 @@ skills:
     element_id: aqua
     sfx: aqua_ice
     learning_cost:
-      experience_points: 3
+      experience_points: 2
     learning_requirements:
       required_attack_ids:
         - deep_freeze
