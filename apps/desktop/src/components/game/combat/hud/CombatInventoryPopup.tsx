@@ -44,9 +44,6 @@ import { useControlListener } from '@/context/GameContext';
 /** Beads drawn by the durability meter. Display only: the meter is never dragged. */
 const DURABILITY_BEADS = 10;
 
-/** Stand-in portrait for a fallen ally whose sprite the caller cannot resolve. */
-const UNKNOWN_ENTITY_IMAGE = '/images/ui/misc/unknown.png';
-
 /** Colour of a durability meter bead, by remaining fraction. */
 function durabilityTone(percent: number): string {
     if (percent <= 20) return 'bg-galatime-error';
@@ -377,12 +374,15 @@ function FallenAllyPicker({ entry, allies, percent, onPick, onCancel }: FallenAl
                         >
                             <span className="flex h-full w-full items-center gap-3 px-3">
                                 <span className="flex h-14 w-14 shrink-0 items-center justify-center border-game border-galatime-line bg-black/20">
-                                    <CommonImage
-                                        src={ally.spriteUrl || UNKNOWN_ENTITY_IMAGE}
-                                        alt=""
-                                        fallbackSrc={UNKNOWN_ENTITY_IMAGE}
-                                        className="h-12 w-12"
-                                    />
+                                    {ally.spriteUrl ? (
+                                        <CommonImage
+                                            src={ally.spriteUrl}
+                                            alt=""
+                                            className="h-12 w-12"
+                                        />
+                                    ) : (
+                                        <UnknownIcon className="h-10 w-10 text-galatime-line" />
+                                    )}
                                 </span>
                                 <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                                     <span className="max-w-full truncate text-sm tracking-[0.06em]">

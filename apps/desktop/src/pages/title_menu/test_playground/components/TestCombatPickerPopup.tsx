@@ -4,9 +4,8 @@ import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
 import CommonInput from '../../../../components/common/CommonInput';
 import CommonPopup from '../../../../components/common/CommonPopup';
+import { UnknownIcon } from '../../../../assets/GalatimeIcon';
 import { filterCatalogue, type CatalogueEntity } from '../combatSetupModel';
-
-const UNKNOWN_SPRITE = '/images/ui/misc/unknown.png';
 
 interface TestCombatPickerPopupProps {
     open: boolean;
@@ -76,12 +75,15 @@ export function TestCombatPickerPopup({ open, catalogue, onDismiss, onPick }: Te
                             onPress={() => pick(entry)}
                             className="w-full justify-start gap-3 tracking-normal px-2 py-1.5 text-left border-0"
                         >
-                            <CommonImage
-                                src={entry.spriteUrl ?? UNKNOWN_SPRITE}
-                                fallbackSrc={UNKNOWN_SPRITE}
-                                alt=""
-                                className="h-7 w-7 shrink-0"
-                            />
+                            {entry.spriteUrl ? (
+                                <CommonImage
+                                    src={entry.spriteUrl}
+                                    alt=""
+                                    className="h-7 w-7 shrink-0"
+                                />
+                            ) : (
+                                <UnknownIcon className="h-7 w-7 shrink-0 text-galatime-line" />
+                            )}
                             <span className="min-w-0 flex-1 truncate normal-case text-xs">{entry.name}</span>
                             <span className="shrink-0 font-pixel text-xs normal-case">{entry.entityId}</span>
                             <span className="shrink-0 border-game border-galatime-line px-1.5 py-0.5 text-xs uppercase tracking-[0.12em]">

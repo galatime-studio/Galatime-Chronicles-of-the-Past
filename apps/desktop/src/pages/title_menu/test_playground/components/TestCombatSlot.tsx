@@ -1,10 +1,8 @@
 ﻿import { useTranslation } from 'react-i18next';
-import { AddIcon, CloseIcon, InventoryIcon, PersonIcon } from '../../../../assets/GalatimeIcon';
+import { AddIcon, CloseIcon, InventoryIcon, PersonIcon, UnknownIcon } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../../components/common/CommonImage';
 import CommonButton from '../../../../components/common/CommonButton';
 import type { CatalogueEntity, SetupSlot } from '../combatSetupModel';
-
-const UNKNOWN_SPRITE = '/images/ui/misc/unknown.png';
 
 interface TestCombatSlotProps {
     /** The character standing here, or `null` when the position is empty. */
@@ -71,12 +69,15 @@ export function TestCombatSlot({
                 onPress={onRemove}
             />
 
-            <CommonImage
-                src={entity?.spriteUrl ?? UNKNOWN_SPRITE}
-                fallbackSrc={UNKNOWN_SPRITE}
-                alt=""
-                className="h-7 w-7 shrink-0"
-            />
+            {entity?.spriteUrl ? (
+                <CommonImage
+                    src={entity.spriteUrl}
+                    alt=""
+                    className="h-7 w-7 shrink-0"
+                />
+            ) : (
+                <UnknownIcon className="h-7 w-7 shrink-0 text-galatime-line" />
+            )}
 
             <p className="w-full truncate text-center text-xs text-galatime-ink" title={name}>
                 {name}

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
 import CommonImage from '../../../common/CommonImage';
-import { ElementIcon, SelectorIcon } from '../../../../assets/GalatimeIcon';
+import { ElementIcon, SelectorIcon, UnknownIcon } from '../../../../assets/GalatimeIcon';
 import {
     ARENA_BIRTH_MS,
     ARENA_DEATH_SINK_MS,
@@ -31,8 +31,6 @@ import { hitsFor, type ArenaHit, type ArenaSequence } from '../battle/combatAren
 import type { CombatFormationEntity as CombatFormationEntityData, CombatFormationLaneId, CombatFormationSideId } from './CombatFormationHUD.types';
 import type { CombatActionImpact } from '../../../../types/CombatType';
 import { CombatFormationTooltip } from './CombatFormationTooltip';
-
-const UNKNOWN_ENTITY_IMAGE = '/images/ui/misc/unknown.png';
 
 /** Inline style carrying the side's facing and where a wall journey starts, so one keyframe serves both sides. */
 type ArenaLayerStyle = CSSProperties & {
@@ -721,16 +719,19 @@ function CombatFormationEntityBase({
                                             filter: spriteFilter && spriteFilter !== 'none' ? spriteFilter : undefined,
                                         }}
                                     >
-                                        <CommonImage
-                                            src={entity.spriteUrl || UNKNOWN_ENTITY_IMAGE}
-                                            alt={entity.name}
-                                            fallbackSrc={UNKNOWN_ENTITY_IMAGE}
-                                            className="h-8 w-8 sm:h-16 sm:w-16"
-                                            /* 32px combat sprites sit in an 80px box; rendering 3x larger
-                                               and letting the browser reduce it keeps every source
-                                               pixel the same width (the plain box scale does not). */
-                                            supersample={3}
-                                        />
+                                        {entity.spriteUrl ? (
+                                            <CommonImage
+                                                src={entity.spriteUrl}
+                                                alt={entity.name}
+                                                className="h-8 w-8 sm:h-16 sm:w-16"
+                                                /* 32px combat sprites sit in an 80px box; rendering 3x larger
+                                                   and letting the browser reduce it keeps every source
+                                                   pixel the same width (the plain box scale does not). */
+                                                supersample={3}
+                                            />
+                                        ) : (
+                                            <UnknownIcon className="h-8 w-8 text-galatime-lineStrong sm:h-16 sm:w-16" />
+                                        )}
                                     </span>
                                 </div>
                                 {/* The element-tinted flash of the blow, clipped to the sprite. */}
