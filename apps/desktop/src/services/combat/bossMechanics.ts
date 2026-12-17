@@ -80,10 +80,13 @@ function parseBossMechanic(raw: unknown): BossMechanicData | null {
             const minionRecord = asRecord(rawMinion);
             if (!minionRecord) continue;
 
-            const entityId = readString(minionRecord.entity_id, '').trim();
+            // Authored YAML uses snake_case (`entity_id`); encounter overrides
+            // arrive as typed `BossMechanicMinion` objects in camelCase.
+            const entityId = readString(minionRecord.entity_id ?? minionRecord.entityId, '').trim();
             if (!entityId) continue;
 
-            const entityType = readString(minionRecord.entity_type, 'mob').trim().toLowerCase() === 'character'
+            const rawEntityType = minionRecord.entity_type ?? minionRecord.entityType;
+            const entityType = readString(rawEntityType, 'mob').trim().toLowerCase() === 'character'
                 ? 'character'
                 : 'mob';
             const count = Math.max(1, Math.round(readNumber(minionRecord.count, 1)));
