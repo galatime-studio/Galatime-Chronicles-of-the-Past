@@ -2,10 +2,13 @@
 import { createPortal } from 'react-dom';
 import { ElementIcon } from '../../../assets/GalatimeIcon';
 import CommonTooltipCard from '../../common/CommonTooltipCard';
+import { applySkillLevel } from '@/services/combat/skillLevels';
 import type { PublicAttack } from '../../../types/AttackDataType';
 
 interface SkillNodeTooltipProps {
     skill: PublicAttack;
+    /** Mastery level (1–5); the card shows the tiered name and numbers. */
+    level?: number;
     open: boolean;
     floatingRef: Ref<HTMLDivElement>;
     floatingStyles: CSSProperties;
@@ -18,8 +21,10 @@ interface SkillNodeTooltipProps {
  * The stat row reuses the in-game attack card's notation (`PW` / `MN` / `SN`) and adds the XP the
  * skill costs to learn. It is portalled because the map clips its own overflow.
  */
-export function SkillNodeTooltip({ skill, open, floatingRef, floatingStyles }: SkillNodeTooltipProps) {
+export function SkillNodeTooltip({ skill, level = 1, open, floatingRef, floatingStyles }: SkillNodeTooltipProps) {
     if (!open) return null;
+
+    const displayed = applySkillLevel(skill, level);
 
     return createPortal(
         <CommonTooltipCard
@@ -29,19 +34,19 @@ export function SkillNodeTooltip({ skill, open, floatingRef, floatingStyles }: S
             className="z-100 flex w-72 flex-col"
         >
             <div className="flex items-center gap-2 px-3 pb-2 pt-2.5">
-                <ElementIcon id={skill.element_id} className="h-6 w-6 shrink-0" />
-                <h2 className="text-base font-bold uppercase tracking-wide">{skill.name}</h2>
+                <ElementIcon id={displayed.element_id} className="h-6 w-6 shrink-0" />
+                <h2 className="text-base font-bold uppercase tracking-wide">{displayed.name}</h2>
             </div>
 
-            {skill.description?.trim() ? (
-                <p className="px-3 pb-2 text-xs text-galatime-inkMuted">{skill.description.trim()}</p>
+            {displayed.description?.trim() ? (
+                <p className="px-3 pb-2 text-xs text-galatime-inkMuted">{displayed.description.trim()}</p>
             ) : null}
 
             <dl className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 pb-2.5 text-sm">
-                <SkillStat label="PW" value={readPower(skill)} />
-                <SkillStat label="MN" value={readNumber(skill.costs?.mana)} />
-                <SkillStat label="SN" value={readNumber(skill.costs?.stamina)} />
-                <SkillStat label="XP" value={readNumber(skill.learning_cost?.experience_points)} />
+                <SkillStat label="PW" value={readPower(displayed)} />
+                <SkillStat label="MN" value={readNumber(displayed.costs?.mana)} />
+                <SkillStat label="SN" value={readNumber(displayed.costs?.stamina)} />
+                <SkillStat label="XP" value={readNumber(displayed.learning_cost?.experience_points)} />
             </dl>
         </CommonTooltipCard>,
         document.body,

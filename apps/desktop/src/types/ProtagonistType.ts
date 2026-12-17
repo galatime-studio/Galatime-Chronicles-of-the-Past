@@ -25,4 +25,9 @@ export interface ProtagonistData {
     loadout: ProtagonistLoadout;
     /** Element skill-tree tabs the protagonist may currently learn from. */
     unlockedTabs: string[];
+    /**
+     * Upgrade tier (2–5) per learned skill id; a missing key is level 1.
+     * Levels derive the `[id]_II` … `[id]_V` combat skills through `skillLevels`.
+     */
+    skillLevels: Record<string, number>;
 }

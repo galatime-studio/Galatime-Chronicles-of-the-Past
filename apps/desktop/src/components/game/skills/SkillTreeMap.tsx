@@ -7,6 +7,7 @@ import CommonButton from '@/components/common/CommonButton';
 import CommonTooltip from '@/components/common/CommonTooltip';
 import { SkillNodeTooltip } from '@/components/game/skills/SkillNodeTooltip';
 import { getViewportRect, useLayoutReference } from '@/hooks/useCursorTooltip';
+import { skillLevelLabel } from '@/services/combat/skillLevels';
 import type { PublicAttack } from '@/types/AttackDataType';
 import {
     FIT_ZOOM_FLOOR,
@@ -29,6 +30,8 @@ export interface SkillTreeNodeView {
     status: SkillTreeNodeStatus;
     /** Zero-based loadout slot when the skill is equipped. */
     equippedSlot?: number | null;
+    /** Mastery level (1–5); 1 is the authored base skill. */
+    level?: number;
 }
 
 export interface SkillTreeMapLabels {
@@ -349,6 +352,7 @@ function SkillTreeNode({
 
     const status = view?.status ?? 'learned';
     const equippedSlot = view?.equippedSlot ?? null;
+    const level = view?.level ?? 1;
     const statusClass = status === 'locked'
         ? 'opacity-45 grayscale'
         : status === 'learned'
@@ -367,7 +371,7 @@ function SkillTreeNode({
                 }}
                 type="button"
                 data-skill-node="true"
-                aria-label={`${skill.name} (${skill.element_id})`}
+                aria-label={`${level > 1 ? `${skill.name} ${skillLevelLabel(level)}` : skill.name} (${skill.element_id})`}
                 aria-pressed={onSelect ? selected : undefined}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => onSelect?.(skill)}
@@ -390,10 +394,16 @@ function SkillTreeNode({
                         {equippedSlot + 1}
                     </span>
                 )}
+                {level > 1 && (
+                    <span className="absolute -bottom-1 -right-1 z-10 flex h-4 min-w-4 items-center justify-center border-game border-galatime-lineStrong bg-galatime-dark px-0.5 text-xs leading-none text-galatime-accent">
+                        {skillLevelLabel(level)}
+                    </span>
+                )}
             </button>
 
             <SkillNodeTooltip
                 skill={skill}
+                level={level}
                 open={isTooltipOpen}
                 floatingRef={refs.setFloating}
                 floatingStyles={floatingStyles}

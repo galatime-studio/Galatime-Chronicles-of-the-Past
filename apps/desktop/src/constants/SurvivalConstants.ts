@@ -85,19 +85,20 @@ export const SURVIVAL_ENEMY_STAT_MULTIPLIER = 0.75;
 /**
  * How each difficulty shapes a Survival round.
  *
- * The scaling is linear in the round number (never exponential), and both the
- * enemy stat block and the field/hold-lane slot counts move with difficulty:
- * easier settings field fewer, weaker bodies and grow them more gently; harder
- * settings field more bodies whose stats also grow faster. Wave membership and
- * probabilities live in `data/survival/waves.yaml`.
+ * The scaling is linear in the round number (never exponential): the stat
+ * multiplier scales every enemy body, the round growth adds stat scaling per
+ * round, and the danger-target multiplier scales the round's danger budget.
+ * Easier settings field weaker bodies with a smaller danger target; harder
+ * settings raise both. Mob danger values and probabilities live in
+ * `data/survival/waves.yaml`.
  */
 export interface SurvivalDifficultyTuning {
     /** Multiplier applied to every enemy's scaled stats. */
     enemyStatMultiplier: number;
     /** Extra stat growth per round, linear on top of the previous round. */
     roundScaling: number;
-    /** Multiplier on the field/hold-lane slot counts. */
-    enemyCountMultiplier: number;
+    /** Multiplier on the round's danger target. */
+    dangerTargetMultiplier: number;
 }
 
 /** Per-difficulty Survival tuning; normal keeps the baseline values. */
@@ -105,24 +106,54 @@ export const SURVIVAL_DIFFICULTY_TUNING: Record<Difficulty, SurvivalDifficultyTu
     easy: {
         enemyStatMultiplier: 0.55,
         roundScaling: 0.03,
-        enemyCountMultiplier: 0.8,
+        dangerTargetMultiplier: 0.8,
     },
     normal: {
         enemyStatMultiplier: SURVIVAL_ENEMY_STAT_MULTIPLIER,
         roundScaling: SURVIVAL_ROUND_SCALING,
-        enemyCountMultiplier: 1,
+        dangerTargetMultiplier: 1,
     },
     hard: {
         enemyStatMultiplier: 0.9,
         roundScaling: 0.16,
-        enemyCountMultiplier: 1.15,
+        dangerTargetMultiplier: 1.15,
     },
     hardcore: {
         enemyStatMultiplier: 1.05,
         roundScaling: 0.16,
-        enemyCountMultiplier: 1.3,
+        dangerTargetMultiplier: 1.3,
     },
 };
+
+/** Danger points a round-1 wave is built to spend. */
+export const SURVIVAL_WAVE_DANGER_BASE = 4;
+
+/** Danger points each round adds to the wave target. */
+export const SURVIVAL_WAVE_DANGER_GROWTH = 2.5;
+
+/** Extra danger-point growth per round squared, keeping late-run pressure. */
+export const SURVIVAL_WAVE_DANGER_ACCELERATION = 0.16;
+
+/**
+ * Danger points a round's wave is built to spend.
+ *
+ * Every mob carries an authored danger value in `waves.yaml`; a wave spends the
+ * round's target on bodies it can afford. The target grows gently over the
+ * opening rounds (so the first mini-boss is a small step, not a wall) and
+ * accelerates later to keep the established late-run pressure. Difficulty
+ * scales the whole target through `dangerTargetMultiplier`.
+ */
+export function survivalWaveDangerTarget(
+    round: number,
+    difficulty: Difficulty = 'normal',
+): number {
+    const steps = Math.max(0, Math.round(round) - 1);
+    const tuning = SURVIVAL_DIFFICULTY_TUNING[difficulty] ?? SURVIVAL_DIFFICULTY_TUNING.normal;
+    const target = SURVIVAL_WAVE_DANGER_BASE
+        + steps * SURVIVAL_WAVE_DANGER_GROWTH
+        + steps * steps * SURVIVAL_WAVE_DANGER_ACCELERATION;
+    return Math.max(1, Math.round(target * tuning.dangerTargetMultiplier));
+}
 
 /** How often the run checkpoints its accumulated playtime while mounted. */
 export const SURVIVAL_PLAYTIME_TICK_MS = 15_000;

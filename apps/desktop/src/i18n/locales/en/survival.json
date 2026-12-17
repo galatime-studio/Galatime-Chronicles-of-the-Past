@@ -125,7 +125,12 @@
 				"notEquipped": "Not equipped",
 				"cost": "Cost: {{cost}} SKP",
 				"requiresItems": "Requires: {{items}}",
-				"prerequisites": "Requires: {{skills}}"
+				"prerequisites": "Requires: {{skills}}",
+				"level": "Level {{level}} / {{max}}",
+				"upgrade": "Upgrade · {{cost}} SKP",
+				"upgradeAria": "Upgrade {{name}} to level {{level}} for {{cost}} SKP",
+				"maxLevel": "Max level",
+				"noUpgrade": "This skill has no upgrade tiers."
 			},
 			"status": {
 				"learned": "Learned",
@@ -135,6 +140,9 @@
 			"errors": {
 				"unknown_skill": "This skill does not exist.",
 				"already_learned": "This skill is already learned.",
+				"not_learned": "Learn this skill before upgrading it.",
+				"max_level": "This skill is already at max level.",
+				"no_upgrade": "This skill has no upgrade tiers.",
 				"tab_locked": "This skill tree is still locked.",
 				"missing_prerequisites": "Learn the prerequisite skills first.",
 				"missing_required_items": "You need the required book to learn this skill.",

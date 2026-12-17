@@ -24,7 +24,7 @@ function tuningSummary(): string {
         .map(([difficulty, tuning]) => (
             `${difficulty} ${(tuning.enemyStatMultiplier * 100).toFixed(0)}% stats, `
             + `${(tuning.roundScaling * 100).toFixed(0)}%/rodada, `
-            + `inimigos ${(tuning.enemyCountMultiplier * 100).toFixed(0)}%`
+            + `perigo ${(tuning.dangerTargetMultiplier * 100).toFixed(0)}%`
         ))
         .join('; ');
 }
@@ -540,10 +540,10 @@ export function renderSurvivalDeepMarkdown(report: SurvivalDeepReport): string {
         + `fonte curando ${Math.round(SURVIVAL_HEAL_FRACTION * 100)}%, recrutas custando ${recruitPackPrice()} e recebendo upgrades próprios com moedas (+5% em todos os atributos por compra, preço `
         + `${SURVIVAL_RECRUIT_UPGRADE_BASE_COST}, ${SURVIVAL_RECRUIT_UPGRADE_BASE_COST * 2}, ${SURVIVAL_RECRUIT_UPGRADE_BASE_COST * 3}… moedas), `
         + `${SURVIVAL_XP_MULTIPLIER}x XP, upgrades de Arthur separados com ganho fixo e custo de 1 a 4 SKP conforme o bônus sobre o valor base. `
-        + `A dificuldade define a escala e a contagem média de inimigos (${tuningSummary()}), sem máximo fixo de inimigos. `
+        + `A dificuldade define a escala e o alvo de perigo das ondas (${tuningSummary()}), sem máximo fixo de inimigos. `
         + 'O jogador é uma política heurística determinística: compra recrutas enquanto há vaga, cura no mercado quando o HP '
         + 'cai abaixo de 55%, compra suprimentos de cura, gasta todos os pontos de habilidade nos upgrades de atributo mais baratos e usa moedas excedentes (acima da reserva de cura) em upgrades de recrutas. O lado do jogador '
-        + 'usa sempre `AI_BEST_TUNING`; a dificuldade afeta também a contagem e a escala das ondas, além da IA inimiga (a composição vem de `data/survival/waves.yaml`).',
+        + 'usa sempre `AI_BEST_TUNING`; a dificuldade afeta também o alvo de perigo e a escala das ondas, além da IA inimiga (os valores de perigo vêm de `data/survival/waves.yaml`).',
     );
     lines.push('');
     lines.push('Este arquivo é gerado automaticamente pelo runner; não edite à mão.');

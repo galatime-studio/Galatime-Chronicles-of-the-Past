@@ -27,17 +27,18 @@ import {
     SURVIVAL_RECRUIT_AMMO_COUNT,
     SURVIVAL_RECRUIT_UPGRADE_RATE,
     SURVIVAL_SELL_UPGRADE_BONUS,
-    type SurvivalDifficultyTuning,
     SURVIVAL_ROUND_INCOME,
     SURVIVAL_RARITY_ORDER,
     SURVIVAL_TEAM_LINE_SIZE,
     createDefaultSurvivalRun,
     isItemRarity,
     survivalRecruitUpgradeCost,
+    survivalWaveDangerTarget,
 } from '../../../constants/SurvivalConstants';
 import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
 import { createDefaultProgression } from '../../../constants/ProgressionConstants';
 import { resetProtagonistProgress } from '../../../constants/ProtagonistConstants';
+import { protagonistLoadoutSkillIds } from '../../../services/protagonistService';
 import type { SaveData } from '../../../services/saveService';
 import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
@@ -65,6 +66,7 @@ import type {
     SurvivalPackContent,
     SurvivalRosterEntry,
     SurvivalRun,
+    SurvivalWaveMobEntry,
     SurvivalWavesConfig,
 } from '../../../types/SurvivalType';
 import type { BossMechanicPhase } from '../../../types/BossMechanicType';
@@ -501,6 +503,19 @@ export function entityThreat(entity: EntitiesData): number {
     });
 }
 
+/** Threat points that buy one danger point when a mob has no authored danger. */
+const DANGER_THREAT_DIVISOR = 10;
+
+/**
+ * Fallback danger value for an entity without an authored wave entry.
+ *
+ * The authored `danger` in `waves.yaml` is the tuning surface; this derivation
+ * keeps entities added outside the catalogue priced from their own stat block.
+ */
+export function entityDanger(entity: EntitiesData): number {
+    return Math.max(1, Math.round(entityThreat(entity) / DANGER_THREAT_DIVISOR));
+}
+
 /** Threat thresholds that map a character without authored rarity onto a band. */
 const RARITY_THREAT_BANDS: ReadonlyArray<{ rarity: ItemRarity; minimum: number }> = [
     { rarity: 'legendary', minimum: 2200 },
@@ -883,7 +898,7 @@ export function survivalAllies(
     const allies: CombatEncounterMember[] = [];
     const protagonistLoadout = protagonist
         ? {
-            skillIds: protagonist.loadout.filter((skillId): skillId is string => skillId !== null),
+            skillIds: protagonistLoadoutSkillIds(protagonist),
             elementIds: protagonist.elements.filter((elementId): elementId is string => elementId !== null),
         }
         : {};
@@ -943,35 +958,8 @@ export function countGoldCoins(state: CombatState): number {
     ), 0);
 }
 
-/** How many enemies stand on the battlefield this round. */
-function fieldEnemyCount(round: number, tuning: SurvivalDifficultyTuning): number {
-    return Math.max(1, Math.round((1 + Math.floor((round - 1) / 4)) * tuning.enemyCountMultiplier));
-}
-
-/** How many off-field hold lanes hide behind the battlefield this round. */
-function holdLaneCount(round: number, tuning: SurvivalDifficultyTuning): number {
-    return round < 4
-        ? 0
-        : Math.max(1, Math.round((1 + Math.floor((round - 4) / 8)) * tuning.enemyCountMultiplier));
-}
-
 /** Chance a field enemy starts in the front line; the rear line takes the rest. */
 const SURVIVAL_FIELD_FRONT_BIAS = 0.65;
-
-/** Base mobs packed into one off-field hold lane when the first wave appears. */
-const SURVIVAL_HOLD_GROUP_BASE = 2;
-
-/** Rounds between each extra mob a hold lane carries. */
-const SURVIVAL_HOLD_GROUP_INTERVAL = 8;
-
-/** How many mobs one off-field hold lane carries this round. */
-function holdLaneGroupSize(round: number, tuning: SurvivalDifficultyTuning): number {
-    const base = SURVIVAL_HOLD_GROUP_BASE + Math.floor(Math.max(0, round - 4) / SURVIVAL_HOLD_GROUP_INTERVAL);
-    return Math.min(
-        MAX_UNITS_PER_LINE,
-        Math.max(1, Math.round(base * tuning.enemyCountMultiplier)),
-    );
-}
 
 /**
  * Splits the field roster between the front and rear lines.
@@ -1081,42 +1069,72 @@ function allowsDifficulty(difficulties: Difficulty[] | undefined, difficulty: Di
     return difficulties === undefined || difficulties.includes(difficulty);
 }
 
-/** Normal-wave pool: YAML membership, authored difficulty degree and mob rarity. */
+/** One normal-wave mob candidate: the body, its danger cost and its draw weight. */
+interface WaveMobOption {
+    mob: MobData;
+    danger: number;
+    weight: number;
+}
+
+/** Danger value of one wave mob: authored in `waves.yaml`, else derived from its stats. */
+function waveMobDanger(mob: MobData, entry: SurvivalWaveMobEntry | undefined): number {
+    return entry?.danger !== undefined && entry.danger > 0 ? entry.danger : entityDanger(mob);
+}
+
+/** Normal-wave pool: YAML membership, authored danger and mob rarity weight. */
 function weightedWaveMobs(
     waves: SurvivalWavesConfig,
     mobs: readonly MobData[],
-    round: number,
     difficulty: Difficulty,
-): WeightedOption<MobData>[] {
+): WaveMobOption[] {
     const mobsById = new Map(mobs.map((mob) => [mob.id, mob]));
-    const eligible: WeightedOption<MobData>[] = [];
+    const eligible: WaveMobOption[] = [];
 
     for (const entry of waves.mobs) {
         const mob = mobsById.get(entry.entityId);
         if (!mob) continue;
         if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
-        if (round < entry.difficulty) continue;
-        if (entry.maxRound !== undefined && round > entry.maxRound) continue;
 
         const rarity = mobRarity(mob);
         if (!rarity) continue;
         const weight = (waves.rarityWeights[rarity] ?? 0) * entry.weight;
         if (!(weight > 0)) continue;
-        eligible.push({ value: mob, weight });
+        eligible.push({ mob, danger: waveMobDanger(mob, entry), weight });
     }
 
     if (eligible.length > 0) return eligible;
 
-    // A custom/partial YAML or a round before every degree unlocks still has to
-    // field a fight: fall back to configured mobs present in the catalogue.
-    const fallback: WeightedOption<MobData>[] = [];
+    // A custom/partial YAML still has to field a fight: fall back to configured
+    // mobs present in the catalogue, then to the passed mob catalogue itself.
+    const fallback: WaveMobOption[] = [];
     for (const entry of waves.mobs) {
         const mob = mobsById.get(entry.entityId);
         if (!mob) continue;
-        fallback.push({ value: mob, weight: entry.weight > 0 ? entry.weight : 1 });
+        fallback.push({
+            mob,
+            danger: waveMobDanger(mob, entry),
+            weight: entry.weight > 0 ? entry.weight : 1,
+        });
     }
     if (fallback.length > 0) return fallback;
-    return mobs.map((mob) => ({ value: mob, weight: 1 }));
+    return mobs.map((mob) => ({ mob, danger: entityDanger(mob), weight: 1 }));
+}
+
+/** Draws one body whose danger fits the remaining budget, or `null` when none does. */
+function pickWaveMob(
+    pool: readonly WaveMobOption[],
+    remaining: number,
+    random: () => number,
+): WaveMobOption | null {
+    if (remaining <= 0) return null;
+
+    const affordable = pool.filter((option) => option.danger <= remaining);
+    if (affordable.length === 0) return null;
+
+    return pickWeighted(
+        affordable.map((option) => ({ value: option, weight: option.weight })),
+        random,
+    );
 }
 
 function findEntityForWave(
@@ -1185,15 +1203,19 @@ function memberOf(
  *
  * The team fights under the save's ally-control preference; only Arthur carries
  * the run's health, inventory and bought stat increases. Wave composition comes
- * from `data/survival/waves.yaml`: normal mobs are weighted by their own YAML
- * rarity times the entry weight, gated by their authored difficulty degree;
- * mini-boss rounds draw an explicit elite from the roster; boss rounds draw an
- * explicit boss (default Kelly) with `boss: true`, so her authored boss mechanic
- * runs, and the YAML may override her phase minions by difficulty, team size
- * and bought stat upgrades. Field enemies are split randomly between the front
- * and rear lines (at least one front, 10 per line); once both field lines are
- * full the remaining enemies wait in off-field hold lanes of up to 10 each. No
- * threat score is computed anywhere in the wave path.
+ * from `data/survival/waves.yaml`: every round has a danger target
+ * (`survivalWaveDangerTarget`) and the wave spends it body by body. Normal mobs
+ * are drawn by their rarity weight times the entry weight among those whose
+ * authored danger fits the remaining target, so there is no earliest-round gate
+ * and a heavy body simply needs a bigger target. Mini-boss rounds first draw an
+ * elite from the explicit roster whose elite cost (danger times the elite
+ * scale) fits the target, then spend the rest on normal mobs without repeating
+ * the elite. Boss rounds draw an explicit boss (default Kelly) with
+ * `boss: true`, so her authored boss mechanic runs, and the YAML may override
+ * her phase minions by difficulty, team size and bought stat upgrades. Field
+ * enemies are split randomly between the front and rear lines (at least one
+ * front, 10 per line); bodies beyond the 20 field slots wait in off-field hold
+ * lanes of up to 10 each.
  */
 export function createSurvivalEncounter({
     round,
@@ -1226,7 +1248,6 @@ export function createSurvivalEncounter({
         }>[] = [];
         for (const entry of waves.bosses) {
             if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
-            if (safeRound < entry.difficulty) continue;
             const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
             if (!entity) continue;
             candidates.push({ value: { entry, entity }, weight: entry.weight });
@@ -1258,61 +1279,102 @@ export function createSurvivalEncounter({
         }
     }
 
-    const fieldCount = fieldEnemyCount(safeRound, tuning);
-    const lanes = holdLaneCount(safeRound, tuning);
-    const groupSize = holdLaneGroupSize(safeRound, tuning);
-    const totalEnemies = fieldCount + lanes * groupSize;
-    const fieldSlots = Math.min(totalEnemies, MAX_UNITS_PER_LINE * 2);
-    const pool = weightedWaveMobs(waves, mobs, safeRound, difficulty);
-    const enemies: CombatEncounterMember[] = [];
+    const target = survivalWaveDangerTarget(safeRound, difficulty);
+    let remaining = target;
+    const pool = weightedWaveMobs(waves, mobs, difficulty);
+    const mobEntriesById = new Map(waves.mobs.map((entry) => [entry.entityId, entry]));
+    const miniBossDanger = (
+        entry: SurvivalMiniBossEntry,
+        entity: MobData | CharacterData,
+    ): number => {
+        if (entry.danger !== undefined && entry.danger > 0) return entry.danger;
+        if (entry.entityType === 'mob') {
+            return waveMobDanger(entity as MobData, mobEntriesById.get(entry.entityId));
+        }
+        return entityDanger(entity);
+    };
 
     let miniBossMember: CombatEncounterMember | null = null;
+    let eliteMobId: string | null = null;
     if (kind === 'miniBoss') {
-        const candidates: WeightedOption<{ entry: SurvivalMiniBossEntry; entity: MobData | CharacterData }>[] = [];
+        const candidates: WeightedOption<{
+            entry: SurvivalMiniBossEntry;
+            entity: MobData | CharacterData;
+            eliteScale: number;
+            cost: number;
+        }>[] = [];
         for (const entry of waves.miniBosses) {
             if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
-            if (safeRound < entry.difficulty) continue;
             const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
             if (!entity) continue;
-            candidates.push({ value: { entry, entity }, weight: entry.weight });
+            const eliteScale = entry.scale ?? SURVIVAL_MINI_BOSS_STAT_SCALE;
+            const cost = Math.max(1, Math.round(miniBossDanger(entry, entity) * eliteScale));
+            if (cost > remaining) continue;
+            candidates.push({ value: { entry, entity, eliteScale, cost }, weight: entry.weight });
         }
 
         const picked = pickWeighted(candidates, random);
         if (picked) {
-            const { entry, entity } = picked;
-            const miniScale = scale * (entry.scale ?? SURVIVAL_MINI_BOSS_STAT_SCALE);
+            const { entry, entity, eliteScale, cost } = picked;
+            remaining = Math.max(0, remaining - cost);
+            if (entry.entityType === 'mob') eliteMobId = entry.entityId;
             miniBossMember = {
                 entityId: entry.entityId,
                 entityType: entry.entityType,
                 line: 'front',
-                stats: scaledStats(entity.base_stats, miniScale, tuning.enemyStatMultiplier),
+                stats: scaledStats(entity.base_stats, scale * eliteScale, tuning.enemyStatMultiplier),
             };
         }
     }
 
-    const fieldLines = assignFieldLines(fieldSlots, miniBossMember !== null, random);
-    for (let index = 0; index < totalEnemies; index += 1) {
-        let member: CombatEncounterMember | null = null;
-        if (index === 0 && miniBossMember) {
-            member = miniBossMember;
-        } else {
-            const mob = pickWeighted(pool, random);
-            if (!mob) break;
-
-            if (index < fieldSlots) {
-                const fieldSlot = fieldLines[index] ?? 'front';
-                member = memberOf(mob, fieldSlot, scale, undefined, tuning.enemyStatMultiplier);
-            } else {
-                const holdLane = 1 + Math.floor((index - fieldSlots) / MAX_UNITS_PER_LINE);
-                member = memberOf(mob, 'rear', scale, holdLane, tuning.enemyStatMultiplier);
-            }
-        }
-        if (member) enemies.push(member);
+    // The elite never repeats as a normal filler on the same wave.
+    const fillerPool = eliteMobId === null
+        ? pool
+        : pool.filter((option) => option.mob.id !== eliteMobId);
+    const picks: WaveMobOption[] = [];
+    while (remaining > 0) {
+        const option = pickWaveMob(fillerPool, remaining, random);
+        if (!option) break;
+        picks.push(option);
+        remaining -= option.danger;
     }
 
-    if (enemies.length === 0 && mobs.length > 0) {
-        const fallback = mobs[0];
-        enemies.push(memberOf(fallback, 'front', scale, undefined, tuning.enemyStatMultiplier));
+    const totalEnemies = picks.length + (miniBossMember ? 1 : 0);
+    const fieldSlots = Math.min(totalEnemies, MAX_UNITS_PER_LINE * 2);
+    const fieldLines = assignFieldLines(fieldSlots, miniBossMember !== null, random);
+    const enemies: CombatEncounterMember[] = [];
+
+    for (let index = 0; index < totalEnemies; index += 1) {
+        if (index === 0 && miniBossMember) {
+            enemies.push(miniBossMember);
+            continue;
+        }
+
+        const option = picks[miniBossMember ? index - 1 : index];
+        if (!option) break;
+
+        if (index < fieldSlots) {
+            const line = fieldLines[index] ?? 'front';
+            enemies.push(memberOf(option.mob, line, scale, undefined, tuning.enemyStatMultiplier));
+        } else {
+            const holdLane = 1 + Math.floor((index - fieldSlots) / MAX_UNITS_PER_LINE);
+            enemies.push(memberOf(option.mob, 'rear', scale, holdLane, tuning.enemyStatMultiplier));
+        }
+    }
+
+    if (enemies.length === 0) {
+        const cheapest = fillerPool.length > 0
+            ? fillerPool.reduce((best, option) => (
+                option.danger < best.danger
+                || (option.danger === best.danger && option.mob.id.localeCompare(best.mob.id) < 0)
+                    ? option
+                    : best
+            ))
+            : null;
+        const fallback = cheapest?.mob ?? mobs[0];
+        if (fallback) {
+            enemies.push(memberOf(fallback, 'front', scale, undefined, tuning.enemyStatMultiplier));
+        }
     }
 
     return {

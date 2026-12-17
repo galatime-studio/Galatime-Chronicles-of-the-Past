@@ -6,6 +6,7 @@ import CommonImage from '@/components/common/CommonImage';
 import CommonLoading from '@/components/common/CommonLoading';
 import CommonTooltip from '@/components/common/CommonTooltip';
 import { SkillTreeMap, type SkillTreeNodeView } from '@/components/game/skills/SkillTreeMap';
+import { MAX_SKILL_LEVEL } from '@/constants/CombatConstants';
 import {
     getProtagonistTabIds,
     PROTAGONIST_LOADOUT_SLOT_COUNT,
@@ -15,12 +16,15 @@ import {
 } from '@/constants/ProtagonistConstants';
 import { useSkillTreeLayout } from '@/hooks/useSkillTreeLayout';
 import { getAttackList } from '@/services/attackContentService';
+import { applySkillLevel, skillLevelLabel, skillTierChangesOutput } from '@/services/combat/skillLevels';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import {
     isProtagonistTabUnlocked,
     isVetusTabAvailable,
     missingRequiredItemIds,
+    protagonistSkillLevel,
     requiredItemIds,
+    skillUpgradeCost,
     type ProtagonistSkillError,
 } from '@/services/protagonistService';
 import type { PublicAttack } from '@/types/AttackDataType';
@@ -35,6 +39,7 @@ interface SurvivalSkillTreeProps {
     /** The run bag, read for Vetus tomes when learning and opening the tab. */
     inventory: Readonly<Record<string, number>>;
     onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
+    onUpgradeSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onEquipSkill: (skillId: string, slotIndex: number) => void;
     onUnequipSkill: (slotIndex: number) => void;
 }
@@ -53,6 +58,7 @@ export function SurvivalSkillTree({
     progression,
     inventory,
     onLearnSkill,
+    onUpgradeSkill,
     onEquipSkill,
     onUnequipSkill,
 }: SurvivalSkillTreeProps) {
@@ -63,6 +69,7 @@ export function SurvivalSkillTree({
     const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [learnError, setLearnError] = useState<ProtagonistSkillError | null>(null);
+    const [upgradeError, setUpgradeError] = useState<ProtagonistSkillError | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -121,16 +128,27 @@ export function SurvivalSkillTree({
                     ? 'learnable'
                     : 'locked';
             const slot = protagonist.loadout.indexOf(skill.id);
-            views[skill.id] = { status, equippedSlot: slot >= 0 ? slot : null };
+            views[skill.id] = {
+                status,
+                equippedSlot: slot >= 0 ? slot : null,
+                level: protagonistSkillLevel(protagonist, skill.id),
+            };
         }
         return views;
-    }, [visibleSkills, learned, inventory, protagonist.loadout]);
+    }, [visibleSkills, learned, inventory, protagonist]);
 
     const selected = selectedSkillId ? attackById.get(selectedSkillId) ?? null : null;
     const selectedNode = selected ? nodeViews[selected.id] : undefined;
     const selectedStatus = selectedNode?.status ?? (selected && learned.has(selected.id) ? 'learned' : 'locked');
     const selectedSlot = selected ? protagonist.loadout.indexOf(selected.id) : -1;
+    const selectedLevel = selected ? protagonistSkillLevel(protagonist, selected.id) : 1;
+    const selectedName = selected ? applySkillLevel(selected, selectedLevel).name : '';
     const cost = selected?.learning_cost?.experience_points ?? 0;
+    const upgradeCost = selected ? skillUpgradeCost(selected) : 0;
+    const upgradeAvailable = selected !== null
+        && selectedStatus === 'learned'
+        && selectedLevel < MAX_SKILL_LEVEL
+        && skillTierChangesOutput(selected, selectedLevel + 1);
     const missingRequired = selected
         ? getRequiredAttackIds(selected).filter((id) => !learned.has(id))
         : [];
@@ -145,11 +163,15 @@ export function SurvivalSkillTree({
         && missingRequiredItems.length === 0
         && progression.skillPoints >= cost
         && !busy;
+    const canUpgrade = upgradeAvailable
+        && progression.skillPoints >= upgradeCost
+        && !busy;
 
     function selectTab(tabId: string) {
         setActiveTab(tabId);
         setSelectedSkillId(null);
         setLearnError(null);
+        setUpgradeError(null);
     }
 
     async function learnSelected() {
@@ -161,6 +183,20 @@ export function SurvivalSkillTree({
             if (error) setLearnError(error);
         } catch {
             setLearnError('unknown_skill');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function upgradeSelected() {
+        if (!selected || !canUpgrade || busy) return;
+        setBusy(true);
+        setUpgradeError(null);
+        try {
+            const error = await onUpgradeSkill(selected.id);
+            if (error) setUpgradeError(error);
+        } catch {
+            setUpgradeError('unknown_skill');
         } finally {
             setBusy(false);
         }
@@ -284,6 +320,7 @@ export function SurvivalSkillTree({
                             onSelectNode={(skill) => {
                                 setSelectedSkillId(skill.id);
                                 setLearnError(null);
+                                setUpgradeError(null);
                             }}
                         />
                     )}
@@ -306,7 +343,7 @@ export function SurvivalSkillTree({
                                     />
                                     <div className="min-w-0">
                                         <p className="text-xs uppercase tracking-[0.12em] text-white">
-                                            {selected.name}
+                                            {selectedName}
                                         </p>
                                         <p className={`mt-0.5 text-xs uppercase tracking-[0.12em] ${
                                             selectedStatus === 'learned'
@@ -351,46 +388,95 @@ export function SurvivalSkillTree({
                                 )}
 
                                 {selectedStatus === 'learned' ? (
-                                    <div className="mt-3">
-                                        <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
-                                            {t('survival.skillTree.loadout.title')}
-                                        </p>
-                                        <div className="mt-1.5 grid grid-cols-4 gap-1">
-                                            {Array.from({ length: PROTAGONIST_LOADOUT_SLOT_COUNT }, (_, index) => {
-                                                const active = selectedSlot === index;
-                                                return (
-                                                    <CommonButton
-                                                        key={index}
-                                                        variant="outline"
-                                                        size="sm"
-                                                        selected={active}
-                                                        aria-pressed={active}
-                                                        disabled={busy}
-                                                        aria-label={t('survival.skillTree.detail.equipAria', {
-                                                            name: selected.name,
-                                                            slot: index + 1,
-                                                        })}
-                                                        onPress={() => {
-                                                            if (!active) onEquipSkill(selected.id, index);
-                                                        }}
-                                                        className="justify-center px-1 text-xs"
-                                                    >
-                                                        {t('survival.skillTree.detail.equip', { slot: index + 1 })}
-                                                    </CommonButton>
-                                                );
-                                            })}
+                                    <>
+                                        <div className="mt-3 border-t-game border-galatime-line pt-2.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
+                                                    {t('survival.skillTree.detail.level', {
+                                                        level: skillLevelLabel(selectedLevel),
+                                                        max: skillLevelLabel(MAX_SKILL_LEVEL),
+                                                    })}
+                                                </p>
+                                                {selectedLevel >= MAX_SKILL_LEVEL && (
+                                                    <span className="text-xs uppercase tracking-[0.12em] text-galatime-accent">
+                                                        {t('survival.skillTree.detail.maxLevel')}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {selectedLevel < MAX_SKILL_LEVEL && (
+                                                upgradeAvailable ? (
+                                                    <>
+                                                        <CommonButton
+                                                            variant="primary"
+                                                            size="sm"
+                                                            className="mt-2 w-full justify-center"
+                                                            disabled={!canUpgrade}
+                                                            aria-label={t('survival.skillTree.detail.upgradeAria', {
+                                                                name: selectedName,
+                                                                level: skillLevelLabel(selectedLevel + 1),
+                                                                cost: upgradeCost,
+                                                            })}
+                                                            onPress={() => { void upgradeSelected(); }}
+                                                        >
+                                                            {t('survival.skillTree.detail.upgrade', { cost: upgradeCost })}
+                                                        </CommonButton>
+                                                        {(upgradeError || progression.skillPoints < upgradeCost) && (
+                                                            <p className="mt-2 text-xs leading-relaxed text-galatime-warning">
+                                                                {upgradeError
+                                                                    ? t(`survival.skillTree.errors.${upgradeError}`)
+                                                                    : t('survival.skillTree.errors.not_enough_skill_points')}
+                                                            </p>
+                                                        )}
+                                                    </>
+                                                ) : (
+                                                    <p className="mt-2 text-xs leading-relaxed text-galatime-inkFaint">
+                                                        {t('survival.skillTree.detail.noUpgrade')}
+                                                    </p>
+                                                )
+                                            )}
                                         </div>
-                                        {selectedSlot >= 0 && (
-                                            <CommonButton
-                                                variant="ghost"
-                                                size="sm"
-                                                className="mt-2 w-full justify-center"
-                                                onPress={() => onUnequipSkill(selectedSlot)}
-                                            >
-                                                {t('survival.skillTree.detail.unequip')}
-                                            </CommonButton>
-                                        )}
-                                    </div>
+
+                                        <div className="mt-3">
+                                            <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
+                                                {t('survival.skillTree.loadout.title')}
+                                            </p>
+                                            <div className="mt-1.5 grid grid-cols-4 gap-1">
+                                                {Array.from({ length: PROTAGONIST_LOADOUT_SLOT_COUNT }, (_, index) => {
+                                                    const active = selectedSlot === index;
+                                                    return (
+                                                        <CommonButton
+                                                            key={index}
+                                                            variant="outline"
+                                                            size="sm"
+                                                            selected={active}
+                                                            aria-pressed={active}
+                                                            disabled={busy}
+                                                            aria-label={t('survival.skillTree.detail.equipAria', {
+                                                                name: selectedName,
+                                                                slot: index + 1,
+                                                            })}
+                                                            onPress={() => {
+                                                                if (!active) onEquipSkill(selected.id, index);
+                                                            }}
+                                                            className="justify-center px-1 text-xs"
+                                                        >
+                                                            {t('survival.skillTree.detail.equip', { slot: index + 1 })}
+                                                        </CommonButton>
+                                                    );
+                                                })}
+                                            </div>
+                                            {selectedSlot >= 0 && (
+                                                <CommonButton
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="mt-2 w-full justify-center"
+                                                    onPress={() => onUnequipSkill(selectedSlot)}
+                                                >
+                                                    {t('survival.skillTree.detail.unequip')}
+                                                </CommonButton>
+                                            )}
+                                        </div>
+                                    </>
                                 ) : (
                                     <div className="mt-3">
                                         <CommonButton
@@ -432,6 +518,9 @@ export function SurvivalSkillTree({
                         <ul className="mt-2 grid gap-1.5">
                             {protagonist.loadout.map((skillId, index) => {
                                 const skill = skillId ? attackById.get(skillId) : undefined;
+                                const skillName = skill
+                                    ? applySkillLevel(skill, protagonistSkillLevel(protagonist, skill.id)).name
+                                    : undefined;
                                 return (
                                     <li
                                         key={index}
@@ -449,7 +538,7 @@ export function SurvivalSkillTree({
                                             />
                                         )}
                                         <span className="min-w-0 flex-1 truncate text-xs text-white">
-                                            {skill?.name ?? t('survival.skillTree.loadout.empty')}
+                                            {skillName ?? t('survival.skillTree.loadout.empty')}
                                         </span>
                                         {skillId && (
                                             <CommonButton

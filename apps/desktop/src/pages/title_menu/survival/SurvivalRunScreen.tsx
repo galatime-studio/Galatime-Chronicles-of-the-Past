@@ -23,6 +23,7 @@ import {
     learnProtagonistSkill,
     pickVetusBookDrop,
     unequipProtagonistSkill,
+    upgradeProtagonistSkill,
     type ProtagonistSkillError,
 } from '@/services/protagonistService';
 import {
@@ -391,6 +392,23 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             protagonist: result.protagonist,
             progression: result.progression,
             survival: { ...current.survival, inventory: result.inventory },
+        });
+        return null;
+    }, [persist]);
+
+    const upgradeSkill = useCallback(async (skillId: string): Promise<ProtagonistSkillError | null> => {
+        const current = recordRef.current;
+        const result = await upgradeProtagonistSkill(
+            current.protagonist,
+            current.progression,
+            skillId,
+        );
+        if (!result.ok) return result.error ?? 'unknown_skill';
+
+        await persist({
+            ...current,
+            protagonist: result.protagonist,
+            progression: result.progression,
         });
         return null;
     }, [persist]);
@@ -778,6 +796,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 onUpgradeRecruit={upgradeRecruit}
                 onImproveStat={improveCharacterStat}
                 onLearnSkill={learnSkill}
+                onUpgradeSkill={upgradeSkill}
                 onEquipSkill={equipSkill}
                 onUnequipSkill={unequipSkill}
                 onStart={startRound}

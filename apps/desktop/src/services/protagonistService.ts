@@ -1,3 +1,4 @@
+import { MAX_SKILL_LEVEL } from '../constants/CombatConstants';
 import {
     createDefaultProtagonistData,
     getProtagonistTabIds,
@@ -11,10 +12,14 @@ import type { PublicAttack } from '../types/AttackDataType';
 import type { PlayerProgression } from '../types/ProgressionType';
 import type { ProtagonistData, ProtagonistLoadout } from '../types/ProtagonistType';
 import { getAttackList } from './attackContentService';
+import { skillIdForLevel, skillTierChangesOutput } from './combat/skillLevels';
 
 export type ProtagonistSkillError =
     | 'unknown_skill'
     | 'already_learned'
+    | 'not_learned'
+    | 'max_level'
+    | 'no_upgrade'
     | 'tab_locked'
     | 'missing_prerequisites'
     | 'missing_required_items'
@@ -27,6 +32,36 @@ export interface LearnProtagonistSkillResult {
     progression: PlayerProgression;
     /** The run bag after consuming the required tomes; unchanged on failure. */
     inventory: Record<string, number>;
+}
+
+export interface UpgradeProtagonistSkillResult {
+    ok: boolean;
+    error?: ProtagonistSkillError;
+    protagonist: ProtagonistData;
+    progression: PlayerProgression;
+}
+
+/** Current mastery level (1–5) of a learned skill; missing means level 1. */
+export function protagonistSkillLevel(protagonist: ProtagonistData, skillId: string): number {
+    const level = protagonist.skillLevels?.[skillId] ?? 1;
+    if (typeof level !== 'number' || !Number.isFinite(level)) return 1;
+    return Math.min(Math.max(Math.floor(level), 1), MAX_SKILL_LEVEL);
+}
+
+/**
+ * Skill points the next upgrade step costs: the skill's authored learning
+ * cost, so the quality band that prices learning also prices mastery.
+ */
+export function skillUpgradeCost(skill: PublicAttack): number {
+    const cost = skill.learning_cost?.experience_points ?? 0;
+    return Math.max(1, Math.round(cost));
+}
+
+/** The equipped skill ids with each learned skill's tier suffix applied. */
+export function protagonistLoadoutSkillIds(protagonist: ProtagonistData): string[] {
+    return protagonist.loadout
+        .filter((skillId): skillId is string => skillId !== null)
+        .map((skillId) => skillIdForLevel(skillId, protagonistSkillLevel(protagonist, skillId)));
 }
 
 function requiredSkillIds(skill: PublicAttack): string[] {
@@ -149,6 +184,64 @@ export async function canLearnProtagonistSkill(
     inventory: Readonly<Record<string, number>> = {},
 ): Promise<ProtagonistSkillError | null> {
     return evaluateLearn(protagonist, progression, skillId, await getAttackList(), inventory);
+}
+
+function evaluateUpgrade(
+    protagonist: ProtagonistData,
+    progression: PlayerProgression,
+    skillId: string,
+    skills: readonly PublicAttack[],
+): ProtagonistSkillError | null {
+    const skill = skills.find((entry) => entry.id === skillId);
+    if (!skill) return 'unknown_skill';
+    if (!protagonist.learnedSkillIds.includes(skillId)) return 'not_learned';
+    const level = protagonistSkillLevel(protagonist, skillId);
+    if (level >= MAX_SKILL_LEVEL) return 'max_level';
+    if (!skillTierChangesOutput(skill, level + 1)) return 'no_upgrade';
+
+    if (progression.skillPoints < skillUpgradeCost(skill)) return 'not_enough_skill_points';
+    return null;
+}
+
+/** Checks every rule that can block upgrading a learned skill, loading the catalogue. */
+export async function canUpgradeProtagonistSkill(
+    protagonist: ProtagonistData,
+    progression: PlayerProgression,
+    skillId: string,
+): Promise<ProtagonistSkillError | null> {
+    return evaluateUpgrade(protagonist, progression, skillId, await getAttackList());
+}
+
+/**
+ * Spends skill points to raise one learned skill by a tier (up to V).
+ *
+ * Upgrading never consumes tomes: the tome gates learning the skill, mastery
+ * is paid in SKP. Failure leaves both inputs untouched.
+ */
+export async function upgradeProtagonistSkill(
+    protagonist: ProtagonistData,
+    progression: PlayerProgression,
+    skillId: string,
+): Promise<UpgradeProtagonistSkillResult> {
+    const skills = await getAttackList();
+    const error = evaluateUpgrade(protagonist, progression, skillId, skills);
+    if (error) return { ok: false, error, protagonist, progression };
+
+    const skill = skills.find((entry) => entry.id === skillId)!;
+    const cost = skillUpgradeCost(skill);
+    const nextLevel = protagonistSkillLevel(protagonist, skillId) + 1;
+
+    return {
+        ok: true,
+        protagonist: {
+            ...protagonist,
+            skillLevels: { ...protagonist.skillLevels, [skillId]: nextLevel },
+        },
+        progression: {
+            ...progression,
+            skillPoints: progression.skillPoints - cost,
+        },
+    };
 }
 
 function withUnlockedTabs(protagonist: ProtagonistData, unlocked: Set<string>): string[] {

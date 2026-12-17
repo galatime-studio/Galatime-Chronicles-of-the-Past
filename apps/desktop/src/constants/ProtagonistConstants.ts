@@ -1,3 +1,4 @@
+import { MAX_SKILL_LEVEL } from './CombatConstants';
 import { getAllElementsDataSync, getElementDataSync, type ElementData } from '../types/ElementDataType';
 import type {
     ProtagonistData,
@@ -127,6 +128,7 @@ export function createDefaultProtagonistData(
         learnedSkillIds: [...PROTAGONIST_STARTING_SKILL_IDS],
         loadout: [...PROTAGONIST_STARTING_LOADOUT] as ProtagonistLoadout,
         unlockedTabs: getProtagonistBaseTabIds(resolved),
+        skillLevels: {},
     };
 }
 
@@ -184,6 +186,24 @@ function normalizeLoadout(raw: unknown, learnedSkillIds: readonly string[]): Pro
     return loadout;
 }
 
+/**
+ * Keeps only levels above 1 for learned skills, clamped to the mastery cap.
+ * Unknown ids, non-numeric values and the implicit level 1 are dropped.
+ */
+function normalizeSkillLevels(raw: unknown, learnedSkillIds: readonly string[]): Record<string, number> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const learned = new Set(learnedSkillIds);
+    const levels: Record<string, number> = {};
+
+    for (const [skillId, rawLevel] of Object.entries(raw as Record<string, unknown>)) {
+        if (!learned.has(skillId) || typeof rawLevel !== 'number' || !Number.isFinite(rawLevel)) continue;
+        const level = Math.min(Math.max(Math.floor(rawLevel), 1), MAX_SKILL_LEVEL);
+        if (level > 1) levels[skillId] = level;
+    }
+
+    return levels;
+}
+
 function normalizeUnlockedTabs(raw: unknown, elements: ProtagonistElements): string[] {
     const allowed = getProtagonistTabIds(elements);
     const baseTabs = new Set(getProtagonistBaseTabIds(elements));
@@ -225,5 +245,6 @@ export function normalizeProtagonistData(raw: unknown): ProtagonistData {
         learnedSkillIds,
         loadout: normalizeLoadout(data.loadout, learnedSkillIds),
         unlockedTabs: normalizeUnlockedTabs(data.unlockedTabs, elements),
+        skillLevels: normalizeSkillLevels(data.skillLevels, learnedSkillIds),
     };
 }

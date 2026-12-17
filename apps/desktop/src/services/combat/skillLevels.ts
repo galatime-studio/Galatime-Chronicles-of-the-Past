@@ -12,9 +12,11 @@
  * - **Worth taking:** power grows +20%/level while cost grows only +4%/level,
  *   so a level V skill delivers 80% more output for 16% more mana — clearly
  *   stronger per cast and per resource point than level I.
- * - **Support keeps pace:** positive effects also gain duration (+1 turn at II
- *   and III, +2 at IV and V), so an upgraded buff or regeneration is not just
- *   a more expensive copy of the base skill.
+ * - **Support keeps pace:** supportive, neutral and opponent-facing effects also
+ *   gain duration (+1 turn at II and III, +2 at IV and V), so an upgraded buff,
+ *   heal or debuff is not just a more expensive copy of the base skill.
+ *   Self- and ally-applied negative effects (recoil, backlash) keep their
+ *   authored duration so an upgrade never extends a self-inflicted penalty.
  * - **No hidden tax:** tiers never add cooldown. The higher absolute cost is the
  *   trade-off; an upgrade must not make a skill slower to come back.
  *
@@ -39,8 +41,9 @@ const SKILL_LEVEL_SUFFIXES: Record<string, number> = {
     v: 5,
 };
 
-/** Level → display label; level 1 is unlabelled (the base skill). */
+/** Level → display label; level 1 is the base tier, printed as `I` in the skill tree. */
 const SKILL_LEVEL_LABELS: Record<number, string> = {
+    1: 'I',
     2: 'II',
     3: 'III',
     4: 'IV',
@@ -71,9 +74,25 @@ export function parseSkillLevelId(skillId: string): SkillLevelRef {
     return level > 1 ? { baseId: match[1], level } : { baseId: trimmed, level: 1 };
 }
 
-/** `2 → 'II'`, `3 → 'III'`, `4 → 'IV'`, `5 → 'V'`; `''` for level 1. */
+/** `2 → 'II'`, `3 → 'III'`, `4 → 'IV'`, `5 → 'V'`; `'I'` for level 1. */
 export function skillLevelLabel(level: number): string {
-    return SKILL_LEVEL_LABELS[level] ?? '';
+    return SKILL_LEVEL_LABELS[Math.min(Math.max(Math.round(level), 1), MAX_SKILL_LEVEL)] ?? '';
+}
+
+/**
+ * Skill id holding a base skill's tier: `night`, 2 → `night_ii`; level 1
+ * returns the base id unchanged (the catalogue only authors level 1).
+ */
+export function skillIdForLevel(baseId: string, level: number): string {
+    const target = Math.min(Math.max(Math.round(level), 1), MAX_SKILL_LEVEL);
+    if (target <= 1) return baseId;
+    return `${baseId}_${(SKILL_LEVEL_LABELS[target] ?? '').toLowerCase()}`;
+}
+
+/** Output multiplier of a tier (`1` at level 1, `1.20` at II … `1.80` at V). */
+export function skillLevelPowerFactor(level: number): number {
+    const target = Math.min(Math.max(Math.round(level), 1), MAX_SKILL_LEVEL);
+    return 1 + SKILL_LEVEL_POWER_GROWTH * (target - 1);
 }
 
 /**
@@ -103,6 +122,27 @@ function scaleRounded(value: unknown, factor: number): number {
     return Math.round(amount * factor);
 }
 
+/** Clamps a fraction-style value (chances, percentages stored as 0…1). */
+function clampFraction(value: number): number {
+    return Math.min(1, Math.max(0, Number(value.toFixed(4))));
+}
+
+/** Scales a number around 1: `1.15 ×1.2 → 1.18`, `0.6 ×1.2 → 0.52`. */
+function scaleAroundOne(value: unknown, factor: number): number | undefined {
+    const amount = readNumber(value, Number.NaN);
+    if (!Number.isFinite(amount)) return undefined;
+    return Number((1 + (amount - 1) * factor).toFixed(4));
+}
+
+/** Scales a record of multiplier-style values around 1 (`stat_multipliers`, costs, walls). */
+function scaleAroundOneRecord<T extends Record<string, number>>(record: T, factor: number): T {
+    const next: Record<string, number> = {};
+    for (const [key, raw] of Object.entries(record)) {
+        next[key] = scaleAroundOne(raw, factor) ?? raw;
+    }
+    return next as T;
+}
+
 /** Clones a numeric record (buff/debuff/regen/drain) with every value scaled. */
 function scaleNumericRecord<T extends Record<string, number>>(record: T, factor: number): T {
     const next: Record<string, number> = {};
@@ -110,24 +150,32 @@ function scaleNumericRecord<T extends Record<string, number>>(record: T, factor:
     return next as T;
 }
 
+/** Scopes whose debuffs land on the caster's opponents; extending those rewards mastery. */
+const OPPONENT_EFFECT_SCOPES = new Set(['target', 'enemies_all', 'enemies_lane', 'enemies_one']);
+
+function gainsExtraTurns(effect: AttackEffect): boolean {
+    if (effect.polarity !== 'negative') return true;
+    return typeof effect.apply_to === 'string' && OPPONENT_EFFECT_SCOPES.has(effect.apply_to);
+}
+
 /**
  * Copies an effect with its numeric output scaled by the level's power factor.
  *
- * Only *output* numbers move: flat `damage`, `resource_regen`/`resource_drain`
- * and `buff`/`debuff` magnitudes (so a pure buff or heal skill also gets stronger
- * — otherwise its upgrade would cost more for the exact same effect). Control
- * knobs stay authored: `effect_hit_chance`, `can_stack`, `status_effect` and
- * `apply_to`.
+ * Only *output* numbers move: flat `damage`, `resource_regen`/`resource_drain`,
+ * `buff`/`debuff` magnitudes and the other effect outputs below (so a pure
+ * buff, heal or shield skill also gets stronger — otherwise its upgrade would
+ * cost more for the exact same effect). Control knobs stay authored:
+ * `can_stack`, `status_effect`, `apply_to`, target scopes and move specs.
  *
- * Positive effects additionally gain `extraTurns`: duration is the supportive
- * half of the tier curve. Negative effects keep their authored duration, because
- * extending a lock or a damage-over-time would make an upgrade oppressive
- * rather than rewarding.
+ * Supportive and neutral effects gain `extraTurns`, and so do debuffs aimed at
+ * the opponents: duration is the supportive half of the tier curve. Self- and
+ * ally-applied negative effects (recoil, backlash) keep their authored
+ * duration, so an upgrade never extends a self-inflicted penalty.
  */
 function scaleEffect(effect: AttackEffect, factor: number, extraTurns: number): AttackEffect {
     const next: AttackEffect = { ...effect };
 
-    if (effect.polarity === 'positive' && extraTurns > 0) {
+    if (gainsExtraTurns(effect) && extraTurns > 0) {
         if (typeof effect.turns === 'number' && effect.turns > 0) {
             next.turns = effect.turns + extraTurns;
         } else if (Array.isArray(effect.turns)) {
@@ -153,6 +201,131 @@ function scaleEffect(effect: AttackEffect, factor: number, extraTurns: number): 
     }
     if (effect.regen_per_turn_percent) {
         next.regen_per_turn_percent = scaleNumericRecord(effect.regen_per_turn_percent, factor);
+    }
+    // Percent-of-max restores, shields and on-kill fractions are output too.
+    if (effect.resource_regen_percent_of_max) {
+        next.resource_regen_percent_of_max = scaleNumericRecord(effect.resource_regen_percent_of_max, factor);
+    }
+    if (effect.random_resource_regen) {
+        next.random_resource_regen = {
+            ...effect.random_resource_regen,
+            percent: scaleRounded(effect.random_resource_regen.percent, factor),
+        };
+    }
+    if (effect.random_resource_regen_per_turn) {
+        next.random_resource_regen_per_turn = {
+            ...effect.random_resource_regen_per_turn,
+            percent: scaleRounded(effect.random_resource_regen_per_turn.percent, factor),
+        };
+    }
+    // The per-landing effect chance improves with the tier; identity fields
+    // (`status_effect`, `apply_to`, stacking) stay authored.
+    if (effect.effect_hit_chance !== undefined) {
+        next.effect_hit_chance = clampFraction(effect.effect_hit_chance * factor);
+    }
+    if (effect.spend_trigger) {
+        next.spend_trigger = {
+            ...effect.spend_trigger,
+            damage: scaleRounded(effect.spend_trigger.damage, factor),
+            heal_to_source: scaleRounded(effect.spend_trigger.heal_to_source, factor),
+        };
+    }
+    if (effect.heal_on_kill_percent !== undefined) {
+        next.heal_on_kill_percent = clampFraction(effect.heal_on_kill_percent * factor);
+    }
+    if (effect.shield) {
+        const shield: NonNullable<AttackEffect['shield']> = { ...effect.shield };
+        if (shield.percent_of_max_hp !== undefined) shield.percent_of_max_hp = scaleRounded(shield.percent_of_max_hp, factor);
+        if (shield.hit_chance !== undefined) shield.hit_chance = clampFraction(shield.hit_chance * factor);
+        if (shield.max_hits !== undefined) shield.max_hits = scaleRounded(shield.max_hits, factor);
+        next.shield = shield;
+    }
+    // Multipliers and rate-style values grow away from their neutral point.
+    if (effect.stat_multipliers) next.stat_multipliers = scaleAroundOneRecord(effect.stat_multipliers, factor);
+    if (effect.element_damage) next.element_damage = scaleAroundOneRecord(effect.element_damage, factor);
+    if (effect.element_power) next.element_power = scaleAroundOneRecord(effect.element_power, factor);
+    if (effect.cost_multiplier) next.cost_multiplier = scaleAroundOneRecord(effect.cost_multiplier, factor);
+    if (effect.fire_wall) {
+        const wall: NonNullable<AttackEffect['fire_wall']> = { ...effect.fire_wall };
+        if (wall.ranged_weapon !== undefined) wall.ranged_weapon = scaleAroundOne(wall.ranged_weapon, factor) ?? wall.ranged_weapon;
+        if (wall.projectile !== undefined) wall.projectile = scaleAroundOne(wall.projectile, factor) ?? wall.projectile;
+        if (wall.physical !== undefined) wall.physical = scaleAroundOne(wall.physical, factor) ?? wall.physical;
+        next.fire_wall = wall;
+    }
+    if (effect.effect_magnitude_multiplier !== undefined) {
+        next.effect_magnitude_multiplier = scaleAroundOne(effect.effect_magnitude_multiplier, factor)
+            ?? effect.effect_magnitude_multiplier;
+    }
+    if (effect.damage_reduction) {
+        const reduction: NonNullable<AttackEffect['damage_reduction']> = {
+            ...effect.damage_reduction,
+            percent: clampFraction(effect.damage_reduction.percent * factor),
+            charges: scaleRounded(effect.damage_reduction.charges, factor),
+        };
+        if (effect.damage_reduction.heal_adjacent_percent !== undefined) {
+            reduction.heal_adjacent_percent = scaleRounded(effect.damage_reduction.heal_adjacent_percent, factor);
+        }
+        next.damage_reduction = reduction;
+    }
+    // Field and trap payouts: duration grows by the supportive tier curve and
+    // the flat payouts ride the output curve.
+    if (effect.weather) {
+        const weather: NonNullable<AttackEffect['weather']> = { ...effect.weather };
+        if (weather.rounds !== undefined) weather.rounds = Math.max(1, weather.rounds + extraTurns);
+        if (weather.chip_damage !== undefined) weather.chip_damage = scaleRounded(weather.chip_damage, factor);
+        next.weather = weather;
+    }
+    if (effect.phase_rounds !== undefined) {
+        next.phase_rounds = Math.max(1, effect.phase_rounds + extraTurns);
+    }
+    if (effect.cleanse_per_turn) {
+        next.cleanse_per_turn = {
+            ...effect.cleanse_per_turn,
+            count: Math.max(1, scaleRounded(effect.cleanse_per_turn.count, factor)),
+        };
+    }
+    if (effect.cleanse !== undefined) {
+        next.cleanse = Math.max(1, scaleRounded(effect.cleanse, factor));
+    }
+    if (effect.charges) {
+        next.charges = { ...effect.charges, max: Math.max(1, scaleRounded(effect.charges.max, factor)) };
+    }
+    if (effect.burst_threshold_down !== undefined) {
+        next.burst_threshold_down = scaleRounded(effect.burst_threshold_down, factor);
+    }
+    if (effect.gravity_zone) {
+        next.gravity_zone = {
+            ...effect.gravity_zone,
+            ...(effect.gravity_zone.speed_per_turn !== undefined
+                ? { speed_per_turn: scaleRounded(effect.gravity_zone.speed_per_turn, factor) }
+                : {}),
+        };
+    }
+    if (effect.echo_mark) {
+        next.echo_mark = {
+            ...effect.echo_mark,
+            percent: Math.min(100, scaleRounded(effect.echo_mark.percent, factor)),
+            ...(effect.echo_mark.delay_turns !== undefined
+                ? { delay_turns: scaleRounded(effect.echo_mark.delay_turns, factor) }
+                : {}),
+        };
+    }
+    if (effect.rewind_each_turn?.turns !== undefined) {
+        next.rewind_each_turn = {
+            ...effect.rewind_each_turn,
+            turns: Math.max(1, scaleRounded(effect.rewind_each_turn.turns, factor)),
+        };
+    }
+    if (effect.rewind?.turns !== undefined) {
+        next.rewind = { ...effect.rewind, turns: Math.max(1, scaleRounded(effect.rewind.turns, factor)) };
+    }
+    if (effect.intercept) {
+        const intercept: NonNullable<AttackEffect['intercept']> = { ...effect.intercept };
+        if (intercept.hits !== undefined) intercept.hits = Math.max(1, scaleRounded(intercept.hits, factor));
+        if (intercept.break_chance !== undefined) {
+            intercept.break_chance = clampFraction(1 + (intercept.break_chance - 1) * factor);
+        }
+        next.intercept = intercept;
     }
     if (effect.regen_lowest_percent !== undefined) {
         next.regen_lowest_percent = scaleRounded(effect.regen_lowest_percent, factor);
@@ -346,5 +519,37 @@ export function applySkillLevel(skill: PublicAttack, level: number): PublicAttac
         };
     }
 
+    // Resurrection percentages (`oath_of_*`) are the skill's output too.
+    if (skill.resurrect) {
+        const resurrect: NonNullable<PublicAttack['resurrect']> = { ...skill.resurrect };
+        if (resurrect.hp_percent !== undefined) {
+            resurrect.hp_percent = Math.min(100, scaleRounded(resurrect.hp_percent, powerFactor));
+        }
+        if (resurrect.mana_percent !== undefined) {
+            resurrect.mana_percent = Math.min(100, scaleRounded(resurrect.mana_percent, powerFactor));
+        }
+        if (resurrect.stamina_percent !== undefined) {
+            resurrect.stamina_percent = Math.min(100, scaleRounded(resurrect.stamina_percent, powerFactor));
+        }
+        next.resurrect = resurrect;
+    }
+
     return next;
+}
+
+/**
+ * Whether resolving `skill` at `level` changes anything besides its display
+ * name, tier and costs. Pure-flag utilities (`sky`, `anchor`) have no numeric
+ * output to scale and are therefore not upgradeable.
+ */
+export function skillTierChangesOutput(skill: PublicAttack, level: number): boolean {
+    if (skill.rune_fate) return true;
+    const comparable = (value: PublicAttack): string => {
+        const copy: Record<string, unknown> = { ...value };
+        delete copy.name;
+        delete copy.level;
+        delete copy.costs;
+        return JSON.stringify(copy);
+    };
+    return comparable(applySkillLevel(skill, level)) !== comparable(applySkillLevel(skill, 1));
 }

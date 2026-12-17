@@ -439,13 +439,15 @@ export const SKILL_LEVEL_POWER_GROWTH = 0.2;
 export const SKILL_LEVEL_COST_GROWTH = 0.04;
 
 /**
- * Extra duration granted to positive effects every N levels above 1.
+ * Extra duration granted to supportive, neutral and opponent-facing effects
+ * every N levels above 1.
  *
- * Damage and control already grow through the power curve; duration is the
- * supportive counterpart, and it is what makes an upgraded buff or heal-over-
- * time feel stronger instead of merely costing more. Levels II–III add one turn
- * and IV–V add two (`ceil(steps / 2)`), so a `Haste IV` lasts four turns instead
- * of two. Negative effects keep their authored duration: extending a lock or a
- * DoT would turn an upgrade into a control lockout.
+ * Damage and control magnitudes already grow through the power curve; duration
+ * is the supportive counterpart, and it is what makes an upgraded buff, heal,
+ * shield or enemy debuff feel stronger instead of merely costing more. Levels
+ * II–III add one turn and IV–V add two (`ceil(steps / 2)`), so a `Haste IV`
+ * lasts four turns instead of two. Self- and ally-applied negative effects keep
+ * their authored duration: extending a recoil or backlash would turn an upgrade
+ * into a penalty.
  */
 export const SKILL_LEVEL_POSITIVE_TURN_EVERY = 2;

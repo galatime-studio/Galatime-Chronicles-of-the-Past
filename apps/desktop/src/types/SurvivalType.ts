@@ -145,14 +145,14 @@ export interface SurvivalWaveSchedule {
 export interface SurvivalWaveMobEntry {
     entityId: string;
     /**
-     * Authored difficulty degree. It replaces the old threat-score cost and is
-     * the earliest round in which the mob can appear.
+     * Authored danger value: the cost in danger points of one body at base
+     * stats. A wave spends its round's danger target on bodies it can afford,
+     * so there is no earliest-round gate. Omitted values derive from the
+     * body's threat score.
      */
-    difficulty: number;
+    danger?: number;
     /** Optional multiplier on the rarity weight (defaults to 1). */
     weight: number;
-    /** Optional last round the mob may appear in. */
-    maxRound?: number;
     /** Optional difficulty allow-list; absent means every difficulty. */
     difficulties?: Difficulty[];
 }
@@ -161,10 +161,11 @@ export interface SurvivalWaveMobEntry {
 export interface SurvivalMiniBossEntry {
     entityId: string;
     entityType: SurvivalEntityType;
-    difficulty: number;
     weight: number;
     /** Extra scale on top of the round scale; defaults to `SURVIVAL_MINI_BOSS_STAT_SCALE`. */
     scale?: number;
+    /** Optional danger override; defaults to the entity's wave danger. */
+    danger?: number;
     difficulties?: Difficulty[];
 }
 
@@ -194,7 +195,6 @@ export interface SurvivalBossPhaseEntry {
 export interface SurvivalBossEntry {
     entityId: string;
     entityType: SurvivalEntityType;
-    difficulty: number;
     weight: number;
     /** Quality multiplier for the bodies the boss summons. */
     minionScale?: number;

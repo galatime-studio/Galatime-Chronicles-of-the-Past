@@ -32,6 +32,7 @@ import type { AbilityTriggerContext } from './combat/abilityContext';
 import { foldAttackModifiers } from './combat/abilityModifiers';
 import { resolveForcedMiss } from './combat/abilityInterception';
 import { resolveAbilityEvent } from './combat/abilityTriggers';
+import { skillLevelPowerFactor } from './combat/skillLevels';
 import { phaseEffectMultiplier, resolveDamage, isProjectileAction } from './combat/damageCalculator';
 import { reapDefeated } from './combat/defeatResolver';
 import { deployHoldLanes } from './combat/holdLanes';
@@ -341,6 +342,8 @@ function resolveFateAction(context: ActionResolutionContext): CombatEvent[] {
         ? context.mode
         : null;
     const mode = explicit ?? (target.side === actor.side ? 'burst' : 'reversal');
+    // Mastery raises the stored-output share of the chosen rune line.
+    const fatePercent = Math.round(175 * skillLevelPowerFactor(action.skillLevel ?? 1));
 
     const effect: AttackEffect = mode === 'burst'
         ? {
@@ -351,7 +354,7 @@ function resolveFateAction(context: ActionResolutionContext): CombatEvent[] {
             rune_store: {
                 mode: 'convert',
                 cap_percent: 20,
-                conversion_percent: 175,
+                conversion_percent: fatePercent,
                 output_cap_percent: 20,
                 heal_or_damage: true,
             },
@@ -362,7 +365,7 @@ function resolveFateAction(context: ActionResolutionContext): CombatEvent[] {
             turns: 2,
             polarity: 'positive',
             rune_return: {
-                percent: 175,
+                percent: fatePercent,
                 mana_payment: 20,
                 stamina_payment: 10,
             },

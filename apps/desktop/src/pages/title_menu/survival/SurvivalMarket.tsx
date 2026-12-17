@@ -45,6 +45,7 @@ interface SurvivalMarketProps {
     onUpgradeRecruit: (uid: string) => void;
     onImproveStat: (stat: PlayerStatKey) => void;
     onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
+    onUpgradeSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onEquipSkill: (skillId: string, slotIndex: number) => void;
     onUnequipSkill: (slotIndex: number) => void;
     onStart: () => void;
@@ -165,6 +166,7 @@ export function SurvivalMarket({
     onUpgradeRecruit,
     onImproveStat,
     onLearnSkill,
+    onUpgradeSkill,
     onEquipSkill,
     onUnequipSkill,
     onStart,
@@ -372,6 +374,7 @@ export function SurvivalMarket({
                             progression={progression}
                             inventory={run.inventory}
                             onLearnSkill={onLearnSkill}
+                            onUpgradeSkill={onUpgradeSkill}
                             onEquipSkill={onEquipSkill}
                             onUnequipSkill={onUnequipSkill}
                         />

@@ -7,9 +7,9 @@
  * (including per-difficulty/team-state phase minion overrides).
  *
  * Every field is normalised tolerantly, so a malformed entry is skipped rather
- * than leaking `undefined` into an encounter. No threat score is calculated
- * here: the authored `difficulty` degree gates the round and the mob's own YAML
- * `rarity` drives its probability.
+ * than leaking `undefined` into an encounter. There is no round gate here: the
+ * authored `danger` value prices each body against the round's danger target,
+ * and the mob's own YAML `rarity` drives its probability.
  */
 
 import * as yaml from 'js-yaml';
@@ -147,6 +147,11 @@ function parseBossPhases(raw: unknown): SurvivalBossPhaseEntry[] | undefined {
     ));
 }
 
+function parseDanger(raw: unknown): number | undefined {
+    const parsed = readNumber(raw, Number.NaN);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.max(1, Math.round(parsed)) : undefined;
+}
+
 function parseMobs(raw: unknown): SurvivalWaveMobEntry[] {
     if (!Array.isArray(raw)) return [];
 
@@ -159,21 +164,16 @@ function parseMobs(raw: unknown): SurvivalWaveMobEntry[] {
         const entityId = readString(record.id, '').trim();
         if (!entityId || seen.has(entityId)) continue;
 
-        const difficulty = Math.max(1, Math.round(readNumber(record.difficulty, 1)));
+        const danger = parseDanger(record.danger);
         const rawWeight = readNumber(record.weight, 1);
         const weight = Number.isFinite(rawWeight) ? Math.max(0, rawWeight) : 1;
-        const rawMaxRound = readNumber(record.max_round, Number.NaN);
-        const maxRound = Number.isFinite(rawMaxRound)
-            ? Math.max(difficulty, Math.round(rawMaxRound))
-            : undefined;
         const difficulties = parseDifficulties(record.difficulties);
 
         seen.add(entityId);
         mobs.push({
             entityId,
-            difficulty,
+            ...(danger === undefined ? {} : { danger }),
             weight,
-            ...(maxRound === undefined ? {} : { maxRound }),
             ...(difficulties === undefined ? {} : { difficulties }),
         });
     }
@@ -200,15 +200,16 @@ function parseMiniBosses(raw: unknown): SurvivalMiniBossEntry[] {
         const weight = Number.isFinite(rawWeight) && rawWeight >= 0 ? rawWeight : 1;
         const rawScale = readNumber(record.scale, Number.NaN);
         const scale = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : undefined;
+        const danger = parseDanger(record.danger);
         const difficulties = parseDifficulties(record.difficulties);
 
         seen.add(key);
         miniBosses.push({
             entityId,
             entityType,
-            difficulty: Math.max(1, Math.round(readNumber(record.difficulty, 1))),
             weight,
             ...(scale === undefined ? {} : { scale }),
+            ...(danger === undefined ? {} : { danger }),
             ...(difficulties === undefined ? {} : { difficulties }),
         });
     }
@@ -244,7 +245,6 @@ function parseBosses(raw: unknown): SurvivalBossEntry[] {
         bosses.push({
             entityId,
             entityType,
-            difficulty: Math.max(1, Math.round(readNumber(record.difficulty, 1))),
             weight,
             ...(minionScale === undefined ? {} : { minionScale }),
             ...(regenPercentPerRound === undefined ? {} : { regenPercentPerRound }),

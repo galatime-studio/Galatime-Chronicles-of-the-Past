@@ -15,122 +15,121 @@ schedule:
     first_round: 10
     interval: 9
 
-# Normal-wave mobs. `difficulty` is the authored difficulty degree and also the
-# earliest round the mob may appear. `weight` multiplies the rarity weight
-# (omit for 1). Optional `max_round` hides a mob after a round; optional
-# `difficulties` restricts it to some Survival difficulties.
+# Normal-wave mobs. `danger` is the cost in danger points of one body at its
+# base stats; every round has a danger target and the wave spends it on bodies
+# it can afford, so stronger mobs simply need a bigger target instead of an
+# unlock round. `weight` multiplies the rarity weight (omit for 1). Optional
+# `difficulties` restricts the mob to some Survival difficulties.
 mobs:
   - id: small_slime
-    difficulty: 1
+    danger: 1
     weight: 0.7
   - id: slime
-    difficulty: 1
+    danger: 2
   - id: shade
-    difficulty: 3
+    danger: 5
     weight: 0.8
   - id: rock_ant
-    difficulty: 1
+    danger: 3
     weight: 0.8
   - id: flowerling
-    difficulty: 1
+    danger: 3
     weight: 0.8
   - id: cave_crab
-    difficulty: 2
+    danger: 6
   - id: crystal_mage
-    difficulty: 2
+    danger: 5
     weight: 0.8
   - id: hopper
-    difficulty: 2
+    danger: 4
     weight: 0.8
   - id: totem
-    difficulty: 2
+    danger: 4
     weight: 0.7
   - id: big_slime
-    difficulty: 3
+    danger: 18
     weight: 0.8
   - id: greedy_soul
-    difficulty: 3
+    danger: 5
     weight: 0.6
   - id: charitable_soul
-    difficulty: 3
+    danger: 5
     weight: 0.7
   - id: imp
-    difficulty: 4
+    danger: 10
     weight: 0.8
   - id: voltantu
-    difficulty: 4
+    danger: 18
   - id: regular_tree
-    difficulty: 5
+    danger: 18
     weight: 0.6
   - id: snowver
-    difficulty: 5
+    danger: 12
   - id: shadow
-    difficulty: 5
+    danger: 12
   - id: fire_cloak
-    difficulty: 5
+    danger: 10
   - id: harpy
-    difficulty: 6
+    danger: 36
   - id: good_soul
-    difficulty: 6
+    danger: 14
     weight: 0.6
   - id: elder_snowver
-    difficulty: 6
+    danger: 20
   - id: snow_wyvern
-    difficulty: 6
+    danger: 20
   - id: bad_soul
-    difficulty: 7
+    danger: 14
     weight: 0.7
   - id: corrupted_soul
-    difficulty: 9
+    danger: 34
     weight: 0.6
   - id: pure_soul
-    difficulty: 9
+    danger: 32
     weight: 0.6
 
-# Explicit mini-boss roster. A mini-boss round draws one eligible entry by
-# weight and places it in the front line scaled by the round scale times
-# `scale` (or SURVIVAL_MINI_BOSS_STAT_SCALE when omitted). The rest of the wave
-# is filled with normal mobs.
+# Explicit mini-boss roster. On a mini-boss round one candidate whose elite
+# cost (its danger times the elite scale, 1.2x unless `scale` overrides) fits
+# the round's danger target is drawn by weight and placed in the first front
+# slot; the rest of the target is spent on normal mobs (never the same mob).
+# No earliest-round gate: heavier elites become affordable as the round target
+# grows.
 mini_bosses:
   - id: big_slime
     entity_type: mob
-    difficulty: 4
     weight: 1
   - id: harpy
     entity_type: mob
-    difficulty: 4
     weight: 1
   - id: fire_cloak
     entity_type: mob
-    difficulty: 4
+    weight: 1
+  - id: crystal_mage
+    entity_type: mob
+    weight: 1
+  - id: imp
+    entity_type: mob
     weight: 1
   - id: shadow
     entity_type: mob
-    difficulty: 7
     weight: 1
   - id: snow_wyvern
     entity_type: mob
-    difficulty: 7
     weight: 1
   - id: elder_snowver
     entity_type: mob
-    difficulty: 7
     weight: 1
   - id: good_soul
     entity_type: mob
-    difficulty: 7
     weight: 1
   - id: bad_soul
     entity_type: mob
-    difficulty: 7
     weight: 1
   - id: corrupted_soul
     entity_type: mob
-    difficulty: 10
     weight: 1
   - id: pure_soul
     entity_type: mob
-    difficulty: 10
     weight: 1
 
 # Explicit boss roster. Kelly keeps her authored boss mechanic (Warded phases,
@@ -140,7 +139,6 @@ mini_bosses:
 bosses:
   - id: kelly
     entity_type: character
-    difficulty: 10
     weight: 1
     # Quality of the bodies Kelly summons (multiplies the encounter scale).
     minion_scale: 0.75
