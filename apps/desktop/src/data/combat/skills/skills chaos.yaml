@@ -570,7 +570,7 @@ skills:
         turns: 1
         polarity: negative
         effect_hit_chance: 0.3
-        prevent_actions: [attack, skill, weapon]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: discharge
     name: Discharge
@@ -689,7 +689,7 @@ skills:
         turns: 2
         polarity: negative
         effect_hit_chance: 0.35
-        prevent_actions: [attack, skill, weapon]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: overload_arc
     name: Overload Arc
@@ -775,7 +775,7 @@ skills:
         turns: 1
         polarity: negative
         effect_hit_chance: 0.4
-        prevent_actions: [attack, skill, weapon]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: numbing_current
     name: Numbing Current
@@ -843,7 +843,7 @@ skills:
         apply_to: target
         turns: 1
         polarity: negative
-        prevent_actions: [attack, skill, weapon]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
         debuff: { speed: 10 }
       - effect_id: paralyzing_field
         status_effect: Paralyzing Field
@@ -858,7 +858,7 @@ skills:
           spawn:
             status_effect: Paralyzed
             turns: 1
-            prevent_actions: [attack, skill, weapon]
+            prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
             debuff: { speed: 10 }
 
   - id: static_field
@@ -958,7 +958,7 @@ skills:
           spawn:
             status_effect: Paralyzed
             turns: 1
-            prevent_actions: [attack, skill, weapon]
+            prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: insulating_aura
     name: Insulating Aura

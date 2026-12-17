@@ -90,7 +90,7 @@ skills:
         turns: 1
         polarity: negative
         effect_hit_chance: 0.2
-        prevent_actions: [attack, skill, weapon]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: fist_storm
     name: Fist Storm
@@ -115,7 +115,7 @@ skills:
         turns: 1
         polarity: negative
         effect_hit_chance: 0.2
-        prevent_actions: [attack, skill, weapon]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: quick_kicks
     name: Quick Kicks

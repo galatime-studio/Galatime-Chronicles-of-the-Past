@@ -1407,7 +1407,7 @@ function resolveChaosFollowUp(
                         status_effect: 'Stunned',
                         turns: 1,
                         polarity: 'negative',
-                        prevent_actions: ['attack', 'skill', 'weapon'],
+                        prevent_actions: ['attack', 'defend', 'rest', 'inventory', 'switch_line', 'flee'],
                     };
                     const applied = applyEffectToUnit(target, stun, actor.id, action.elementId, random);
                     if (applied) events.push(applied);

@@ -336,7 +336,7 @@ weapons:
         apply_to: target
         turns: 4
         effect_hit_chance: 0.4
-        prevent_actions: [attack]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
         debuff:
           physical_attack: 15
           magical_attack: 15
@@ -723,7 +723,7 @@ weapons:
         apply_to: target
         turns: 1
         effect_hit_chance: 0.25
-        prevent_actions: [attack]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: hunting_bow
     name: Hunting Bow
@@ -911,7 +911,7 @@ weapons:
         apply_to: target
         turns: 2
         effect_hit_chance: 0.5
-        prevent_actions: [attack]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
   - id: rostam_dagger
     name: Rostam's Dagger

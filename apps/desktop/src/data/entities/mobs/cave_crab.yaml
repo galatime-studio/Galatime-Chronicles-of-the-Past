@@ -60,7 +60,7 @@ skills:
         turns: 1
         polarity: negative
         effect_hit_chance: 0.3
-        prevent_actions: [attack]
+        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
 
 weapon:
   id: stalagmite_shell
