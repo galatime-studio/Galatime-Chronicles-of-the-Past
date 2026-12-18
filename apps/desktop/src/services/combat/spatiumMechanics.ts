@@ -19,7 +19,7 @@ import type {
     CombatState,
     CombatUnit,
 } from '../../types/CombatType';
-import { asRecord, clamp, readNumber } from '../../utils/combatUtils';
+import { asRecord, ceilCombatValue, clamp, readNumber } from '../../utils/combatUtils';
 import { applyEffectToUnit, changeResource, effectiveStats, removeEffect, removeEffects } from './effectResolver';
 
 /** The first live suspension on a unit. */
@@ -267,7 +267,7 @@ export function resolveRiftMarks(
             const { unit, effect } = list[index];
             const spec = effect.riftMark;
             if (!spec) continue;
-            const amount = index === 0 ? Math.round(spec.power) : Math.max(1, Math.round(previous * spec.cascade));
+            const amount = index === 0 ? ceilCombatValue(spec.power) : Math.max(1, ceilCombatValue(previous * spec.cascade));
             previous = amount;
             events.push({
                 type: 'damage_deferred',

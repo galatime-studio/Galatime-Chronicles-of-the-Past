@@ -33,7 +33,17 @@ import type {
     DamageType,
 } from '../../types/CombatType';
 import type { WeaponDefinition, WeaponRuntimeState, WeaponTypeId } from '../../types/WeaponType';
-import { asRecord, clamp, readBoolean, readNumber, readPower, readString, readVariance } from '../../utils/combatUtils';
+import {
+    asRecord,
+    ceilCombatValue,
+    clamp,
+    normalizeAccuracyPercent,
+    readBoolean,
+    readNumber,
+    readPower,
+    readString,
+    readVariance,
+} from '../../utils/combatUtils';
 import { readBonusVsHpBelow, readNumberRecord, effectHeals } from './effectResolver';
 
 /**
@@ -181,7 +191,7 @@ function readRecoil(source: Record<string, unknown>): CombatAction['recoil'] {
 function readFriendlyFire(source: Record<string, unknown>): CombatAction['friendlyFire'] {
     const record = asRecord(source.friendly_fire);
     if (!record) return null;
-    const damage = Math.max(0, readNumber(record.damage, 0));
+    const damage = ceilCombatValue(Math.max(0, readNumber(record.damage, 0)));
     const percentOfPower = clamp(readNumber(record.percent_of_power, 0), 0, 1);
     if (damage <= 0 && percentOfPower <= 0) return null;
     const scope = readString(record.scope, 'allies_lane') === 'allies_all' ? 'allies_all' : 'allies_lane';
@@ -197,7 +207,7 @@ function readFriendlyFire(source: Record<string, unknown>): CombatAction['friend
 function readBacklaneSplash(source: Record<string, unknown>): CombatAction['backlaneSplash'] {
     const record = asRecord(source.backlane_splash);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     const percentOfDamage = clamp(readNumber(record.percent_of_damage, 0), 0, 1);
     if (power <= 0 && percentOfDamage <= 0) return null;
     return {
@@ -231,7 +241,7 @@ function readChain(source: Record<string, unknown>): CombatAction['chain'] {
         powerPercent: clamp(readNumber(record.power_percent, 0.6), 0, 1),
         accuracy: ((): number | null => {
             const value = readNumber(record.accuracy, Number.NaN);
-            return Number.isFinite(value) ? clamp(value, 0, 100) : null;
+            return Number.isFinite(value) ? normalizeAccuracyPercent(value) : null;
         })(),
         includeAllies: readBoolean(record.include_allies, false),
         weightedBacklane: readBoolean(record.weighted_backlane, false),
@@ -246,14 +256,14 @@ function readShrapnel(source: Record<string, unknown>): CombatAction['shrapnel']
     const record = asRecord(source.shrapnel);
     if (!record) return null;
     const count = Math.max(0, Math.round(readNumber(record.count, 0)));
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     if (count <= 0 || power <= 0) return null;
     return {
         count,
         power,
         accuracy: ((): number | null => {
             const value = readNumber(record.accuracy, Number.NaN);
-            return Number.isFinite(value) ? clamp(value, 0, 100) : null;
+            return Number.isFinite(value) ? normalizeAccuracyPercent(value) : null;
         })(),
         includeAllies: readBoolean(record.include_allies, true),
         focusStatus: readString(record.focus_status, '') || null,
@@ -279,7 +289,7 @@ function readInstability(source: Record<string, unknown>): CombatAction['instabi
 function readOnKillDetonation(source: Record<string, unknown>): CombatAction['onKillDetonation'] {
     const record = asRecord(source.on_kill_detonation);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     return power > 0
         ? { power, includeAllies: readBoolean(record.include_allies, false) }
         : null;
@@ -337,7 +347,7 @@ function readConsumeStacks(source: Record<string, unknown>): CombatAction['consu
 function readAftershock(source: Record<string, unknown>): CombatAction['aftershock'] {
     const record = asRecord(source.aftershock);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     if (power <= 0) return null;
     const minTurns = Math.max(1, Math.round(readNumber(record.min_turns, 2)));
     const maxTurns = Math.max(minTurns, Math.round(readNumber(record.max_turns, 4)));
@@ -477,7 +487,7 @@ function readResurrect(raw: unknown): CombatAction['resurrect'] {
 export function createCombatActionFromSkill(skill: PublicAttack): CombatAction {
     const damage = asRecord(skill.damage);
     const effects: AttackEffect[] = Array.isArray(skill.effects) ? skill.effects : [];
-    const power = readPower(damage?.power ?? skill.power);
+    const power = ceilCombatValue(readPower(damage?.power ?? skill.power));
     // `range` and a top-level `damage_variance` are not part of the public skill
     // projection yet, so they are read off the raw record.
     const raw = skill as unknown as Record<string, unknown>;
@@ -510,7 +520,7 @@ export function createCombatActionFromSkill(skill: PublicAttack): CombatAction {
         damageType: readDamageType(damage?.damage_type ?? damage?.kind, 'magical'),
         range: readRange(raw.range, DEFAULT_SKILL_RANGE),
         power,
-        accuracy: readNumber(skill.accuracy, DEFAULT_ACCURACY),
+        accuracy: normalizeAccuracyPercent(readNumber(skill.accuracy, DEFAULT_ACCURACY), DEFAULT_ACCURACY),
         hitCount: Math.max(1, Math.round(readNumber(skill.hit_count, 1))),
         scatterTargets: readBoolean(skill.scatter_targets, false),
         scatterHits: readScatterHits(skill.scatter_hits),
@@ -601,7 +611,7 @@ function buildWeaponAction(weapon: WeaponDefinition, throwing = false): CombatAc
     const id = readString(weapon.id, 'weapon');
     const type: WeaponTypeId = weapon.type ?? 'sword';
     const throwSpec = throwing ? weapon.throw : undefined;
-    const power = readPower(throwSpec?.power ?? weapon.power);
+    const power = ceilCombatValue(readPower(throwSpec?.power ?? weapon.power));
     const effects: AttackEffect[] = Array.isArray(weapon.effects) ? weapon.effects : [];
     const dealsDamage = power > 0;
 
@@ -617,7 +627,10 @@ function buildWeaponAction(weapon: WeaponDefinition, throwing = false): CombatAc
         damageType: readDamageType(weapon.damage_type, WEAPON_DAMAGE_TYPE),
         range: readRange(throwSpec?.range ?? weapon.range, DEFAULT_WEAPON_RANGE),
         power,
-        accuracy: readNumber(throwSpec?.accuracy ?? weapon.accuracy, DEFAULT_ACCURACY),
+        accuracy: normalizeAccuracyPercent(
+            readNumber(throwSpec?.accuracy ?? weapon.accuracy, DEFAULT_ACCURACY),
+            DEFAULT_ACCURACY,
+        ),
         hitCount: Math.max(1, Math.round(readNumber(weapon.hits, 1))),
         costs: {
             mana: 0,
@@ -637,7 +650,12 @@ function buildWeaponAction(weapon: WeaponDefinition, throwing = false): CombatAc
             type,
             throw: throwing || undefined,
             returns: throwing ? throwSpec?.returns === true : undefined,
-            accuracyByRange: weapon.accuracy_by_range,
+            accuracyByRange: weapon.accuracy_by_range
+                ? {
+                    front: normalizeAccuracyPercent(weapon.accuracy_by_range.front, DEFAULT_ACCURACY),
+                    rear: normalizeAccuracyPercent(weapon.accuracy_by_range.rear, DEFAULT_ACCURACY),
+                }
+                : undefined,
             exponential: weapon.exponential,
             damageModifiers: weapon.damage_modifiers,
             ammo: throwing ? undefined : weapon.ammo,

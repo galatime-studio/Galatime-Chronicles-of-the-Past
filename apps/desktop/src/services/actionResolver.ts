@@ -15,6 +15,7 @@
  */
 
 import { COUNTER_REFLECT_FRACTION } from '../constants/CombatConstants';
+import { ceilCombatValue } from '../utils/combatUtils';
 import type { AttackEffect } from '../types/AttackDataType';
 import type {
     CombatEffectInstance,
@@ -719,7 +720,7 @@ function resolveCollateralDamage(
     // A chance autorizada decide (uma vez por feitiço) se o splash sai.
     if ((collateral.chance ?? 1) < 1 && random() >= (collateral.chance ?? 1)) return extra;
 
-    const splashPower = Math.round(action.power * collateral.damageMultiplier * 10) / 10;
+    const splashPower = ceilCombatValue(action.power * collateral.damageMultiplier);
     if (splashPower <= 0) return extra;
     const splashAction: CombatAction = { ...action, power: splashPower };
 
@@ -886,7 +887,7 @@ function resolveAttack(context: ActionResolutionContext): CombatEvent[] {
                     continue;
                 }
                 const targetAction = action.laneCascade
-                    ? { ...action, power: action.power * cascade }
+                    ? { ...action, power: ceilCombatValue(action.power * cascade) }
                     : action;
                 resolutions.set(target.id, buildResolution(context, target, { action: targetAction }));
                 cascade *= action.laneCascade?.subsequent ?? 1;
@@ -1378,7 +1379,7 @@ function resolveChaosFollowUp(
 
         for (let branch = 0; branch < branches; branch += 1) {
             let from = primaryTarget;
-            let power = action.power * powerPercent;
+            let power = ceilCombatValue(action.power * powerPercent);
             let chance = spec.chance ?? 1;
 
             for (let jump = 0; jump < maxJumps; jump += 1) {
@@ -1415,7 +1416,7 @@ function resolveChaosFollowUp(
 
                 if (!resolution.isHit) break;
                 from = target;
-                power *= powerPercent;
+                power = ceilCombatValue(power * powerPercent);
                 chance = Math.max(spec.minChance ?? 0.15, chance + (spec.chanceStep ?? 0));
             }
         }
@@ -1697,7 +1698,7 @@ function resolveChaosFollowUp(
         const spec = action.friendlyFire;
         if ((spec.chance ?? 1) >= 1 || random() < (spec.chance ?? 1)) {
             const power = spec.damage
-                ?? Math.round(action.power * (spec.percentOfPower ?? 0));
+                ?? ceilCombatValue(action.power * (spec.percentOfPower ?? 0));
             if (power > 0) {
                 const allies = selectFriendlyFireTargets(
                     state,

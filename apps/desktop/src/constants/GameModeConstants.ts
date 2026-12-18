@@ -12,6 +12,10 @@
  * `hasAllies` describes the mode at runtime; `configuresAllyControl` says whether
  * the setup asks who controls them. Survival fields recruited allies, so its
  * saved ally-control choice now governs who the player commands in a wave.
+ *
+ * `implemented` gates what the player can actually choose: Story and Normal have
+ * no gameplay screen yet, so the New Game wizard only offers implemented modes.
+ * Flip the flag when a mode's runtime lands.
  */
 export const GAME_MODES = {
   story: {
@@ -23,6 +27,7 @@ export const GAME_MODES = {
     hasExploration: true,
     hasAllies: false,
     configuresAllyControl: false,
+    implemented: false,
   },
   normal: {
     id: 'normal',
@@ -33,6 +38,7 @@ export const GAME_MODES = {
     hasExploration: true,
     hasAllies: true,
     configuresAllyControl: true,
+    implemented: false,
   },
   survival: {
     id: 'survival',
@@ -43,6 +49,7 @@ export const GAME_MODES = {
     hasExploration: false,
     hasAllies: true,
     configuresAllyControl: true,
+    implemented: true,
   },
 } as const;
 
@@ -51,6 +58,11 @@ export type GameModeItem = (typeof GAME_MODES)[GameMode];
 
 /** Display order of the modes, from the most narrative to the most combat-focused. */
 export const GAME_MODE_ORDER: readonly GameMode[] = ['story', 'normal', 'survival'];
+
+/** The modes the player can create and play today, in display order. */
+export const IMPLEMENTED_GAME_MODES: readonly GameMode[] = GAME_MODE_ORDER.filter(
+  (mode) => GAME_MODES[mode].implemented,
+);
 
 /** Narrows an untrusted value, such as one read from a save file or settings JSON. */
 export function isGameMode(value: unknown): value is GameMode {

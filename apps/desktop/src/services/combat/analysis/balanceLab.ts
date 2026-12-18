@@ -641,15 +641,15 @@ async function runEffectMechanics(): Promise<EffectMechanicsReport> {
         polarity: 'positive',
     }));
     const stackedAttack = effectiveStats(stacked).physicalAttack;
-    const stackedExpected = (BENCHMARK_STATS.physicalAttack + 10) * 1.12;
+    const stackedExpected = 101;
     const near = (actual: number, expected: number) => Math.abs(actual - expected) < 0.001;
 
     const checks: EffectMechanicsReport['checks'] = [
         {
-            label: '+12% PATK reads 89.6 on an 80 PATK body',
-            expected: 89.6,
+            label: '+12% PATK reads 90 on an 80 PATK body',
+            expected: 90,
             actual: buffedStats.physicalAttack,
-            matches: near(buffedStats.physicalAttack, 89.6),
+            matches: near(buffedStats.physicalAttack, 90),
         },
         {
             label: '-8 PDEF reads 52 on a 60 PDEF body',

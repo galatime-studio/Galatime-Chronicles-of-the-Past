@@ -85,7 +85,7 @@ import type {
     EffectiveCombatTimePhase,
 } from '../../types/CombatType';
 import type { ElementData } from '../../types/ElementDataType';
-import { clamp } from '../../utils/combatUtils';
+import { ceilCombatValue, clamp, normalizeAccuracyPercent } from '../../utils/combatUtils';
 import { elementDefenseScore, scoreToMultiplier } from '../../utils/elementUtils';
 import { drawBagQuantile, unitBagKey } from './bagRandom';
 import {
@@ -320,7 +320,7 @@ function projectileAccuracy(
         value -= veil;
     }
 
-    return clamp(value, MIN_EFFECTIVE_ACCURACY, 100);
+    return clamp(ceilCombatValue(value), MIN_EFFECTIVE_ACCURACY, 100);
 }
 
 /**
@@ -351,7 +351,7 @@ export function effectiveAccuracy(
         : 0;
     const value = authored + (attackerStats.accuracy ?? 0) - evasion - lanePenalty;
 
-    return clamp(value, MIN_EFFECTIVE_ACCURACY, 100);
+    return clamp(ceilCombatValue(value), MIN_EFFECTIVE_ACCURACY, 100);
 }
 
 /**
@@ -993,11 +993,9 @@ export function chargesHeld(
     return 0;
 }
 
-/** Normalises an authored accuracy to a `0 … 100` percentage. */
+/** Normalises an authored accuracy to a whole `0 … 100` percentage. */
 export function normalizeAccuracy(accuracy: number): number {
-    const value = Number.isFinite(accuracy) ? accuracy : DEFAULT_ACCURACY;
-    const percent = value > 0 && value <= 1 ? value * 100 : value;
-    return clamp(percent, 0, 100);
+    return normalizeAccuracyPercent(accuracy, DEFAULT_ACCURACY);
 }
 
 /**

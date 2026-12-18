@@ -34,6 +34,27 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * Rounds a combat value up to a whole number, away from zero.
+ *
+ * Derived stats, power and accuracy must never carry fractions. The value is
+ * cleaned to six decimals first so binary float dust (`66 * 1.6` is
+ * `105.60000000000001`, `0.9 * 100` is `90.00000000000001`) does not push an
+ * already-whole number up another step.
+ */
+export function ceilCombatValue(value: number): number {
+    if (!Number.isFinite(value) || value === 0) return 0;
+    const cleaned = Number(Math.abs(value).toFixed(6));
+    return Math.sign(value) * Math.ceil(cleaned);
+}
+
+/** Normalises an authored accuracy (fraction or percentage) to a whole `0 … 100` percentage. */
+export function normalizeAccuracyPercent(accuracy: number, fallback = 0): number {
+    const value = Number.isFinite(accuracy) ? accuracy : fallback;
+    const percent = value > 0 && value <= 1 ? value * 100 : value;
+    return clamp(ceilCombatValue(percent), 0, 100);
+}
+
+/**
  * How much of a maximum a current value represents, clamped to `0 … 1`.
  *
  * Health gates, flee odds and damage previews all ask the same question, so the

@@ -18,6 +18,7 @@ import type {
 } from '../../../types/CombatType';
 import {
     asRecord,
+    ceilCombatValue,
     clamp,
     readBoolean,
     readNumber,
@@ -64,15 +65,16 @@ function readPreventActions(effect: AttackEffect): string[] | null {
     return kinds.length > 0 ? kinds : null;
 }
 
-/** Scales every flat value of a stat delta (a weapon's output boost). */
+/** Scales every flat value of a stat delta up to a whole number. */
 export function scaleStatDelta(
     delta: CombatStatDelta | null,
     factor: number,
 ): CombatStatDelta | null {
-    if (!delta || factor === 1) return delta;
+    if (!delta) return null;
     const scaled: Record<string, number> = {};
     for (const [key, value] of Object.entries(delta as Record<string, number>)) {
-        scaled[key] = Math.round(value * factor * 10) / 10;
+        // Magnitude rounds up away from zero, so a negative delta keeps its sign.
+        scaled[key] = ceilCombatValue(value * factor);
     }
     return scaled as CombatStatDelta;
 }
@@ -342,7 +344,7 @@ export function readChargesSpec(source: unknown): {
         turns: Math.max(1, Math.round(readNumber(releaseRecord.turns, 1))),
         effectId: `${readString(releaseRecord.status_effect, 'frozen').trim().toLowerCase()}_frozen_release`,
         preventActions: readTrimmedStringList(releaseRecord.prevent_actions),
-        debuff: (readStatDelta(releaseRecord.debuff) ?? null) as CombatStatDelta | null,
+        debuff: scaleStatDelta((readStatDelta(releaseRecord.debuff) ?? null) as CombatStatDelta | null, 1),
     } : null;
 
     return {
@@ -367,7 +369,7 @@ function readTripOnAction(
         statusEffect: readString(spawnRecord.status_effect, 'Slipped'),
         effectId: `${readString(spawnRecord.status_effect, 'slipped').trim().toLowerCase()}_slip`,
         turns: Math.max(1, Math.round(readNumber(spawnRecord.turns, 1))),
-        debuff: (readStatDelta(spawnRecord.debuff) ?? null) as CombatStatDelta | null,
+        debuff: scaleStatDelta((readStatDelta(spawnRecord.debuff) ?? null) as CombatStatDelta | null, 1),
         preventActions: readTrimmedStringList(spawnRecord.prevent_actions),
         stacking: readBoolean(spawnRecord.stacking, false)
             ? { initial: 1, extendTurns: 1 }
@@ -400,10 +402,10 @@ function readDetonateOnTurn(
     const record = asRecord(source);
     if (!record) return null;
 
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     if (power <= 0) return null;
 
-    const maxPower = readNumber(record.max_power, 0);
+    const maxPower = ceilCombatValue(readNumber(record.max_power, 0));
     const includeLine = readBoolean(record.include_line, false);
     return {
         power,
@@ -423,7 +425,7 @@ function readChainDetonation(
     const record = asRecord(source);
     if (!record) return null;
 
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     if (power <= 0) return null;
 
     return {
@@ -437,7 +439,7 @@ function readConductor(source: unknown): CombatEffectInstance['conductor'] {
     const record = asRecord(source);
     if (!record) return null;
 
-    const jumpPower = Math.max(0, readNumber(record.jump_power, 0));
+    const jumpPower = ceilCombatValue(Math.max(0, readNumber(record.jump_power, 0)));
     if (jumpPower <= 0) return null;
 
     return {
@@ -466,7 +468,7 @@ function readReflect(source: unknown): CombatEffectInstance['reflect'] {
     const record = asRecord(source);
     if (!record) return null;
 
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     const percentOfDamage = clamp(readNumber(record.percent_of_damage, 0), 0, 1);
     if (power <= 0 && percentOfDamage <= 0) return null;
 
@@ -501,7 +503,7 @@ function readSpendSteal(source: unknown): CombatEffectInstance['spendSteal'] {
 function readEvadeNext(source: unknown): CombatEffectInstance['evadeNext'] {
     const record = asRecord(source);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     const chance = clamp(readNumber(record.chance, 1), 0, 1);
     if (power <= 0 && chance <= 0) return null;
     return {
@@ -551,7 +553,7 @@ function readEndCost(source: unknown): CombatEffectInstance['endCost'] {
 function readOnDeathBlast(source: unknown): CombatEffectInstance['onDeathBlast'] {
     const record = asRecord(source);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     return power > 0 ? { power } : null;
 }
 
@@ -700,12 +702,12 @@ function readFossilizeOnExpiry(
     return {
         statusEffect: readString(record.status_effect, 'Fossil') || 'Fossil',
         turns: Math.max(1, Math.round(readNumber(record.turns, 3))),
-        debuff: (readStatDelta(record.debuff) ?? null) as CombatStatDelta | null,
+        debuff: scaleStatDelta((readStatDelta(record.debuff) ?? null) as CombatStatDelta | null, 1),
         critDamageTaken: Math.max(0, readNumber(record.crit_damage_taken, 0)),
         preventActions: readTrimmedStringList(record.prevent_actions),
         preventRanges: readRangeList(record.prevent_ranges) ?? null,
         preventElements: readTrimmedStringList(record.prevent_elements),
-        breakPower: Math.max(0, readNumber(record.break_power, 0)),
+        breakPower: ceilCombatValue(Math.max(0, readNumber(record.break_power, 0))),
     };
 }
 
@@ -713,7 +715,7 @@ function readFossilizeOnExpiry(
 function readOnExpiryDamage(source: unknown): CombatEffectInstance['onExpiryDamage'] {
     const record = asRecord(source);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     if (power <= 0) return null;
     return { power, scope: readString(record.scope, 'self') === 'all' ? 'all' : 'self' };
 }
@@ -990,7 +992,7 @@ function readNextActionBonus(source: unknown): CombatEffectInstance['nextActionB
     if (!record) return null;
     return {
         element: readString(record.element, '') || null,
-        accuracy: Math.max(0, readNumber(record.accuracy, 0)),
+        accuracy: ceilCombatValue(Math.max(0, readNumber(record.accuracy, 0))),
         cooldown: Math.max(0, Math.round(readNumber(record.cooldown, 0))),
         charges: Math.max(1, Math.round(readNumber(record.charges, 1))),
     };
@@ -1014,7 +1016,7 @@ function readGravityZone(source: unknown): CombatEffectInstance['gravityZone'] {
 function readRiftMark(source: unknown): CombatEffectInstance['riftMark'] {
     const record = asRecord(source);
     if (!record) return null;
-    const power = Math.max(0, readNumber(record.power, 0));
+    const power = ceilCombatValue(Math.max(0, readNumber(record.power, 0)));
     if (power <= 0) return null;
     return {
         power,
@@ -1326,17 +1328,17 @@ function compileAuthoredEffect(effect: AttackEffect): CompiledEffect {
         elementPower: readNumberRecord(record.element_power),
         projectileAccuracy: ((): CombatEffectInstance['projectileAccuracy'] => {
             const spec = asRecord(record.projectile_accuracy);
-            const amount = spec ? readNumber(spec.amount, 0) : 0;
+            const amount = spec ? ceilCombatValue(readNumber(spec.amount, 0)) : 0;
             if (amount <= 0) return null;
             const vsLane = spec ? readString(spec.vs_lane, '') : '';
             return { amount, vsLine: vsLane === 'front' || vsLane === 'rear' ? vsLane : null };
         })(),
         projectileMark: ((): CombatEffectInstance['projectileMark'] => {
             const spec = asRecord(record.projectile_mark);
-            const accuracy = spec ? readNumber(spec.accuracy, 0) : 0;
+            const accuracy = spec ? ceilCombatValue(readNumber(spec.accuracy, 0)) : 0;
             return accuracy > 0 ? { accuracy } : null;
         })(),
-        rangedEvasion: Math.max(0, readNumber(record.ranged_evasion, 0)) || undefined,
+        rangedEvasion: ceilCombatValue(Math.max(0, readNumber(record.ranged_evasion, 0))) || undefined,
         projectileReroll: ((): CombatEffectInstance['projectileReroll'] => {
             const spec = asRecord(record.projectile_reroll);
             if (!spec) return null;
@@ -1571,7 +1573,7 @@ export function createEffectInstance(
         rollRandomStats(compiled.randomDebuff, magnitude, random),
     );
     const damagePerTurn = Math.max(0, Math.round(compiled.damagePerTurnRaw * phaseMultiplier));
-    const lowerAccuracy = compiled.lowerAccuracy * phaseMultiplier;
+    const lowerAccuracy = ceilCombatValue(compiled.lowerAccuracy * phaseMultiplier);
     const mergedDebuff = lowerAccuracy > 0
         ? { ...(debuff ?? {}), accuracy: (debuff?.accuracy ?? 0) + lowerAccuracy }
         : debuff;

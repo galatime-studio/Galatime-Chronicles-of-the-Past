@@ -8,6 +8,7 @@
  * without copying the Chaos catalogue.
  */
 
+import { ceilCombatValue } from '../../utils/combatUtils';
 import type { AttackEffect } from '../../types/AttackDataType';
 import type {
     AttackResolution,
@@ -133,7 +134,7 @@ export function resolveTurnStartMechanics(
         const spec = mark.detonateOnTurn as CombatDetonateOnTurnSpec;
         const elapsed = Math.max(0, unit.turnCount - (mark.appliedTurnCount ?? unit.turnCount));
         const scaled = spec.power + (spec.scalePerTurn ?? 0) * elapsed;
-        const power = Math.max(0, Math.min(spec.maxPower ?? scaled, scaled));
+        const power = ceilCombatValue(Math.max(0, Math.min(spec.maxPower ?? scaled, scaled)));
 
         const targets = spec.includeLine
             ? [unit, ...unitsInLine(state.units, unit.side, unit.line, { aliveOnly: true }).filter((target) => target.id !== unit.id)]

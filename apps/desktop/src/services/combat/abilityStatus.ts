@@ -13,7 +13,7 @@ import type {
     CombatStatDelta,
     CombatUnit,
 } from '../../types/CombatType';
-import { asRecord, readNumber, readString } from '../../utils/combatUtils';
+import { asRecord, ceilCombatValue, readNumber, readString } from '../../utils/combatUtils';
 import { abilityEffectDuration } from './abilityDuration';
 import { abilityNotFired } from './abilityResult';
 import type { AbilityActionResult } from './abilityResult';
@@ -46,7 +46,7 @@ function readStatusEffects(raw: unknown, outputMultiplier = 1): {
         // A multiplicative factor stays as authored; a flat magnitude is the
         // holder's output and is scaled by its weapon (Asclepius Wand).
         if (effect.mode === 'multiply') multipliers[stat] = value;
-        else buff[stat] = Math.round(value * outputMultiplier * 10) / 10;
+        else buff[stat] = ceilCombatValue(value * outputMultiplier);
     }
 
     return {

@@ -18,8 +18,8 @@ import {
     isDifficulty,
 } from '../../../constants/DifficultyConstants';
 import {
-    GAME_MODE_ORDER,
     GAME_MODES,
+    IMPLEMENTED_GAME_MODES,
     isGameMode,
     type GameMode,
 } from '../../../constants/GameModeConstants';
@@ -49,7 +49,7 @@ interface NewGameFlowProps {
     onCancel: () => void;
 }
 
-const MODE_ITEMS = GAME_MODE_ORDER.map((mode) => ({
+const MODE_ITEMS = IMPLEMENTED_GAME_MODES.map((mode) => ({
     id: mode,
     title: GAME_MODES[mode].title,
     description: GAME_MODES[mode].description,

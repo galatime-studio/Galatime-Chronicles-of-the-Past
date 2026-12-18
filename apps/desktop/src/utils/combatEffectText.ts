@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { CombatEffectInstance, CombatStatDelta } from '@/types/CombatType';
+import { ceilCombatValue } from '@/utils/combatUtils';
 
 /**
  * Short stat names used when an effect is spelled out.
@@ -22,9 +23,9 @@ const STAT_LABEL_KEYS: Record<keyof CombatStatDelta, string> = {
     crit_chance: 'combat.stat.crit',
 };
 
-/** `+12`, `−8`, `+2.5` — the sign is the point, so it is always drawn. */
+/** `+12`, `−8` — whole numbers only; the sign is the point, so it is always drawn. */
 function signed(value: number): string {
-    const rounded = Math.round(value * 10) / 10;
+    const rounded = ceilCombatValue(value);
     return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded)}`;
 }
 

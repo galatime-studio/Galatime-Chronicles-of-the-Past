@@ -13,7 +13,7 @@ import type {
     DamageType,
 } from '../../../types/CombatType';
 import { scoreToMultiplier } from '../../../utils/elementUtils';
-import { hpFraction } from '../../../utils/combatUtils';
+import { ceilCombatValue, hpFraction } from '../../../utils/combatUtils';
 import { DEFEND_EVASION_BONUS } from '../../../constants/CombatConstants';
 
 /**
@@ -62,7 +62,7 @@ export function applyStatDelta(
     if (!delta) return;
     for (const [key, amount] of Object.entries(delta as Record<string, number>)) {
         for (const field of STAT_FIELDS[key] ?? []) {
-            stats[field] = Math.max(0, stats[field] + sign * amount);
+            stats[field] = Math.max(0, ceilCombatValue(stats[field] + sign * amount));
         }
     }
 }
@@ -75,7 +75,7 @@ export function applyStatMultipliers(
     if (!multipliers) return;
     for (const [key, factor] of Object.entries(multipliers as Record<string, number>)) {
         for (const field of STAT_FIELDS[key] ?? []) {
-            stats[field] = Math.max(0, stats[field] * factor);
+            stats[field] = Math.max(0, ceilCombatValue(stats[field] * factor));
         }
     }
 }
@@ -316,6 +316,9 @@ export function effectiveStats(unit: CombatUnit): CombatStats {
     // Bracing is a stance, not a status: fold its evasion here so previews and
     // real hits both see the same number.
     if (unit.defending) stats.evasion += DEFEND_EVASION_BONUS;
+    for (const field of Object.keys(stats) as Array<keyof CombatStats>) {
+        stats[field] = Math.max(0, ceilCombatValue(stats[field]));
+    }
     return stats;
 }
 

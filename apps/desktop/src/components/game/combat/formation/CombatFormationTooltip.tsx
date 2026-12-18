@@ -57,9 +57,9 @@ const STATUS_TONE_DOT: Record<CombatStatusBadge['tone'], string> = {
     neutral: 'bg-galatime-inkMuted',
 };
 
-/** `+10`, `-12`, `+2.5` — the sign is the point, so it is always drawn. */
+/** `+10`, `-12` — the sign is the point, so it is always drawn. */
 function formatDelta(delta: number): string {
-    return `${delta > 0 ? '+' : ''}${Math.round(delta * 10) / 10}`;
+    return `${delta > 0 ? '+' : ''}${delta}`;
 }
 
 /** A titled block: the heading is deliberately small and muted so the content reads first. */
@@ -88,8 +88,7 @@ function mergeModifiers(modifiers: readonly CombatStatModifier[]): CombatStatMod
     }
 
     const merged: CombatStatModifier[] = [];
-    for (const [stat, rawDelta] of totals) {
-        const delta = Math.round(rawDelta * 10) / 10;
+    for (const [stat, delta] of totals) {
         if (delta !== 0) merged.push({ stat, delta });
     }
 

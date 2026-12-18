@@ -193,7 +193,7 @@ interface GameContextType {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   saveName: 'Chronicles',
-  gameMode: 'normal',
+  gameMode: 'survival',
   difficulty: 'normal',
   allyControl: 'player',
   fightingTooltipVisible: true,

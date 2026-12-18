@@ -6,7 +6,7 @@ import { createDefaultProgression } from '../../../constants/ProgressionConstant
 import { createUnchosenProtagonistData } from '../../../constants/ProtagonistConstants';
 import { createDefaultSurvivalRun } from '../../../constants/SurvivalConstants';
 import type { Difficulty } from '../../../constants/DifficultyConstants';
-import { GAME_MODES, type GameMode } from '../../../constants/GameModeConstants';
+import { GAME_MODES, IMPLEMENTED_GAME_MODES, type GameMode } from '../../../constants/GameModeConstants';
 import { resolveSeed } from '../../../utils/seedUtils';
 
 /** The answers the New Game wizard collects for the save itself. */
@@ -36,16 +36,17 @@ export type NewGameStepId =
 /**
  * The steps a mode actually needs.
  *
- * The mode is always asked first, then only the questions its capabilities make
- * meaningful: Story has no combat, so no difficulty question and no fighting
- * hint; Survival has no dialogue, so no text speed or dialogue hint. The hint
- * and presentation toggles write to the machine-wide settings, not the save —
- * they are asked here to remind the player they exist. Ally control is asked
- * whenever the mode configures it, even if no allies exist yet.
+ * The mode is asked first when more than one mode is implemented, then only the
+ * questions its capabilities make meaningful: Story has no combat, so no
+ * difficulty question and no fighting hint; Survival has no dialogue, so no
+ * text speed or dialogue hint. The hint and presentation toggles write to the
+ * machine-wide settings, not the save — they are asked here to remind the
+ * player they exist. Ally control is asked whenever the mode configures it,
+ * even if no allies exist yet.
  */
 export function getNewGameSteps(mode: GameMode): readonly NewGameStepId[] {
   const capabilities = GAME_MODES[mode];
-  const steps: NewGameStepId[] = ['mode'];
+  const steps: NewGameStepId[] = IMPLEMENTED_GAME_MODES.length > 1 ? ['mode'] : [];
 
   if (capabilities.hasCombat) {
     steps.push('difficulty');
@@ -64,8 +65,9 @@ export function createNewGameDraft(defaults: NewGameDefaults): NewGameDraft {
     // Optional: blank asks `resolveSeed` for a fresh random seed, so the field
     // starts empty and only fills when the player wants a known one.
     seedInput: '',
-    // A new save always starts on Normal; only an edit reopens a different mode.
-    gameMode: 'normal',
+    // A new save starts on the first implemented mode; only an edit reopens a
+    // different (possibly unimplemented) stored mode.
+    gameMode: IMPLEMENTED_GAME_MODES[0],
     difficulty: defaults.difficulty,
     allyControl: defaults.allyControl,
   };

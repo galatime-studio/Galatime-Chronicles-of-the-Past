@@ -138,8 +138,7 @@ function toStatModifiers(unit: CombatUnit): CombatStatModifier[] {
     const effective = effectiveStats(unit);
     const modifiers: CombatStatModifier[] = [];
     for (const stat of MODIFIER_STAT_ORDER) {
-        // A multiplier leaves a fraction behind; a tenth is as precise as a stat board gets.
-        const delta = Math.round((effective[stat] - unit.stats[stat]) * 10) / 10;
+        const delta = effective[stat] - unit.stats[stat];
         if (delta !== 0) modifiers.push({ stat, delta });
     }
 

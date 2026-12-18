@@ -31,7 +31,7 @@ import {
     SKILL_LEVEL_POWER_GROWTH,
 } from '../../constants/CombatConstants';
 import type { AttackEffect, PublicAttack } from '../../types/AttackDataType';
-import { asRecord, readNumber } from '../../utils/combatUtils';
+import { asRecord, ceilCombatValue, readNumber } from '../../utils/combatUtils';
 
 /** Suffix → level. Anything else (or no suffix at all) is the authored level 1. */
 const SKILL_LEVEL_SUFFIXES: Record<string, number> = {
@@ -97,29 +97,36 @@ export function skillLevelPowerFactor(level: number): number {
 
 /**
  * Scales a damage-power specification (`10`, `{ kind: 'fixed', value }` or
- * `{ min, max }`) by `factor`.
+ * `{ min, max }`) by `factor`, rounding each bound up to a whole number.
  *
- * Power keeps its decimals on purpose: rounding a small base (10 → 11.5) would
- * distort the +15%/level curve, and the damage chain rounds at the end anyway.
+ * Power is always displayed and compared as an integer (`66 ×1.6 → 106`), and
+ * an upgraded tier must never read lower than the previous one.
  */
 function scalePower(power: unknown, factor: number): number | Record<string, unknown> {
-    if (typeof power === 'number') return power * factor;
+    if (typeof power === 'number') return ceilCombatValue(power * factor);
     const spec = asRecord(power);
     if (!spec) return power as number | Record<string, unknown>;
 
     const next: Record<string, unknown> = { ...spec };
     for (const key of ['value', 'min', 'max'] as const) {
         const amount = readNumber(next[key], Number.NaN);
-        if (Number.isFinite(amount)) next[key] = amount * factor;
+        if (Number.isFinite(amount)) next[key] = ceilCombatValue(amount * factor);
     }
     return next;
 }
 
-/** Scales a flat amount that must stay whole (costs, effect numbers). */
+/** Scales a cost that must stay whole, keeping the nearest integer. */
 function scaleRounded(value: unknown, factor: number): number {
     const amount = readNumber(value, Number.NaN);
     if (!Number.isFinite(amount)) return readNumber(value, 0);
     return Math.round(amount * factor);
+}
+
+/** Scales a flat output amount (damage, heal, buff, debuff, shield) up to a whole number. */
+function scaleOutput(value: unknown, factor: number): number {
+    const amount = readNumber(value, Number.NaN);
+    if (!Number.isFinite(amount)) return readNumber(value, 0);
+    return ceilCombatValue(amount * factor);
 }
 
 /** Clamps a fraction-style value (chances, percentages stored as 0…1). */
@@ -146,7 +153,7 @@ function scaleAroundOneRecord<T extends Record<string, number>>(record: T, facto
 /** Clones a numeric record (buff/debuff/regen/drain) with every value scaled. */
 function scaleNumericRecord<T extends Record<string, number>>(record: T, factor: number): T {
     const next: Record<string, number> = {};
-    for (const [key, raw] of Object.entries(record)) next[key] = scaleRounded(raw, factor);
+    for (const [key, raw] of Object.entries(record)) next[key] = scaleOutput(raw, factor);
     return next as T;
 }
 
@@ -350,39 +357,39 @@ function scaleEffect(effect: AttackEffect, factor: number, extraTurns: number): 
     }
     // Randomized curse/gift magnitudes and flat on-kill heals are output too.
     if (effect.random_debuff?.amount !== undefined) {
-        next.random_debuff = { ...effect.random_debuff, amount: scaleRounded(effect.random_debuff.amount, factor) };
+        next.random_debuff = { ...effect.random_debuff, amount: scaleOutput(effect.random_debuff.amount, factor) };
     }
     if (effect.random_buff?.amount !== undefined) {
-        next.random_buff = { ...effect.random_buff, amount: scaleRounded(effect.random_buff.amount, factor) };
+        next.random_buff = { ...effect.random_buff, amount: scaleOutput(effect.random_buff.amount, factor) };
     }
     if (effect.heal_on_kill !== undefined) next.heal_on_kill = scaleRounded(effect.heal_on_kill, factor);
     // Chaos outputs: marks, detonations, jumps and fields grow with the tier.
     if (effect.detonate_on_turn) {
         next.detonate_on_turn = {
             ...effect.detonate_on_turn,
-            power: scaleRounded(effect.detonate_on_turn.power, factor),
+            power: scaleOutput(effect.detonate_on_turn.power, factor),
             scale_per_turn: effect.detonate_on_turn.scale_per_turn === undefined
                 ? undefined
-                : scaleRounded(effect.detonate_on_turn.scale_per_turn, factor),
+                : scaleOutput(effect.detonate_on_turn.scale_per_turn, factor),
             max_power: effect.detonate_on_turn.max_power === undefined || effect.detonate_on_turn.max_power === Number.POSITIVE_INFINITY
                 ? effect.detonate_on_turn.max_power
-                : scaleRounded(effect.detonate_on_turn.max_power, factor),
+                : scaleOutput(effect.detonate_on_turn.max_power, factor),
         };
     }
     if (effect.chain_detonation) {
         next.chain_detonation = {
             ...effect.chain_detonation,
-            power: scaleRounded(effect.chain_detonation.power, factor),
+            power: scaleOutput(effect.chain_detonation.power, factor),
         };
     }
     if (effect.conductor) {
         next.conductor = {
             ...effect.conductor,
-            jump_power: scaleRounded(effect.conductor.jump_power, factor),
+            jump_power: scaleOutput(effect.conductor.jump_power, factor),
         };
     }
     if (effect.reflect) {
-        next.reflect = { ...effect.reflect, power: scaleRounded(effect.reflect.power, factor) };
+        next.reflect = { ...effect.reflect, power: scaleOutput(effect.reflect.power, factor) };
     }
     if (effect.trip_on_action) {
         next.trip_on_action = {
@@ -394,10 +401,10 @@ function scaleEffect(effect: AttackEffect, factor: number, extraTurns: number): 
         };
     }
     if (effect.evade_next?.power !== undefined) {
-        next.evade_next = { ...effect.evade_next, power: scaleRounded(effect.evade_next.power, factor) };
+        next.evade_next = { ...effect.evade_next, power: scaleOutput(effect.evade_next.power, factor) };
     }
     if (effect.on_death_blast) {
-        next.on_death_blast = { power: scaleRounded(effect.on_death_blast.power, factor) };
+        next.on_death_blast = { power: scaleOutput(effect.on_death_blast.power, factor) };
     }
     if (effect.shatter_on_damage_type) {
         next.shatter_on_damage_type = {
@@ -408,19 +415,19 @@ function scaleEffect(effect: AttackEffect, factor: number, extraTurns: number): 
     if (effect.fossilize_on_expiry) {
         next.fossilize_on_expiry = {
             ...effect.fossilize_on_expiry,
-            break_power: scaleRounded(effect.fossilize_on_expiry.break_power ?? 0, factor),
+            break_power: scaleOutput(effect.fossilize_on_expiry.break_power ?? 0, factor),
         };
     }
     if (effect.on_expiry_damage) {
         next.on_expiry_damage = {
             ...effect.on_expiry_damage,
-            power: scaleRounded(effect.on_expiry_damage.power, factor),
+            power: scaleOutput(effect.on_expiry_damage.power, factor),
         };
     }
     if (effect.rift_mark) {
         next.rift_mark = {
             ...effect.rift_mark,
-            power: scaleRounded(effect.rift_mark.power, factor),
+            power: scaleOutput(effect.rift_mark.power, factor),
         };
     }
     if (effect.chant) {
@@ -492,18 +499,18 @@ export function applySkillLevel(skill: PublicAttack, level: number): PublicAttac
     // Chaos action outputs that are not driven by `power` (secondary blasts,
     // shrapnel, backline clips and friendly splash) scale with the tier too.
     if (skill.shrapnel) {
-        next.shrapnel = { ...skill.shrapnel, power: scaleRounded(skill.shrapnel.power, powerFactor) };
+        next.shrapnel = { ...skill.shrapnel, power: scaleOutput(skill.shrapnel.power, powerFactor) };
     }
     if (skill.backlane_splash) {
-        next.backlane_splash = { ...skill.backlane_splash, power: scaleRounded(skill.backlane_splash.power, powerFactor) };
+        next.backlane_splash = { ...skill.backlane_splash, power: scaleOutput(skill.backlane_splash.power, powerFactor) };
     }
     if (skill.friendly_fire?.damage !== undefined) {
-        next.friendly_fire = { ...skill.friendly_fire, damage: scaleRounded(skill.friendly_fire.damage, powerFactor) };
+        next.friendly_fire = { ...skill.friendly_fire, damage: scaleOutput(skill.friendly_fire.damage, powerFactor) };
     }
     if (skill.on_kill_detonation) {
         next.on_kill_detonation = {
             ...skill.on_kill_detonation,
-            power: scaleRounded(skill.on_kill_detonation.power, powerFactor),
+            power: scaleOutput(skill.on_kill_detonation.power, powerFactor),
         };
     }
     if (skill.damage_taken_scaling) {
@@ -515,7 +522,7 @@ export function applySkillLevel(skill: PublicAttack, level: number): PublicAttac
     if (skill.aftershock) {
         next.aftershock = {
             ...skill.aftershock,
-            power: scaleRounded(skill.aftershock.power, powerFactor),
+            power: scaleOutput(skill.aftershock.power, powerFactor),
         };
     }
 
