@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonLoadingScreen from '@/components/common/CommonLoadingScreen';
+import AutosaveIndicator from '@/components/game/AutosaveIndicator';
 import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PauseMenu } from '@/components/game/PauseMenu';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
@@ -19,8 +20,10 @@ import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRa
 import { loadUnitBlueprint } from '@/services/combat/unitBlueprint';
 import { resolveUnitSprite } from '@/services/combatSpriteService';
 import { getElementDamageIndexService } from '@/services/elementService';
+import { getAllEntitySpriteUrls } from '@/services/entityImageService';
 import { loadItemCatalogue } from '@/services/inventory/itemService';
 import { unloadSessionContent } from '@/services/sessionContentService';
+import { preloadSpriteUrls } from '@/services/spriteCacheService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
 import { loadSurvivalWaves } from '@/services/survival/waveService';
 import type { SaveData } from '@/services/saveService';
@@ -110,6 +113,7 @@ const LOAD_STAGE_LABEL_KEYS: Record<string, string> = {
     market: 'survival.loadingStages.market',
     ammo: 'survival.loadingStages.ammo',
     units: 'survival.loadingStages.units',
+    sprites: 'survival.loadingStages.sprites',
 };
 
 /**
@@ -164,6 +168,11 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const leavingRef = useRef(false);
     /** Serialises writes so a later save can never be overtaken by an older one. */
     const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+    /** Whether a save is in flight, shown by the corner autosave indicator. */
+    const [saving, setSaving] = useState(false);
+    const pendingSavesRef = useRef(0);
+    const savingHideTimerRef = useRef<number | null>(null);
+    const mountedRef = useRef(true);
 
     const run = record.survival;
 
@@ -243,6 +252,14 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                                 }
                             },
                         },
+                        {
+                            id: 'sprites',
+                            run: async () => {
+                                await preloadSpriteUrls(getAllEntitySpriteUrls(), {
+                                    signal: controller.signal,
+                                });
+                            },
+                        },
                     ],
                     {
                         signal: controller.signal,
@@ -278,9 +295,38 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     }, [onSave]);
 
     const queueSave = useCallback((data: SaveData): Promise<void> => {
+        pendingSavesRef.current += 1;
+        if (mountedRef.current && !leavingRef.current) {
+            setSaving(true);
+        }
+        if (savingHideTimerRef.current !== null) {
+            window.clearTimeout(savingHideTimerRef.current);
+            savingHideTimerRef.current = null;
+        }
+
         const next = saveChainRef.current.then(() => onSaveRef.current(data));
         saveChainRef.current = next.catch(() => {});
+        const settle = () => {
+            pendingSavesRef.current = Math.max(0, pendingSavesRef.current - 1);
+            if (pendingSavesRef.current > 0) return;
+            if (!mountedRef.current || leavingRef.current) return;
+            savingHideTimerRef.current = window.setTimeout(() => {
+                savingHideTimerRef.current = null;
+                if (mountedRef.current && pendingSavesRef.current === 0) setSaving(false);
+            }, 600);
+        };
+        next.then(settle, settle);
         return next;
+    }, []);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            if (savingHideTimerRef.current !== null) {
+                window.clearTimeout(savingHideTimerRef.current);
+            }
+        };
     }, []);
 
     const persist = useCallback(async (next: SaveData) => {
@@ -741,6 +787,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setPauseOpen(false);
         setSettingsOpen(false);
         setPackReveal(null);
+        setSaving(false);
         setLeavingStage('saving');
 
         void (async () => {
@@ -812,6 +859,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         />
     );
 
+    const autosaveIndicator = (
+        <AutosaveIndicator saving={saving && leavingStage === null} />
+    );
+
     // Saving and unloading happen behind the loading screen, so it replaces the
     // live phase instead of sitting beside it.
     if (leavingStage) {
@@ -839,6 +890,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             >
                 <SurvivalElementChoice onConfirm={chooseElements} />
                 {pauseMenu}
+                {autosaveIndicator}
                 <AnimatePresence>
                     {settingsOpen && (
                         <motion.div
@@ -881,6 +933,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                     className="h-full"
                 />
                 {pauseMenu}
+                {autosaveIndicator}
                 {/* Settings covers the fight instead of replacing it: unmounting the
                     encounter ends the session, and closing Settings would restart the
                     wave from the beginning. Kept mounted through its exit so the fade
@@ -920,6 +973,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                         setPhase('market');
                     }}
                 />
+                {autosaveIndicator}
             </motion.div>
         );
     }
@@ -935,6 +989,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 transition={PAGE_FADE_TRANSITION}
             >
                 <SurvivalDefeat summary={summary} onRetry={retryRun} onMainMenu={leaveToTitle} />
+                {autosaveIndicator}
             </motion.div>
         );
     }
@@ -965,7 +1020,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                         total: loadProgress.stageCount,
                     })
                     : undefined}
-                progress={progress}
+                progress={progress ?? 0}
             />
         );
     }
@@ -1008,6 +1063,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             />
 
             {pauseMenu}
+            {autosaveIndicator}
 
             {packReveal && (
                 <SurvivalPackReveal display={packReveal} onContinue={closePackReveal} />

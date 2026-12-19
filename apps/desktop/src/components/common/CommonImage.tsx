@@ -5,6 +5,7 @@ import {
   getInterfaceZoom,
   subscribeImageRendering,
 } from '../../services/imageRenderingService';
+import { loadSpriteImage } from '../../services/spriteCacheService';
 import type { ImageRenderingMode } from '../../constants/DisplayConstants';
 
 interface CommonImageProps {
@@ -150,42 +151,38 @@ export default function CommonImage({
     }
 
     let cancelled = false;
-    const image = new Image();
-    image.decoding = 'async';
-
-    image.onload = () => {
-      if (cancelled) {
-        return;
-      }
-      setNaturalSize((previous) => (
-        previous && previous.width === image.naturalWidth && previous.height === image.naturalHeight
-          ? previous
-          : { width: image.naturalWidth, height: image.naturalHeight }
-      ));
-      drawSprite(
-        canvas,
-        image,
-        render.mode,
-        render.width,
-        render.height,
-        (window.devicePixelRatio || 1) * render.interfaceZoom,
-        activeSrc,
-        supersample,
-      );
-    };
-
-    image.onerror = () => {
-      if (cancelled) {
-        return;
-      }
-      if (fallbackSrc && activeSrc !== fallbackSrc) {
-        setActiveSrc(fallbackSrc);
-      } else {
-        setFailed(true);
-      }
-    };
-
-    image.src = activeSrc;
+    void loadSpriteImage(activeSrc).then(
+      (image) => {
+        if (cancelled) {
+          return;
+        }
+        setNaturalSize((previous) => (
+          previous && previous.width === image.naturalWidth && previous.height === image.naturalHeight
+            ? previous
+            : { width: image.naturalWidth, height: image.naturalHeight }
+        ));
+        drawSprite(
+          canvas,
+          image,
+          render.mode,
+          render.width,
+          render.height,
+          (window.devicePixelRatio || 1) * render.interfaceZoom,
+          activeSrc,
+          supersample,
+        );
+      },
+      () => {
+        if (cancelled) {
+          return;
+        }
+        if (fallbackSrc && activeSrc !== fallbackSrc) {
+          setActiveSrc(fallbackSrc);
+        } else {
+          setFailed(true);
+        }
+      },
+    );
     return () => {
       cancelled = true;
     };

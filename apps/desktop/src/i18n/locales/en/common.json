@@ -7,6 +7,9 @@
 		"text": "Loading...",
 		"alt": "Loading animation"
 	},
+	"autosave": {
+		"saving": "Saving..."
+	},
 	"selector": {
 		"previous": "Previous option",
 		"next": "Next option",

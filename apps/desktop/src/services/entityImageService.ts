@@ -86,3 +86,14 @@ export function getEntityImages({ type, id, name }: EntityImageLookup): EntityIm
 
     return [];
 }
+
+/** Every sprite URL in the scanned entity manifest, deduplicated. */
+export function getAllEntitySpriteUrls(): string[] {
+    const urls = new Set<string>();
+    for (const images of Object.values(entityImages)) {
+        for (const image of images) {
+            urls.add(image.url);
+        }
+    }
+    return [...urls];
+}
