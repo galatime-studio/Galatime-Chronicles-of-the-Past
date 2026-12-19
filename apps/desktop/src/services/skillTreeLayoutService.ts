@@ -82,6 +82,36 @@ export function clearSkillTreeLayoutCache(): void {
     layoutCache.clear();
 }
 
+export interface PreloadSkillTreeLayoutsOptions {
+    signal?: AbortSignal;
+}
+
+/**
+ * Warms the layout cache for several skill sets ahead of time.
+ *
+ * The Survival loading screen passes the visible skills of every unlocked tab,
+ * so opening the Skill Tree page (or switching tabs) finds the arranged map in
+ * the cache instead of running the worker search on demand. Cancellation is
+ * checked between sets; a single failing set is skipped because the screen can
+ * still arrange it when it is actually opened.
+ */
+export async function preloadSkillTreeLayouts(
+    skillSets: readonly (readonly PublicAttack[])[],
+    options: PreloadSkillTreeLayoutsOptions = {},
+): Promise<void> {
+    for (const attacks of skillSets) {
+        if (options.signal?.aborted) return;
+        if (attacks.length === 0) continue;
+        if (getCachedSkillTreeLayout(attacks)) continue;
+
+        try {
+            await layoutSkillTreeAsync([...attacks]);
+        } catch {
+            // The on-demand layout path remains available if preloading fails.
+        }
+    }
+}
+
 /**
  * Arranges a set of skills into the skill-tree map layout.
  *

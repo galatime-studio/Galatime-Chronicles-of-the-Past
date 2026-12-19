@@ -23,6 +23,7 @@ import { getElementDamageIndexService } from '@/services/elementService';
 import { getAllEntitySpriteUrls } from '@/services/entityImageService';
 import { loadItemCatalogue } from '@/services/inventory/itemService';
 import { unloadSessionContent } from '@/services/sessionContentService';
+import { preloadSkillTreeLayouts } from '@/services/skillTreeLayoutService';
 import { preloadSpriteUrls } from '@/services/spriteCacheService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
 import { loadSurvivalWaves } from '@/services/survival/waveService';
@@ -96,6 +97,7 @@ import {
     survivalRevealDisplay,
     type SurvivalRevealDisplay,
 } from './survivalPresentation';
+import { getSurvivalSkillTreeVisibleSets } from './survivalSkillTreeModel';
 
 interface SurvivalRunScreenProps {
     save: SaveData;
@@ -114,6 +116,7 @@ const LOAD_STAGE_LABEL_KEYS: Record<string, string> = {
     ammo: 'survival.loadingStages.ammo',
     units: 'survival.loadingStages.units',
     sprites: 'survival.loadingStages.sprites',
+    trees: 'survival.loadingStages.trees',
 };
 
 /**
@@ -256,6 +259,19 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                             id: 'sprites',
                             run: async () => {
                                 await preloadSpriteUrls(getAllEntitySpriteUrls(), {
+                                    signal: controller.signal,
+                                });
+                            },
+                        },
+                        {
+                            id: 'trees',
+                            run: async () => {
+                                const visibleSets = getSurvivalSkillTreeVisibleSets(
+                                    loadedAttacks,
+                                    save.protagonist,
+                                    save.survival.inventory,
+                                );
+                                await preloadSkillTreeLayouts(visibleSets, {
                                     signal: controller.signal,
                                 });
                             },
@@ -572,6 +588,17 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         );
         if (!result.ok) return result.error ?? 'unknown_skill';
 
+        // Learning a skill reveals its children, so warm the next visible tree
+        // before the updated protagonist swaps the map in.
+        if (allAttacks && allAttacks.length > 0) {
+            const visibleSets = getSurvivalSkillTreeVisibleSets(
+                allAttacks,
+                result.protagonist,
+                result.inventory,
+            );
+            await preloadSkillTreeLayouts(visibleSets);
+        }
+
         await persist({
             ...current,
             protagonist: result.protagonist,
@@ -579,7 +606,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             survival: { ...current.survival, inventory: result.inventory },
         });
         return null;
-    }, [persist]);
+    }, [allAttacks, persist]);
 
     const upgradeSkill = useCallback(async (skillId: string): Promise<ProtagonistSkillError | null> => {
         const current = recordRef.current;
@@ -1045,6 +1072,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 stock={shopStock}
                 progression={record.progression}
                 protagonist={record.protagonist}
+                attacks={allAttacks ?? []}
                 baseStats={rolledArthurBaseStats}
                 characters={characters ?? []}
                 mobs={allMobs ?? []}

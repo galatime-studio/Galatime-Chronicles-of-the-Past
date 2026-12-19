@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ElementIcon, UNKNOWN_ELEMENT_ICON } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
@@ -15,12 +15,9 @@ import {
     PROTAGONIST_VIS_TAB_ID,
 } from '@/constants/ProtagonistConstants';
 import { useSkillTreeLayout } from '@/hooks/useSkillTreeLayout';
-import { getAttackList } from '@/services/attackContentService';
 import { applySkillLevel, skillLevelLabel, skillTierChangesOutput } from '@/services/combat/skillLevels';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import {
-    isProtagonistTabUnlocked,
-    isVetusTabAvailable,
     missingRequiredItemIds,
     protagonistSkillLevel,
     requiredItemIds,
@@ -32,25 +29,23 @@ import { getElementDataSync } from '@/types/ElementDataType';
 import type { PlayerProgression } from '@/types/ProgressionType';
 import type { ProtagonistData } from '@/types/ProtagonistType';
 import { getRequiredAttackIds } from '@/utils/skillTreeLayout';
+import {
+    getDefaultSurvivalSkillTreeTab,
+    getVisibleSurvivalSkillTreeSkills,
+    isSurvivalSkillTreeTabUnlocked,
+} from './survivalSkillTreeModel';
 
 interface SurvivalSkillTreeProps {
     protagonist: ProtagonistData;
     progression: PlayerProgression;
     /** The run bag, read for Vetus tomes when learning and opening the tab. */
     inventory: Readonly<Record<string, number>>;
+    /** The full skill catalogue, already loaded by the run's preparation stage. */
+    attacks: readonly PublicAttack[];
     onLearnSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onUpgradeSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onEquipSkill: (skillId: string, slotIndex: number) => void;
     onUnequipSkill: (slotIndex: number) => void;
-}
-
-/**
- * The tab the screen opens on: the first unlocked tree so a fresh save lands
- * on a Corporis base tree instead of the locked element tab that now leads.
- */
-function defaultTabId(protagonist: ProtagonistData): string {
-    const tabs = getProtagonistTabIds(protagonist.elements);
-    return tabs.find((tabId) => isProtagonistTabUnlocked(protagonist, tabId)) ?? tabs[0] ?? '';
 }
 
 /**
@@ -66,61 +61,40 @@ export function SurvivalSkillTree({
     protagonist,
     progression,
     inventory,
+    attacks,
     onLearnSkill,
     onUpgradeSkill,
     onEquipSkill,
     onUnequipSkill,
 }: SurvivalSkillTreeProps) {
     const { t } = useTranslation(['survival']);
-    const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
-    const [loadFailed, setLoadFailed] = useState(false);
-    const [activeTab, setActiveTab] = useState(() => defaultTabId(protagonist));
+    const [activeTab, setActiveTab] = useState(() => getDefaultSurvivalSkillTreeTab(protagonist));
     const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [learnError, setLearnError] = useState<ProtagonistSkillError | null>(null);
     const [upgradeError, setUpgradeError] = useState<ProtagonistSkillError | null>(null);
-
-    useEffect(() => {
-        let active = true;
-        void getAttackList()
-            .then((list) => {
-                if (active) setAttacks(list);
-            })
-            .catch(() => {
-                if (active) setLoadFailed(true);
-            });
-        return () => { active = false; };
-    }, []);
 
     const tabIds = useMemo(
         () => getProtagonistTabIds(protagonist.elements),
         [protagonist.elements],
     );
     const attackById = useMemo(
-        () => new Map((attacks ?? []).map((attack) => [attack.id, attack])),
+        () => new Map(attacks.map((attack) => [attack.id, attack])),
         [attacks],
     );
     const learned = useMemo(
         () => new Set(protagonist.learnedSkillIds),
         [protagonist.learnedSkillIds],
     );
-    const tabUnlocked = activeTab === PROTAGONIST_VETUS_TAB_ID
-        ? isVetusTabAvailable(protagonist, inventory, attacks ?? [])
-        : isProtagonistTabUnlocked(protagonist, activeTab);
-    const awaitingVetusCatalogue = activeTab === PROTAGONIST_VETUS_TAB_ID && attacks === null;
+    const tabUnlocked = isSurvivalSkillTreeTabUnlocked(activeTab, attacks, protagonist, inventory);
     const visLearned = useMemo(
-        () => (attacks ?? []).filter((attack) => attack.element_id === PROTAGONIST_VIS_TAB_ID && learned.has(attack.id)).length,
+        () => attacks.filter((attack) => attack.element_id === PROTAGONIST_VIS_TAB_ID && learned.has(attack.id)).length,
         [attacks, learned],
     );
-    const visibleSkills = useMemo(() => {
-        if (!tabUnlocked) return [];
-        return (attacks ?? []).filter((attack) => {
-            if (attack.element_id !== activeTab) return false;
-            if (learned.has(attack.id)) return true;
-            const required = getRequiredAttackIds(attack);
-            return required.length === 0 || required.some((id) => learned.has(id));
-        });
-    }, [attacks, activeTab, learned, tabUnlocked]);
+    const visibleSkills = useMemo(
+        () => getVisibleSurvivalSkillTreeSkills(activeTab, attacks, protagonist, inventory),
+        [activeTab, attacks, protagonist, inventory],
+    );
 
     const { layout, loading: layoutLoading } = useSkillTreeLayout(
         visibleSkills.length > 0 ? visibleSkills : null,
@@ -260,23 +234,7 @@ export function SurvivalSkillTree({
                         })}
                     </nav>
 
-                    {awaitingVetusCatalogue ? (
-                        loadFailed ? (
-                            <div
-                                role="alert"
-                                className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkMuted"
-                            >
-                                {t('survival.skillTree.map.loadError')}
-                            </div>
-                        ) : (
-                            <div className="relative flex h-full items-center justify-center px-4">
-                                <CommonLoading
-                                    variant="section"
-                                    label={t('survival.skillTree.map.loadingCatalogue')}
-                                />
-                            </div>
-                        )
-                    ) : !tabUnlocked ? (
+                    {!tabUnlocked ? (
                         <div className="relative flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
                             <ElementIcon
                                 id={activeTab}
@@ -289,22 +247,6 @@ export function SurvivalSkillTree({
                                 {lockedMessage}
                             </p>
                         </div>
-                    ) : !attacks ? (
-                        loadFailed ? (
-                            <div
-                                role="alert"
-                                className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkMuted"
-                            >
-                                {t('survival.skillTree.map.loadError')}
-                            </div>
-                        ) : (
-                            <div className="relative flex h-full items-center justify-center px-4">
-                                <CommonLoading
-                                    variant="section"
-                                    label={t('survival.skillTree.map.loadingCatalogue')}
-                                />
-                            </div>
-                        )
                     ) : visibleSkills.length === 0 ? (
                         <div className="relative flex h-full items-center justify-center px-4 text-center text-sm text-galatime-inkFaint">
                             {t('survival.skillTree.map.empty')}

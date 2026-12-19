@@ -31,7 +31,15 @@ export function useSkillTreeLayout(attacks: PublicAttack[] | null): SkillTreeLay
         key: string | null;
         layout: SkillTreeLayout | null;
         loading: boolean;
-    }>({ key: null, layout: null, loading: false });
+    }>(() => {
+        if (!attacks || key === null) {
+            return { key: null, layout: null, loading: false };
+        }
+        const cached = getCachedSkillTreeLayout(attacks);
+        return cached
+            ? { key, layout: cached, loading: false }
+            : { key, layout: null, loading: true };
+    });
 
     useEffect(() => {
         if (key === null) {
@@ -67,10 +75,17 @@ export function useSkillTreeLayout(attacks: PublicAttack[] | null): SkillTreeLay
         };
     }, [key]);
 
-    const matches = key !== null && key === state.key;
+    if (key !== null && key === state.key) {
+        return { layout: state.layout, loading: state.loading };
+    }
 
-    return {
-        layout: matches ? state.layout : null,
-        loading: key !== null && (!matches || state.loading),
-    };
+    if (key === null || !attacks) {
+        return { layout: null, loading: false };
+    }
+
+    // The key changed this render. A preloaded layout can be reported right
+    // away instead of flashing the loading state for the frame before the
+    // effect switches state; anything uncached waits behind the loading state.
+    const cached = getCachedSkillTreeLayout(attacks);
+    return { layout: cached, loading: cached === null };
 }

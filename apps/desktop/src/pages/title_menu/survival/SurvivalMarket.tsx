@@ -7,6 +7,7 @@ import { SURVIVAL_HEAL_COST, SURVIVAL_HEAL_FRACTION } from '@/constants/Survival
 import { getEntityImages } from '@/services/entityImageService';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import type { BaseStats, CharacterData, MobData } from '@/types/EntityDataType';
+import type { PublicAttack } from '@/types/AttackDataType';
 import type { ItemDefinition } from '@/types/InventoryType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 import type { ProtagonistData } from '@/types/ProtagonistType';
@@ -39,6 +40,8 @@ interface SurvivalMarketProps {
     progression: PlayerProgression;
     /** Chosen elements, learned skills and loadout of the protagonist. */
     protagonist: ProtagonistData;
+    /** Full skill catalogue, already loaded by the run's preparation stage. */
+    attacks: readonly PublicAttack[];
     /** Arthur's authored stats, before bought increases. */
     baseStats: BaseStats | null;
     /** Every authored character, used by the team board and pack contents. */
@@ -164,6 +167,7 @@ export function SurvivalMarket({
     stock,
     progression,
     protagonist,
+    attacks,
     baseStats,
     characters,
     mobs,
@@ -394,6 +398,7 @@ export function SurvivalMarket({
                             protagonist={protagonist}
                             progression={progression}
                             inventory={run.inventory}
+                            attacks={attacks}
                             onLearnSkill={onLearnSkill}
                             onUpgradeSkill={onUpgradeSkill}
                             onEquipSkill={onEquipSkill}
