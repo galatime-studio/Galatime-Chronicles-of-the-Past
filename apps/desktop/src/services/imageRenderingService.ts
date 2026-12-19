@@ -242,6 +242,11 @@ function cacheOutput(key: string, value: Raster): Raster {
   return value;
 }
 
+/** Drops the cached filtered rasters (session unload, tests). */
+export function clearImageRenderingCache(): void {
+  outputCache.clear();
+}
+
 /**
  * Reads the source pixels into a raster no larger than the filters need.
  *

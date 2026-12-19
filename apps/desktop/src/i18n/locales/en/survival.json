@@ -12,6 +12,18 @@
 		"heal": "Rest",
 		"start": "Start round {{round}}",
 		"loading": "Preparing the waves...",
+		"loadingTitle": "Opening the chronicle...",
+		"loadingProgress": "{{current}} / {{total}}",
+		"loadingError": "The chronicle could not be loaded.",
+		"loadingStages": {
+			"entities": "Reading characters and beasts...",
+			"skills": "Loading skills...",
+			"market": "Stocking the market...",
+			"ammo": "Checking weapons and ammo...",
+			"units": "Preparing the fighters...",
+			"saving": "Saving progress...",
+			"unloading": "Leaving the chronicle..."
+		},
 		"elementChoice": {
 			"title": "Choose your elements",
 			"description": "Pick one or two different elements before the first wave. They fix your affinity and open their skill trees later in the run.",

@@ -131,3 +131,8 @@ export function getAllElementsDataSync(): ElementData[] {
 export function getElementDataSync(elementId: string): ElementData | null {
     return loadElementCatalogue().find((element) => element.id === elementId) ?? null;
 }
+
+/** Clears the parsed element catalogue (session unload, tests, development reloads). */
+export function clearElementCache(): void {
+    elementCache.clear();
+}

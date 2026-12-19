@@ -35,6 +35,7 @@
 		"title": "Paused",
 		"resume": "Return to game",
 		"options": "Options",
-		"exit": "Exit game"
+		"exit": "Exit game",
+		"saveAndQuit": "Save and quit to title"
 	}
 }

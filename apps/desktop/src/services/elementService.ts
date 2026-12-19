@@ -22,6 +22,11 @@ export function getElementDamageIndexService(): Promise<CombatElementIndex> {
     return elementIndexCache;
 }
 
+/** Drops the cached element damage index (session unload, tests). */
+export function clearElementDamageIndexCache(): void {
+    elementIndexCache = null;
+}
+
 /**
  * Fetches multiple elements by ID.
  * @param elementIds List of element IDs

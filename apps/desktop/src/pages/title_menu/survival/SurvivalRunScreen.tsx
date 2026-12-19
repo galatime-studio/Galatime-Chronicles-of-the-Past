@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import CommonButton from '@/components/common/CommonButton';
+import CommonLoadingScreen from '@/components/common/CommonLoadingScreen';
 import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PauseMenu } from '@/components/game/PauseMenu';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
@@ -9,14 +11,20 @@ import {
     SURVIVAL_PLAYTIME_TICK_MS,
     SURVIVAL_XP_MULTIPLIER,
 } from '@/constants/SurvivalConstants';
+import { stopAllAudio } from '@/controllers/audioController';
 import { fetchCombatInventory } from '@/controllers/combatController';
 import { fetchAllCharacters, fetchAllMobs } from '@/controllers/entityController';
 import { getAttackList } from '@/services/attackContentService';
 import { createSeededCombatRandom } from '@/services/combat/ai/training/seededRandom';
+import { loadUnitBlueprint } from '@/services/combat/unitBlueprint';
 import { resolveUnitSprite } from '@/services/combatSpriteService';
+import { getElementDamageIndexService } from '@/services/elementService';
 import { loadItemCatalogue } from '@/services/inventory/itemService';
+import { unloadSessionContent } from '@/services/sessionContentService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
+import { loadSurvivalWaves } from '@/services/survival/waveService';
 import type { SaveData } from '@/services/saveService';
+import { runStagedLoad, StagedLoadCancelledError, yieldToMainThread, type StagedLoadProgress } from '@/utils/loadingUtils';
 import {
     chooseProtagonistElements,
     equipProtagonistSkill,
@@ -95,6 +103,15 @@ interface SurvivalRunScreenProps {
 
 type SurvivalPhase = 'market' | 'combat' | 'victory' | 'defeat';
 
+/** Copy shown on the loading screen while one preparation stage runs. */
+const LOAD_STAGE_LABEL_KEYS: Record<string, string> = {
+    entities: 'survival.loadingStages.entities',
+    skills: 'survival.loadingStages.skills',
+    market: 'survival.loadingStages.market',
+    ammo: 'survival.loadingStages.ammo',
+    units: 'survival.loadingStages.units',
+};
+
 /**
  * Survival Mode: fight a wave, return to the marketplace, fight the next one.
  *
@@ -139,36 +156,132 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const onSaveRef = useRef(onSave);
     /** Moment the previous playtime checkpoint was stamped. */
     const lastTickRef = useRef(Date.now());
+    /** Current preparation stage, shown on the loading screen. */
+    const [loadProgress, setLoadProgress] = useState<StagedLoadProgress | null>(null);
+    const [loadFailed, setLoadFailed] = useState(false);
+    /** Non-null while the run is saving and unloading for the title screen. */
+    const [leavingStage, setLeavingStage] = useState<'saving' | 'unloading' | null>(null);
+    const leavingRef = useRef(false);
+    /** Serialises writes so a later save can never be overtaken by an older one. */
+    const saveChainRef = useRef<Promise<void>>(Promise.resolve());
 
     const run = record.survival;
 
+    // Prepares the chronicle in visible stages behind the loading screen so the
+    // browser can paint between them. Stale session caches are released first;
+    // the unmount cleanup releases the ones this run loaded.
     useEffect(() => {
         let active = true;
+        const controller = new AbortController();
 
         void (async () => {
-            const [mobs, loadedCharacters, attacks] = await Promise.all([
-                fetchAllMobs(),
-                fetchAllCharacters(),
-                getAttackList().catch(() => []),
-            ]);
-            const ammoInventories = await survivalAmmoInventories(loadedCharacters, mobs);
-            if (!active) return;
-            setAllMobs(mobs);
-            setCharacters(loadedCharacters);
-            setAllAttacks(attacks);
-            setRecruitInventories(ammoInventories);
-            const arthur = loadedCharacters.find((character) => character.id === SURVIVAL_CHARACTER_ID);
-            setArthurBaseStats(arthur ? arthur.base_stats : null);
-        })().catch((error) => {
-            console.error('Failed to prepare Survival data:', error);
-        });
+            unloadSessionContent();
+            try {
+                let loadedCharacters: CharacterData[] = [];
+                let loadedMobs: MobData[] = [];
+                let loadedAttacks: PublicAttack[] = [];
+                let loadedAmmo: Record<string, EntityInventoryState> = {};
 
-        return () => { active = false; };
+                await runStagedLoad(
+                    [
+                        {
+                            id: 'entities',
+                            run: async () => {
+                                const [mobs, characters] = await Promise.all([
+                                    fetchAllMobs(),
+                                    fetchAllCharacters(),
+                                ]);
+                                loadedMobs = mobs;
+                                loadedCharacters = characters;
+                            },
+                        },
+                        {
+                            id: 'skills',
+                            run: async () => {
+                                loadedAttacks = await getAttackList().catch(() => []);
+                            },
+                        },
+                        {
+                            id: 'market',
+                            run: () => {
+                                loadItemCatalogue();
+                                loadSurvivalMarket();
+                                loadSurvivalWaves();
+                            },
+                        },
+                        {
+                            id: 'ammo',
+                            run: async () => {
+                                loadedAmmo = await survivalAmmoInventories(
+                                    loadedCharacters,
+                                    loadedMobs,
+                                );
+                            },
+                        },
+                        {
+                            id: 'units',
+                            run: async () => {
+                                await getElementDamageIndexService();
+                                const entities = [
+                                    ...loadedCharacters.map((character) => ({
+                                        id: character.id,
+                                        type: 'character' as const,
+                                    })),
+                                    ...loadedMobs.map((mob) => ({
+                                        id: mob.id,
+                                        type: 'mob' as const,
+                                    })),
+                                ];
+                                // Resolve the combat blueprints in small batches so the
+                                // loading glyph keeps animating through the heaviest stage.
+                                for (let index = 0; index < entities.length; index += 8) {
+                                    const batch = entities.slice(index, index + 8);
+                                    await Promise.all(batch.map((entity) => (
+                                        loadUnitBlueprint(entity.id, entity.type)
+                                    )));
+                                    await yieldToMainThread();
+                                }
+                            },
+                        },
+                    ],
+                    {
+                        signal: controller.signal,
+                        onStageStart: (progress) => {
+                            if (active) setLoadProgress(progress);
+                        },
+                    },
+                );
+
+                if (!active) return;
+                setAllMobs(loadedMobs);
+                setCharacters(loadedCharacters);
+                setAllAttacks(loadedAttacks);
+                setRecruitInventories(loadedAmmo);
+                const arthur = loadedCharacters.find((character) => character.id === SURVIVAL_CHARACTER_ID);
+                setArthurBaseStats(arthur ? arthur.base_stats : null);
+            } catch (error) {
+                if (error instanceof StagedLoadCancelledError || !active) return;
+                console.error('Failed to prepare Survival data:', error);
+                setLoadFailed(true);
+            }
+        })();
+
+        return () => {
+            active = false;
+            controller.abort();
+            unloadSessionContent();
+        };
     }, []);
 
     useEffect(() => {
         onSaveRef.current = onSave;
     }, [onSave]);
+
+    const queueSave = useCallback((data: SaveData): Promise<void> => {
+        const next = saveChainRef.current.then(() => onSaveRef.current(data));
+        saveChainRef.current = next.catch(() => {});
+        return next;
+    }, []);
 
     const persist = useCallback(async (next: SaveData) => {
         const now = Date.now();
@@ -182,34 +295,39 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         };
         recordRef.current = stamped;
         setRecord(stamped);
-        await onSaveRef.current(stamped);
-    }, []);
+        await queueSave(stamped);
+    }, [queueSave]);
+
+    const flushPlaytime = useCallback(async (): Promise<void> => {
+        const now = Date.now();
+        const elapsed = Math.max(0, now - lastTickRef.current);
+        if (elapsed <= 0) return;
+
+        lastTickRef.current = now;
+        const current = recordRef.current;
+        const stamped: SaveData = {
+            ...current,
+            playtimeMs: current.playtimeMs + elapsed,
+        };
+        recordRef.current = stamped;
+        if (!leavingRef.current) setRecord(stamped);
+        await queueSave(stamped);
+    }, [queueSave]);
 
     // Accumulate the save's clock while the run is open. A regular checkpoint
     // keeps the value close to real time even if the process dies mid-run; the
     // cleanup flushes the last seconds without touching state after unmount.
     useEffect(() => {
         const checkpoint = () => {
-            const now = Date.now();
-            const elapsed = Math.max(0, now - lastTickRef.current);
-            if (elapsed <= 0) return;
-
-            lastTickRef.current = now;
-            const current = recordRef.current;
-            const stamped: SaveData = {
-                ...current,
-                playtimeMs: current.playtimeMs + elapsed,
-            };
-            recordRef.current = stamped;
-            void onSaveRef.current(stamped);
+            void flushPlaytime();
         };
 
         const interval = window.setInterval(checkpoint, SURVIVAL_PLAYTIME_TICK_MS);
         return () => {
             window.clearInterval(interval);
-            checkpoint();
+            if (!leavingRef.current) void flushPlaytime();
         };
-    }, []);
+    }, [flushPlaytime]);
 
     // Arthur begins every chronicle weakened; the roll is derived from the save
     // seed, so it is stable across reloads and differs between saves.
@@ -610,6 +728,39 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     }, [ready]);
 
     /**
+     * Saves the chronicle and returns to the title menu.
+     *
+     * The loading screen is shown before the save starts and stays up through
+     * the teardown, so the player never watches a frozen interface after the
+     * quit press. Pending saves are awaited first; the session caches are only
+     * released once the latest record is on disk.
+     */
+    const leaveToTitle = useCallback(() => {
+        if (leavingRef.current) return;
+        leavingRef.current = true;
+        setPauseOpen(false);
+        setSettingsOpen(false);
+        setPackReveal(null);
+        setLeavingStage('saving');
+
+        void (async () => {
+            await yieldToMainThread();
+            try {
+                await flushPlaytime();
+                await saveChainRef.current;
+            } catch (error) {
+                console.error('Failed to save before leaving the chronicle:', error);
+            }
+            setLeavingStage('unloading');
+            await yieldToMainThread();
+            stopAllAudio();
+            unloadSessionContent();
+            await yieldToMainThread();
+            onQuit();
+        })();
+    }, [flushPlaytime, onQuit]);
+
+    /**
      * `deny` (Escape / the east face button) pauses the run — in the marketplace
      * and behind the fight alike — through the shared `PauseMenu` overlay.
      *
@@ -618,7 +769,11 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
      * left to back out of. A popup mutes this the same way it mutes Back.
      */
     useControlListener(
-        pauseOpen || settingsOpen || packReveal !== null || (phase !== 'combat' && phase !== 'market')
+        pauseOpen
+            || settingsOpen
+            || packReveal !== null
+            || leavingStage !== null
+            || (phase !== 'combat' && phase !== 'market')
             ? {}
             : { deny: () => setPauseOpen(true) },
         { mutedByModal: true },
@@ -652,9 +807,23 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             open={pauseOpen}
             onResume={() => setPauseOpen(false)}
             onOptions={openSettingsFromPause}
-            onExit={onQuit}
+            onExit={leaveToTitle}
+            exitLabel={t('common:pause.saveAndQuit')}
         />
     );
+
+    // Saving and unloading happen behind the loading screen, so it replaces the
+    // live phase instead of sitting beside it.
+    if (leavingStage) {
+        return (
+            <CommonLoadingScreen
+                label={t(leavingStage === 'saving'
+                    ? 'survival.loadingStages.saving'
+                    : 'survival.loadingStages.unloading')}
+                progress={leavingStage === 'saving' ? 0.5 : 1}
+            />
+        );
+    }
 
     // A new chronicle picks its two elements before anything else in Survival:
     // no round starts and no market opens until the pair is confirmed.
@@ -765,26 +934,39 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 exit={{ opacity: 0 }}
                 transition={PAGE_FADE_TRANSITION}
             >
-                <SurvivalDefeat summary={summary} onRetry={retryRun} onMainMenu={onQuit} />
+                <SurvivalDefeat summary={summary} onRetry={retryRun} onMainMenu={leaveToTitle} />
             </motion.div>
+        );
+    }
+
+    if (loadFailed) {
+        return (
+            <CommonLoadingScreen label={t('survival.loadingError')}>
+                <CommonButton variant="ghost" onPress={leaveToTitle}>
+                    {t('common:back')}
+                </CommonButton>
+            </CommonLoadingScreen>
         );
     }
 
     // Round 1 waits for its automatic launch; later rounds wait for Arthur's data.
     if (!ready || run.round === 1) {
+        const stageKey = loadProgress ? LOAD_STAGE_LABEL_KEYS[loadProgress.stageId] : null;
+        const progress = loadProgress
+            ? (loadProgress.stageIndex + 1) / loadProgress.stageCount
+            : undefined;
+
         return (
-            <motion.div
-                key="survival-loading"
-                className="flex h-full items-center justify-center bg-galatime-background"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={PAGE_FADE_TRANSITION}
-            >
-                <p className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                    {t('survival.loading')}
-                </p>
-            </motion.div>
+            <CommonLoadingScreen
+                label={stageKey ? t(stageKey) : t('survival.loadingTitle')}
+                detail={loadProgress
+                    ? t('survival.loadingProgress', {
+                        current: loadProgress.stageIndex + 1,
+                        total: loadProgress.stageCount,
+                    })
+                    : undefined}
+                progress={progress}
+            />
         );
     }
 

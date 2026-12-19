@@ -32,6 +32,8 @@ export interface PauseMenuProps {
     onOptions?: () => void;
     /** Leaves the current run/game. Omit to hide the entry. */
     onExit?: () => void;
+    /** Label of the exit entry; defaults to the shared "Exit game" copy. */
+    exitLabel?: string;
     /** Extra entries owned by the mode (achievements, multiplayer, stats, …). */
     actions?: readonly PauseMenuAction[];
     /** Heading override; defaults to the shared "Paused" copy. */
@@ -60,6 +62,7 @@ export function PauseMenu({
     onResume,
     onOptions,
     onExit,
+    exitLabel,
     actions,
     title,
 }: PauseMenuProps) {
@@ -193,7 +196,7 @@ export function PauseMenu({
                                             onPress={onExit}
                                             className={`w-full justify-center text-center uppercase tracking-[0.16em] ${DESTRUCTIVE_GHOST_HOVER_CLASS}`}
                                         >
-                                            {t('pause.exit')}
+                                            {exitLabel ?? t('pause.exit')}
                                         </CommonButton>
                                     </div>
                                 )}

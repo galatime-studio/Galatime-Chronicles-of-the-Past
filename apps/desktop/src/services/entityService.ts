@@ -113,3 +113,9 @@ export async function getAllMobsData(): Promise<MobData[]> {
     const mobs = await Promise.all(allIds.map(id => getMobData(id)));
     return mobs.filter((m): m is MobData => m !== null);
 }
+
+/** Clears the parsed entity caches (session unload, tests, development reloads). */
+export function clearEntityCache(): void {
+    characterCache.clear();
+    mobCache.clear();
+}
