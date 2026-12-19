@@ -697,6 +697,36 @@ function outcomeReason(outcome: CombatOutcome): string {
     }
 }
 
+/**
+ * Closes the fight when the turn fresh from `advanceToNextUnit` has no living side.
+ *
+ * A turn-start effect tick, a round-boundary effect, a field trap or a boss wave
+ * change can defeat the last unit of a side without an action landing the blow.
+ * The outcome is re-checked here so the fight ends (with its loot/defeat
+ * reporting) instead of handing the turn to nobody and leaving the board stuck.
+ * When the fight is still alive, the next unit's `turn_started` is emitted here.
+ */
+function settleOutcomeAfterAdvance(
+    state: CombatState,
+    events: CombatEvent[],
+    random: CombatRandom,
+    session: CombatSession,
+    advanceUnit: CombatUnit | null,
+): void {
+    const outcome = evaluateOutcome(state);
+    if (outcome) {
+        state.phase = 'finished';
+        state.outcome = outcome;
+        flushUnitInventoriesToStore(session);
+        events.push({ type: 'combat_ended', outcome, reason: outcomeReason(outcome) });
+        if (outcome === 'victory') events.push(...resolveLootOnVictory(state, random, session.loot));
+        return;
+    }
+    if (advanceUnit) {
+        events.push({ type: 'turn_started', unitId: advanceUnit.id, round: state.round });
+    }
+}
+
 /** What building a roster produces: the units and the stock each was given. */
 interface BuiltRoster {
     units: CombatUnit[];
@@ -1589,7 +1619,7 @@ export function submitCombatAction(
         } else {
             const advance = advanceToNextUnit(state, random);
             events.push(...advance.events);
-            if (advance.unit) events.push({ type: 'turn_started', unitId: advance.unit.id, round: state.round });
+            settleOutcomeAfterAdvance(state, events, random, session, advance.unit);
         }
         appendCombatLog(state, events);
         return combatOk({ state, events, outcome: state.outcome });
@@ -1705,9 +1735,7 @@ export function submitCombatAction(
     } else {
         const advance = advanceToNextUnit(state, random);
         events.push(...advance.events);
-        if (advance.unit) {
-            events.push({ type: 'turn_started', unitId: advance.unit.id, round: state.round });
-        }
+        settleOutcomeAfterAdvance(state, events, random, session, advance.unit);
     }
 
     appendCombatLog(state, events);
@@ -1785,9 +1813,7 @@ function submitInventoryAction(
     } else {
         const advance = advanceToNextUnit(state, random);
         events.push(...advance.events);
-        if (advance.unit) {
-            events.push({ type: 'turn_started', unitId: advance.unit.id, round: state.round });
-        }
+        settleOutcomeAfterAdvance(state, events, random, session, advance.unit);
     }
 
     appendCombatLog(state, events);
