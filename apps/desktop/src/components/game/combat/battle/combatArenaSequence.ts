@@ -34,6 +34,7 @@ import {
     ARENA_STATUS_STAGGER_MS,
     ARENA_STEP_MS,
     ARENA_STEP_STAGGER_MS,
+    ARENA_TICK_MS,
     ARENA_TOTAL_MS,
     ARENA_TRANSFORM_MS,
     ARENA_TRANSFORM_STAGGER_MS,
@@ -146,6 +147,8 @@ export type ArenaAnimationType =
     | 'debuff'
     /** A neutral effect, or one the target resisted. */
     | 'status'
+    /** An effect tick (DoT, regen, upkeep) draining or restoring health. */
+    | 'tick'
     /** Harpy's Skyward Shelter: the unit climbs out of reach. */
     | 'flight'
     /** A defeated unit sinking out of the board. */
@@ -264,6 +267,7 @@ type StatusDraft = Omit<ArenaStatusBeat, 'startMs'>;
 /** One event-level beat kept in encounter order while the timeline is laid out. */
 type OrderedRecord =
     | { kind: 'status'; beat: StatusDraft }
+    | { kind: 'tick'; hit: ArenaHit }
     | { kind: 'death'; unitId: string }
     | { kind: 'summon'; unitId: string; sourceId: string }
     | { kind: 'transform'; unitId: string }
@@ -310,7 +314,7 @@ export function buildArenaSequence(
     // `attack_resolved` on the same unit, and the board should print one total, not
     // one number per hop. Ambient ticks (DoT, regen, upkeep) are kept apart so they
     // never borrow the action's element colour.
-    const directHits = new Map<string, ArenaHit>();
+    const directHitsMap = new Map<string, ArenaHit>();
     const ambientHits = new Map<string, ArenaHit>();
     const records: OrderedRecord[] = [];
     const defeated: string[] = [];
@@ -328,9 +332,9 @@ export function buildArenaSequence(
         key: string,
         hit: Omit<ArenaHit, 'delayMs' | 'ambient'>,
     ) => {
-        const existing = directHits.get(key);
+        const existing = directHitsMap.get(key);
         if (!existing) {
-            directHits.set(key, { ...hit, hits: hit.isHit ? hit.hits : 0, delayMs: 0, ambient: false });
+            directHitsMap.set(key, { ...hit, hits: hit.isHit ? hit.hits : 0, delayMs: 0, ambient: false });
             return;
         }
 
@@ -413,7 +417,7 @@ export function buildArenaSequence(
                     existing.amount += amount;
                     existing.fatal = existing.fatal || fatal;
                 } else {
-                    ambientHits.set(key, {
+                    const ambient: ArenaHit = {
                         targetId: event.unitId,
                         amount,
                         kind,
@@ -426,7 +430,11 @@ export function buildArenaSequence(
                         blows: [amount],
                         delayMs: 0,
                         ambient: true,
-                    });
+                    };
+                    ambientHits.set(key, ambient);
+                    // Effect damage/heal ticks are their own beat in the list, so an
+                    // effect killing a unit reads as damage → death → line adjustment.
+                    records.push({ kind: 'tick', hit: ambient });
                 }
                 break;
             }
@@ -528,16 +536,19 @@ export function buildArenaSequence(
         records.splice(insertAfter + 1, 0, { kind: 'holdAdvance' });
     }
 
-    // One stagger step per target, in the order the action reached them.
+    // One stagger step per target, in the order the attack reached them. Ambient
+    // effect ticks are scheduled as their own records later, so they do not take a
+    // slot in the attack's target order.
+    const directHits = [...directHitsMap.values()];
     const targetOrder = new Map<string, number>();
-    for (const hit of directHits.values()) {
+    for (const hit of directHits) {
         if (!targetOrder.has(hit.targetId)) targetOrder.set(hit.targetId, targetOrder.size);
     }
-    for (const hit of directHits.values()) {
+    for (const hit of directHits) {
         hit.delayMs = (targetOrder.get(hit.targetId) ?? 0) * ARENA_HIT_STAGGER_MS;
     }
 
-    const hits: ArenaHit[] = [...directHits.values(), ...ambientHits.values()];
+    const hits: ArenaHit[] = [...directHits, ...ambientHits.values()];
 
     const actorId = actionUsed?.actorId ?? null;
     const actorName = actorId
@@ -568,17 +579,17 @@ export function buildArenaSequence(
     const births: ArenaBirth[] = [];
     const deathStartByUnit = new Map<string, number>();
 
-    const hasAttack = actionUsed !== undefined || hits.length > 0;
+    const hasAttack = actionUsed !== undefined || directHits.length > 0;
     let cursorEnd = 0;
 
     if (hasAttack) {
-        const lastHitDelay = hits.reduce((latest, hit) => Math.max(
+        const lastHitDelay = directHits.reduce((latest, hit) => Math.max(
             latest,
             // The last blow of a flurry lands after the stagger of the blows before it,
             // so the beat has to wait for that one as well.
             hit.delayMs + Math.max(0, hit.blows.length - 1) * ARENA_MULTI_HIT_STAGGER_MS,
         ), 0);
-        const attackMs = hits.length > 0
+        const attackMs = directHits.length > 0
             ? ARENA_IMPACT_MS + lastHitDelay + ARENA_SETTLE_MS
             : ARENA_QUIET_TOTAL_MS;
         animations.push({
@@ -624,6 +635,25 @@ export function buildArenaSequence(
                         unitIds: [record.beat.unitId],
                     });
                     groupEnd = Math.max(groupEnd, startMs + durationMs);
+                });
+                break;
+            }
+            case 'tick': {
+                const ticks = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'tick' }> => record.kind === 'tick',
+                );
+                ticks.forEach((record, index) => {
+                    const startMs = groupStart + index * ARENA_HIT_STAGGER_MS;
+                    // The entity times ambient numbers from the impact like every hit,
+                    // so shift the hit's delay to land it on this later beat.
+                    record.hit.delayMs = Math.max(0, startMs - ARENA_IMPACT_MS);
+                    animations.push({
+                        type: 'tick',
+                        startMs,
+                        durationMs: ARENA_TICK_MS,
+                        unitIds: [record.hit.targetId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_TICK_MS);
                 });
                 break;
             }

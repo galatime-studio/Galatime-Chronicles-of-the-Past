@@ -157,6 +157,14 @@ export const ARENA_EVADE_MS = 380;
 export const ARENA_STATUS_MS = 760;
 
 /**
+ * How long an effect tick beat (DoT, regen, upkeep) holds before the next beat.
+ *
+ * Matches the floating number's 760 ms rise so the damage/heal read stays complete
+ * before a death or line adjustment that follows it.
+ */
+export const ARENA_TICK_MS = 760;
+
+/**
  * How long after the impact the buff/debuff label appears.
  *
  * The damage number owns the first beat: reading the hit, then seeing the status

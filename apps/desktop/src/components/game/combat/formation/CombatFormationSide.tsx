@@ -253,6 +253,31 @@ export function CombatFormationSide({
     const [transformedDone, setTransformedDone] = useState<ReadonlySet<string>>(() => new Set<string>());
     const lastShownEntities = useRef(new Map<string, CombatFormationEntityData>());
 
+    /** Lane-switch beat start times, in sequence time. */
+    const laneMoveStarts = useMemo(() => {
+        const starts = new Map<string, number>();
+        for (const animation of sequence?.animations ?? []) {
+            if (animation.type !== 'laneSwitch') continue;
+            for (const unitId of animation.unitIds) {
+                if (!starts.has(unitId)) starts.set(unitId, animation.startMs);
+            }
+        }
+        return starts;
+    }, [sequence]);
+
+    /**
+     * Units whose lane-switch beat has already fired.
+     *
+     * Until then a unit that changed line keeps being drawn in its old lane, so the
+     * rows do not re-space before the death (or attack) that moved it has finished.
+     */
+    const [laneMoved, setLaneMoved] = useState<ReadonlySet<string>>(() => new Set<string>());
+    /** The lane a unit left, for every unit whose lane switch is being held back. */
+    const laneFrom = useRef(new Map<string, CombatFormationLaneId>());
+    /** Last drawn lane and row order of each unit (lane holds need the previous layout). */
+    const lastLanes = useRef(new Map<string, CombatFormationLaneId>());
+    const lastOrders = useRef<Record<CombatFormationLaneId, string[]>>({ front: [], rear: [] });
+
     /**
      * Step and birth travels measured once per sequence.
      *
@@ -338,6 +363,9 @@ export function CombatFormationSide({
         stepOffsets.current.clear();
         birthOffsets.current.clear();
         lastShownEntities.current.clear();
+        laneFrom.current.clear();
+        lastLanes.current.clear();
+        lastOrders.current = { front: [], rear: [] };
     }, [sequence]);
 
     // The brood joins the wall on its birth beat, not at the state swap. The beat is
@@ -379,6 +407,26 @@ export function CombatFormationSide({
             for (const timer of timers) clearTimeout(timer);
         };
     }, [transformStarts]);
+
+    // A lane-changing unit keeps standing in its old row until its step beat is due;
+    // only then do both rows re-space (after the attack/death beats before it).
+    useEffect(() => {
+        setLaneMoved((current) => (current.size === 0 ? current : new Set<string>()));
+        if (laneMoveStarts.size === 0) return undefined;
+
+        const timers = [...laneMoveStarts.entries()].map(([unitId, startMs]) => setTimeout(() => {
+            setLaneMoved((current) => {
+                if (current.has(unitId)) return current;
+                const next = new Set(current);
+                next.add(unitId);
+                return next;
+            });
+        }, startMs));
+
+        return () => {
+            for (const timer of timers) clearTimeout(timer);
+        };
+    }, [laneMoveStarts]);
 
     useLayoutEffect(() => {
         const board = boardRef.current;
@@ -442,6 +490,34 @@ export function CombatFormationSide({
     // table below is rewritten for the current one (the brood re-spaces the line), so
     // a snapshot keeps the corpse's true last spot instead of its re-spaced position.
     const previousSlots = new Map(lastSlots.current);
+    const previousLanes = new Map(lastLanes.current);
+    const previousOrders: Record<CombatFormationLaneId, string[]> = {
+        front: [...lastOrders.current.front],
+        rear: [...lastOrders.current.rear],
+    };
+    const rawById = new Map<string, CombatFormationEntityData>();
+    const stateLaneById = new Map<string, CombatFormationLaneId>();
+    for (const lane of rows) {
+        for (const entity of lanes[lane] ?? []) {
+            rawById.set(entity.id, entity);
+            stateLaneById.set(entity.id, lane);
+        }
+    }
+    // Register a lane change the first time it shows up after the state swap; the
+    // unit stays in its old row until its laneSwitch beat fires.
+    for (const [unitId, stateLane] of stateLaneById) {
+        if (laneMoved.has(unitId) || laneFrom.current.has(unitId)) continue;
+        const previousLane = previousLanes.get(unitId);
+        if (previousLane !== undefined && previousLane !== stateLane) {
+            laneFrom.current.set(unitId, previousLane);
+        }
+    }
+    const pendingLaneMoves = new Set<string>();
+    for (const unitId of laneFrom.current.keys()) {
+        if (!laneMoved.has(unitId)) pendingLaneMoves.add(unitId);
+    }
+    const nextLanes = new Map<string, CombatFormationLaneId>();
+    const nextOrders: Record<CombatFormationLaneId, string[]> = { front: [], rear: [] };
 
     const holdReserved = holdUnits.length > 0
         ? holdLaneReservedWidth(metrics) + HOLD_LANE_GAP_PX
@@ -464,7 +540,9 @@ export function CombatFormationSide({
                 // who is no longer there. Only a *defeated* unit can be filtered out: were
                 // the mark ever to outlive its fight, the same id coming back alive must
                 // still be drawn.
-                const roster = (lanes[lane] ?? []).filter((entity) => {
+                const rawRoster = (lanes[lane] ?? []).filter((entity) => {
+                    // A held lane-change still belongs to its old row until its beat.
+                    if (pendingLaneMoves.has(entity.id) && laneFrom.current.get(entity.id) !== lane) return false;
                     // The brood waits off the wall until its beat: joining at the state
                     // swap would re-space the line under the corpse that is still sinking.
                     if (birthsByUnit.has(entity.id) && !born.has(entity.id)) return false;
@@ -475,6 +553,36 @@ export function CombatFormationSide({
                     }
                     return true;
                 });
+                const entries = rawRoster.map((rawEntity) => {
+                    const pendingTransform = transformStarts.has(rawEntity.id) && !transformedDone.has(rawEntity.id);
+                    const entity = pendingTransform
+                        ? lastShownEntities.current.get(rawEntity.id) ?? rawEntity
+                        : rawEntity;
+                    return { entity, pendingLaneMove: false };
+                });
+                // Put lane-change units still held here back in their old row at the spot
+                // they held in the previous layout, so nothing shifts before their beat.
+                const heldHere = [...pendingLaneMoves].filter((id) => laneFrom.current.get(id) === lane);
+                if (heldHere.length > 0) {
+                    const prevOrder = previousOrders[lane];
+                    for (const id of heldHere) {
+                        if (entries.some((entry) => entry.entity.id === id)) continue;
+                        const rawEntity = rawById.get(id);
+                        const entity = lastShownEntities.current.get(id) ?? rawEntity;
+                        if (!rawEntity || !entity) continue;
+                        const previousIndex = prevOrder.indexOf(id);
+                        let insertAt = entries.length;
+                        if (previousIndex >= 0) {
+                            const nextIndex = entries.findIndex((entry) => {
+                                const index = prevOrder.indexOf(entry.entity.id);
+                                return index >= 0 && index > previousIndex;
+                            });
+                            insertAt = nextIndex >= 0 ? nextIndex : entries.length;
+                        }
+                        entries.splice(insertAt, 0, { entity, pendingLaneMove: true });
+                    }
+                }
+                const roster = entries.map((entry) => entry.entity);
                 const isRearWall = lane === 'rear';
                 const laneBottom = isRearWall
                     ? metrics.frontBottom + metrics.lift
@@ -507,23 +615,17 @@ export function CombatFormationSide({
                 // the wall's own ground, every earlier slot a step higher
                 // and — along the flattened diagonal — the same distance
                 // further inboard. Slot 0 rides the crest, the one nearest
-                // the central gap's top. A transforming unit keeps its previous
-                // form until its own beat is due.
-                const placed = roster.map((rawEntity, index) => {
-                    const pendingTransform = transformStarts.has(rawEntity.id) && !transformedDone.has(rawEntity.id);
-                    const entity = pendingTransform
-                        ? lastShownEntities.current.get(rawEntity.id) ?? rawEntity
-                        : rawEntity;
-                    return {
-                        entity,
-                        up: Math.max(0, feetBase - laneBottom)
-                            + (roster.length - 1 - index) * step * climb,
-                        out: Math.max(
-                            outboardStart,
-                            outboardStart + lowOut + rowShift,
-                        ) + (roster.length - 1 - index) * step,
-                    };
-                });
+                // the central gap's top.
+                const placed = entries.map((entry, index) => ({
+                    entity: entry.entity,
+                    pendingLaneMove: entry.pendingLaneMove,
+                    up: Math.max(0, feetBase - laneBottom)
+                        + (roster.length - 1 - index) * step * climb,
+                    out: Math.max(
+                        outboardStart,
+                        outboardStart + lowOut + rowShift,
+                    ) + (roster.length - 1 - index) * step,
+                }));
                 // Remember every drawn spot, corpses included: the born units read the
                 // body's last place from here once it has left the roster.
                 for (const unit of placed) {
@@ -532,7 +634,11 @@ export function CombatFormationSide({
                         up: unit.up + laneBottom,
                     });
                     lastShownEntities.current.set(unit.entity.id, unit.entity);
+                    nextLanes.set(unit.entity.id, lane);
+                    nextOrders[lane].push(unit.entity.id);
                 }
+                lastLanes.current = new Map([...lastLanes.current, ...nextLanes]);
+                lastOrders.current = { ...lastOrders.current, [lane]: nextOrders[lane] };
 
                 return (
                     <div
@@ -542,7 +648,7 @@ export function CombatFormationSide({
                         aria-label={`${sideLabel} ${lane} line`}
                         className={`combat-arena-row ${lane === 'front' ? 'combat-arena-row--front' : 'combat-arena-row--rear'}`}
                     >
-                        {placed.map(({ entity, up, out }, index) => {
+                        {placed.map(({ entity, pendingLaneMove, up, out }, index) => {
                             const key = entityKey(side, lane, entity);
                             // A birth emerges from the corpse's last spot: the side knows
                             // both slots on its own ground plane, so it hands the entity
@@ -572,7 +678,16 @@ export function CombatFormationSide({
                                 : undefined;
                             // A line step starts from the spot the unit held on the last
                             // rendered frame, so the move reads as a slide instead of a jump.
-                            const stepAnim = impacted ? findAnimation(sequence, 'laneSwitch', entity.id) : undefined;
+                            // While the lane switch is still held in the old row, no step
+                            // animation is applied; when its beat fires the node mounts in
+                            // the new row and the step starts immediately (`stepDelayMs = 0`).
+                            const laneChangedHere = laneFrom.current.has(entity.id);
+                            const stepAnim = impacted && !pendingLaneMove
+                                ? findAnimation(sequence, 'laneSwitch', entity.id)
+                                : undefined;
+                            const laneMountAtMs = impacted && stepAnim && laneChangedHere && laneMoved.has(entity.id)
+                                ? laneMoveStarts.get(entity.id)
+                                : undefined;
                             let stepFrom: { dx: number; dy: number } | undefined;
                             if (stepAnim) {
                                 const cached = stepOffsets.current.get(entity.id);
@@ -594,6 +709,7 @@ export function CombatFormationSide({
                                     stepOffsets.current.set(entity.id, stepFrom);
                                 }
                             }
+                            const stepDelayMs = laneMountAtMs !== undefined ? 0 : undefined;
                             // A target choice only keeps its own candidates live: everyone else
                             // is inert and dimmed, with neither health nor a preview on them.
                             const isTargetable = targetableIds?.has(entity.id) === true;
@@ -624,6 +740,9 @@ export function CombatFormationSide({
                                     wallOut={out}
                                     wallUp={up}
                                     stepFrom={stepFrom}
+                                    laneStepPending={pendingLaneMove}
+                                    stepDelayMs={stepDelayMs}
+                                    mountAtMs={laneMountAtMs}
                                     birth={birthTravel}
                                     holdDeploy={holdDeploy}
                                     // A corpse cannot be inspected: it is on its way off the board.

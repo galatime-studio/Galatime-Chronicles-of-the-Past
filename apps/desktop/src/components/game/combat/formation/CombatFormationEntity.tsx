@@ -29,6 +29,7 @@ import {
     animationDelayAfterImpact,
     findAnimation,
     hitsFor,
+    type ArenaAnimation,
     type ArenaHit,
     type ArenaSequence,
     type ArenaStatusBeat,
@@ -265,6 +266,21 @@ interface CombatFormationEntityProps {
      */
     stepFrom?: { dx: number; dy: number };
     /**
+     * The unit's lane switch is being held in its old row until its beat.
+     *
+     * While true the entity draws in the old lane with no step animation; when the
+     * beat fires the node mounts in the new row and the step plays immediately.
+     */
+    laneStepPending?: boolean;
+    /** Delay of the step animation from mount; `0` when it starts on its own beat. */
+    stepDelayMs?: number;
+    /**
+     * Sequence time at which this node mounted mid-sequence (a lane switch landing
+     * in its new row). Beats that already played before this moment are not replayed
+     * on the remounted node, and the new ones are timed from here.
+     */
+    mountAtMs?: number;
+    /**
      * The unit is born out of a corpse this step.
      *
      * It waits for the body to sink and then travels from the spot the corpse left to
@@ -354,6 +370,9 @@ function CombatFormationEntityBase({
     wallOut,
     wallUp,
     stepFrom,
+    laneStepPending = false,
+    stepDelayMs,
+    mountAtMs,
     birth,
     spriteMirrored = false,
     spriteScale,
@@ -440,14 +459,16 @@ function CombatFormationEntityBase({
     // The party stands on the left and faces right into the fight, the enemies on the
     // right face left: one var drives every sideways reaction, from lunges to knocks.
     const arenaDir = side === 'allies' ? 1 : -1;
-    const hitBeats = hitsFor(sequence, entity.id);
+    const hitBeats = hitsFor(sequence, entity.id).filter((beat) => (
+        mountAtMs === undefined || ARENA_IMPACT_MS + beat.delayMs >= mountAtMs
+    ));
     // The direct blow drives the reaction (knockback, flash, sparks); ambient ticks
     // (DoT, regen) are shown in the same column but never shake the unit.
     const hit = hitBeats.find((beat) => !beat.ambient);
     const isActor = sequence?.actorId === entity.id;
     const reflected = sequence?.reflected.find((beat) => beat.unitId === entity.id);
     const statusBeats = (sequence?.statuses ?? [])
-        .filter((beat) => beat.unitId === entity.id)
+        .filter((beat) => beat.unitId === entity.id && (mountAtMs === undefined || beat.startMs >= mountAtMs))
         .slice(0, MAX_STATUS_BADGES);
     // A buff or debuff also washes the sprite: which tone flushes it is read off
     // the first beat of that tone, timed on the status chip's own schedule.
@@ -459,28 +480,33 @@ function CombatFormationEntityBase({
     } else if (clockOrigin.current?.sequenceId !== sequence.id) {
         clockOrigin.current = {
             sequenceId: sequence.id,
-            originMs: impacted ? sequence.impactAtMs : 0,
+            originMs: mountAtMs ?? (impacted ? sequence.impactAtMs : 0),
         };
     }
     const originMs = clockOrigin.current?.originMs ?? 0;
     /** A beat's start, as a CSS delay measured from this node's own mount. */
     const at = (absoluteMs: number) => Math.max(0, absoluteMs - originMs);
 
+    /** A beat that has not already played before a mid-sequence mount. */
+    const afterMount = (animation: ArenaAnimation | undefined) => (
+        animation && (mountAtMs === undefined || animation.startMs >= mountAtMs) ? animation : undefined
+    );
+
     // State-anchored beats only run once the state has swapped in; their delays are
     // measured from the impact, while the beat's own clock starts at the sequence.
-    const enterAnim = findAnimation(sequence, 'summon', entity.id);
+    const enterAnim = afterMount(findAnimation(sequence, 'summon', entity.id));
     const entering = impacted && enterAnim !== undefined && birth === undefined;
     const enterDelay = animationDelayAfterImpact(sequence, enterAnim);
 
     // A soul transform: the entity stays mounted, so its beat is a morph on the same node.
-    const transformAnim = findAnimation(sequence, 'transform', entity.id);
+    const transformAnim = afterMount(findAnimation(sequence, 'transform', entity.id));
     const transforming = impacted && transformAnim !== undefined;
     const transformDelay = animationDelayAfterImpact(sequence, transformAnim);
 
     const stepAnim = findAnimation(sequence, 'laneSwitch', entity.id);
-    const stepped = impacted && stepAnim !== undefined;
-    const stepDelay = animationDelayAfterImpact(sequence, stepAnim);
-    const deployAnim = findAnimation(sequence, 'holdDeploy', entity.id);
+    const stepped = impacted && !laneStepPending && stepAnim !== undefined;
+    const stepDelay = stepDelayMs ?? animationDelayAfterImpact(sequence, stepAnim);
+    const deployAnim = afterMount(findAnimation(sequence, 'holdDeploy', entity.id));
     const deployDelay = animationDelayAfterImpact(sequence, deployAnim);
     const advanceDelay = holdAdvance?.delayMs ?? 0;
 
@@ -488,7 +514,7 @@ function CombatFormationEntityBase({
     const deathAnim = findAnimation(sequence, 'death', entity.id);
     const defeatDelay = animationDelayAfterImpact(sequence, deathAnim);
 
-    const flightAnim = findAnimation(sequence, 'flight', entity.id);
+    const flightAnim = afterMount(findAnimation(sequence, 'flight', entity.id));
     const flying = entity.flying === true;
     // A unit taking part in the choreography shows its health, so the bar is there to drain
     // (or fill) when the blow lands instead of only under the pointer.
