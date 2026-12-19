@@ -45,10 +45,15 @@ export interface SurvivalTeamSlot {
 export interface SurvivalRun {
     /** The next wave to fight, one-based. */
     round: number;
-    /** Health carried into the next wave, or `null` for untouched full health. */
+    /** Arthur's health carried into the next wave, or `null` for untouched full health. */
     hp: number | null;
     /** Arthur's maximum health when the run last touched it; `0` while unknown. */
     maxHp: number;
+    /**
+     * Carried non-Arthur health keyed by roster uid. An absent uid reads as full
+     * health, so only damaged recruits occupy this map.
+     */
+    memberHp: Record<string, number>;
     /** Coins earned from `gold_coin` loot in this run, spent on healing. */
     coins: number;
     /** Supplies Arthur carries into the next wave, keyed by item id. */

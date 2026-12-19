@@ -9,7 +9,7 @@
 		"nextRound": "Next round",
 		"coinsAria": "{{coins}} coins",
 		"hp": "HP",
-		"heal": "Heal",
+		"heal": "Rest",
 		"start": "Start round {{round}}",
 		"loading": "Preparing the waves...",
 		"elementChoice": {
@@ -26,7 +26,7 @@
 			"inventory": "Bag",
 			"character": "Character",
 			"skillTree": "Skill Tree",
-			"fountain": "Fountain of Life"
+			"fountain": "Sleep in Inn"
 		},
 		"team": {
 			"title": "Team",
@@ -150,10 +150,11 @@
 			}
 		},
 		"fountain": {
-			"title": "Fountain of Life",
-			"description": "Restores {{percent}}% of maximum HP.",
-			"full": "HP is already full.",
-			"needCoins": "You need more coins for a heal."
+			"title": "Sleep in Inn",
+			"team": "Team health",
+			"description": "Restores {{percent}}% of maximum HP to every team member.",
+			"full": "Everyone's HP is already full.",
+			"needCoins": "You need more coins to rest."
 		},
 		"shop": {
 			"title": "Supplies",

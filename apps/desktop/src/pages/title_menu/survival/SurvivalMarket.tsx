@@ -13,16 +13,23 @@ import type { ProtagonistData } from '@/types/ProtagonistType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { playSfx } from '@/controllers/audioController';
 import type { ProtagonistSkillError } from '@/services/protagonistService';
-import { canBuySurvivalItem, isSurvivalOfferPurchased, type SurvivalMarketOffer } from './survivalModel';
+import {
+    canBuySurvivalItem,
+    isSurvivalOfferPurchased,
+    type SurvivalMarketOffer,
+    type SurvivalTeamMemberHealth,
+} from './survivalModel';
 import { SurvivalCharacter } from './SurvivalCharacter';
 import { SurvivalSkillTree } from './SurvivalSkillTree';
 import { SurvivalTeam } from './SurvivalTeam';
-import { RARITY_CLASS, survivalPackContentLines } from './survivalPresentation';
+import { RARITY_CLASS, survivalEntityDisplay, survivalPackContentLines } from './survivalPresentation';
 
 interface SurvivalMarketProps {
     run: SurvivalRun;
     currentHp: number;
     maxHp: number;
+    /** Current and maximum health of every member on the formation. */
+    teamHealth: readonly SurvivalTeamMemberHealth[];
     ready: boolean;
     canHeal: boolean;
     clearedRound: number | null;
@@ -143,13 +150,14 @@ function ShelfPackArt() {
  *
  * Everything here is presentation: the shelves, the item selection, the bag and
  * the tab rail. The screen above owns the run, persistence and combat. The Shop,
- * the Inventory, the Character page and the Fountain of Life share the main
- * panel; the Skill Tree opens the protagonist's learnable trees and loadout.
+ * the Inventory, the Character page and Sleep in Inn share the main panel; the
+ * Skill Tree opens the protagonist's learnable trees and loadout.
  */
 export function SurvivalMarket({
     run,
     currentHp,
     maxHp,
+    teamHealth,
     ready,
     canHeal,
     clearedRound,
@@ -211,12 +219,25 @@ export function SurvivalMarket({
                     ? t('survival.shop.stackFull')
                     : undefined;
 
-    const healthFull = currentHp >= maxHp;
+    const healthFull = teamHealth.every((member) => member.currentHp >= member.maxHp);
     const healHint = healthFull
         ? t('survival.fountain.full')
         : run.coins < SURVIVAL_HEAL_COST
             ? t('survival.fountain.needCoins')
             : t('survival.fountain.description', { percent: Math.round(SURVIVAL_HEAL_FRACTION * 100) });
+    const teamHealthRows = useMemo(() => {
+        const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
+        return teamHealth.map((member) => {
+            const entry = roster.get(member.uid);
+            const display = entry
+                ? survivalEntityDisplay(entry.entityType, entry.entityId, characters, mobs)
+                : null;
+            return {
+                ...member,
+                name: display?.name ?? entry?.entityId ?? member.uid,
+            };
+        });
+    }, [teamHealth, run.roster, characters, mobs]);
 
     const tabs: MarketTab[] = [
         {
@@ -388,7 +409,19 @@ export function SurvivalMarket({
 
                             <div className="p-4 sm:p-6">
                                 <div className="max-w-xl">
-                                    <HealthMeter value={currentHp} max={maxHp} />
+                                    <p className="mb-3 text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
+                                        {t('survival.fountain.team')}
+                                    </p>
+                                    <div className="flex flex-col gap-3">
+                                        {teamHealthRows.map((member) => (
+                                            <div key={member.uid}>
+                                                <p className="mb-1 text-xs uppercase tracking-[0.08em] text-white">
+                                                    {member.name}
+                                                </p>
+                                                <HealthMeter value={member.currentHp} max={member.maxHp} />
+                                            </div>
+                                        ))}
+                                    </div>
                                     <p className="mt-4 min-h-8 text-xs leading-relaxed text-galatime-inkFaint">
                                         {healHint}
                                     </p>

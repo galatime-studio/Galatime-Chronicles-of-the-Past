@@ -57,6 +57,7 @@ import {
     countGoldCoins,
     createSurvivalEncounter,
     healSurvivalRun,
+    isSurvivalArthur,
     isSurvivalOfferPurchased,
     markSurvivalOfferPurchased,
     openSurvivalPack,
@@ -75,6 +76,7 @@ import {
     survivalRoundKind,
     survivalRoundReward,
     survivalShopStock,
+    survivalTeamHealth,
     survivalVictoryIncome,
     upgradeSurvivalRecruit,
     type SurvivalMarketOffer,
@@ -232,7 +234,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const recruitStats = useMemo(() => {
         const overlays: Record<string, Partial<CombatStats>> = {};
         for (const entry of run.roster) {
-            if (entry.entityType === 'character' && entry.entityId === SURVIVAL_CHARACTER_ID) continue;
+            if (isSurvivalArthur(entry.entityType, entry.entityId)) continue;
             const upgrades = entry.upgrades ?? 0;
             if (upgrades <= 0) continue;
             const entity = entry.entityType === 'character'
@@ -243,11 +245,30 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         }
         return overlays;
     }, [run.roster, characters, allMobs]);
+    const recruitMaxHp = useMemo(() => {
+        const maximums: Record<string, number> = {};
+        for (const entry of run.roster) {
+            if (isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+            const entity = entry.entityType === 'character'
+                ? characters?.find((character) => character.id === entry.entityId)
+                : allMobs?.find((mob) => mob.id === entry.entityId);
+            if (!entity) continue;
+            const overlay = survivalRecruitStatOverlay(entity.base_stats, entry.upgrades ?? 0);
+            if (typeof overlay.maxHp === 'number' && overlay.maxHp > 0) {
+                maximums[entry.uid] = Math.max(1, Math.round(overlay.maxHp));
+            }
+        }
+        return maximums;
+    }, [run.roster, characters, allMobs]);
     const baseMaxHp = typeof characterStats.maxHp === 'number'
         ? characterStats.maxHp
         : (rolledArthurBaseStats?.hp ?? 0);
     const maxHp = survivalMaxHp(run, Math.max(1, baseMaxHp));
     const currentHp = survivalCurrentHp(run, maxHp);
+    const teamHealth = useMemo(
+        () => survivalTeamHealth(run, maxHp, recruitMaxHp),
+        [run, maxHp, recruitMaxHp],
+    );
     const ready = rolledArthurBaseStats !== null
         && allMobs !== null
         && waveMobs !== null
@@ -489,8 +510,8 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     }, [ready, phase, run.round, record.protagonist.elementsChosen, startRound]);
 
     const heal = () => {
-        if (!canHealSurvivalRun(run, maxHp)) return;
-        void persist({ ...record, survival: healSurvivalRun(run, maxHp) });
+        if (!canHealSurvivalRun(run, maxHp, recruitMaxHp)) return;
+        void persist({ ...record, survival: healSurvivalRun(run, maxHp, recruitMaxHp) });
     };
 
     const finishRound = (outcome: CombatOutcome, state: CombatState) => {
@@ -780,8 +801,9 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 run={run}
                 currentHp={currentHp}
                 maxHp={maxHp}
+                teamHealth={teamHealth}
                 ready={ready}
-                canHeal={canHealSurvivalRun(run, maxHp)}
+                canHeal={canHealSurvivalRun(run, maxHp, recruitMaxHp)}
                 clearedRound={clearedRound}
                 stock={shopStock}
                 progression={record.progression}

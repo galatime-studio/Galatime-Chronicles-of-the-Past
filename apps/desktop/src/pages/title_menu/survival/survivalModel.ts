@@ -12,6 +12,7 @@ import type { Difficulty } from '../../../constants/DifficultyConstants';
 import {
     SURVIVAL_ARTHUR_STAT_MAX,
     SURVIVAL_ARTHUR_STAT_MIN,
+    SURVIVAL_ARTHUR_UID,
     SURVIVAL_ARTHUR_STAT_MULTIPLIER,
     SURVIVAL_BOSS_REWARD_BASE,
     SURVIVAL_BOSS_REWARD_PER_ROUND,
@@ -171,9 +172,9 @@ export function survivalRoundReward(round: number): number {
  * Adds a bought health increase to the carried run.
  *
  * The new maximum has to live on the run, not only on the next combat unit:
- * the camp bar and the Fountain of Life read `run.maxHp` between rounds. The
- * current health rises by the same amount so the purchase is felt immediately;
- * an untouched run (`hp === null`) stays at full health.
+ * the camp bar and Sleep in Inn read `run.maxHp` between rounds. The current
+ * health rises by the same amount so the purchase is felt immediately; an
+ * untouched run (`hp === null`) stays at full health.
  */
 export function raiseSurvivalMaxHp(run: SurvivalRun, amount: number, fallbackMaxHp: number): SurvivalRun {
     const gain = Math.max(0, Math.round(amount));
@@ -197,19 +198,117 @@ export function survivalCurrentHp(run: SurvivalRun, maxHp: number): number {
     return run.hp === null ? maxHp : Math.max(0, Math.min(maxHp, Math.round(run.hp)));
 }
 
-/** Whether the camp heal is useful and affordable. */
-export function canHealSurvivalRun(run: SurvivalRun, maxHp: number): boolean {
-    return run.coins >= SURVIVAL_HEAL_COST && survivalCurrentHp(run, maxHp) < maxHp;
+/** Maximum health of each recruit, keyed by roster uid. */
+export type SurvivalMemberMaxHp = Readonly<Record<string, number>>;
+
+/** One team member's health as shown in the inn. */
+export interface SurvivalTeamMemberHealth {
+    uid: string;
+    currentHp: number;
+    maxHp: number;
 }
 
-/** Spends coins for a fixed percentage of health. */
-export function healSurvivalRun(run: SurvivalRun, maxHp: number): SurvivalRun {
-    if (!canHealSurvivalRun(run, maxHp)) return run;
+/** Current health of one roster member; absent recruit health reads as full. */
+export function survivalMemberCurrentHp(
+    run: SurvivalRun,
+    uid: string,
+    maxHp: number,
+): number {
+    const safeMax = Math.max(1, Math.round(maxHp));
+    const entry = run.roster.find((candidate) => candidate.uid === uid);
+    if (!entry) return 0;
+    if (isSurvivalArthur(entry.entityType, entry.entityId)) {
+        return survivalCurrentHp(run, safeMax);
+    }
 
-    const healed = survivalCurrentHp(run, maxHp) + Math.round(maxHp * SURVIVAL_HEAL_FRACTION);
+    const stored = run.memberHp?.[uid];
+    if (typeof stored !== 'number' || !Number.isFinite(stored)) return safeMax;
+    return Math.max(0, Math.min(safeMax, Math.round(stored)));
+}
+
+/** Health of every member on the formation, in team order. */
+export function survivalTeamHealth(
+    run: SurvivalRun,
+    arthurMaxHp: number,
+    memberMaxHp: SurvivalMemberMaxHp = {},
+): SurvivalTeamMemberHealth[] {
+    const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
+    const safeArthurMaxHp = Math.max(1, Math.round(arthurMaxHp));
+    const members: SurvivalTeamMemberHealth[] = [];
+
+    for (const slot of run.team) {
+        const entry = roster.get(slot.uid);
+        if (!entry) continue;
+
+        if (isSurvivalArthur(entry.entityType, entry.entityId)) {
+            members.push({
+                uid: entry.uid,
+                currentHp: survivalCurrentHp(run, safeArthurMaxHp),
+                maxHp: safeArthurMaxHp,
+            });
+            continue;
+        }
+
+        const maxHp = memberMaxHp[entry.uid];
+        if (typeof maxHp !== 'number' || !Number.isFinite(maxHp) || maxHp <= 0) continue;
+        const safeMax = Math.max(1, Math.round(maxHp));
+        members.push({
+            uid: entry.uid,
+            currentHp: survivalMemberCurrentHp(run, entry.uid, safeMax),
+            maxHp: safeMax,
+        });
+    }
+
+    return members;
+}
+
+/** Whether the inn rest is useful and affordable for at least one team member. */
+export function canHealSurvivalRun(
+    run: SurvivalRun,
+    maxHp: number,
+    memberMaxHp: SurvivalMemberMaxHp = {},
+): boolean {
+    if (run.coins < SURVIVAL_HEAL_COST) return false;
+    return survivalTeamHealth(run, maxHp, memberMaxHp)
+        .some((member) => member.currentHp < member.maxHp);
+}
+
+/** Spends coins to restore a fixed percentage of every team member's health. */
+export function healSurvivalRun(
+    run: SurvivalRun,
+    maxHp: number,
+    memberMaxHp: SurvivalMemberMaxHp = {},
+): SurvivalRun {
+    if (!canHealSurvivalRun(run, maxHp, memberMaxHp)) return run;
+
+    const arthurMaxHp = Math.max(1, Math.round(maxHp));
+    const arthurHealed = Math.min(
+        arthurMaxHp,
+        survivalCurrentHp(run, arthurMaxHp) + Math.round(arthurMaxHp * SURVIVAL_HEAL_FRACTION),
+    );
+    const memberHp = { ...(run.memberHp ?? {}) };
+
+    for (const slot of run.team) {
+        const entry = run.roster.find((candidate) => candidate.uid === slot.uid);
+        if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+        const rawMax = memberMaxHp[entry.uid];
+        if (typeof rawMax !== 'number' || !Number.isFinite(rawMax) || rawMax <= 0) continue;
+
+        const safeMax = Math.max(1, Math.round(rawMax));
+        const current = survivalMemberCurrentHp(run, entry.uid, safeMax);
+        if (current >= safeMax) continue;
+        const healed = Math.min(
+            safeMax,
+            current + Math.round(safeMax * SURVIVAL_HEAL_FRACTION),
+        );
+        if (healed >= safeMax) delete memberHp[entry.uid];
+        else memberHp[entry.uid] = healed;
+    }
+
     return {
         ...run,
-        hp: Math.min(maxHp, healed),
+        hp: arthurHealed,
+        memberHp,
         coins: run.coins - SURVIVAL_HEAL_COST,
     };
 }
@@ -741,9 +840,12 @@ export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number)
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
     if (!Number.isFinite(price) || price < 0) return run;
 
+    const memberHp = { ...(run.memberHp ?? {}) };
+    delete memberHp[uid];
     return {
         ...run,
         coins: run.coins + Math.round(price),
+        memberHp,
         roster: run.roster.filter((candidate) => candidate.uid !== uid),
         team: run.team.filter((slot) => slot.uid !== uid),
     };
@@ -881,10 +983,11 @@ export async function survivalAmmoInventories(
  * supplied, but who the player commands follows the save's ally-control
  * preference: the protagonist plus every recruit under `alliesPlayer`, only
  * Arthur under `player`, and Arthur alone â€” no recruits on the field â€” under
- * `playerOnly`. Only Arthur carries the run's inventory, bought stat increases
- * and current health into the fight; recruits always enter at full health and
- * receive their per-match ammo inventory when supplied. Arthur is unshifted if
- * a malformed run somehow lacks him.
+ * `playerOnly`. Arthur carries the run's inventory, bought stat increases and
+ * current health into the fight; recruits carry their saved current health from
+ * `run.memberHp` (absent reads as full) and receive their per-match ammo
+ * inventory when supplied. Arthur is unshifted if a malformed run somehow
+ * lacks him.
  */
 export function survivalAllies(
     run: SurvivalRun,
@@ -912,6 +1015,7 @@ export function survivalAllies(
         const recruitInventory = arthur
             ? undefined
             : recruitInventories?.[`${entry.entityType}:${entry.entityId}`];
+        const savedHp = arthur ? undefined : run.memberHp?.[entry.uid];
         allies.push({
             entityId: entry.entityId,
             entityType: entry.entityType,
@@ -925,6 +1029,9 @@ export function survivalAllies(
             } : {
                 ...(recruitStatsFor ? { stats: recruitStatsFor } : {}),
                 ...(recruitInventory ? { inventory: { ...recruitInventory } } : {}),
+                ...(typeof savedHp === 'number' && Number.isFinite(savedHp)
+                    ? { currentHp: savedHp }
+                    : {}),
             }),
         });
     }
@@ -1391,8 +1498,10 @@ export function survivalVictoryIncome(enemiesDefeated: number): number {
 }
 
 /**
- * The run after clearing one wave: health, coins and whatever is left in the
- * bag carry; everything else resets. The purse gains the fight's gold coins,
+ * The run after clearing one wave: Arthur's health, every deployed recruit's
+ * remaining health, coins and whatever is left in the bag carry; everything
+ * else resets. A full-health recruit is dropped from `memberHp` so it reads as
+ * untouched. The purse gains the fight's gold coins,
  * the wave income when the caller reports the enemy count, and the round's
  * bonus when it was a mini boss or a boss. Clearing a boss round may also drop
  * one Vetus tome chosen by the caller for a branch still left to learn.
@@ -1414,11 +1523,52 @@ export function resolveSurvivalVictory(
         addItem(nextInventory, vetusBookDropId, 1);
     }
 
+    // `buildUnits` gives each deployed ally a deterministic id from its line,
+    // slot and entity id; rebuilding the same ids maps surviving recruits back
+    // to their roster uids (duplicates included) without relying on entity ids.
+    const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
+    const expectedAllies: Array<{ entry: SurvivalRosterEntry; line: SurvivalLine }> = [];
+    for (const slot of run.team) {
+        const entry = roster.get(slot.uid);
+        if (entry) expectedAllies.push({ entry, line: slot.line });
+    }
+    if (!expectedAllies.some(({ entry }) => isSurvivalArthur(entry.entityType, entry.entityId))) {
+        expectedAllies.unshift({
+            entry: {
+                uid: SURVIVAL_ARTHUR_UID,
+                entityType: 'character',
+                entityId: SURVIVAL_CHARACTER_ID,
+            },
+            line: 'front',
+        });
+    }
+    const lineSlots: Record<SurvivalLine, number> = { front: 0, rear: 0 };
+    const allyByUnitId = new Map<string, SurvivalRosterEntry>();
+    for (const { entry, line } of expectedAllies) {
+        const slot = lineSlots[line];
+        lineSlots[line] += 1;
+        allyByUnitId.set(`allies_${line}_${slot}_${entry.entityId}`, entry);
+    }
+
+    const memberHp = { ...(run.memberHp ?? {}) };
+    for (const unit of state.units) {
+        if (unit.side !== 'allies') continue;
+        if (isSurvivalArthur(unit.entityType, unit.entityId)) continue;
+        const entry = allyByUnitId.get(unit.id);
+        if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+
+        const maxHp = Math.max(1, Math.round(unit.stats.maxHp));
+        const currentHp = Math.min(maxHp, Math.max(1, Math.round(unit.currentHp)));
+        if (currentHp >= maxHp) delete memberHp[entry.uid];
+        else memberHp[entry.uid] = currentHp;
+    }
+
     return {
         ...run,
         round: round + 1,
         hp: arthur ? Math.max(1, Math.round(arthur.currentHp)) : run.hp,
         maxHp: arthur ? Math.max(1, Math.round(arthur.stats.maxHp)) : run.maxHp,
+        memberHp,
         coins: run.coins
             + countGoldCoins(state)
             + survivalRoundReward(round)

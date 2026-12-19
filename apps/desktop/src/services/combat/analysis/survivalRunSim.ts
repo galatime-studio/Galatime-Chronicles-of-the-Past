@@ -70,6 +70,7 @@ import {
     openSurvivalPack,
     setSurvivalTeamSlot,
     markSurvivalOfferPurchased,
+    isSurvivalArthur,
     isSurvivalOfferPurchased,
     survivalAmmoInventories,
     survivalPackPool,
@@ -438,6 +439,25 @@ function recruitOverlays(
         overlays[entry.uid] = survivalRecruitStatOverlay(entity.base_stats, upgrades);
     }
     return overlays;
+}
+
+function recruitMaxHpMap(
+    run: SurvivalRun,
+    context: SurvivalContext,
+): Record<string, number> {
+    const maximums: Record<string, number> = {};
+    for (const entry of run.roster) {
+        if (isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+        const entity = entry.entityType === 'character'
+            ? context.charactersById.get(entry.entityId)
+            : context.mobsById.get(entry.entityId);
+        if (!entity) continue;
+        const overlay = survivalRecruitStatOverlay(entity.base_stats, entry.upgrades ?? 0);
+        if (typeof overlay.maxHp === 'number' && overlay.maxHp > 0) {
+            maximums[entry.uid] = Math.max(1, Math.round(overlay.maxHp));
+        }
+    }
+    return maximums;
 }
 
 function spendSkillPoints(
@@ -981,16 +1001,19 @@ function runMarket(
             const maxHp = currentMaxHp();
             const hp = survivalCurrentHp(run, maxHp);
             if (hp / maxHp >= HEAL_THRESHOLD) break;
-            if (!canHealSurvivalRun(run, maxHp)) break;
+            const memberMaxHp = recruitMaxHpMap(run, context);
+            if (!canHealSurvivalRun(run, maxHp, memberMaxHp)) break;
             const next = options.fullHeal
-                ? (run.coins >= 10 ? { ...run, coins: run.coins - 10, hp: maxHp } : run)
-                : healSurvivalRun(run, maxHp);
+                ? (run.coins >= SURVIVAL_HEAL_COST
+                    ? { ...run, coins: run.coins - SURVIVAL_HEAL_COST, hp: maxHp }
+                    : run)
+                : healSurvivalRun(run, maxHp, memberMaxHp);
             if (next === run) break;
             run = next;
-            coinsSpent += 10;
+            coinsSpent += SURVIVAL_HEAL_COST;
             healsBought += 1;
             healCount += 1;
-            purchases.push({ round, kind: 'heal', id: 'fountain', price: 10 });
+            purchases.push({ round, kind: 'heal', id: 'fountain', price: SURVIVAL_HEAL_COST });
         }
     }
 

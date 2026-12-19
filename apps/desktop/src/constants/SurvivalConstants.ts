@@ -70,11 +70,11 @@ export function survivalRecruitUpgradeCost(upgrades: number): number {
     return (count + 1) * SURVIVAL_RECRUIT_UPGRADE_BASE_COST;
 }
 
-/** Coins charged for one Fountain of Life heal. */
-export const SURVIVAL_HEAL_COST = 10;
+/** Coins charged for one Sleep in Inn heal. */
+export const SURVIVAL_HEAL_COST = 5;
 
-/** Fraction of maximum health restored by one Fountain of Life heal. */
-export const SURVIVAL_HEAL_FRACTION = 1;
+/** Fraction of maximum health restored to each team member by Sleep in Inn. */
+export const SURVIVAL_HEAL_FRACTION = 0.5;
 
 /** How much every enemy stat grows per round, on top of the previous round. */
 export const SURVIVAL_ROUND_SCALING = 0.12;
@@ -200,6 +200,7 @@ export function createDefaultSurvivalRun(): SurvivalRun {
         round: 1,
         hp: null,
         maxHp: 0,
+        memberHp: {},
         coins: SURVIVAL_STARTING_COINS,
         inventory: {},
         roster: [
@@ -243,6 +244,24 @@ function normalizeInventory(raw: unknown): EntityInventoryState {
         if (itemId && amount > 0) inventory[itemId] = amount;
     }
     return inventory;
+}
+
+/** Keeps carried health only for owned non-Arthur roster uids. */
+function normalizeMemberHp(raw: unknown, roster: SurvivalRosterEntry[]): Record<string, number> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+
+    const owned = new Set(
+        roster
+            .filter((entry) => !(entry.entityType === 'character' && entry.entityId === SURVIVAL_CHARACTER_ID))
+            .map((entry) => entry.uid),
+    );
+    const memberHp: Record<string, number> = {};
+    for (const [uid, value] of Object.entries(raw as Record<string, unknown>)) {
+        if (!owned.has(uid)) continue;
+        if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+        memberHp[uid] = Math.max(0, Math.round(value));
+    }
+    return memberHp;
 }
 
 /**
@@ -335,6 +354,7 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
             ? Math.max(0, Math.round(data.hp))
             : null,
         maxHp: wholeNumber(data.maxHp, 0),
+        memberHp: normalizeMemberHp(data.memberHp, roster),
         coins: typeof data.coins === 'number' && Number.isFinite(data.coins) && data.coins >= 0
             ? Math.round(data.coins)
             : SURVIVAL_STARTING_COINS,
