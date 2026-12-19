@@ -300,6 +300,7 @@ export function toFormationEntity(
         spriteUrl: sprite?.url,
         spriteMirrored: sprite?.mirrored === true,
         flying: unit.effects.some((effect) => effect.untargetable && !effect.invulnerable),
+        defending: unit.defending,
         currentHp: unit.currentHp,
         maxHp: unit.stats.maxHp,
     };

@@ -100,6 +100,8 @@ export interface CombatFormationEntity {
     spriteMirrored?: boolean;
     /** Whether the unit is currently untargetable through an ongoing flight effect. */
     flying?: boolean;
+    /** The unit is braced by the defend action until its next turn. */
+    defending?: boolean;
     currentHp?: number;
     maxHp?: number;
 }

@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
 import CommonImage from '../../../common/CommonImage';
-import { BuffTypeIcon, DebuffTypeIcon, ElementIcon, SelectorIcon, UnknownIcon } from '../../../../assets/GalatimeIcon';
+import { BuffTypeIcon, DebuffTypeIcon, DefendIcon, ElementIcon, SelectorIcon, UnknownIcon } from '../../../../assets/GalatimeIcon';
 import {
     ARENA_BIRTH_MS,
+    ARENA_DEFEND_MS,
     ARENA_DEATH_SINK_MS,
     ARENA_ENTER_MS,
     ARENA_EVADE_MS,
@@ -17,6 +18,7 @@ import {
     ARENA_LUNGE_MS,
     ARENA_MULTI_HIT_STAGGER_MS,
     ARENA_OUTLINE_FADE_MS,
+    ARENA_REST_MS,
     ARENA_STATUS_MS,
     ARENA_STEP_MS,
     ARENA_TRANSFORM_MS,
@@ -470,10 +472,15 @@ function CombatFormationEntityBase({
     const statusBeats = (sequence?.statuses ?? [])
         .filter((beat) => beat.unitId === entity.id && (mountAtMs === undefined || beat.startMs >= mountAtMs))
         .slice(0, MAX_STATUS_BADGES);
+    // The actor's own action beat: bracing raises a barrier, resting squashes and
+    // stretches the sprite, and neither lunges at a target.
+    const defendAnim = findAnimation(sequence, 'defend', entity.id);
+    const restAnim = findAnimation(sequence, 'rest', entity.id);
     // A buff or debuff also washes the sprite: which tone flushes it is read off
     // the first beat of that tone, timed on the status chip's own schedule.
     const buffBeat = statusBeats.find((beat) => !beat.resisted && !beat.flight && beat.tone === 'buff');
     const debuffBeat = statusBeats.find((beat) => !beat.resisted && !beat.flight && beat.tone === 'debuff');
+    const defending = entity.defending === true;
 
     if (!sequence) {
         clockOrigin.current = null;
@@ -548,8 +555,11 @@ function CombatFormationEntityBase({
     const lungeStyle: ArenaLayerStyle = {
         ...journey,
         '--arena-dir': arenaDir,
+        ...(restAnim ? { transformOrigin: '50% 100%' } : {}),
         animation: [
-            isActor ? `combat-lunge ${ARENA_LUNGE_MS}ms ease-in-out both` : null,
+            isActor && !defendAnim && !restAnim ? `combat-lunge ${ARENA_LUNGE_MS}ms ease-in-out both` : null,
+            defendAnim ? `combat-defend ${ARENA_DEFEND_MS}ms ease-out ${at(defendAnim.startMs)}ms both` : null,
+            restAnim ? `combat-rest ${ARENA_REST_MS}ms ease-out ${at(restAnim.startMs)}ms both` : null,
             entering ? `combat-enter ${ARENA_ENTER_MS}ms ease-out both ${enterDelay}ms` : null,
             transforming ? `combat-transform ${ARENA_TRANSFORM_MS}ms ease-out ${transformDelay}ms both` : null,
             birth
@@ -886,6 +896,19 @@ function CombatFormationEntityBase({
                                     />
                                 )}
                             </div>
+                            {/* A lavender barrier hugs the sprite while the unit braces:
+                                it pulses on the defend beat and stays faintly lit while the
+                                defend flag lasts until the unit's next turn. */}
+                            {(defendAnim !== undefined || defending) && (
+                                <span
+                                    aria-hidden="true"
+                                    data-combat-defend=""
+                                    className={`pointer-events-none absolute left-1/2 top-0 z-30 h-9 w-9 -translate-x-1/2 border-game border-galatime-accent bg-galatime-primary/10 shadow-[0_0_10px_rgba(197,180,233,0.35)] sm:h-[4.5rem] sm:w-[4.5rem] ${defendAnim ? '' : 'opacity-80'}`}
+                                    style={defendAnim
+                                        ? { animation: `combat-defend-barrier ${ARENA_DEFEND_MS}ms ease-out ${at(defendAnim.startMs)}ms both` }
+                                        : undefined}
+                                />
+                            )}
                             {/* A shield ring on a unit that threw damage back. */}
                             {reflected && (
                                 <span
@@ -897,8 +920,21 @@ function CombatFormationEntityBase({
                             {/* The buff/debuff that just landed (or was resisted), centred
                                 over the sprite so it never collides with the rising number.
                                 Its outline carries the element it came from, like the chip. */}
-                            {statusBeats.length > 0 && (
+                            {statusBeats.length > 0 || defendAnim ? (
                                 <span className="pointer-events-none absolute left-full top-0 z-40 flex flex-col items-start gap-0.5 pl-1">
+                                    {defendAnim !== undefined && (
+                                        <span
+                                            data-combat-status="buff"
+                                            data-combat-status-kind="defend"
+                                            className="inline-flex items-center gap-1 whitespace-nowrap border-game border-black/60 bg-galatime-background/90 px-1 py-0.5 font-pixel text-2xs uppercase tracking-[0.06em] text-galatime-accent"
+                                            style={{
+                                                animation: `combat-defend-badge ${ARENA_DEFEND_MS}ms ease-out ${at(defendAnim.startMs)}ms both`,
+                                            }}
+                                        >
+                                            <DefendIcon className="h-2.5 w-2.5 shrink-0" />
+                                            <span>{t('combat.defendChip')}</span>
+                                        </span>
+                                    )}
                                     {statusBeats.map((beat, index) => {
                                         const showIcon = !beat.resisted && !beat.flight && beat.tone !== 'neutral';
                                         return (
@@ -924,7 +960,7 @@ function CombatFormationEntityBase({
                                         );
                                     })}
                                 </span>
-                            )}
+                            ) : null}
                             {/* Out of the flow so revealing or hiding it never nudges the
                                 sprite: the ground line must not move when the pointer does. A
                                 defeated unit is not drawn at all: its health no longer decides

@@ -11,6 +11,7 @@
 		"blocked": "BLOCKED",
 		"immune": "IMMUNE",
 		"resist": "RESIST",
+		"defendChip": "DEFEND",
 		"statusBuff": "BUFF",
 		"statusDebuff": "DEBUFF",
 		"statusNeutral": "EFFECT",

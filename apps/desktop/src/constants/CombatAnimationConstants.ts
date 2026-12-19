@@ -56,6 +56,12 @@ export const ARENA_TRANSFORM_STAGGER_MS = 100;
 /** How long an untargetable unit's flight (Skyward Shelter) takes to lift off. */
 export const ARENA_FLIGHT_MS = 720;
 
+/** How long the defend beat (barrier + DEFEND badge) plays. */
+export const ARENA_DEFEND_MS = 620;
+
+/** How long the rest beat (vertical squash & stretch) plays. */
+export const ARENA_REST_MS = 640;
+
 /**
  * How long a step with nothing to react to is held.
  *

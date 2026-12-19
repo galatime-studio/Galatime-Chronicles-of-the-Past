@@ -17,6 +17,7 @@ import {
     ARENA_ANIMATION_GAP_MS,
     ARENA_BIRTH_MS,
     ARENA_BIRTH_STAGGER_MS,
+    ARENA_DEFEND_MS,
     ARENA_DEATH_SINK_MS,
     ARENA_DEATH_STAGGER_MS,
     ARENA_ENTER_MS,
@@ -28,6 +29,7 @@ import {
     ARENA_IMPACT_MS,
     ARENA_MULTI_HIT_STAGGER_MS,
     ARENA_QUIET_TOTAL_MS,
+    ARENA_REST_MS,
     ARENA_SETTLE_MS,
     ARENA_SHAKE_RATIO,
     ARENA_STATUS_MS,
@@ -141,6 +143,10 @@ export interface ArenaBirth {
 export type ArenaAnimationType =
     /** The actor's lunge and the blows it lands. */
     | 'attack'
+    /** The actor braces: a barrier rises around it with a DEFEND badge. */
+    | 'defend'
+    /** The actor rests: its sprite squashes and stretches vertically. */
+    | 'rest'
     /** A positive status effect landing on a unit. */
     | 'buff'
     /** A negative status effect landing on a unit. */
@@ -579,10 +585,22 @@ export function buildArenaSequence(
     const births: ArenaBirth[] = [];
     const deathStartByUnit = new Map<string, number>();
 
-    const hasAttack = actionUsed !== undefined || directHits.length > 0;
+    const defendAction = actionUsed?.kind === 'defend' && directHits.length === 0;
+    const restAction = actionUsed?.kind === 'rest' && directHits.length === 0;
+    const hasAttack = directHits.length > 0
+        || (actionUsed !== undefined && !defendAction && !restAction);
     let cursorEnd = 0;
 
-    if (hasAttack) {
+    if (defendAction || restAction) {
+        const durationMs = defendAction ? ARENA_DEFEND_MS : ARENA_REST_MS;
+        animations.push({
+            type: defendAction ? 'defend' : 'rest',
+            startMs: 0,
+            durationMs,
+            unitIds: actorId ? [actorId] : [],
+        });
+        cursorEnd = durationMs;
+    } else if (hasAttack) {
         const lastHitDelay = directHits.reduce((latest, hit) => Math.max(
             latest,
             // The last blow of a flurry lands after the stagger of the blows before it,
