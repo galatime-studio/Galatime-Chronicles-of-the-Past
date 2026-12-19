@@ -25,68 +25,77 @@ mobs:
     danger: 1
     weight: 0.7
   - id: slime
-    danger: 2
+    danger: 3
+    weight: 0.8
   - id: shade
     danger: 5
-    weight: 0.8
+    weight: 0.5
   - id: rock_ant
-    danger: 3
+    danger: 4
     weight: 0.8
   - id: flowerling
-    danger: 3
-    weight: 0.8
-  - id: cave_crab
     danger: 6
+    weight: 0.6
+  - id: cave_crab
+    danger: 11
+    weight: 0.5
   - id: crystal_mage
-    danger: 5
-    weight: 0.8
+    danger: 9
+    weight: 0.5
   - id: hopper
     danger: 4
     weight: 0.8
   - id: totem
-    danger: 4
-    weight: 0.7
+    danger: 5
+    weight: 0.6
   - id: big_slime
     danger: 18
-    weight: 0.8
+    weight: 0.4
   - id: greedy_soul
     danger: 5
     weight: 0.6
   - id: charitable_soul
     danger: 5
-    weight: 0.7
+    weight: 0.5
   - id: imp
-    danger: 10
-    weight: 0.8
+    danger: 13
+    weight: 0.6
   - id: voltantu
     danger: 18
-  - id: regular_tree
-    danger: 18
     weight: 0.6
+  - id: regular_tree
+    danger: 20
+    weight: 0.4
   - id: snowver
-    danger: 12
+    danger: 14
+    weight: 0.6
   - id: shadow
-    danger: 12
+    danger: 15
+    weight: 0.5
   - id: fire_cloak
     danger: 10
+    weight: 0.5
   - id: harpy
-    danger: 36
+    danger: 38
+    weight: 0.4
   - id: good_soul
-    danger: 14
-    weight: 0.6
+    danger: 15
+    weight: 0.5
   - id: elder_snowver
-    danger: 20
+    danger: 24
+    weight: 0.5
   - id: snow_wyvern
-    danger: 20
+    danger: 21
+    weight: 0.5
   - id: bad_soul
     danger: 14
-    weight: 0.7
+    weight: 0.6
   - id: corrupted_soul
     danger: 34
-    weight: 0.6
+    weight: 0.5
   - id: pure_soul
     danger: 32
-    weight: 0.6
+    weight: 0.5
 
 # Explicit mini-boss roster. On a mini-boss round one candidate whose elite
 # cost (its danger times the elite scale, 1.2x unless `scale` overrides) fits
@@ -104,25 +113,10 @@ mini_bosses:
   - id: fire_cloak
     entity_type: mob
     weight: 1
-  - id: crystal_mage
-    entity_type: mob
-    weight: 1
-  - id: imp
-    entity_type: mob
-    weight: 1
-  - id: shadow
+  - id: regular_tree
     entity_type: mob
     weight: 1
   - id: snow_wyvern
-    entity_type: mob
-    weight: 1
-  - id: elder_snowver
-    entity_type: mob
-    weight: 1
-  - id: good_soul
-    entity_type: mob
-    weight: 1
-  - id: bad_soul
     entity_type: mob
     weight: 1
   - id: corrupted_soul

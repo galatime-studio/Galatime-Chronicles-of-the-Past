@@ -6,6 +6,7 @@ import { playSfx } from '../../controllers/audioController';
 import { BUTTON_SFX_ID } from '../../constants/AudioConstants';
 import { ChevronDown } from '../../assets/GalatimeIcon';
 import { focusNavAttributes, useFocusable } from '../../context/FocusNavigationContext';
+import { getViewportRect, useLayoutReference } from '../../hooks/useCursorTooltip';
 import type { FocusNeighborMap } from '../../types/FocusNavigationType';
 
 interface DropdownItem {
@@ -76,6 +77,10 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
     const [isOpen, setIsOpen] = useState(false);
     const [highlightIndex, setHighlightIndex] = useState(0);
     const highlightIndexRef = useRef(0);
+    // The trigger is measured in layout pixels (the portal is sized in layout px too) and the
+    // viewport boundary shares that space, so the list stays pinned at any render scale zoom.
+    const viewportRect = getViewportRect();
+    const { reference: anchorReference, setAnchorElement } = useLayoutReference();
 
     const { refs, floatingStyles, update } = useFloating({
         open: isOpen,
@@ -83,8 +88,8 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
         strategy: 'fixed',
         middleware: [
             offset(PANEL_OFFSET),
-            flip(),
-            shift({ padding: 8 }),
+            flip({ rootBoundary: viewportRect }),
+            shift({ padding: 8, rootBoundary: viewportRect }),
             // The list wears the trigger's width, so the options never read as a
             // separate, narrower surface than the button that opened them.
             size({
@@ -201,7 +206,10 @@ const CommonDropdown: React.FC<CommonDropdownProps> = ({
             {/* Trigger — the selected label, the number of options and the chevron */}
             <button
                 type="button"
-                ref={refs.setReference}
+                ref={(node) => {
+                    setAnchorElement(node);
+                    refs.setReference(anchorReference);
+                }}
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 aria-label={label}
