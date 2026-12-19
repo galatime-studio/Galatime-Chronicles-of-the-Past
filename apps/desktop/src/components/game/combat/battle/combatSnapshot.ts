@@ -53,6 +53,8 @@ function effectDynamicKey(effect: CombatEffectInstance): string {
         effect.runeReturn?.stored ?? '',
         effect.cleanseOnHeal?.triggers ?? '',
         effect.suspend?.deferredStatuses?.length ?? '',
+        effect.untargetable ? 1 : 0,
+        effect.invulnerable ? 1 : 0,
         buff,
         debuff,
         statMultipliers,

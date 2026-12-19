@@ -178,6 +178,178 @@
   }
 }
 
+/* A buff label rises like a blessing: it pops up from below, lifts a little and
+   fades out above the sprite. Paired with the lavender wash on the sprite itself. */
+@keyframes combat-status-buff {
+  0% {
+    opacity: 0;
+    translate: 0 0.4rem;
+    scale: 0.78;
+  }
+  22% {
+    opacity: 1;
+    translate: 0 -0.1rem;
+    scale: 1.12;
+  }
+  36% {
+    translate: 0 -0.2rem;
+    scale: 1;
+  }
+  72% {
+    opacity: 1;
+    translate: 0 -0.22rem;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -0.65rem;
+    scale: 1;
+  }
+}
+
+/* A debuff label drops like a verdict: it slams down past its rest line, shakes
+   once and sinks away. Paired with the crimson wash on the sprite itself. */
+@keyframes combat-status-debuff {
+  0% {
+    opacity: 0;
+    translate: 0 -0.5rem;
+    scale: 1.18;
+  }
+  18% {
+    opacity: 1;
+    translate: 0 0.12rem;
+    scale: 0.94;
+  }
+  30% {
+    translate: 0 -0.04rem;
+    scale: 1.02;
+  }
+  42% {
+    translate: 0 0.05rem;
+    scale: 1;
+  }
+  54% {
+    translate: 0 0;
+  }
+  74% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0.4rem;
+    scale: 0.94;
+  }
+}
+
+/* An untargetable status (Harpy's Skyward Shelter) leaves the ground: the label
+   drifts up and away while the sprite itself plays `combat-flight`. */
+@keyframes combat-status-flight {
+  0% {
+    opacity: 0;
+    translate: 0 0.4rem;
+    scale: 0.85;
+  }
+  22% {
+    opacity: 1;
+    translate: 0 -0.3rem;
+    scale: 1.08;
+  }
+  40% {
+    translate: 0 -0.18rem;
+    scale: 1;
+  }
+  74% {
+    opacity: 1;
+    translate: 0 -0.35rem;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -0.9rem;
+  }
+}
+
+/* A buff's lavender wash on the sprite: swells gently and fades. */
+@keyframes combat-buff-wash {
+  0% {
+    opacity: 0;
+    scale: 0.9;
+  }
+  32% {
+    opacity: 0.5;
+    scale: 1.02;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.14;
+  }
+}
+
+/* A debuff's crimson wash: hits harder and thins out slower than the heal. */
+@keyframes combat-debuff-wash {
+  0% {
+    opacity: 0;
+    scale: 1.04;
+  }
+  18% {
+    opacity: 0.6;
+    scale: 0.96;
+  }
+  46% {
+    opacity: 0.3;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.04;
+  }
+}
+
+/* An untargetable unit lifting off the ground. Holds the raised spot at the end;
+   the entity then keeps the elevation while the effect is still on it. */
+@keyframes combat-flight {
+  0% {
+    transform: translateY(0);
+  }
+  22% {
+    transform: translateY(0.18rem);
+  }
+  55% {
+    transform: translateY(-0.95rem);
+  }
+  72% {
+    transform: translateY(-0.68rem);
+  }
+  100% {
+    transform: translateY(-0.75rem);
+  }
+}
+
+/* A soul switching form inside its own sprite: flares, contracts and snaps back. */
+@keyframes combat-transform {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: brightness(1) saturate(1);
+  }
+  28% {
+    opacity: 0.35;
+    transform: translateY(-0.15rem) scale(0.82);
+    filter: brightness(2.4) saturate(1.6);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(0.08rem) scale(1.12);
+    filter: brightness(1.5) saturate(1.2);
+  }
+  80% {
+    transform: translateY(0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: brightness(1) saturate(1);
+  }
+}
+
 /* A floating damage/heal number, rising and fading. */
 @keyframes combat-rise {
   0% {
@@ -292,12 +464,9 @@
    the side facing and on the row lift. */
 @keyframes combat-step-forward {
   0% {
-    opacity: 0.3;
+    opacity: 1;
     translate: var(--arena-step-dx, -0.5rem) var(--arena-step-dy, -1.5rem);
     scale: var(--arena-row-scale, 0.9);
-  }
-  30% {
-    opacity: 1;
   }
   60% {
     scale: 1.06;
@@ -309,16 +478,21 @@
   }
 }
 
-/* A unit re-placed into the rear line lands straight into its raised, smaller
-   spot. A shorter move than the forward step, so a fade carries it. */
+/* A unit re-placed into the rear line starts where it stood in front (lower and
+   closer to the gap) and settles into its raised, smaller spot. */
 @keyframes combat-step-back {
   0% {
-    opacity: 0.4;
-    translate: 0 -0.6rem;
+    opacity: 1;
+    translate: var(--arena-step-dx, 0) var(--arena-step-dy, 0.6rem);
+    scale: 1.08;
+  }
+  55% {
+    scale: 1.02;
   }
   100% {
     opacity: 1;
     translate: 0 0;
+    scale: 1;
   }
 }
 
@@ -327,12 +501,9 @@
    vars; the sprite grows from the scaled reserve size to the battlefield one. */
 @keyframes combat-hold-deploy {
   0% {
-    opacity: 0.85;
+    opacity: 1;
     translate: var(--arena-hold-dx, 0) var(--arena-hold-dy, 0);
     scale: 0.65;
-  }
-  25% {
-    opacity: 1;
   }
   65% {
     scale: 1.05;

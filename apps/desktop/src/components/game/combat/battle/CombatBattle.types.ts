@@ -21,6 +21,13 @@ export interface CombatBattleProps {
      */
     sequence?: ArenaSequence | null;
     /**
+     * Whether the sequence's state swap has happened.
+     *
+     * State-anchored reactions (line steps, entrances, deaths, transformations) only
+     * play after the swap, so their start delays are measured from the impact.
+     */
+    impacted?: boolean;
+    /**
      * Whether the arena plays its reactions at all.
      *
      * Turned off, a defeated unit is dropped at once instead of sinking out of sight.

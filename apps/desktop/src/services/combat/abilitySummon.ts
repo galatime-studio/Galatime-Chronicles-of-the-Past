@@ -6,11 +6,11 @@
  * what lets a death or a turn end spawn somebody synchronously.
  *
  * A single summon mirrors the summoner: its own line is tried first, then the other one.
- * A multi-unit summon never leaves the summoner's line — the brood flanks the slot it
- * burst from, so a split cannot send half its children to the wrong lane. A dead
- * summoner's slot counts as free for its own brood (the body is already leaving the
- * board), and a line with no room left runs the brood past its last slot instead of
- * crossing lanes. Dead or alive, a sprite still occupies the board.
+ * A multi-unit summon never leaves the summoner's line. A living multi-summon flanks the
+ * slot it burst from; a death split replaces the parent in line order and shifts the
+ * units behind it outward, so the brood surfaces together where the body fell instead of
+ * straddling a neighbour. A line with no room left runs the brood past its last slot
+ * instead of crossing lanes.
  */
 
 import { MAX_UNITS_PER_LINE } from '../../constants/CombatConstants';
@@ -106,6 +106,37 @@ function planFlankingSlots(state: CombatState, summoner: CombatUnit, count: numb
     return slots;
 }
 
+/**
+ * Slots for a multi-unit summon that replaces its fallen parent.
+ *
+ * The brood takes the parent's place in the line order and every unit behind it
+ * is shifted outward, so the children always surface side by side where the body
+ * fell instead of flanking a neighbour on both sides. A line with no room left
+ * spills past its last slot instead of crossing into the other lane.
+ */
+function planSplitSlots(state: CombatState, summoner: CombatUnit, count: number): number[] {
+    const ordered = unitsInLine(state.units, summoner.side, summoner.line);
+    const foundAt = ordered.findIndex((unit) => unit.id === summoner.id);
+    if (foundAt < 0) return planFlankingSlots(state, summoner, count);
+
+    const remaining = ordered.filter((unit) => unit.id !== summoner.id);
+    const slots = Array.from({ length: count }, (_, index) => foundAt + index);
+    // `null` stands for one of the brood slots; the rest keep their order and are
+    // renumbered compactly so the new children sit where the parent stood.
+    const newOrder: Array<CombatUnit | null> = [
+        ...remaining.slice(0, foundAt),
+        ...Array.from({ length: count }, () => null),
+        ...remaining.slice(foundAt),
+    ];
+    newOrder.forEach((unit, index) => {
+        if (unit) unit.slot = index;
+    });
+    // The corpse shares its old slot with the first child until it is buried, so
+    // both hold the same spot while the birth waits for the sink.
+    summoner.slot = foundAt;
+    return slots;
+}
+
 /** The derived id, with a numeric suffix when another unit already holds it. */
 export function uniqueUnitId(state: CombatState, base: string): string {
     if (!state.units.some((unit) => unit.id === base)) return base;
@@ -133,7 +164,11 @@ export function summonUnits(
 
     const count = Math.max(1, Math.round(readNumber(definition.action.parameters?.count, 1)));
     // A split's slots are planned once, so every child stays in the summoner's line.
-    const flankingSlots = count > 1 ? planFlankingSlots(state, summoner, count) : [];
+    const flankingSlots = count > 1
+        ? (summoner.status === 'alive'
+            ? planFlankingSlots(state, summoner, count)
+            : planSplitSlots(state, summoner, count))
+        : [];
     const targetIds: string[] = [];
     const events: CombatEvent[] = [];
 

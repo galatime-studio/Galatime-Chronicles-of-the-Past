@@ -19,7 +19,7 @@ import {
     elementTint,
 } from '../../../../constants/CombatAnimationConstants';
 import { useParticleLayer } from '../../../../hooks/useParticleLayer';
-import type { ArenaSequence } from './combatArenaSequence';
+import { findAnimation, type ArenaSequence } from './combatArenaSequence';
 
 interface CombatArenaParticlesProps {
     sequence: ArenaSequence | null;
@@ -120,7 +120,9 @@ export function CombatArenaParticles({ sequence, boardRef }: CombatArenaParticle
         }
 
         for (const unitId of sequence.defeated) {
-            burst(dustLayer, dustContainer, unitId, ARENA_DUST_PARTICLES, undefined, ARENA_IMPACT_MS);
+            // Death is its own beat after the attack: the dust puffs when it starts.
+            const deathStart = findAnimation(sequence, 'death', unitId)?.startMs ?? ARENA_IMPACT_MS;
+            burst(dustLayer, dustContainer, unitId, ARENA_DUST_PARTICLES, undefined, deathStart);
         }
 
         return () => {

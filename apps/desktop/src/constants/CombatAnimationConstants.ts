@@ -1,21 +1,23 @@
 /**
  * Tunables of the combat arena choreography.
  *
- * One resolved action is narrated as a short sequence of beats, all measured from the
- * moment the action is submitted:
+ * One resolved step is narrated as an ordered list of animations, built in the
+ * order the backend reported its events. Every animation has a type, a start
+ * (in ms from the moment the sequence is handed over) and a duration; a gap
+ * separates consecutive animations so the board never plays two beats at once.
  *
- *   t = 0            the actor lunges toward the target (and any summon pops in)
- *   t = IMPACT       the blow lands: the target shakes, flashes and shows its number,
- *                    the state is swapped in (health drains, corpses start to sink)
- *   t = TOTAL        the reactions are over and the next turn may begin
+ *   t = 0            the action begins: the actor lunges, hits land at IMPACT
+ *   t = IMPACT       the state swaps in (health drains, effects appear)
+ *   attack → status/death/birth/summon/transform/lane/... in backend order
+ *   t = totalMs      the last animation is over and the next turn may begin
  *
- * A death-triggered summon is the exception: it waits for the corpse to finish sinking
- * and is then born out of the spot the body left, so the split reads as a consequence
- * of the death instead of arriving with the blow.
+ * A death-triggered summon (slime split) is a beat of its own after the death
+ * sink; an ordinary summon, a transformation, a line change and status changes
+ * all wait for the beat that came before them.
  *
- * The beats are driven from `CombatEncounter` (which swaps the state at IMPACT) and read
- * by the presentation layer, so a single set of numbers keeps the visuals and the turn
- * loop in step.
+ * The beats are driven from `CombatEncounter` (which swaps the state at IMPACT)
+ * and read by the presentation layer, so a single set of numbers keeps the
+ * visuals and the turn loop in step.
  */
 
 import { MoveDirection, OutMode, type ISourceOptions } from '@tsparticles/engine';
@@ -30,8 +32,29 @@ export const ARENA_IMPACT_MS = 140;
 /** How long the reactions play after the impact before the next turn is allowed. */
 export const ARENA_SETTLE_MS = 760;
 
-/** Total length of one action's choreography, measured from submit to the next turn. */
+/** Total length of one action's choreography when only the actor moves. */
 export const ARENA_TOTAL_MS = ARENA_IMPACT_MS + ARENA_SETTLE_MS;
+
+/**
+ * Breath between two consecutive animations of the ordered list.
+ *
+ * The next beat of the choreography only starts once the previous one is over and
+ * this gap has passed, so an attack finishes before a death plays, which in turn
+ * finishes before the ability it triggered.
+ */
+export const ARENA_ANIMATION_GAP_MS = 120;
+
+/** Extra delay between consecutive defeated units of the same step. */
+export const ARENA_DEATH_STAGGER_MS = 90;
+
+/** How long a soul transformation plays. */
+export const ARENA_TRANSFORM_MS = 560;
+
+/** Extra delay between consecutive transforming units of the same step. */
+export const ARENA_TRANSFORM_STAGGER_MS = 100;
+
+/** How long an untargetable unit's flight (Skyward Shelter) takes to lift off. */
+export const ARENA_FLIGHT_MS = 720;
 
 /**
  * How long a step with nothing to react to is held.
@@ -78,7 +101,7 @@ export const ARENA_BIRTH_STAGGER_MS = 120;
  * A short gap past the sink so the corpse has already been taken off its line: the
  * spot it leaves is where the brood emerges from.
  */
-export const ARENA_BIRTH_DELAY_MS = ARENA_DEATH_SINK_MS + 120;
+export const ARENA_BIRTH_DELAY_MS = ARENA_DEATH_SINK_MS + ARENA_ANIMATION_GAP_MS;
 
 /** How long a unit takes to re-place itself after its battle line changed. */
 export const ARENA_STEP_MS = 460;

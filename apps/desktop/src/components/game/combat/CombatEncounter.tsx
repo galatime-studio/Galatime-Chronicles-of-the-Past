@@ -190,6 +190,13 @@ export function CombatEncounter({
      * jumping straight to its result: the new state is only swapped in when the blow lands.
      */
     const [sequence, setSequence] = useState<ArenaSequence | null>(null);
+    /**
+     * Whether the state of the playing sequence has swapped in (the impact beat).
+     *
+     * Reactions that depend on the new state (line changes, entrances, deaths) only
+     * start once the swap has happened, so their CSS timers are measured from it.
+     */
+    const [impacted, setImpacted] = useState(false);
 
     /** Session already reported through `onFinish`, so it is only reported once. */
     const reported = useRef<string | null>(null);
@@ -273,6 +280,8 @@ export function CombatEncounter({
         setInventoryChoices(null);
         setNotice(null);
         setFailed(false);
+        setSequence(null);
+        setImpacted(false);
 
         void (async () => {
             // The game's difficulty decides how well the opponents play. A caller
@@ -362,12 +371,14 @@ export function CombatEncounter({
 
         if (!arena) {
             if (lineChanged) void playSfx(LANE_CHANGE_SFX_ID);
+            setImpacted(false);
             setState(next);
             onEventsRef.current?.(result.data.events, next);
             return;
         }
 
         pendingRef.current = { state: next, events: result.data.events };
+        setImpacted(false);
         setSequence(arena);
     }, [state, sequence, animate]);
 
@@ -408,27 +419,42 @@ export function CombatEncounter({
             if (!pendingStep) return;
 
             // The sound only lands with the reaction it narrates: a landed
-            // damaging hit, and a unit re-placing itself into another line.
+            // damaging hit. Line changes play their cue when their own beat starts.
             if (sequence.hits.some((hit) => hit.kind === 'damage' && hit.isHit)) {
                 void playSfx(DAMAGE_SFX_ID);
             }
-            if (sequence.stepped.length > 0) {
-                void playSfx(LANE_CHANGE_SFX_ID);
-            }
 
             pendingRef.current = null;
+            setImpacted(true);
             setState(pendingStep.state);
             onEventsRef.current?.(pendingStep.events, pendingStep.state);
         }, sequence.impactAtMs);
 
+        // A line-change beat is scheduled after whatever caused it (a death, an
+        // attack), so its sound follows the same clock as its animation.
+        const laneStart = sequence.animations.reduce((earliest, animation) => (
+            animation.type === 'laneSwitch'
+            || animation.type === 'holdDeploy'
+            || animation.type === 'holdAdvance'
+                ? Math.min(earliest, animation.startMs)
+                : earliest
+        ), Number.POSITIVE_INFINITY);
+        const laneCue = Number.isFinite(laneStart)
+            ? window.setTimeout(() => {
+                void playSfx(LANE_CHANGE_SFX_ID);
+            }, laneStart)
+            : undefined;
+
         const settle = window.setTimeout(() => {
             pendingRef.current = null;
             setSequence(null);
+            setImpacted(false);
         }, sequence.totalMs);
 
         return () => {
             window.clearTimeout(impact);
             window.clearTimeout(settle);
+            if (laneCue !== undefined) window.clearTimeout(laneCue);
         };
     }, [sequence]);
 
@@ -792,6 +818,7 @@ export function CombatEncounter({
             <CombatBattle
                 state={state}
                 sequence={sequence}
+                impacted={impacted}
                 animationsEnabled={animate}
                 previews={previews}
                 pendingActionId={pending?.action.id ?? null}

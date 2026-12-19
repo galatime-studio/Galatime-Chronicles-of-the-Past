@@ -25,6 +25,7 @@ export function CombatFormationHUD({
     targetableIds,
     targetPreviews,
     sequence,
+    impacted = false,
     animationsEnabled = true,
     onEntitySelect,
     className = '',
@@ -189,6 +190,7 @@ export function CombatFormationHUD({
                     pinnedKey={pinnedKey}
                     showDetails={showDetails}
                     sequence={sequence}
+                    impacted={impacted}
                     animationsEnabled={animationsEnabled}
                     targetableIds={targetable}
                     targetPreviews={targetPreviews}
@@ -209,6 +211,7 @@ export function CombatFormationHUD({
                     pinnedKey={pinnedKey}
                     showDetails={showDetails}
                     sequence={sequence}
+                    impacted={impacted}
                     animationsEnabled={animationsEnabled}
                     targetableIds={targetable}
                     targetPreviews={targetPreviews}

@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
 import CommonImage from '../../../common/CommonImage';
-import { ElementIcon, SelectorIcon, UnknownIcon } from '../../../../assets/GalatimeIcon';
+import { BuffTypeIcon, DebuffTypeIcon, ElementIcon, SelectorIcon, UnknownIcon } from '../../../../assets/GalatimeIcon';
 import {
     ARENA_BIRTH_MS,
     ARENA_DEATH_SINK_MS,
     ARENA_ENTER_MS,
-    ARENA_ENTER_STAGGER_MS,
     ARENA_EVADE_MS,
+    ARENA_FLIGHT_MS,
     ARENA_HIT_MS,
     ARENA_HOLD_ADVANCE_MS,
     ARENA_HOLD_DEPLOY_MS,
@@ -17,17 +17,22 @@ import {
     ARENA_LUNGE_MS,
     ARENA_MULTI_HIT_STAGGER_MS,
     ARENA_OUTLINE_FADE_MS,
-    ARENA_STATUS_DELAY_MS,
     ARENA_STATUS_MS,
-    ARENA_STATUS_STAGGER_MS,
     ARENA_STEP_MS,
-    ARENA_STEP_STAGGER_MS,
+    ARENA_TRANSFORM_MS,
     elementTint,
 } from '../../../../constants/CombatAnimationConstants';
 import { ELEMENT_DAMAGE_MULTIPLIERS } from '../../../../constants/CombatConstants';
 import { getViewportRect, useLayoutReference } from '../../../../hooks/useCursorTooltip';
 import { CombatFormationHealthMeter } from './CombatFormationHealthMeter';
-import { hitsFor, type ArenaHit, type ArenaSequence } from '../battle/combatArenaSequence';
+import {
+    animationDelayAfterImpact,
+    findAnimation,
+    hitsFor,
+    type ArenaHit,
+    type ArenaSequence,
+    type ArenaStatusBeat,
+} from '../battle/combatArenaSequence';
 import type { CombatFormationEntity as CombatFormationEntityData, CombatFormationLaneId, CombatFormationSideId } from './CombatFormationHUD.types';
 import type { CombatActionImpact } from '../../../../types/CombatType';
 import { CombatFormationTooltip } from './CombatFormationTooltip';
@@ -96,12 +101,26 @@ function damageNumberTone(multiplier: number): string {
     return 'text-galatime-element-superWeak';
 }
 
-/** Text colour of a buff/debuff label; the success/error hovers stay legible on the board. */
+/** Text colour of a buff/debuff label; each tone has its own colour and motion. */
 const STATUS_TONE_TEXT: Record<'buff' | 'debuff' | 'neutral', string> = {
-    buff: 'text-galatime-successHover',
+    buff: 'text-galatime-accent',
     debuff: 'text-galatime-errorHover',
     neutral: 'text-galatime-ink',
 };
+
+/** The keyframe a status chip plays: buffs rise, debuffs slam, a flight lifts. */
+function statusAnimation(beat: ArenaStatusBeat): string {
+    if (beat.flight) return 'combat-status-flight';
+    if (beat.resisted) return 'combat-status-pop';
+    if (beat.tone === 'buff') return 'combat-status-buff';
+    if (beat.tone === 'debuff') return 'combat-status-debuff';
+    return 'combat-status-pop';
+}
+
+/** Duration of a status chip, stretched for the longer flight lift. */
+function statusDuration(beat: ArenaStatusBeat): number {
+    return beat.flight ? Math.max(ARENA_STATUS_MS, ARENA_FLIGHT_MS) : ARENA_STATUS_MS;
+}
 
 /** The animation a floating number plays, and the delay before it starts. */
 function numberAnimation(hit: ArenaHit): string {
@@ -264,8 +283,8 @@ interface CombatFormationEntityProps {
     spriteScale?: number;
     /** Travel from a visible hold lane slot onto the rear line. */
     holdDeploy?: { dx: number; dy: number };
-    /** Slide of the next hold lane into the first hold lane's spot. */
-    holdAdvance?: { dx: number };
+    /** Slide of the next hold lane into the first hold lane's spot, with its delay. */
+    holdAdvance?: { dx: number; delayMs?: number };
     /** Accessible lane wording, e.g. `hold lane`; defaults to `${lane} line`. */
     laneLabel?: string;
     /** Time-of-day wash applied to the sprite, e.g. a colder, dimmer night. */
@@ -308,6 +327,8 @@ interface CombatFormationEntityProps {
      * being struck and for how much, whether a status just landed, and so on.
      */
     sequence?: ArenaSequence | null;
+    /** Whether the sequence's state swap has happened (state-anchored beats run from it). */
+    impacted?: boolean;
     /**
      * Whether the arena plays its reactions at all.
      *
@@ -355,6 +376,7 @@ function CombatFormationEntityBase({
     preview,
     revealHealth = false,
     sequence,
+    impacted = false,
     animationsEnabled = true,
     showDetails,
     onFocus,
@@ -375,6 +397,15 @@ function CombatFormationEntityBase({
     /** Kept in a ref so an inline `onGone` cannot restart the death effect. */
     const onGoneRef = useRef(onGone);
     onGoneRef.current = onGone;
+    /**
+     * The sequence clock origin of this mounted node.
+     *
+     * A unit that was already on the board when the sequence arrived applies its
+     * CSS timers at the sequence start; a unit that mounts when the state swaps
+     * (a new summon, a remounted line-change) joins the clock at the impact, so
+     * every absolute beat time is shifted back by that origin.
+     */
+    const clockOrigin = useRef<{ sequenceId: number; originMs: number } | null>(null);
 
     // `status` is authoritative; the HP check only covers a unit handed over without one.
     const isDefeated = entity.status === 'defeated' || (entity.currentHp !== undefined && entity.currentHp <= 0);
@@ -423,25 +454,50 @@ function CombatFormationEntityBase({
     const statusBeats = (sequence?.statuses ?? [])
         .filter((beat) => beat.unitId === entity.id)
         .slice(0, MAX_STATUS_BADGES);
-    // A newly drawn unit enters: it mounts when the state swaps and plays its arrival
-    // on the layer that also carries the lunge. Index inside its own burst staggers
-    // simultaneous entrants so they land one after another, not on top of each other.
-    const enterIndex = sequence
-        ? Math.max(sequence.summoned.indexOf(entity.id), sequence.transformed.indexOf(entity.id))
-        : -1;
-    // A birth is its own entrance: it must not also play the drop-in used by summons
-    // that arrive with the blow.
-    const entering = enterIndex >= 0 && birth === undefined;
-    // A line change re-places the unit: its node remounts into the new row when the
-    // state swaps, and the row's keyframe carries it from the old spot to the new one.
-    const steppedIndex = sequence?.stepped.indexOf(entity.id) ?? -1;
-    const stepped = steppedIndex >= 0;
+    // A buff or debuff also washes the sprite: which tone flushes it is read off
+    // the first beat of that tone, timed on the status chip's own schedule.
+    const buffBeat = statusBeats.find((beat) => !beat.resisted && !beat.flight && beat.tone === 'buff');
+    const debuffBeat = statusBeats.find((beat) => !beat.resisted && !beat.flight && beat.tone === 'debuff');
+
+    if (!sequence) {
+        clockOrigin.current = null;
+    } else if (clockOrigin.current?.sequenceId !== sequence.id) {
+        clockOrigin.current = {
+            sequenceId: sequence.id,
+            originMs: impacted ? sequence.impactAtMs : 0,
+        };
+    }
+    const originMs = clockOrigin.current?.originMs ?? 0;
+    /** A beat's start, as a CSS delay measured from this node's own mount. */
+    const at = (absoluteMs: number) => Math.max(0, absoluteMs - originMs);
+
+    // State-anchored beats only run once the state has swapped in; their delays are
+    // measured from the impact, while the beat's own clock starts at the sequence.
+    const enterAnim = findAnimation(sequence, 'summon', entity.id);
+    const entering = impacted && enterAnim !== undefined && birth === undefined;
+    const enterDelay = animationDelayAfterImpact(sequence, enterAnim);
+
+    // A soul transform: the entity stays mounted, so its beat is a morph on the same node.
+    const transformAnim = findAnimation(sequence, 'transform', entity.id);
+    const transforming = impacted && transformAnim !== undefined;
+    const transformDelay = animationDelayAfterImpact(sequence, transformAnim);
+
+    const stepAnim = findAnimation(sequence, 'laneSwitch', entity.id);
+    const stepped = impacted && stepAnim !== undefined;
+    const stepDelay = animationDelayAfterImpact(sequence, stepAnim);
+    const deployAnim = findAnimation(sequence, 'holdDeploy', entity.id);
+    const deployDelay = animationDelayAfterImpact(sequence, deployAnim);
+    const advanceDelay = holdAdvance?.delayMs ?? 0;
+
+    // The corpse waits for its own death beat; the lane clears on the same timer.
+    const deathAnim = findAnimation(sequence, 'death', entity.id);
+    const defeatDelay = animationDelayAfterImpact(sequence, deathAnim);
+
+    const flightAnim = findAnimation(sequence, 'flight', entity.id);
+    const flying = entity.flying === true;
     // A unit taking part in the choreography shows its health, so the bar is there to drain
     // (or fill) when the blow lands instead of only under the pointer.
     const arenaReveal = isActor || hitBeats.length > 0 || reflected !== undefined;
-
-    const enterDelay = entering ? enterIndex * ARENA_ENTER_STAGGER_MS : 0;
-    const stepDelay = stepped ? steppedIndex * ARENA_STEP_STAGGER_MS : 0;
 
     /** Inline vars carrying where this unit's wall journey starts, if it just climbed rows. */
     const journey: ArenaLayerStyle = {
@@ -474,16 +530,17 @@ function CombatFormationEntityBase({
         animation: [
             isActor ? `combat-lunge ${ARENA_LUNGE_MS}ms ease-in-out both` : null,
             entering ? `combat-enter ${ARENA_ENTER_MS}ms ease-out both ${enterDelay}ms` : null,
+            transforming ? `combat-transform ${ARENA_TRANSFORM_MS}ms ease-out ${transformDelay}ms both` : null,
             birth
                 ? `combat-birth ${ARENA_BIRTH_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both ${birth.delayMs}ms`
                 : null,
             holdDeploy
-                ? `combat-hold-deploy ${ARENA_HOLD_DEPLOY_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both ${stepDelay}ms`
+                ? `combat-hold-deploy ${ARENA_HOLD_DEPLOY_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both ${deployDelay}ms`
                 : stepped
                     ? `combat-step-${lane === 'front' ? 'forward' : 'back'} ${ARENA_STEP_MS}ms ease-out both ${stepDelay}ms`
                     : null,
             holdAdvance
-                ? `combat-hold-advance ${ARENA_HOLD_ADVANCE_MS}ms ease-out both`
+                ? `combat-hold-advance ${ARENA_HOLD_ADVANCE_MS}ms ease-out both ${advanceDelay}ms`
                 : null,
         ].filter(Boolean).join(', ') || undefined,
     };
@@ -498,7 +555,7 @@ function CombatFormationEntityBase({
         // instead of overlapping. Two knocks running at once would fight over the same
         // property and the unit would snap back to rest between blows.
         animation: dodged
-            ? `combat-evade ${ARENA_EVADE_MS}ms ease-out ${ARENA_IMPACT_MS + (hit?.delayMs ?? 0)}ms both`
+            ? `combat-evade ${ARENA_EVADE_MS}ms ease-out ${at(ARENA_IMPACT_MS + (hit?.delayMs ?? 0))}ms both`
             : hit && hit.kind === 'damage' && hit.isHit
                 ? (() => {
                     const blows = Math.max(1, hit.blows.length);
@@ -506,7 +563,7 @@ function CombatFormationEntityBase({
 
                     return Array.from(
                         { length: blows },
-                        (_, index) => `combat-hit ${knockMs}ms ease-out ${ARENA_IMPACT_MS + hit.delayMs + index * ARENA_MULTI_HIT_STAGGER_MS}ms`,
+                        (_, index) => `combat-hit ${knockMs}ms ease-out ${at(ARENA_IMPACT_MS + hit.delayMs + index * ARENA_MULTI_HIT_STAGGER_MS)}ms both`,
                     ).join(', ');
                 })()
                 : undefined,
@@ -514,6 +571,17 @@ function CombatFormationEntityBase({
 
     const flashTint = hit && hit.kind === 'damage' && hit.isHit ? elementTint(hit.elementId) : null;
     const healFlash = hit?.kind === 'heal';
+    // The sprite rises out of the ground line while it is untargetable; the flight
+    // keyframe plays the takeoff and holds it there until the effect leaves.
+    const flightMs = Math.max(ARENA_FLIGHT_MS, ARENA_STATUS_MS);
+    const clipStyle: CSSProperties | undefined = flying || flightAnim
+        ? {
+            transform: flying ? 'translateY(-0.75rem)' : undefined,
+            ...(flightAnim && sequence
+                ? { animation: `combat-flight ${flightMs}ms ease-out ${at(flightAnim.startMs)}ms both` }
+                : {}),
+        }
+        : undefined;
     const statusLabel = entity.statusBadges.length > 0
         ? `, ${entity.statusBadges.map((badge) => badge.label).join(', ')}`
         : '';
@@ -546,9 +614,11 @@ function CombatFormationEntityBase({
 
         // The transition end is the honest signal, but `prefers-reduced-motion` never fires one
         // and neither does a browser that skips the transition, so a timer backs it up.
-        const timer = setTimeout(reportGone, DEATH_SINK_MS);
+        // The seconds before the sink are the death beat's scheduled delay after the
+        // impact (attack/status beats that finish first).
+        const timer = setTimeout(reportGone, defeatDelay + DEATH_SINK_MS);
         return () => clearTimeout(timer);
-    }, [isDying, animationsEnabled, reportGone]);
+    }, [isDying, animationsEnabled, reportGone, defeatDelay]);
 
     const { reference: anchorReference, setAnchorElement } = useLayoutReference();
 
@@ -677,12 +747,15 @@ function CombatFormationEntityBase({
                                 instead of dragging it underground with the corpse. */}
                             <span
                                 aria-hidden="true"
-                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-2 w-11/12 rounded-[50%] bg-black/70 blur-[3px] transition-opacity duration-700 motion-reduce:transition-none ${isDying ? 'delay-1000 opacity-0' : ''}`}
-                                style={birth
-                                    ? { animation: `combat-enter-shadow ${ARENA_BIRTH_MS}ms ease-out backwards ${birth.delayMs}ms` }
-                                    : entering
-                                        ? { animation: `combat-enter-shadow ${ARENA_ENTER_MS}ms ease-out backwards ${enterDelay}ms` }
-                                        : undefined}
+                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-2 w-11/12 rounded-[50%] bg-black/70 blur-[3px] transition-opacity duration-700 motion-reduce:transition-none ${isDying ? 'delay-1000 opacity-0' : flying ? 'opacity-40' : ''}`}
+                                style={{
+                                    ...(birth
+                                        ? { animation: `combat-enter-shadow ${ARENA_BIRTH_MS}ms ease-out backwards ${birth.delayMs}ms` }
+                                        : entering
+                                            ? { animation: `combat-enter-shadow ${ARENA_ENTER_MS}ms ease-out backwards ${enterDelay}ms` }
+                                            : {}),
+                                    ...(isDying ? { transitionDelay: `${defeatDelay + 1000}ms` } : {}),
+                                }}
                             />
                             {/* Whose turn it is, pinned over the acting unit's head. The
                                 icon is sized by font-size: `MiscIcon` draws at `1em`. */}
@@ -702,10 +775,14 @@ function CombatFormationEntityBase({
                              * underground, and the delay holds the corpse upright for a
                              * second before it goes.
                              */}
-                            <div className={`relative overflow-hidden ${outlineClass}`}>
+                            <div
+                                className={`relative overflow-hidden transition-transform duration-300 ease-out motion-reduce:transition-none ${outlineClass}`}
+                                style={clipStyle}
+                            >
                                 <div
                                     onTransitionEnd={isDying ? reportGone : undefined}
                                     className={`${animationsEnabled ? 'transition-transform duration-700 ease-in motion-reduce:transition-none motion-reduce:translate-y-0' : ''} ${isDying ? (animationsEnabled ? 'translate-y-full delay-1000' : 'translate-y-full') : ''}`}
+                                    style={isDying && animationsEnabled ? { transitionDelay: `${defeatDelay + 1000}ms` } : undefined}
                                 >
                                     {/* A sprite resolved from the opposite facing is drawn
                                         flipped, so a character never walks backwards. The
@@ -742,7 +819,7 @@ function CombatFormationEntityBase({
                                         style={{
                                             backgroundColor: flashTint,
                                             mixBlendMode: 'screen',
-                                            animation: `combat-flash 340ms ease-out ${ARENA_IMPACT_MS + (hit?.delayMs ?? 0)}ms both`,
+                                            animation: `combat-flash 340ms ease-out ${at(ARENA_IMPACT_MS + (hit?.delayMs ?? 0))}ms both`,
                                         }}
                                     />
                                 )}
@@ -754,7 +831,30 @@ function CombatFormationEntityBase({
                                         className="pointer-events-none absolute inset-0 bg-galatime-stats-gain-health"
                                         style={{
                                             mixBlendMode: 'screen',
-                                            animation: `combat-heal 560ms ease-out ${ARENA_IMPACT_MS + (hit?.delayMs ?? 0)}ms both`,
+                                            animation: `combat-heal 560ms ease-out ${at(ARENA_IMPACT_MS + (hit?.delayMs ?? 0))}ms both`,
+                                        }}
+                                    />
+                                )}
+                                {/* Buffs and debuffs get their own colour and motion: a
+                                    lavender swell for a buff, a crimson dim for a debuff.
+                                    Heal keeps the green wash above. */}
+                                {buffBeat && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-0 bg-galatime-accent"
+                                        style={{
+                                            mixBlendMode: 'screen',
+                                            animation: `combat-buff-wash 640ms ease-out ${at(buffBeat.startMs)}ms both`,
+                                        }}
+                                    />
+                                )}
+                                {debuffBeat && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-0 bg-galatime-error"
+                                        style={{
+                                            mixBlendMode: 'screen',
+                                            animation: `combat-debuff-wash 640ms ease-out ${at(debuffBeat.startMs)}ms both`,
                                         }}
                                     />
                                 )}
@@ -764,7 +864,7 @@ function CombatFormationEntityBase({
                                 <span
                                     aria-hidden="true"
                                     className="pointer-events-none absolute left-1/2 top-0 z-40 h-8 w-8 -translate-x-1/2 border-game border-galatime-stats-manaTo sm:h-16 sm:w-16"
-                                    style={{ animation: `combat-shield 460ms ease-out ${ARENA_IMPACT_MS}ms both` }}
+                                    style={{ animation: `combat-shield 460ms ease-out ${at(ARENA_IMPACT_MS)}ms both` }}
                                 />
                             )}
                             {/* The buff/debuff that just landed (or was resisted), centred
@@ -772,21 +872,30 @@ function CombatFormationEntityBase({
                                 Its outline carries the element it came from, like the chip. */}
                             {statusBeats.length > 0 && (
                                 <span className="pointer-events-none absolute left-full top-0 z-40 flex flex-col items-start gap-0.5 pl-1">
-                                    {statusBeats.map((beat, index) => (
-                                        <span
-                                            key={`${beat.unitId}-${beat.label ?? beat.tone}-${index}`}
-                                            data-combat-status={beat.tone}
-                                            className={`whitespace-nowrap border-game border-black/60 bg-galatime-background/90 px-1 font-pixel text-2xs uppercase tracking-[0.06em] ${STATUS_TONE_TEXT[beat.tone]}`}
-                                            style={{
-                                                borderColor: beat.elementId ? elementTint(beat.elementId) : undefined,
-                                                animation: `combat-status-pop ${ARENA_STATUS_MS}ms ease-out ${ARENA_IMPACT_MS + ARENA_STATUS_DELAY_MS + index * ARENA_STATUS_STAGGER_MS}ms both`,
-                                            }}
-                                        >
-                                            {beat.resisted
-                                                ? t('combat.resist')
-                                                : beat.label ?? t(`combat.${beat.tone === 'buff' ? 'statusBuff' : beat.tone === 'debuff' ? 'statusDebuff' : 'statusNeutral'}`)}
-                                        </span>
-                                    ))}
+                                    {statusBeats.map((beat, index) => {
+                                        const showIcon = !beat.resisted && !beat.flight && beat.tone !== 'neutral';
+                                        return (
+                                            <span
+                                                key={`${beat.unitId}-${beat.label ?? beat.tone}-${index}`}
+                                                data-combat-status={beat.tone}
+                                                data-combat-status-kind={beat.flight ? 'flight' : beat.resisted ? 'resist' : beat.tone}
+                                                className={`inline-flex items-center gap-1 whitespace-nowrap border-game border-black/60 bg-galatime-background/90 px-1 py-0.5 font-pixel text-2xs uppercase tracking-[0.06em] ${STATUS_TONE_TEXT[beat.tone]}`}
+                                                style={{
+                                                    borderColor: beat.elementId ? elementTint(beat.elementId) : undefined,
+                                                    animation: `${statusAnimation(beat)} ${statusDuration(beat)}ms ease-out ${at(beat.startMs)}ms both`,
+                                                }}
+                                            >
+                                                {showIcon && (beat.tone === 'buff'
+                                                    ? <BuffTypeIcon className="h-2.5 w-2.5 shrink-0" />
+                                                    : <DebuffTypeIcon className="h-2.5 w-2.5 shrink-0" />)}
+                                                <span>
+                                                    {beat.resisted
+                                                        ? t('combat.resist')
+                                                        : beat.label ?? t(`combat.${beat.tone === 'buff' ? 'statusBuff' : beat.tone === 'debuff' ? 'statusDebuff' : 'statusNeutral'}`)}
+                                                </span>
+                                            </span>
+                                        );
+                                    })}
                                 </span>
                             )}
                             {/* Out of the flow so revealing or hiding it never nudges the
@@ -837,7 +946,7 @@ function CombatFormationEntityBase({
                                                 key={blowIndex}
                                                 className="flex flex-row items-center gap-1"
                                                 style={{
-                                                    animation: `${numberAnimation(beat)} 760ms ease-out ${ARENA_IMPACT_MS + beat.delayMs + blowIndex * ARENA_MULTI_HIT_STAGGER_MS}ms both`,
+                                                    animation: `${numberAnimation(beat)} 760ms ease-out ${at(ARENA_IMPACT_MS + beat.delayMs + blowIndex * ARENA_MULTI_HIT_STAGGER_MS)}ms both`,
                                                 }}
                                             >
                                                 {/* The attack's element, always readable: it is what

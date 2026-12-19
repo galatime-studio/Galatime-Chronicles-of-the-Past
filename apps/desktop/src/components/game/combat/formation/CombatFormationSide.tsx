@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ARENA_IMPACT_MS } from '../../../../constants/CombatAnimationConstants';
 import { CombatFormationEntity } from './CombatFormationEntity';
-import type { ArenaSequence } from '../battle/combatArenaSequence';
+import { findAnimation, type ArenaSequence } from '../battle/combatArenaSequence';
 import type {
     CombatFormationEntity as CombatFormationEntityData,
     CombatFormationHoldLane,
@@ -25,6 +25,8 @@ export interface CombatFormationSideProps {
     showDetails: boolean;
     /** The choreography of the step being played, if any. */
     sequence?: ArenaSequence | null;
+    /** Whether the step's state swap has happened (state-anchored beats run from it). */
+    impacted?: boolean;
     /** Turns the reactions off entirely; a defeated unit then leaves at once. */
     animationsEnabled?: boolean;
     /** Time-of-day wash applied to every sprite on this side. */
@@ -166,6 +168,7 @@ export function CombatFormationSide({
     pinnedKey,
     showDetails,
     sequence,
+    impacted = false,
     animationsEnabled = true,
     spriteFilter,
     targetableIds,
@@ -206,16 +209,18 @@ export function CombatFormationSide({
      */
     const [born, setBorn] = useState<ReadonlySet<string>>(() => new Set<string>());
 
-    /** Each death-split unit and the beat its group emerges on. */
+    /** Each death-split unit and the absolute beat its group emerges on. */
     const birthGroups = useMemo(() => {
         const groups = new Map<string, { start: number; unitIds: string[] }>();
         for (const birth of sequence?.births ?? []) {
+            const start = findAnimation(sequence, 'birth', birth.unitId)?.startMs
+                ?? ARENA_IMPACT_MS + birth.delayMs;
             const group = groups.get(birth.sourceId);
             if (group) {
-                group.start = Math.min(group.start, birth.delayMs);
+                group.start = Math.min(group.start, start);
                 group.unitIds.push(birth.unitId);
             } else {
-                groups.set(birth.sourceId, { start: birth.delayMs, unitIds: [birth.unitId] });
+                groups.set(birth.sourceId, { start, unitIds: [birth.unitId] });
             }
         }
         return groups;
@@ -225,6 +230,37 @@ export function CombatFormationSide({
         () => new Map((sequence?.births ?? []).map((birth) => [birth.unitId, birth] as const)),
         [sequence],
     );
+
+    /** Transform beat start times, in sequence time. */
+    const transformStarts = useMemo(() => {
+        const starts = new Map<string, number>();
+        for (const animation of sequence?.animations ?? []) {
+            if (animation.type !== 'transform') continue;
+            for (const unitId of animation.unitIds) {
+                if (!starts.has(unitId)) starts.set(unitId, animation.startMs);
+            }
+        }
+        return starts;
+    }, [sequence]);
+
+    /**
+     * Units whose transform beat has already played.
+     *
+     * Until that beat the side keeps drawing the previous form of the unit, so a
+     * soul switching after its attack does not show its new sprite before the
+     * attack animation has finished.
+     */
+    const [transformedDone, setTransformedDone] = useState<ReadonlySet<string>>(() => new Set<string>());
+    const lastShownEntities = useRef(new Map<string, CombatFormationEntityData>());
+
+    /**
+     * Step and birth travels measured once per sequence.
+     *
+     * The offsets are read off the spot the unit held on its previous render; a
+     * later hover/re-render must not recompute them to zero mid-animation.
+     */
+    const stepOffsets = useRef(new Map<string, { dx: number; dy: number }>());
+    const birthOffsets = useRef(new Map<string, { dx: number; dy: number }>());
 
     /** Corpses still holding their slot for a brood that has not been born yet. */
     const pendingSources = new Set(
@@ -297,12 +333,15 @@ export function CombatFormationSide({
     // The spot table only serves the step being narrated: once the choreography ends
     // nothing can be born from it, so no stale position survives into the next fight.
     useEffect(() => {
-        if (!sequence) lastSlots.current.clear();
+        if (sequence) return;
+        lastSlots.current.clear();
+        stepOffsets.current.clear();
+        birthOffsets.current.clear();
+        lastShownEntities.current.clear();
     }, [sequence]);
 
-    // The brood joins the wall on its birth beat, not at the state swap. The clock here
-    // starts when the sequence is handed over, so the impact offset is added back. A
-    // group is released whole even when its units are staggered by the keyframe.
+    // The brood joins the wall on its birth beat, not at the state swap. The beat is
+    // already on the sequence clock, so its timer starts the same moment.
     useEffect(() => {
         setBorn((current) => (current.size === 0 ? current : new Set<string>()));
         if (birthGroups.size === 0) return undefined;
@@ -315,12 +354,31 @@ export function CombatFormationSide({
                 for (const id of missing) next.add(id);
                 return next;
             });
-        }, ARENA_IMPACT_MS + group.start));
+        }, group.start));
 
         return () => {
             for (const timer of timers) clearTimeout(timer);
         };
     }, [birthGroups]);
+
+    // A transforming unit keeps its previous form until its own scheduled beat.
+    useEffect(() => {
+        setTransformedDone((current) => (current.size === 0 ? current : new Set<string>()));
+        if (transformStarts.size === 0) return undefined;
+
+        const timers = [...transformStarts.entries()].map(([unitId, startMs]) => setTimeout(() => {
+            setTransformedDone((current) => {
+                if (current.has(unitId)) return current;
+                const next = new Set(current);
+                next.add(unitId);
+                return next;
+            });
+        }, startMs));
+
+        return () => {
+            for (const timer of timers) clearTimeout(timer);
+        };
+    }, [transformStarts]);
 
     useLayoutEffect(() => {
         const board = boardRef.current;
@@ -445,26 +503,27 @@ export function CombatFormationSide({
                 /** Front leans in; rear keeps the lift as extra outboard room. */
                 const rowShift = isRearWall ? -metrics.lift : FRONT_INBOARD_PX;
                 const outboardStart = WALL_EDGE_PX + holdReserved;
-                /** Where a rear twin of this wall's slots stands: up, out and behind. */
-                const stepFrom = lane === 'front' && metrics.lift > 0
-                    ? (side === 'allies'
-                        ? { dx: -(FRONT_INBOARD_PX + metrics.lift), dy: -metrics.lift }
-                        : { dx: FRONT_INBOARD_PX + metrics.lift, dy: -metrics.lift })
-                    : undefined;
                 // The wall runs out from its low end: the last slot stands on
                 // the wall's own ground, every earlier slot a step higher
                 // and — along the flattened diagonal — the same distance
                 // further inboard. Slot 0 rides the crest, the one nearest
-                // the central gap's top.
-                const placed = roster.map((entity, index) => ({
-                    entity,
-                    up: Math.max(0, feetBase - laneBottom)
-                        + (roster.length - 1 - index) * step * climb,
-                    out: Math.max(
-                        outboardStart,
-                        outboardStart + lowOut + rowShift,
-                    ) + (roster.length - 1 - index) * step,
-                }));
+                // the central gap's top. A transforming unit keeps its previous
+                // form until its own beat is due.
+                const placed = roster.map((rawEntity, index) => {
+                    const pendingTransform = transformStarts.has(rawEntity.id) && !transformedDone.has(rawEntity.id);
+                    const entity = pendingTransform
+                        ? lastShownEntities.current.get(rawEntity.id) ?? rawEntity
+                        : rawEntity;
+                    return {
+                        entity,
+                        up: Math.max(0, feetBase - laneBottom)
+                            + (roster.length - 1 - index) * step * climb,
+                        out: Math.max(
+                            outboardStart,
+                            outboardStart + lowOut + rowShift,
+                        ) + (roster.length - 1 - index) * step,
+                    };
+                });
                 // Remember every drawn spot, corpses included: the born units read the
                 // body's last place from here once it has left the roster.
                 for (const unit of placed) {
@@ -472,6 +531,7 @@ export function CombatFormationSide({
                         out: unit.out,
                         up: unit.up + laneBottom,
                     });
+                    lastShownEntities.current.set(unit.entity.id, unit.entity);
                 }
 
                 return (
@@ -490,18 +550,50 @@ export function CombatFormationSide({
                             // later siblings stagger only the keyframe.
                             const birthBeat = birthsByUnit.get(entity.id);
                             const groupStart = birthBeat
-                                ? birthGroups.get(birthBeat.sourceId)?.start ?? birthBeat.delayMs
+                                ? birthGroups.get(birthBeat.sourceId)?.start ?? 0
                                 : 0;
-                            const source = birthBeat
-                                ? previousSlots.get(`${side}:${birthBeat.sourceId}`)
+                            const birthAnim = birthBeat
+                                ? findAnimation(sequence, 'birth', entity.id)
                                 : undefined;
-                            const birth = birthBeat
+                            let birth = birthBeat ? birthOffsets.current.get(entity.id) : undefined;
+                            if (birthBeat && !birth) {
+                                const source = previousSlots.get(`${side}:${birthBeat.sourceId}`);
+                                birth = {
+                                    dx: source ? Math.round(side === 'allies' ? source.out - out : out - source.out) : 0,
+                                    dy: source ? Math.round(up + laneBottom - source.up) : 0,
+                                };
+                                birthOffsets.current.set(entity.id, birth);
+                            }
+                            const birthTravel = birth && birthBeat
                                 ? {
-                                    dx: source ? (side === 'allies' ? source.out - out : out - source.out) : 0,
-                                    dy: source ? up + laneBottom - source.up : 0,
-                                    delayMs: birthBeat.delayMs - groupStart,
+                                    ...birth,
+                                    delayMs: birthAnim ? Math.max(0, birthAnim.startMs - groupStart) : 0,
                                 }
                                 : undefined;
+                            // A line step starts from the spot the unit held on the last
+                            // rendered frame, so the move reads as a slide instead of a jump.
+                            const stepAnim = impacted ? findAnimation(sequence, 'laneSwitch', entity.id) : undefined;
+                            let stepFrom: { dx: number; dy: number } | undefined;
+                            if (stepAnim) {
+                                const cached = stepOffsets.current.get(entity.id);
+                                if (cached) {
+                                    stepFrom = cached;
+                                } else {
+                                    const previous = previousSlots.get(`${side}:${entity.id}`);
+                                    if (previous) {
+                                        stepFrom = {
+                                            dx: Math.round(side === 'allies' ? previous.out - out : out - previous.out),
+                                            dy: Math.round(up + laneBottom - previous.up),
+                                        };
+                                    } else {
+                                        const inboard = FRONT_INBOARD_PX + metrics.lift;
+                                        stepFrom = lane === 'front'
+                                            ? { dx: side === 'allies' ? -inboard : inboard, dy: -metrics.lift }
+                                            : { dx: side === 'allies' ? inboard : -inboard, dy: metrics.lift };
+                                    }
+                                    stepOffsets.current.set(entity.id, stepFrom);
+                                }
+                            }
                             // A target choice only keeps its own candidates live: everyone else
                             // is inert and dimmed, with neither health nor a preview on them.
                             const isTargetable = targetableIds?.has(entity.id) === true;
@@ -532,7 +624,7 @@ export function CombatFormationSide({
                                     wallOut={out}
                                     wallUp={up}
                                     stepFrom={stepFrom}
-                                    birth={birth}
+                                    birth={birthTravel}
                                     holdDeploy={holdDeploy}
                                     // A corpse cannot be inspected: it is on its way off the board.
                                     isFocused={focusedKey === key && entity.status !== 'defeated'}
@@ -545,6 +637,7 @@ export function CombatFormationSide({
                                     preview={isTargetable ? targetPreviews?.get(entity.id) : undefined}
                                     revealHealth={targetingActive && isTargetable}
                                     sequence={sequence}
+                                    impacted={impacted}
                                     animationsEnabled={animationsEnabled}
                                     showDetails={showDetails}
                                     onFocus={notifyFocus}
@@ -567,11 +660,15 @@ export function CombatFormationSide({
                 >
                     {holdPlaced.map(({ entity, out, up }, index) => {
                         const key = `${side}:hold:${entity.id}`;
-                        const holdAdvance = sequence?.holdAdvanced.includes(entity.id)
+                        const advanceAnim = sequence?.holdAdvanced.includes(entity.id)
+                            ? findAnimation(sequence, 'holdAdvance', entity.id)
+                            : undefined;
+                        const holdAdvance = advanceAnim
                             ? {
                                 dx: side === 'allies'
                                     ? -Math.round(metrics.entitySize * 0.9 + 24)
                                     : Math.round(metrics.entitySize * 0.9 + 24),
+                                delayMs: Math.max(0, advanceAnim.startMs - (sequence?.impactAtMs ?? ARENA_IMPACT_MS)),
                             }
                             : undefined;
 
@@ -595,6 +692,7 @@ export function CombatFormationSide({
                                 isPinned={pinnedKey === key}
                                 revealHealth={false}
                                 sequence={null}
+                                impacted={impacted}
                                 animationsEnabled={animationsEnabled}
                                 showDetails={showDetails}
                                 onFocus={notifyFocus}

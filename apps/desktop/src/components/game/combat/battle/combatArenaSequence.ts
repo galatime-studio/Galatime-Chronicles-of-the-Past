@@ -1,19 +1,27 @@
 /**
- * Turns the events of one resolved combat step into a short choreography.
+ * Turns the events of one resolved combat step into an ordered choreography.
  *
  * The backend resolves an action in a single call and hands back both the new state and
  * the events it produced, so the arena cannot watch the fight unfold on its own. This
  * module is the missing narration: it reads those events once and describes *what* to
- * show (who lunged, who was struck, for how much, in what element, who died), leaving
- * `CombatEncounter` to decide *when* each beat plays and the components to draw them.
+ * show, in the order the backend reported it, leaving `CombatEncounter` to decide *when*
+ * the state swaps and the components to draw each beat.
+ *
+ * The sequence carries an explicit timeline (`animations`): typed beats with a start and a
+ * duration, laid out one after another with a short gap. An attack finishes before the
+ * death it caused, the death before the ability the death triggered, the ability before a
+ * lane change, and so on.
  */
 
 import {
-    ARENA_BIRTH_DELAY_MS,
+    ARENA_ANIMATION_GAP_MS,
     ARENA_BIRTH_MS,
     ARENA_BIRTH_STAGGER_MS,
+    ARENA_DEATH_SINK_MS,
+    ARENA_DEATH_STAGGER_MS,
     ARENA_ENTER_MS,
     ARENA_ENTER_STAGGER_MS,
+    ARENA_FLIGHT_MS,
     ARENA_HIT_STAGGER_MS,
     ARENA_HOLD_ADVANCE_MS,
     ARENA_HOLD_DEPLOY_MS,
@@ -22,12 +30,13 @@ import {
     ARENA_QUIET_TOTAL_MS,
     ARENA_SETTLE_MS,
     ARENA_SHAKE_RATIO,
-    ARENA_STATUS_DELAY_MS,
     ARENA_STATUS_MS,
     ARENA_STATUS_STAGGER_MS,
     ARENA_STEP_MS,
     ARENA_STEP_STAGGER_MS,
     ARENA_TOTAL_MS,
+    ARENA_TRANSFORM_MS,
+    ARENA_TRANSFORM_STAGGER_MS,
 } from '../../../../constants/CombatAnimationConstants';
 import type { CombatEvent, CombatSide, CombatState, CombatUnit } from '../../../../types/CombatType';
 import { isMarkerOnlyStatusEffect } from '../../../../services/combat/effectResolver';
@@ -100,6 +109,10 @@ export interface ArenaStatusBeat {
     elementId: string | null;
     /** The target resisted the effect; the label says so instead of naming it. */
     resisted: boolean;
+    /** The applied effect made the unit untargetable: the flight animation. */
+    flight: boolean;
+    /** When the status animation starts, in ms from the start of the sequence. */
+    startMs: number;
 }
 
 /** Damage thrown back at the unit that dealt it. */
@@ -119,8 +132,45 @@ export interface ArenaBirth {
     unitId: string;
     /** The unit that died and left the spot this birth starts from. */
     sourceId: string;
-    /** Delay after the impact: long enough for the corpse's sink to finish. */
+    /** Delay after the source death's beat began. */
     delayMs: number;
+}
+
+/** Every kind of beat the ordered choreography can hold. */
+export type ArenaAnimationType =
+    /** The actor's lunge and the blows it lands. */
+    | 'attack'
+    /** A positive status effect landing on a unit. */
+    | 'buff'
+    /** A negative status effect landing on a unit. */
+    | 'debuff'
+    /** A neutral effect, or one the target resisted. */
+    | 'status'
+    /** Harpy's Skyward Shelter: the unit climbs out of reach. */
+    | 'flight'
+    /** A defeated unit sinking out of the board. */
+    | 'death'
+    /** A death split (slime split): the brood born out of the corpse. */
+    | 'birth'
+    /** A summon arriving beside its living summoner (e.g. the tree's flowerling). */
+    | 'summon'
+    /** A soul transformation (the ___ Soul inversion). */
+    | 'transform'
+    /** A unit re-placing itself after its battle line changed. */
+    | 'laneSwitch'
+    /** A waiting hold lane stepping onto the field. */
+    | 'holdDeploy'
+    /** The next waiting lane sliding forward in the hold strip. */
+    | 'holdAdvance';
+
+/** One scheduled animation of the sequence. */
+export interface ArenaAnimation {
+    type: ArenaAnimationType;
+    /** Start of the animation, in ms from the start of the sequence. */
+    startMs: number;
+    durationMs: number;
+    /** Units the beat is about. */
+    unitIds: string[];
 }
 
 /** Everything one resolved step should show on the board. */
@@ -134,6 +184,8 @@ export interface ArenaSequence {
     impactAtMs: number;
     /** When the whole sequence is over and the next turn may begin. */
     totalMs: number;
+    /** The ordered animation list, in backend event order. */
+    animations: ArenaAnimation[];
     hits: ArenaHit[];
     statuses: ArenaStatusBeat[];
     defeated: string[];
@@ -178,12 +230,20 @@ function findAppliedEffect(
     units: readonly CombatUnit[],
     unitId: string,
     effectId: string,
-): { tone: ArenaStatusBeat['tone']; elementId: string | null; label: string | null; markerOnly: boolean } {
+): {
+    tone: ArenaStatusBeat['tone'];
+    elementId: string | null;
+    label: string | null;
+    markerOnly: boolean;
+    untargetable: boolean;
+} {
     const effect = units
         .find((unit) => unit.id === unitId)
         ?.effects.find((candidate) => candidate.effectId === effectId);
 
-    if (!effect) return { tone: 'neutral', elementId: null, label: null, markerOnly: false };
+    if (!effect) {
+        return { tone: 'neutral', elementId: null, label: null, markerOnly: false, untargetable: false };
+    }
 
     return {
         tone: effect.polarity === 'positive' ? 'buff' : effect.polarity === 'negative' ? 'debuff' : 'neutral',
@@ -192,7 +252,44 @@ function findAppliedEffect(
         // A drain rider has nothing to announce: the health it moved was already
         // shown as a heal on the caster.
         markerOnly: isMarkerOnlyStatusEffect(effect),
+        // The boss phase lock is also untargetable but warded in place: only a
+        // plain untargetable status (Skyward Shelter) lifts the unit off the ground.
+        untargetable: effect.untargetable === true && effect.invulnerable !== true,
     };
+}
+
+/** A status beat before the scheduler gives it a start time. */
+type StatusDraft = Omit<ArenaStatusBeat, 'startMs'>;
+
+/** One event-level beat kept in encounter order while the timeline is laid out. */
+type OrderedRecord =
+    | { kind: 'status'; beat: StatusDraft }
+    | { kind: 'death'; unitId: string }
+    | { kind: 'summon'; unitId: string; sourceId: string }
+    | { kind: 'transform'; unitId: string }
+    | { kind: 'laneSwitch'; unitId: string }
+    | { kind: 'holdDeploy'; unitIds: string[] }
+    | { kind: 'holdAdvance' };
+
+/** How consecutive records are coalesced into one group of the same animation kind. */
+function groupKeyOf(record: OrderedRecord, defeated: ReadonlySet<string>): string {
+    switch (record.kind) {
+        case 'summon':
+            return defeated.has(record.sourceId) ? 'birth' : 'summon';
+        case 'holdAdvance':
+            return 'holdAdvance';
+        default:
+            return record.kind;
+    }
+}
+
+/** The animation type a status beat carries. */
+function statusAnimationType(beat: StatusDraft): ArenaAnimationType {
+    if (beat.flight) return 'flight';
+    if (beat.resisted) return 'status';
+    if (beat.tone === 'buff') return 'buff';
+    if (beat.tone === 'debuff') return 'debuff';
+    return 'status';
 }
 
 /**
@@ -215,17 +312,16 @@ export function buildArenaSequence(
     // never borrow the action's element colour.
     const directHits = new Map<string, ArenaHit>();
     const ambientHits = new Map<string, ArenaHit>();
-    const statuses: ArenaStatusBeat[] = [];
+    const records: OrderedRecord[] = [];
     const defeated: string[] = [];
+    const defeatedSet = new Set<string>();
     const reflected: ArenaReflectBeat[] = [];
-    const summoned: string[] = [];
-    const transformed: string[] = [];
-    const stepped: string[] = [];
     const holdDeployed: Array<{ side: CombatSide; unitIds: string[] }> = [];
     const holdDeployedSides: CombatSide[] = [];
     const holdAdvanced: string[] = [];
-    /** Summon events kept whole: the source is what decides whether it is a birth. */
-    const summonEvents: Array<{ unitId: string; sourceId: string }> = [];
+    const seenSummons = new Set<string>();
+    const seenTransforms = new Set<string>();
+    const seenSteps = new Set<string>();
     let shake = false;
 
     const pushDirectHit = (
@@ -340,39 +436,59 @@ export function buildArenaSequence(
                 // showed up as a heal on the caster.
                 if (applied.markerOnly) break;
 
-                statuses.push({
-                    unitId: event.unitId,
-                    label: event.statusEffect ?? applied.label,
-                    tone: applied.tone,
-                    elementId: applied.elementId,
-                    resisted: false,
+                records.push({
+                    kind: 'status',
+                    beat: {
+                        unitId: event.unitId,
+                        label: event.statusEffect ?? applied.label,
+                        tone: applied.tone,
+                        elementId: applied.elementId,
+                        resisted: false,
+                        flight: applied.untargetable,
+                    },
                 });
                 break;
             }
             case 'effect_resisted':
-                statuses.push({
-                    unitId: event.unitId,
-                    label: event.statusEffect,
-                    tone: 'neutral',
-                    elementId: actionUsed?.elementId ?? null,
-                    resisted: true,
+                records.push({
+                    kind: 'status',
+                    beat: {
+                        unitId: event.unitId,
+                        label: event.statusEffect,
+                        tone: 'neutral',
+                        elementId: actionUsed?.elementId ?? null,
+                        resisted: true,
+                        flight: false,
+                    },
                 });
                 break;
             case 'unit_defeated':
-                if (!defeated.includes(event.unitId)) defeated.push(event.unitId);
+                if (!defeatedSet.has(event.unitId)) {
+                    defeatedSet.add(event.unitId);
+                    defeated.push(event.unitId);
+                    records.push({ kind: 'death', unitId: event.unitId });
+                }
                 break;
             case 'damage_reflected':
                 reflected.push({ unitId: event.sourceId, amount: event.amount });
                 break;
             case 'unit_summoned':
-                if (!summoned.includes(event.unitId)) summoned.push(event.unitId);
-                summonEvents.push({ unitId: event.unitId, sourceId: event.sourceId });
+                if (!seenSummons.has(event.unitId)) {
+                    seenSummons.add(event.unitId);
+                    records.push({ kind: 'summon', unitId: event.unitId, sourceId: event.sourceId });
+                }
                 break;
             case 'unit_transformed':
-                if (!transformed.includes(event.unitId)) transformed.push(event.unitId);
+                if (!seenTransforms.has(event.unitId)) {
+                    seenTransforms.add(event.unitId);
+                    records.push({ kind: 'transform', unitId: event.unitId });
+                }
                 break;
             case 'unit_line_changed':
-                if (!stepped.includes(event.unitId)) stepped.push(event.unitId);
+                if (!seenSteps.has(event.unitId)) {
+                    seenSteps.add(event.unitId);
+                    records.push({ kind: 'laneSwitch', unitId: event.unitId });
+                }
                 break;
             case 'hold_lane_deployed': {
                 const existing = holdDeployed.find((group) => group.side === event.side);
@@ -382,6 +498,7 @@ export function buildArenaSequence(
                     holdDeployed.push({ side: event.side, unitIds: [...event.unitIds] });
                 }
                 if (!holdDeployedSides.includes(event.side)) holdDeployedSides.push(event.side);
+                records.push({ kind: 'holdDeploy', unitIds: [...event.unitIds] });
                 break;
             }
             default:
@@ -390,7 +507,8 @@ export function buildArenaSequence(
     }
 
     // After a lane deploys, the next waiting lane slides into the first hold
-    // lane's visible spot. The post-state still lists it off the field.
+    // lane's visible spot. The post-state still lists it off the field. It is a
+    // consequence of the deploy, so it sits right after that beat in the list.
     for (const side of holdDeployedSides) {
         const nextLane = (state.holdLanes ?? [])
             .filter((lane) => lane.side === side && lane.units.some((unit) => unit.status === 'alive'))
@@ -402,18 +520,12 @@ export function buildArenaSequence(
             }
         }
     }
-
-    // A death-triggered summon waits for its summoner's sink: the corpses are known
-    // only once the whole event list has been read, and the brood is staggered as a
-    // second burst after them.
-    const births: ArenaBirth[] = [];
-    for (const event of summonEvents) {
-        if (!defeated.includes(event.sourceId)) continue;
-        births.push({
-            unitId: event.unitId,
-            sourceId: event.sourceId,
-            delayMs: ARENA_BIRTH_DELAY_MS + births.length * ARENA_BIRTH_STAGGER_MS,
+    if (holdAdvanced.length > 0) {
+        let insertAfter = -1;
+        records.forEach((record, index) => {
+            if (record.kind === 'holdDeploy') insertAfter = index;
         });
+        records.splice(insertAfter + 1, 0, { kind: 'holdAdvance' });
     }
 
     // One stagger step per target, in the order the action reached them.
@@ -434,61 +546,213 @@ export function buildArenaSequence(
 
     const worthShowing = actionUsed !== undefined
         || hits.length > 0
-        || statuses.length > 0
-        || defeated.length > 0
+        || records.length > 0
         || reflected.length > 0
-        || summoned.length > 0
-        || transformed.length > 0
-        || stepped.length > 0
-        || holdDeployed.length > 0
         || holdAdvanced.length > 0;
 
     if (!worthShowing) return null;
 
-    // Nothing to react to (a brace, a reposition): the actor's motion is the whole beat.
+    // Nothing to react to (a brace, a reposition with no line step): the actor's
+    // motion is the whole beat.
     const quiet = hits.length === 0
-        && statuses.length === 0
-        && defeated.length === 0
+        && records.length === 0
         && reflected.length === 0
-        && summoned.length === 0
-        && transformed.length === 0
-        && stepped.length === 0
-        && holdDeployed.length === 0
         && holdAdvanced.length === 0;
 
-    // Entrances and line changes mount at the impact and can run longer than the
-    // settle that follows a blow, so they extend the whole beat when they need to —
-    // staggered per extra unit, since they wait for each other to land. Targets are
-    // staggered too: the last one's number must still finish before the next turn.
-    const enterBursts = Math.max(summoned.length, transformed.length);
-    const stepBursts = stepped.length;
-    const lastHitDelay = hits.reduce((latest, hit) => Math.max(
-        latest,
-        // The last blow of a flurry lands after the stagger of the blows before it,
-        // so the settle has to wait for that one as well.
-        hit.delayMs + Math.max(0, hit.blows.length - 1) * ARENA_MULTI_HIT_STAGGER_MS,
-    ), 0);
-    const lastStatusDelay = Math.max(0, Math.min(statuses.length - 1, 3)) * ARENA_STATUS_STAGGER_MS;
-    const lastBirthDelay = births.reduce((latest, birth) => Math.max(latest, birth.delayMs), 0);
-    const holdDeployedCount = holdDeployed.reduce((total, group) => total + group.unitIds.length, 0);
-    const totalMs = Math.max(
-        quiet ? ARENA_QUIET_TOTAL_MS : ARENA_TOTAL_MS,
-        hits.length > 0 ? ARENA_IMPACT_MS + lastHitDelay + ARENA_SETTLE_MS : 0,
-        statuses.length > 0 ? ARENA_IMPACT_MS + ARENA_STATUS_DELAY_MS + lastStatusDelay + ARENA_STATUS_MS : 0,
-        enterBursts > 0
-            ? ARENA_IMPACT_MS + ARENA_ENTER_MS + Math.max(0, enterBursts - 1) * ARENA_ENTER_STAGGER_MS
-            : 0,
-        stepBursts > 0
-            ? ARENA_IMPACT_MS + ARENA_STEP_MS + Math.max(0, stepBursts - 1) * ARENA_STEP_STAGGER_MS
-            : 0,
-        holdDeployedCount > 0
-            ? ARENA_IMPACT_MS + ARENA_HOLD_DEPLOY_MS + Math.max(0, holdDeployedCount - 1) * ARENA_STEP_STAGGER_MS
-            : 0,
-        holdAdvanced.length > 0 ? ARENA_IMPACT_MS + ARENA_HOLD_ADVANCE_MS : 0,
-        // The brood is the last beat of a death-split: the turn may only resume once
-        // the last born unit has reached its post.
-        births.length > 0 ? ARENA_IMPACT_MS + lastBirthDelay + ARENA_BIRTH_MS : 0,
-    );
+    // ---- Lay the ordered animation list out on the clock ----------------------
+    const animations: ArenaAnimation[] = [];
+    const statuses: ArenaStatusBeat[] = [];
+    const summoned: string[] = [];
+    const transformed: string[] = [];
+    const stepped: string[] = [];
+    const births: ArenaBirth[] = [];
+    const deathStartByUnit = new Map<string, number>();
+
+    const hasAttack = actionUsed !== undefined || hits.length > 0;
+    let cursorEnd = 0;
+
+    if (hasAttack) {
+        const lastHitDelay = hits.reduce((latest, hit) => Math.max(
+            latest,
+            // The last blow of a flurry lands after the stagger of the blows before it,
+            // so the beat has to wait for that one as well.
+            hit.delayMs + Math.max(0, hit.blows.length - 1) * ARENA_MULTI_HIT_STAGGER_MS,
+        ), 0);
+        const attackMs = hits.length > 0
+            ? ARENA_IMPACT_MS + lastHitDelay + ARENA_SETTLE_MS
+            : ARENA_QUIET_TOTAL_MS;
+        animations.push({
+            type: 'attack',
+            startMs: 0,
+            durationMs: attackMs,
+            unitIds: actorId ? [actorId] : [],
+        });
+        cursorEnd = attackMs;
+    } else {
+        // With no action to animate, the first beat still waits for the state swap.
+        cursorEnd = ARENA_IMPACT_MS;
+    }
+
+    let recordIndex = 0;
+    while (recordIndex < records.length) {
+        const key = groupKeyOf(records[recordIndex], defeatedSet);
+        let nextIndex = recordIndex + 1;
+        while (nextIndex < records.length && groupKeyOf(records[nextIndex], defeatedSet) === key) {
+            nextIndex += 1;
+        }
+        const group = records.slice(recordIndex, nextIndex);
+        const groupStart = cursorEnd + ARENA_ANIMATION_GAP_MS;
+        let groupEnd = groupStart;
+
+        switch (key) {
+            case 'status': {
+                const beats = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'status' }> => record.kind === 'status',
+                );
+                beats.forEach((record, index) => {
+                    // Only the first four chips are drawn; extra statuses share the
+                    // last stagger so they never push the turn further out.
+                    const startMs = groupStart + Math.min(index, 3) * ARENA_STATUS_STAGGER_MS;
+                    const durationMs = record.beat.flight
+                        ? Math.max(ARENA_FLIGHT_MS, ARENA_STATUS_MS)
+                        : ARENA_STATUS_MS;
+                    statuses.push({ ...record.beat, startMs });
+                    animations.push({
+                        type: statusAnimationType(record.beat),
+                        startMs,
+                        durationMs,
+                        unitIds: [record.beat.unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + durationMs);
+                });
+                break;
+            }
+            case 'death': {
+                const deaths = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'death' }> => record.kind === 'death',
+                );
+                deaths.forEach((record, index) => {
+                    const startMs = groupStart + index * ARENA_DEATH_STAGGER_MS;
+                    deathStartByUnit.set(record.unitId, groupStart);
+                    animations.push({
+                        type: 'death',
+                        startMs,
+                        durationMs: ARENA_DEATH_SINK_MS,
+                        unitIds: [record.unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_DEATH_SINK_MS);
+                });
+                break;
+            }
+            case 'birth': {
+                const birthsInGroup = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'summon' }> => record.kind === 'summon',
+                );
+                birthsInGroup.forEach((record, index) => {
+                    const startMs = groupStart + index * ARENA_BIRTH_STAGGER_MS;
+                    const deathStart = deathStartByUnit.get(record.sourceId);
+                    births.push({
+                        unitId: record.unitId,
+                        sourceId: record.sourceId,
+                        delayMs: deathStart === undefined ? startMs : startMs - deathStart,
+                    });
+                    animations.push({
+                        type: 'birth',
+                        startMs,
+                        durationMs: ARENA_BIRTH_MS,
+                        unitIds: [record.unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_BIRTH_MS);
+                });
+                break;
+            }
+            case 'summon': {
+                const summons = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'summon' }> => record.kind === 'summon',
+                );
+                summons.forEach((record, index) => {
+                    const startMs = groupStart + index * ARENA_ENTER_STAGGER_MS;
+                    summoned.push(record.unitId);
+                    animations.push({
+                        type: 'summon',
+                        startMs,
+                        durationMs: ARENA_ENTER_MS,
+                        unitIds: [record.unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_ENTER_MS);
+                });
+                break;
+            }
+            case 'transform': {
+                const transforms = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'transform' }> => record.kind === 'transform',
+                );
+                transforms.forEach((record, index) => {
+                    const startMs = groupStart + index * ARENA_TRANSFORM_STAGGER_MS;
+                    transformed.push(record.unitId);
+                    animations.push({
+                        type: 'transform',
+                        startMs,
+                        durationMs: ARENA_TRANSFORM_MS,
+                        unitIds: [record.unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_TRANSFORM_MS);
+                });
+                break;
+            }
+            case 'laneSwitch': {
+                const steps = group.filter(
+                    (record): record is Extract<OrderedRecord, { kind: 'laneSwitch' }> => record.kind === 'laneSwitch',
+                );
+                steps.forEach((record, index) => {
+                    const startMs = groupStart + index * ARENA_STEP_STAGGER_MS;
+                    stepped.push(record.unitId);
+                    animations.push({
+                        type: 'laneSwitch',
+                        startMs,
+                        durationMs: ARENA_STEP_MS,
+                        unitIds: [record.unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_STEP_MS);
+                });
+                break;
+            }
+            case 'holdDeploy': {
+                const deployedIds = [...new Set(group.flatMap(
+                    (record) => (record.kind === 'holdDeploy' ? record.unitIds : []),
+                ))];
+                deployedIds.forEach((unitId, index) => {
+                    const startMs = groupStart + index * ARENA_STEP_STAGGER_MS;
+                    animations.push({
+                        type: 'holdDeploy',
+                        startMs,
+                        durationMs: ARENA_HOLD_DEPLOY_MS,
+                        unitIds: [unitId],
+                    });
+                    groupEnd = Math.max(groupEnd, startMs + ARENA_HOLD_DEPLOY_MS);
+                });
+                break;
+            }
+            case 'holdAdvance': {
+                const startMs = groupStart;
+                animations.push({
+                    type: 'holdAdvance',
+                    startMs,
+                    durationMs: ARENA_HOLD_ADVANCE_MS,
+                    unitIds: [...holdAdvanced],
+                });
+                groupEnd = Math.max(groupEnd, startMs + ARENA_HOLD_ADVANCE_MS);
+                break;
+            }
+            default:
+                break;
+        }
+
+        cursorEnd = groupEnd;
+        recordIndex = nextIndex;
+    }
+
+    const totalMs = Math.max(quiet ? ARENA_QUIET_TOTAL_MS : ARENA_TOTAL_MS, cursorEnd);
 
     return {
         id,
@@ -497,6 +761,7 @@ export function buildArenaSequence(
         actionName: actionUsed?.actionName ?? null,
         impactAtMs: ARENA_IMPACT_MS,
         totalMs,
+        animations,
         hits,
         statuses,
         defeated,
@@ -526,4 +791,29 @@ export function hitFor(
     unitId: string,
 ): ArenaHit | undefined {
     return hitsFor(sequence, unitId).find((hit) => !hit.ambient);
+}
+
+/**
+ * The first scheduled animation of a type (optionally for one unit).
+ *
+ * Components read their start time from the timeline through this helper instead
+ * of rebuilding the arithmetic, so the list stays the single source of timing.
+ */
+export function findAnimation(
+    sequence: ArenaSequence | null | undefined,
+    type: ArenaAnimationType,
+    unitId?: string,
+): ArenaAnimation | undefined {
+    if (!sequence) return undefined;
+    return sequence.animations.find((animation) => animation.type === type
+        && (unitId === undefined || animation.unitIds.includes(unitId)));
+}
+
+/** Time to wait after the state swap before a beat starts, clamped at zero. */
+export function animationDelayAfterImpact(
+    sequence: ArenaSequence | null | undefined,
+    animation: ArenaAnimation | undefined,
+): number {
+    if (!sequence || !animation) return 0;
+    return Math.max(0, animation.startMs - sequence.impactAtMs);
 }

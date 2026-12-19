@@ -42,6 +42,7 @@ export type { CombatFormationSides, CombatSpriteResolver } from './combatBattleV
 export function CombatBattle({
     state,
     sequence,
+    impacted = false,
     animationsEnabled = true,
     previews,
     pendingActionId = null,
@@ -196,6 +197,7 @@ export function CombatBattle({
                     targetableIds={playerTurn ? targetIds : undefined}
                     targetPreviews={targetPreviews}
                     sequence={sequence}
+                    impacted={impacted}
                     animationsEnabled={animationsEnabled}
                     hour={state.hour}
                     timePhase={effectiveTimePhase(state)}

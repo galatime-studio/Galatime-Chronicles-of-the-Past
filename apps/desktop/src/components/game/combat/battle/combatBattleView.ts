@@ -299,6 +299,7 @@ export function toFormationEntity(
         statusBadges: toStatusBadges(unit, t),
         spriteUrl: sprite?.url,
         spriteMirrored: sprite?.mirrored === true,
+        flying: unit.effects.some((effect) => effect.untargetable && !effect.invulnerable),
         currentHp: unit.currentHp,
         maxHp: unit.stats.maxHp,
     };

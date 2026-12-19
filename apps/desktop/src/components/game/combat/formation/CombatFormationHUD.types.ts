@@ -98,6 +98,8 @@ export interface CombatFormationEntity {
     spriteUrl?: string;
     /** The resolved sprite faces away from the unit's side and is drawn CSS-mirrored. */
     spriteMirrored?: boolean;
+    /** Whether the unit is currently untargetable through an ongoing flight effect. */
+    flying?: boolean;
     currentHp?: number;
     maxHp?: number;
 }
@@ -153,6 +155,8 @@ export interface CombatFormationHUDProps {
      * hit, flash, numbers, entrance, shake, particles) is driven from it.
      */
     sequence?: ArenaSequence | null;
+    /** Whether the sequence's state swap has happened (reactions run from it). */
+    impacted?: boolean;
     /** Turns the reactions off entirely; a defeated unit then leaves at once. */
     animationsEnabled?: boolean;
     /**
