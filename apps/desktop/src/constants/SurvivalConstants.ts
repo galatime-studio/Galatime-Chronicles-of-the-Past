@@ -155,8 +155,13 @@ export function survivalWaveDangerTarget(
     return Math.max(1, Math.round(target * tuning.dangerTargetMultiplier));
 }
 
-/** How often the run checkpoints its accumulated playtime while mounted. */
-export const SURVIVAL_PLAYTIME_TICK_MS = 15_000;
+/**
+ * Quiet period after a market action before the run's coalesced save is written.
+ *
+ * Combat never writes the save: a fight's outcome is persisted immediately when
+ * the fight ends, and playtime is carried into the next save or the exit flush.
+ */
+export const SURVIVAL_MARKET_SAVE_DEBOUNCE_MS = 600;
 
 /** Lowest per-stat multiplier rolled for Arthur at the start of a run. */
 export const SURVIVAL_ARTHUR_STAT_MIN = 0.5;

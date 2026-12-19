@@ -9,7 +9,7 @@ import { PauseMenu } from '@/components/game/PauseMenu';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
 import {
     SURVIVAL_CHARACTER_ID,
-    SURVIVAL_PLAYTIME_TICK_MS,
+    SURVIVAL_MARKET_SAVE_DEBOUNCE_MS,
     SURVIVAL_XP_MULTIPLIER,
 } from '@/constants/SurvivalConstants';
 import { stopAllAudio } from '@/controllers/audioController';
@@ -108,6 +108,9 @@ interface SurvivalRunScreenProps {
 
 type SurvivalPhase = 'market' | 'combat' | 'victory' | 'defeat';
 
+/** How a persisted record reaches disk: immediately or after market coalescing. */
+type PersistMode = 'immediate' | 'debounced';
+
 /** Copy shown on the loading screen while one preparation stage runs. */
 const LOAD_STAGE_LABEL_KEYS: Record<string, string> = {
     entities: 'survival.loadingStages.entities',
@@ -171,6 +174,8 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const leavingRef = useRef(false);
     /** Serialises writes so a later save can never be overtaken by an older one. */
     const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+    /** Pending coalesced save from market actions. */
+    const marketSaveTimerRef = useRef<number | null>(null);
     /** Whether a save is in flight, shown by the corner autosave indicator. */
     const [saving, setSaving] = useState(false);
     const pendingSavesRef = useRef(0);
@@ -335,6 +340,22 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         return next;
     }, []);
 
+    const cancelScheduledSave = useCallback(() => {
+        if (marketSaveTimerRef.current !== null) {
+            window.clearTimeout(marketSaveTimerRef.current);
+            marketSaveTimerRef.current = null;
+        }
+    }, []);
+
+    const scheduleMarketSave = useCallback(() => {
+        cancelScheduledSave();
+        marketSaveTimerRef.current = window.setTimeout(() => {
+            marketSaveTimerRef.current = null;
+            if (!mountedRef.current) return;
+            void queueSave(recordRef.current);
+        }, SURVIVAL_MARKET_SAVE_DEBOUNCE_MS);
+    }, [cancelScheduledSave, queueSave]);
+
     useEffect(() => {
         mountedRef.current = true;
         return () => {
@@ -342,10 +363,28 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             if (savingHideTimerRef.current !== null) {
                 window.clearTimeout(savingHideTimerRef.current);
             }
-        };
-    }, []);
+            if (leavingRef.current) return;
 
-    const persist = useCallback(async (next: SaveData) => {
+            const hadScheduledSave = marketSaveTimerRef.current !== null;
+            cancelScheduledSave();
+            const now = Date.now();
+            const elapsed = Math.max(0, now - lastTickRef.current);
+            if (!hadScheduledSave && elapsed <= 0) return;
+
+            lastTickRef.current = now;
+            const current = recordRef.current;
+            const stamped: SaveData = elapsed > 0
+                ? { ...current, playtimeMs: current.playtimeMs + elapsed }
+                : current;
+            recordRef.current = stamped;
+            void queueSave(stamped);
+        };
+    }, [cancelScheduledSave, queueSave]);
+
+    const persist = useCallback(async (
+        next: SaveData,
+        mode: PersistMode = 'debounced',
+    ) => {
         const now = Date.now();
         const elapsed = Math.max(0, now - lastTickRef.current);
         lastTickRef.current = now;
@@ -356,40 +395,29 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             playtimeMs: Math.max(previous.playtimeMs, next.playtimeMs) + elapsed,
         };
         recordRef.current = stamped;
-        setRecord(stamped);
-        await queueSave(stamped);
-    }, [queueSave]);
+        if (!leavingRef.current) setRecord(stamped);
 
-    const flushPlaytime = useCallback(async (): Promise<void> => {
+        if (mode === 'immediate') {
+            cancelScheduledSave();
+            await queueSave(stamped);
+            return;
+        }
+        scheduleMarketSave();
+    }, [cancelScheduledSave, queueSave, scheduleMarketSave]);
+
+    const flushOnExit = useCallback(async (): Promise<void> => {
+        cancelScheduledSave();
         const now = Date.now();
         const elapsed = Math.max(0, now - lastTickRef.current);
-        if (elapsed <= 0) return;
-
         lastTickRef.current = now;
         const current = recordRef.current;
-        const stamped: SaveData = {
-            ...current,
-            playtimeMs: current.playtimeMs + elapsed,
-        };
+        const stamped: SaveData = elapsed > 0
+            ? { ...current, playtimeMs: current.playtimeMs + elapsed }
+            : current;
         recordRef.current = stamped;
-        if (!leavingRef.current) setRecord(stamped);
+        if (elapsed > 0 && !leavingRef.current) setRecord(stamped);
         await queueSave(stamped);
-    }, [queueSave]);
-
-    // Accumulate the save's clock while the run is open. A regular checkpoint
-    // keeps the value close to real time even if the process dies mid-run; the
-    // cleanup flushes the last seconds without touching state after unmount.
-    useEffect(() => {
-        const checkpoint = () => {
-            void flushPlaytime();
-        };
-
-        const interval = window.setInterval(checkpoint, SURVIVAL_PLAYTIME_TICK_MS);
-        return () => {
-            window.clearInterval(interval);
-            if (!leavingRef.current) void flushPlaytime();
-        };
-    }, [flushPlaytime]);
+    }, [cancelScheduledSave, queueSave]);
 
     // Arthur begins every chronicle weakened; the roll is derived from the save
     // seed, so it is stable across reloads and differs between saves.
@@ -604,7 +632,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             protagonist: result.protagonist,
             progression: result.progression,
             survival: { ...current.survival, inventory: result.inventory },
-        });
+        }, 'immediate');
         return null;
     }, [allAttacks, persist]);
 
@@ -621,7 +649,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             ...current,
             protagonist: result.protagonist,
             progression: result.progression,
-        });
+        }, 'immediate');
         return null;
     }, [persist]);
 
@@ -636,7 +664,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         const current = recordRef.current;
         const protagonist = chooseProtagonistElements(current.protagonist, elements);
         if (!protagonist) return;
-        void persist({ ...current, protagonist });
+        void persist({ ...current, protagonist }, 'immediate');
     }, [persist]);
 
     const unequipSkill = useCallback((slotIndex: number) => {
@@ -683,7 +711,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         waveEnemiesPlaced.current = nextEncounter.enemies.length;
         setEncounter(nextEncounter);
         setPhase('combat');
-        void persist(nextRecord);
+        void persist(nextRecord, 'immediate');
     }, [ready, waveMobs, run, maxHp, characterStats, recruitStats, recruitInventories, bossCharacters, record, t, persist]);
 
     // A fresh run opens directly on round 1 — after the element choice — and
@@ -766,7 +794,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             });
             setClearedRound(run.round);
             setPhase('victory');
-            void persist({ ...record, survival: nextRun, progression: gain.progression });
+            void persist({ ...record, survival: nextRun, progression: gain.progression }, 'immediate');
             return;
         }
 
@@ -780,7 +808,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setPhase('defeat');
         // The loss ends the run for good: the next one gets a fresh seed and a
         // reset progression, so the Retry button can start it straight away.
-        void persist(resolveSurvivalDefeatSave(record, run.round));
+        void persist(resolveSurvivalDefeatSave(record, run.round), 'immediate');
     };
 
     /** Starts the next run immediately from round 1, without leaving the screen. */
@@ -815,12 +843,13 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setSettingsOpen(false);
         setPackReveal(null);
         setSaving(false);
+        cancelScheduledSave();
         setLeavingStage('saving');
 
         void (async () => {
             await yieldToMainThread();
             try {
-                await flushPlaytime();
+                await flushOnExit();
                 await saveChainRef.current;
             } catch (error) {
                 console.error('Failed to save before leaving the chronicle:', error);
@@ -832,7 +861,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             await yieldToMainThread();
             onQuit();
         })();
-    }, [flushPlaytime, onQuit]);
+    }, [cancelScheduledSave, flushOnExit, onQuit]);
 
     /**
      * `deny` (Escape / the east face button) pauses the run — in the marketplace
