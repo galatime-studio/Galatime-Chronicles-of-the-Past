@@ -10,7 +10,7 @@ elements:
   - umbra
 
 base_stats:
-  hp: 360
+  hp: 340
   mana: 60
   stamina: 24
   physical_attack: 20

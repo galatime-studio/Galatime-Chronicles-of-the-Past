@@ -10,7 +10,7 @@ elements:
   - lux
 
 base_stats:
-  hp: 470
+  hp: 500
   mana: 90
   stamina: 30
   physical_attack: 68
