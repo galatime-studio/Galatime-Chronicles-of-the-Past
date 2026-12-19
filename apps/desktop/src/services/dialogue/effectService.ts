@@ -285,20 +285,14 @@ function applyEffect(effect: DialogueEffect, context: EffectContext, outcome: Ef
 // ---------------------------------------------------------------------------
 
 /**
- * Gets or creates an entity's inventory from the world state.
+ * Gets the inventory an entity effect writes to.
  *
- * Entity inventories are stored in a separate map within the world state,
- * keyed by entity id. This allows dialogues to interact with specific
- * entities' inventories without affecting the player's inventory.
+ * The party shares one unified inventory (`WorldState.inventory`), so an item
+ * added to or removed from any entity lands in that same pool. The entity id is
+ * accepted for authoring compatibility; the change record still names it.
  */
-function getEntityInventory(state: WorldState, entityId: string): Record<string, number> {
-    if (!state.entityInventories) {
-        state.entityInventories = {};
-    }
-    if (!state.entityInventories[entityId]) {
-        state.entityInventories[entityId] = {};
-    }
-    return state.entityInventories[entityId];
+function getEntityInventory(state: WorldState, _entityId: string): Record<string, number> {
+    return state.inventory;
 }
 
 /** Adds an item to an entity's inventory. */

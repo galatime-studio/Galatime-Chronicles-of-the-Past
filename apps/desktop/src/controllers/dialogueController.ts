@@ -48,10 +48,9 @@ export async function startDialogue(
     dialogueId: string,
     worldState: WorldStateInput = {},
 ): Promise<DialogueResult<DialogueResponse>> {
-    // The entity inventory store is the source of truth between systems, so a
-    // conversation starts from it: the player's items come from the store's
-    // `player` entry and every other entity's from `entityInventories`. A caller
-    // that supplies its own slice still wins.
+    // The party inventory store is the source of truth between systems, so a
+    // conversation starts from it: the player's items are the unified party
+    // pool. A caller that supplies its own slice still wins.
     const seeded: WorldStateInput = {
         ...worldState,
         inventory: worldState.inventory ?? getInventory(PLAYER_ENTITY_ID),
@@ -114,8 +113,8 @@ export function endDialogue(sessionId: string): DialogueResult<DialogueEndResult
     const result = endSession(sessionId);
 
     if (result.ok) {
-        // Publish what the conversation changed: the player's items and every
-        // entity's, so the next fight and the next scene see them.
+        // Publish what the conversation changed: the unified party inventory,
+        // so the next fight and the next scene see it.
         setInventory(PLAYER_ENTITY_ID, { ...result.data.world_state.inventory });
         adoptWorldInventories(result.data.world_state.entityInventories);
     }

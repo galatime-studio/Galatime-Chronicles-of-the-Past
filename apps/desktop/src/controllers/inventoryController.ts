@@ -176,20 +176,20 @@ export function checkHasUsableCombatItems(inventory: EntityInventoryState): bool
 }
 
 // ---------------------------------------------------------------------------
-// Entity inventory store
+// Party inventory store
 // ---------------------------------------------------------------------------
 
-/** The live inventory of an entity (created empty on first access). */
+/** The live shared party inventory (the same pool for every entity id). */
 export function fetchEntityInventory(entityId: string): EntityInventoryState {
     return getInventory(entityId);
 }
 
-/** Registers (or replaces) an entity's inventory. */
+/** Replaces the party inventory's contents. */
 export function setEntityInventory(entityId: string, inventory: EntityInventoryState): void {
     setInventory(entityId, inventory);
 }
 
-/** Adds items to an entity's inventory. */
+/** Adds items to the party inventory. */
 export function addItemToEntity(
     entityId: string,
     itemId: string,
@@ -198,7 +198,7 @@ export function addItemToEntity(
     return addEntityItem(entityId, itemId, quantity);
 }
 
-/** Removes items from an entity's inventory. */
+/** Removes items from the party inventory. */
 export function removeItemFromEntity(
     entityId: string,
     itemId: string,
@@ -207,7 +207,7 @@ export function removeItemFromEntity(
     return removeEntityItem(entityId, itemId, quantity);
 }
 
-/** Moves items from one entity's inventory to another. */
+/** Moves items between entities (a validated no-op in the unified pool). */
 export function moveItemBetweenEntities(
     fromEntityId: string,
     toEntityId: string,

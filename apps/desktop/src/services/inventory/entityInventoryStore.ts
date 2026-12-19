@@ -1,42 +1,48 @@
 /**
- * Entity inventory store.
+ * Party inventory store.
  *
- * The single accessor for "which items does entity X carry". One
- * {@link EntityInventoryState} is kept per entity id, in memory for the session.
- * The player's entry (`PLAYER_ENTITY_ID`) is the same map the dialogue layer
- * exposes as `WorldState.inventory`, so both views agree without duplicating a
- * quantity anywhere.
+ * The single accessor for "which items does the party carry". The game keeps
+ * ONE {@link EntityInventoryState} shared by every party member (the player and
+ * their companions alike), in memory for the session. The entity id argument is
+ * kept for call-site compatibility but every entity resolves to the same map.
+ *
+ * The same map is exposed to the dialogue layer as `WorldState.inventory`, so
+ * both views agree without duplicating a quantity anywhere.
  *
  * Single Responsibility: this module owns the registry and nothing else. Item
  * rules live in `entityInventoryService`; combat use in `inventoryCombatService`.
  */
 
 import type { EntityInventoryState, InventoryResult, InventorySlot } from '../../types/InventoryType';
-import { addItem, removeItem, transferItem } from './entityInventoryService';
+import { addItem, clearInventory, removeItem, transferItem } from './entityInventoryService';
 
 /** Entity id of the player, whose inventory is also `WorldState.inventory`. */
 export const PLAYER_ENTITY_ID = 'player';
 
-const inventories = new Map<string, EntityInventoryState>();
+const partyInventory: EntityInventoryState = {};
 
-/** The inventory of an entity, created empty on first access. */
-export function getInventory(entityId: string): EntityInventoryState {
-    let inventory = inventories.get(entityId);
-
-    if (!inventory) {
-        inventory = {};
-        inventories.set(entityId, inventory);
-    }
-
-    return inventory;
+/**
+ * The shared party inventory.
+ *
+ * Always the same live map, so a caller that took a reference earlier keeps
+ * seeing the current quantities.
+ */
+export function getInventory(_entityId: string): EntityInventoryState {
+    return partyInventory;
 }
 
-/** Registers (or replaces) an entity's inventory. */
-export function setInventory(entityId: string, inventory: EntityInventoryState): void {
-    inventories.set(entityId, inventory);
+/**
+ * Replaces the party inventory's contents in place.
+ *
+ * Mutating the shared map instead of swapping references keeps every holder of
+ * `getInventory(...)` valid.
+ */
+export function setInventory(_entityId: string, inventory: EntityInventoryState): void {
+    clearInventory(partyInventory);
+    Object.assign(partyInventory, inventory);
 }
 
-/** Adds items to an entity's inventory, enforcing the catalogue stack limit. */
+/** Adds items to the party inventory, enforcing the catalogue stack limit. */
 export function addEntityItem(
     entityId: string,
     itemId: string,
@@ -45,7 +51,7 @@ export function addEntityItem(
     return addItem(getInventory(entityId), itemId, quantity);
 }
 
-/** Removes items from an entity's inventory. */
+/** Removes items from the party inventory. */
 export function removeEntityItem(
     entityId: string,
     itemId: string,
@@ -54,7 +60,12 @@ export function removeEntityItem(
     return removeItem(getInventory(entityId), itemId, quantity);
 }
 
-/** Moves items from one entity's inventory to another. */
+/**
+ * Moves items between entities.
+ *
+ * With a unified inventory both ends are the same pool, so the transfer is a
+ * validated no-op that leaves the quantities untouched.
+ */
 export function moveEntityItem(
     fromEntityId: string,
     toEntityId: string,
@@ -69,34 +80,36 @@ export function moveEntityItem(
     return transferItem(getInventory(fromEntityId), getInventory(toEntityId), itemId, quantity);
 }
 
-/** Drops every registered inventory (tests, returning to the title screen). */
+/** Drops the party inventory (tests, returning to the title screen). */
 export function clearEntityInventoryStore(): void {
-    inventories.clear();
+    clearInventory(partyInventory);
 }
 
 /**
  * A snapshot of every registered inventory, shaped for `WorldState.entityInventories`.
  *
- * The maps are returned by reference; `createWorldState` copies them, so a
- * dialogue session never mutates the store in place.
+ * There is one unified inventory now, exposed as `WorldState.inventory`, so no
+ * per-entity entries are produced.
  */
 export function snapshotWorldInventories(): Record<string, EntityInventoryState> {
-    return Object.fromEntries(inventories);
+    return {};
 }
 
 /**
- * Copies a world state's entity inventories into the store.
+ * Copies legacy world-state entity inventories into the party inventory.
  *
  * Called when a dialogue ends, so items it granted or spent are visible to
- * combat. Each entry replaces the store's map for that entity; an entity the
- * state omits is left untouched.
+ * combat. Entity entries are additive over the shared pool; normally the state
+ * carries none because entity item effects now target `WorldState.inventory`.
  */
 export function adoptWorldInventories(
     entityInventories: Record<string, EntityInventoryState> | undefined,
 ): void {
     if (!entityInventories) return;
 
-    for (const [entityId, inventory] of Object.entries(entityInventories)) {
-        inventories.set(entityId, { ...inventory });
+    for (const inventory of Object.values(entityInventories)) {
+        for (const [itemId, quantity] of Object.entries(inventory)) {
+            if (quantity > 0) partyInventory[itemId] = (partyInventory[itemId] ?? 0) + quantity;
+        }
     }
 }

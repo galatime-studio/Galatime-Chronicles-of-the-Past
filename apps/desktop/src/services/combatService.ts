@@ -109,7 +109,7 @@ import {
     unequipCarriedWeapon,
 } from './combat/weaponLoadout';
 import { getCharacterData, getMobData } from './entityService';
-import { getInventory } from './inventory/entityInventoryStore';
+import { getInventory, PLAYER_ENTITY_ID } from './inventory/entityInventoryStore';
 import { removeItem } from './inventory/entityInventoryService';
 import { countAmmoUnits } from './inventory/ammoService';
 import { canUseInCombat, useItemInCombat } from './inventory/inventoryCombatService';
@@ -149,8 +149,13 @@ interface CombatSession {
      * Scoped to the session rather than to the unit id: two sessions can hold units
      * with the same id (a remount, or two fights of the same roster), and a shared
      * map let one session's teardown wipe the other's items.
+     *
+     * Every party unit's entry is the SAME map ({@link partyInventory}): the party
+     * shares one pool, so any of them uses and spends carried items.
      */
     inventories: Map<string, Record<string, number>>;
+    /** The unified party pool: the live inventory every party unit shares. */
+    partyInventory: Record<string, number>;
     /** Loot table of every unit in the fight, keyed by unit id. */
     loot: Map<string, LootEntry[]>;
     /**
@@ -937,29 +942,61 @@ export async function startCombat(
 
     const inventories = new Map<string, Record<string, number>>();
     const loot = new Map<string, LootEntry[]>();
+    const allUnits = [...units, ...holdUnits];
+    const playerSide: CombatSide = units.find((unit) => unit.isPlayerControlled)?.side ?? 'allies';
 
-    for (const unit of [...units, ...holdUnits]) {
-        const entity = await getEntityData(unit.entityId, unit.entityType);
+    const entities = new Map<string, Awaited<ReturnType<typeof getEntityData>>>();
+    for (const unit of allUnits) {
+        entities.set(unit.id, await getEntityData(unit.entityId, unit.entityType));
+    }
 
-        // What a unit opens the fight with: either the stock its encounter member
-        // declared (the Test Playground declares it per fight), or the entity
-        // store — the source of truth, with the entity YAML's `inventory` block as
-        // only the initial fallback the first time an entity is seen. Either way
-        // the session works on a private copy, which is written back to the store
-        // when the fight ends and `persistInventories` allows it.
-        const declared = built.data.inventories.get(unit.id);
-        const stored = declared ?? getInventory(unit.entityId);
-        if (!declared && entity?.inventory && Object.keys(stored).length === 0) {
-            Object.assign(stored, entity.inventory);
+    // The party shares ONE live inventory for the whole fight, so any member can
+    // spend what the party carries. A fight whose party declares stock on its
+    // encounter members (the Test Playground's slots, Survival's run bag plus
+    // recruit ammo) starts from the merged declared stock; every other fight
+    // starts from the unified party store — the source of truth between fights —
+    // with the entity YAML's `inventory` block as the initial fallback. Either way
+    // the session works on a private pool, written back to the store when the
+    // fight ends and `persistInventories` allows it.
+    const partyUnits = allUnits.filter((unit) => unit.side === playerSide);
+    const hasDeclaredPartyInventory = partyUnits.some((unit) => built.data.inventories.has(unit.id));
+    const partyInventory: Record<string, number> = {};
+
+    if (hasDeclaredPartyInventory) {
+        for (const unit of partyUnits) {
+            const declared = built.data.inventories.get(unit.id);
+            if (!declared) continue;
+            for (const [itemId, quantity] of Object.entries(declared)) {
+                if (quantity > 0) partyInventory[itemId] = (partyInventory[itemId] ?? 0) + quantity;
+            }
         }
-        inventories.set(unit.id, { ...stored });
+    } else {
+        Object.assign(partyInventory, getInventory(PLAYER_ENTITY_ID));
+        if (Object.keys(partyInventory).length === 0) {
+            for (const unit of partyUnits) {
+                const fallback = entities.get(unit.id)?.inventory;
+                if (fallback) Object.assign(partyInventory, fallback);
+            }
+        }
+    }
+
+    for (const unit of allUnits) {
+        const entity = entities.get(unit.id);
+
+        // Opponents never read the party store: they carry whatever their member
+        // declared or their YAML block, in a private copy of their own.
+        const unitInventory = unit.side === playerSide
+            ? partyInventory
+            : { ...(built.data.inventories.get(unit.id) ?? entity?.inventory ?? {}) };
+        inventories.set(unit.id, unitInventory);
 
         if (Array.isArray(entity?.loot) && entity.loot.length > 0) {
             loot.set(unit.id, entity.loot);
         }
-        // Seed every ranged weapon's ammo from the items the entity carries, so a bow
-        // with no arrows is honestly out of ammo rather than infinitely supplied.
-        // Every item of the ammo's type counts (plain, iron, … arrows alike).
+        // Seed every ranged weapon's ammo from the items the unit can reach, so a
+        // bow with no arrows is honestly out of ammo rather than infinitely
+        // supplied. Every item of the ammo's type counts (plain, iron, … arrows
+        // alike).
         for (const carried of unit.carriedWeapons) {
             const { ammoItem, ammoType } = carried.state;
             if (!ammoItem && !ammoType) continue;
@@ -968,7 +1005,7 @@ export async function startCombat(
                 item: ammoItem ?? undefined,
                 item_type: ammoType ?? undefined,
             };
-            carried.state.ammo = Math.max(0, countAmmoUnits(stored, ammo));
+            carried.state.ammo = Math.max(0, countAmmoUnits(unitInventory, ammo));
         }
     }
 
@@ -1034,10 +1071,11 @@ export async function startCombat(
         elementIndex,
         random,
         inventories,
+        partyInventory,
         loot,
         persistInventories: options.persistInventories ?? true,
         difficulty: options.difficulty ?? 'normal',
-        playerSide: state.units.find((unit) => unit.isPlayerControlled)?.side ?? 'allies',
+        playerSide,
     });
     return combatOk(state);
 }
@@ -1821,17 +1859,19 @@ function submitInventoryAction(
     return combatOk({ state, events, outcome: state.outcome });
 }
 
-/** Gets a unit's live inventory within one session. */
+/** Gets a unit's live inventory within one session (the shared pool for party units). */
 function getUnitInventory(session: CombatSession, unit: CombatUnit): Record<string, number> {
-    return session.inventories.get(unit.id) ?? {};
+    return session.inventories.get(unit.id)
+        ?? (unit.side === session.playerSide ? session.partyInventory : {});
 }
 
 /**
- * Writes every unit's live inventory back to the store.
+ * Writes the unified party inventory back to the store.
  *
  * Called whenever a fight ends — victory, defeat, flee or abandon — so items spent
  * during the fight (and any that were added) survive into the next one. The store
- * entry is mutated in place, so a reference taken earlier stays valid.
+ * map is mutated in place, so a reference taken earlier stays valid. Opponent
+ * stocks never persist.
  *
  * Fights started with `persistInventories: false` skip this entirely: their
  * entities were called up for one battle, and what they carried dies with it.
@@ -1839,13 +1879,10 @@ function getUnitInventory(session: CombatSession, unit: CombatUnit): Record<stri
 function flushUnitInventoriesToStore(session: CombatSession): void {
     if (!session.persistInventories) return;
 
-    for (const unit of session.state.units) {
-        const unitInventory = session.inventories.get(unit.id);
-        if (!unitInventory) continue;
-
-        const stored = getInventory(unit.entityId);
-        for (const key of Object.keys(stored)) delete stored[key];
-        Object.assign(stored, unitInventory);
+    const stored = getInventory(PLAYER_ENTITY_ID);
+    for (const key of Object.keys(stored)) delete stored[key];
+    for (const [itemId, quantity] of Object.entries(session.partyInventory)) {
+        if (quantity > 0) stored[itemId] = quantity;
     }
 }
 

@@ -747,13 +747,16 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         const arthurFell = !arthur || arthur.currentHp <= 0;
 
         if (outcome === 'victory' && !arthurFell) {
-            // The picker spent items straight into the combat session, so the
-            // remaining bag has to be read back before the session is closed.
+            // The party shares one combat inventory, so the remaining bag has to
+            // be read back before the session is closed. Only what the run bag
+            // already held is kept: the recruits' per-match ammo lives in the
+            // same pool but is granted fresh every wave, so carrying its
+            // leftovers would pile up in the saved bag.
             const carried = arthur ? fetchCombatInventory(state.sessionId, arthur.id) : null;
             const inventory = carried?.ok
                 ? Object.fromEntries(
                     carried.data
-                        .filter((entry) => entry.quantity > 0)
+                        .filter((entry) => entry.quantity > 0 && entry.itemId in run.inventory)
                         .map((entry) => [entry.itemId, entry.quantity]),
                 )
                 : undefined;

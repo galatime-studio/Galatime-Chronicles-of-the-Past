@@ -982,12 +982,13 @@ export async function survivalAmmoInventories(
  * Every recruit on the formation is built, with its progression overlay when
  * supplied, but who the player commands follows the save's ally-control
  * preference: the protagonist plus every recruit under `alliesPlayer`, only
- * Arthur under `player`, and Arthur alone â€” no recruits on the field â€” under
+ * Arthur under `player`, and Arthur alone — no recruits on the field — under
  * `playerOnly`. Arthur carries the run's inventory, bought stat increases and
  * current health into the fight; recruits carry their saved current health from
  * `run.memberHp` (absent reads as full) and receive their per-match ammo
- * inventory when supplied. Arthur is unshifted if a malformed run somehow
- * lacks him.
+ * inventory when supplied. Combat unifies the party's declared stock into one
+ * shared pool, so any member can use the run bag or the recruits' ammo. Arthur
+ * is unshifted if a malformed run somehow lacks him.
  */
 export function survivalAllies(
     run: SurvivalRun,

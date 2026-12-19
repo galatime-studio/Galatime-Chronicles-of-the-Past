@@ -8,9 +8,9 @@
  * arrows.
  *
  * Counting and consuming live against an inventory record (`item id →
- * quantity`): the combat session keeps a private copy per unit, so shots spent
- * during a fight leave the holder's quiver when the fight is flushed back to
- * the store.
+ * quantity`): the combat session works on a private copy of the party pool, so
+ * shots spent during a fight leave the party's quiver when the fight is flushed
+ * back to the store.
  */
 
 import type { ItemDefinition } from '../../types/InventoryType';

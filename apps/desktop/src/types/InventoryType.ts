@@ -1,13 +1,11 @@
 /**
  * Types for the inventory system.
  *
- * Each entity (character, mob) owns its own inventory. The dialogue engine
- * interacts with entity inventories through effects, and the combat engine
+ * The party shares one unified inventory: every party member (the player and
+ * their companions) draws from and spends the same pool, so any of them can use
+ * carried items in combat. The dialogue engine exposes that pool as
+ * `WorldState.inventory` for conditions and effects, and the combat engine
  * consumes items through the `inventory` action kind.
- *
- * The player's inventory is a special case: it is the inventory of the
- * player entity, stored in `WorldState.inventory` for backwards compatibility
- * with existing dialogue conditions and effects.
  */
 
 import type { CombatEvent } from './CombatType';
