@@ -45,6 +45,15 @@ interface SurvivalSkillTreeProps {
 }
 
 /**
+ * The tab the screen opens on: the first unlocked tree so a fresh save lands
+ * on a Corporis base tree instead of the locked element tab that now leads.
+ */
+function defaultTabId(protagonist: ProtagonistData): string {
+    const tabs = getProtagonistTabIds(protagonist.elements);
+    return tabs.find((tabId) => isProtagonistTabUnlocked(protagonist, tabId)) ?? tabs[0] ?? '';
+}
+
+/**
  * The protagonist's skill trees, opened from the Survival marketplace.
  *
  * Tabs cover the universal trees and the two chosen elements only. A tab shows
@@ -65,7 +74,7 @@ export function SurvivalSkillTree({
     const { t } = useTranslation(['survival']);
     const [attacks, setAttacks] = useState<PublicAttack[] | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
-    const [activeTab, setActiveTab] = useState(() => getProtagonistTabIds(protagonist.elements)[0] ?? '');
+    const [activeTab, setActiveTab] = useState(() => defaultTabId(protagonist));
     const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [learnError, setLearnError] = useState<ProtagonistSkillError | null>(null);

@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 interface AnalogClockProps {
@@ -83,13 +82,9 @@ export function AnalogClock({ progress = 0, spinning = false, label }: AnalogClo
                 })}
 
                 {/* Short hand */}
-                <motion.g
-                    style={{ transformBox: 'view-box', transformOrigin: '50px 50px' }}
-                    initial={false}
-                    animate={{ rotate: rotate ? [0, 360] : 0 }}
-                    transition={rotate
-                        ? { duration: SPIN_SHORT_DURATION, repeat: Infinity, ease: 'linear' }
-                        : { duration: 0 }}
+                <g
+                    className={rotate ? 'analog-clock-hand analog-clock-spin' : undefined}
+                    style={rotate ? { animationDuration: `${SPIN_SHORT_DURATION}s` } : undefined}
                 >
                     <rect
                         x={CENTRE - HAND_WIDTH / 2}
@@ -99,16 +94,12 @@ export function AnalogClock({ progress = 0, spinning = false, label }: AnalogClo
                         className="fill-white"
                         transform={`rotate(${shortAngle} ${CENTRE} ${CENTRE})`}
                     />
-                </motion.g>
+                </g>
 
                 {/* Long hand */}
-                <motion.g
-                    style={{ transformBox: 'view-box', transformOrigin: '50px 50px' }}
-                    initial={false}
-                    animate={{ rotate: rotate ? [0, 360] : 0 }}
-                    transition={rotate
-                        ? { duration: SPIN_LONG_DURATION, repeat: Infinity, ease: 'linear' }
-                        : { duration: 0 }}
+                <g
+                    className={rotate ? 'analog-clock-hand analog-clock-spin' : undefined}
+                    style={rotate ? { animationDuration: `${SPIN_LONG_DURATION}s` } : undefined}
                 >
                     <rect
                         x={CENTRE - HAND_WIDTH / 2}
@@ -118,7 +109,7 @@ export function AnalogClock({ progress = 0, spinning = false, label }: AnalogClo
                         className="fill-white"
                         transform={`rotate(${longAngle} ${CENTRE} ${CENTRE})`}
                     />
-                </motion.g>
+                </g>
 
                 {/* Square centre cap, keeping the pixel-art silhouette. */}
                 <rect x="47" y="47" width="6" height="6" className="fill-galatime-accent" />

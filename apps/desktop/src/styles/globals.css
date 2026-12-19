@@ -683,6 +683,36 @@
   animation: popup-icon-music 1s steps(1, end) infinite;
 }
 
+/* The survival dial's hands keep turning at two rates: the short hand laps
+   once per cycle and the long hand twelve times as fast (its duration comes
+   from the component's constants). The loop lives in the stylesheet so it
+   runs in every build, the same rule the Now Playing note follows. */
+@keyframes analog-clock-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.analog-clock-hand {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+}
+
+.analog-clock-spin {
+  animation-name: analog-clock-spin;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analog-clock-spin {
+    animation: none;
+  }
+}
+
 /* The Now Playing track name glides left until its last character stands flush
    with the card's right edge, holds long enough to read the tail, then loops back
    to the start. Only a name wider than the card gets the class; the card measures

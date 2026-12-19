@@ -103,17 +103,24 @@ export function getProtagonistBaseTabIds(elements: readonly (string | null)[]): 
     ));
 }
 
-/** Every tab that can ever appear for this element choice, in display order. */
+/**
+ * Every tab that can ever appear for this element choice, in display order:
+ * the two chosen element trees, then the shared base trees (Corporis, Vis),
+ * then Vetus. Vetus is never repeated when it was itself chosen as an element.
+ */
 export function getProtagonistTabIds(elements: readonly (string | null)[]): string[] {
     const chosen = chosenElementIds(elements);
     const trees = openedSkillTrees(elements);
     const baseTabs = getProtagonistBaseTabIds(elements);
-    const chosenTabs = chosen.filter((elementId) => (
-        trees.includes(elementId) && !baseTabs.includes(elementId)
+    const chosenTabs = chosen.filter((elementId, index) => (
+        trees.includes(elementId)
+        && !baseTabs.includes(elementId)
+        && chosen.indexOf(elementId) === index
     ));
-    const vetusTabs = trees.includes(PROTAGONIST_VETUS_TAB_ID) ? [PROTAGONIST_VETUS_TAB_ID] : [];
-    // Chosen element trees only ever replace themselves, never a base tab.
-    return [...baseTabs, ...chosenTabs, ...vetusTabs];
+    const vetusTabs = trees.includes(PROTAGONIST_VETUS_TAB_ID) && !chosenTabs.includes(PROTAGONIST_VETUS_TAB_ID)
+        ? [PROTAGONIST_VETUS_TAB_ID]
+        : [];
+    return [...chosenTabs, ...baseTabs, ...vetusTabs];
 }
 
 /** A fresh chronicle's protagonist customisation for the chosen elements. */

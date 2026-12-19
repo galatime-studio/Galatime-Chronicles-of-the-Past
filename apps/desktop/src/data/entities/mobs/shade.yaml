@@ -113,21 +113,5 @@ abilities:
       visible: true
       priority: 70
 
-  - id: shadow_spite
-    name: Shadow Spite
-    description: "When a blow finally lands, its shadow lashes back at the attacker for 10% of the damage."
-    trigger:
-      event: after_damage
-      scope: self
-    action:
-      type: reflect_damage
-      target: attacker
-      parameters:
-        fraction: 0.1
-        accuracy: 100
-    display:
-      visible: true
-      priority: 60
-
 ai:
   style: coward
