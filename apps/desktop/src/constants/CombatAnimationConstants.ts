@@ -82,10 +82,11 @@ export const ARENA_OUTLINE_FADE_MS = 200;
 /**
  * How long a defeated unit takes to sink out of the board.
  *
- * Matches the corpse's `delay-1000` + `duration-700` in `CombatFormationEntity`. The
- * choreography reads it to know when a death-spawned unit may be born.
+ * Matches the corpse's transition duration in `CombatFormationEntity`; the sink starts
+ * as soon as the death beat is due (no hold, no dust burst). The choreography reads it
+ * to know when a death-spawned unit may be born.
  */
-export const ARENA_DEATH_SINK_MS = 1700;
+export const ARENA_DEATH_SINK_MS = 600;
 
 /**
  * How long a unit born out of a corpse takes to travel from the body's spot to its post.
@@ -177,9 +178,6 @@ export const ARENA_ROW_SCALE_REAR = 0.9;
 
 /** Square particles thrown off by a landed hit. */
 export const ARENA_HIT_PARTICLES = 20;
-
-/** Square particles thrown off by a death. */
-export const ARENA_DUST_PARTICLES = 30;
 
 /**
  * A single hit this large — as a share of the target's maximum health — shakes the board.
@@ -278,29 +276,3 @@ export const ARENA_HIT_SPARK_OPTIONS: ISourceOptions = {
     },
 };
 
-/** Base options of the death dust: slower, bigger, and gone before the corpse has sunk. */
-export const ARENA_DEATH_DUST_OPTIONS: ISourceOptions = {
-    fullScreen: { enable: false },
-    fpsLimit: 60,
-    particles: {
-        number: { value: 0 },
-        shape: { type: 'square' },
-        paint: { color: { value: '#8A8A96' } },
-        size: { value: { min: 2, max: 4 } },
-        opacity: {
-            value: { min: 0, max: 0.85 },
-            animation: { enable: true, startValue: 'max', destroy: 'min', speed: 2, sync: false },
-        },
-        rotate: { value: 0 },
-        life: { count: 1, duration: { value: { min: 0.6, max: 1 }, sync: true } },
-        move: {
-            enable: true,
-            speed: { min: 1, max: 3.5 },
-            direction: MoveDirection.none,
-            outModes: { default: OutMode.destroy },
-        },
-    },
-    interactivity: {
-        events: { onHover: { enable: false }, onClick: { enable: false } },
-    },
-};

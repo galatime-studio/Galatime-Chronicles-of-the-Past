@@ -10,8 +10,6 @@
 import { useEffect, type RefObject } from 'react';
 import type { Container } from '@tsparticles/engine';
 import {
-    ARENA_DEATH_DUST_OPTIONS,
-    ARENA_DUST_PARTICLES,
     ARENA_HIT_PARTICLES,
     ARENA_HIT_SPARK_OPTIONS,
     ARENA_IMPACT_MS,
@@ -19,7 +17,7 @@ import {
     elementTint,
 } from '../../../../constants/CombatAnimationConstants';
 import { useParticleLayer } from '../../../../hooks/useParticleLayer';
-import { findAnimation, type ArenaSequence } from './combatArenaSequence';
+import type { ArenaSequence } from './combatArenaSequence';
 
 interface CombatArenaParticlesProps {
     sequence: ArenaSequence | null;
@@ -51,7 +49,6 @@ export function CombatArenaParticles({ sequence, boardRef }: CombatArenaParticle
     // Destructured so the effect below depends on the stable refs, not on the hook's
     // freshly-built return object.
     const { layerRef: sparkLayer, containerRef: sparkContainer } = useParticleLayer(ARENA_HIT_SPARK_OPTIONS);
-    const { layerRef: dustLayer, containerRef: dustContainer } = useParticleLayer(ARENA_DEATH_DUST_OPTIONS);
 
     useEffect(() => {
         if (!sequence) return undefined;
@@ -119,22 +116,13 @@ export function CombatArenaParticles({ sequence, boardRef }: CombatArenaParticle
             }
         }
 
-        for (const unitId of sequence.defeated) {
-            // Death is its own beat after the attack: the dust puffs when it starts.
-            const deathStart = findAnimation(sequence, 'death', unitId)?.startMs ?? ARENA_IMPACT_MS;
-            burst(dustLayer, dustContainer, unitId, ARENA_DUST_PARTICLES, undefined, deathStart);
-        }
-
         return () => {
             for (const timer of timers) window.clearTimeout(timer);
         };
-    }, [sequence, boardRef, sparkLayer, sparkContainer, dustLayer, dustContainer]);
+    }, [sequence, boardRef, sparkLayer, sparkContainer]);
 
     return (
-        <>
-            <div ref={sparkLayer} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
-            <div ref={dustLayer} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
-        </>
+        <div ref={sparkLayer} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
     );
 }
 

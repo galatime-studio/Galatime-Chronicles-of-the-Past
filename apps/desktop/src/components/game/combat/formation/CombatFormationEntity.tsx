@@ -53,12 +53,7 @@ type ArenaLayerStyle = CSSProperties & {
 const MAX_STATUS_BADGES = 4;
 
 
-/**
- * How long a corpse stays on the board: the sink's `delay-1000` plus its `duration-700`.
- *
- * Kept as a number rather than read off the element because the animation can be skipped
- * (`prefers-reduced-motion`) and the lane must still learn that the unit is gone.
- */
+/** How long a corpse stays on the board: its sink transition (`ARENA_DEATH_SINK_MS`). */
 const DEATH_SINK_MS = ARENA_DEATH_SINK_MS;
 
 /**
@@ -730,7 +725,7 @@ function CombatFormationEntityBase({
                     outline: keyboardFocused ? 'var(--game-border-width, 2px) solid #EAE9F2' : 'none',
                     outlineOffset: keyboardFocused ? '2px' : '0',
                 }}
-                className="group absolute flex h-14 w-14 items-end justify-center outline-none sm:h-20 sm:w-20"
+                className={`group absolute flex h-14 w-14 items-end justify-center outline-none sm:h-20 sm:w-20 ${impacted && !stepped ? 'transition-[left,right,bottom] duration-300 ease-out motion-reduce:transition-none' : ''}`}
             >
                 {/* Two inert transform layers, one per reaction, so the lunge and the hit
                     shake never fight over the same property - and neither collides with
@@ -747,14 +742,15 @@ function CombatFormationEntityBase({
                                 instead of dragging it underground with the corpse. */}
                             <span
                                 aria-hidden="true"
-                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-2 w-11/12 rounded-[50%] bg-black/70 blur-[3px] transition-opacity duration-700 motion-reduce:transition-none ${isDying ? 'delay-1000 opacity-0' : flying ? 'opacity-40' : ''}`}
+                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-2 w-11/12 rounded-[50%] bg-black/70 blur-[3px] transition-opacity motion-reduce:transition-none ${isDying ? 'opacity-0' : flying ? 'opacity-40' : ''}`}
                                 style={{
                                     ...(birth
                                         ? { animation: `combat-enter-shadow ${ARENA_BIRTH_MS}ms ease-out backwards ${birth.delayMs}ms` }
                                         : entering
                                             ? { animation: `combat-enter-shadow ${ARENA_ENTER_MS}ms ease-out backwards ${enterDelay}ms` }
                                             : {}),
-                                    ...(isDying ? { transitionDelay: `${defeatDelay + 1000}ms` } : {}),
+                                    transitionDuration: `${DEATH_SINK_MS}ms`,
+                                    ...(isDying ? { transitionDelay: `${defeatDelay}ms` } : {}),
                                 }}
                             />
                             {/* Whose turn it is, pinned over the acting unit's head. The
@@ -772,8 +768,8 @@ function CombatFormationEntityBase({
                              * `transform`-only transition list leaves the sink un-animated
                              * - it snapped down and only the fade played. `translate-y-full`
                              * is exactly one sprite height, i.e. a small move that ends fully
-                             * underground, and the delay holds the corpse upright for a
-                             * second before it goes.
+                             * underground; the sink starts on the death beat (after the
+                             * attack) and takes `ARENA_DEATH_SINK_MS` with no hold.
                              */}
                             <div
                                 className={`relative overflow-hidden transition-transform duration-300 ease-out motion-reduce:transition-none ${outlineClass}`}
@@ -781,8 +777,13 @@ function CombatFormationEntityBase({
                             >
                                 <div
                                     onTransitionEnd={isDying ? reportGone : undefined}
-                                    className={`${animationsEnabled ? 'transition-transform duration-700 ease-in motion-reduce:transition-none motion-reduce:translate-y-0' : ''} ${isDying ? (animationsEnabled ? 'translate-y-full delay-1000' : 'translate-y-full') : ''}`}
-                                    style={isDying && animationsEnabled ? { transitionDelay: `${defeatDelay + 1000}ms` } : undefined}
+                                    className={`${animationsEnabled ? 'transition-transform ease-in motion-reduce:transition-none motion-reduce:translate-y-0' : ''} ${isDying ? 'translate-y-full' : ''}`}
+                                    style={animationsEnabled
+                                        ? {
+                                            transitionDuration: `${DEATH_SINK_MS}ms`,
+                                            ...(isDying ? { transitionDelay: `${defeatDelay}ms` } : {}),
+                                        }
+                                        : undefined}
                                 >
                                     {/* A sprite resolved from the opposite facing is drawn
                                         flipped, so a character never walks backwards. The
