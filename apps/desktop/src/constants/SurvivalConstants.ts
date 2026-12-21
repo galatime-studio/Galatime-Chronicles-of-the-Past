@@ -9,8 +9,8 @@ export const SURVIVAL_CHARACTER_ID = 'arthur';
 /** Roster uid of Arthur, whose place in the team is never optional. */
 export const SURVIVAL_ARTHUR_UID = `character:${SURVIVAL_CHARACTER_ID}`;
 
-/** How many recruits fit on each lane of the formation (matches combat lane capacity). */
-export const SURVIVAL_TEAM_LINE_SIZE = 10;
+/** How many recruits fit on each lane of the formation (the party page shows five fixed slots per lane). */
+export const SURVIVAL_TEAM_LINE_SIZE = 5;
 
 /** Reference ceilings for the numberless stat sliders on the team and character views. */
 export const SURVIVAL_STAT_DISPLAY_MAX: Record<PlayerStatKey, number> = {

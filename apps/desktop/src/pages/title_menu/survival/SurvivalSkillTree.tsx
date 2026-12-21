@@ -46,6 +46,8 @@ interface SurvivalSkillTreeProps {
     onUpgradeSkill: (skillId: string) => Promise<ProtagonistSkillError | null>;
     onEquipSkill: (skillId: string, slotIndex: number) => void;
     onUnequipSkill: (slotIndex: number) => void;
+    /** Hides the panel's own title strip when hosted inside the Character area. */
+    embedded?: boolean;
 }
 
 /**
@@ -66,6 +68,7 @@ export function SurvivalSkillTree({
     onUpgradeSkill,
     onEquipSkill,
     onUnequipSkill,
+    embedded = false,
 }: SurvivalSkillTreeProps) {
     const { t } = useTranslation(['survival']);
     const [activeTab, setActiveTab] = useState(() => getDefaultSurvivalSkillTreeTab(protagonist));
@@ -194,14 +197,16 @@ export function SurvivalSkillTree({
 
     return (
         <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line px-3 py-2">
-                <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                    {t('survival.skillTree.title')}
-                </h2>
-                <p className="text-xs text-galatime-accent">
-                    {t('survival.skillTree.skillPointsOwned', { total: progression.skillPoints })}
-                </p>
-            </div>
+            {!embedded && (
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line px-3 py-2">
+                    <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
+                        {t('survival.skillTree.title')}
+                    </h2>
+                    <p className="text-xs text-galatime-accent">
+                        {t('survival.skillTree.skillPointsOwned', { total: progression.skillPoints })}
+                    </p>
+                </div>
+            )}
 
             <div className="grid min-h-0 flex-1 gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <div className="relative min-h-96 overflow-hidden border-game border-galatime-line bg-galatime-background lg:min-h-0">

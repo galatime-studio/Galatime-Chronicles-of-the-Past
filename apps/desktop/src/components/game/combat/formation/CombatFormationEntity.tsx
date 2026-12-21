@@ -26,6 +26,8 @@ import {
 } from '../../../../constants/CombatAnimationConstants';
 import { ELEMENT_DAMAGE_MULTIPLIERS } from '../../../../constants/CombatConstants';
 import { getViewportRect, useLayoutReference } from '../../../../hooks/useCursorTooltip';
+import { useSpriteNaturalSize } from '../../../../hooks/useSpriteNaturalSize';
+import { combatSpriteScale } from '../../../../services/combatSpriteService';
 import { CombatFormationHealthMeter } from './CombatFormationHealthMeter';
 import {
     animationDelayAfterImpact,
@@ -50,6 +52,11 @@ type ArenaLayerStyle = CSSProperties & {
     '--arena-hold-dx'?: string;
     '--arena-hold-dy'?: string;
     '--arena-hold-advance-dx'?: string;
+};
+
+/** Button style carrying the unit's source-to-display size multiplier for its sprite chrome. */
+type FormationEntityButtonStyle = CSSProperties & {
+    '--combat-sprite-scale'?: number;
 };
 
 /** Status chips drawn on a sprite before the rest are dropped; the tooltip lists them all. */
@@ -402,6 +409,10 @@ function CombatFormationEntityBase({
 }: CombatFormationEntityProps) {
     const { t } = useTranslation('combat');
     const tooltipId = useId();
+    const spriteNaturalSize = useSpriteNaturalSize(entity.spriteUrl);
+    const spriteBoxScale = spriteNaturalSize
+        ? combatSpriteScale(spriteNaturalSize.width, spriteNaturalSize.height)
+        : 1;
     const [keyboardFocused, setKeyboardFocused] = useState(false);
     const [isDying, setIsDying] = useState(false);
     const pointerOnEntity = useRef(false);
@@ -737,6 +748,9 @@ function CombatFormationEntityBase({
                     // bottom anchors the feet, which the rear wall's scale keeps on the ground.
                     ...(side === 'allies' ? { left: wallOut } : { right: wallOut }),
                     bottom: wallUp,
+                    // Larger source canvases grow the sprite box and its overlays without
+                    // changing the fixed button anchor or the wall's placement maths.
+                    '--combat-sprite-scale': spriteBoxScale,
                     // The rear line stands deeper in the field: drawn smaller from its
                     // feet up, so it reads further away wherever the walls visually
                     // meet. The origin keeps the feet on the wall's ground line, which
@@ -760,7 +774,7 @@ function CombatFormationEntityBase({
                             : depthBase + stackIndex + 1,
                     outline: keyboardFocused ? 'var(--game-border-width, 2px) solid #EAE9F2' : 'none',
                     outlineOffset: keyboardFocused ? '2px' : '0',
-                }}
+                } as FormationEntityButtonStyle}
                 className={`group absolute flex h-14 w-14 items-end justify-center outline-none sm:h-20 sm:w-20 ${impacted && !stepped ? 'transition-[left,right,bottom] duration-300 ease-out motion-reduce:transition-none' : ''}`}
             >
                 {/* Two inert transform layers, one per reaction, so the lunge and the hit
@@ -837,9 +851,9 @@ function CombatFormationEntityBase({
                                             <CommonImage
                                                 src={entity.spriteUrl}
                                                 alt={entity.name}
-                                                className="h-8 w-8 sm:h-16 sm:w-16"
-                                                /* 32px combat sprites sit in an 80px box; rendering 3x larger
-                                                   and letting the browser reduce it keeps every source
+                                                className="combat-sprite-box"
+                                                /* 32px combat sprites sit in the standard box; rendering 3x
+                                                   larger and letting the browser reduce it keeps every source
                                                    pixel the same width (the plain box scale does not). */
                                                 supersample={3}
                                             />
@@ -903,7 +917,7 @@ function CombatFormationEntityBase({
                                 <span
                                     aria-hidden="true"
                                     data-combat-defend=""
-                                    className={`pointer-events-none absolute left-1/2 top-0 z-30 h-9 w-9 -translate-x-1/2 border-game border-galatime-accent bg-galatime-primary/10 shadow-[0_0_10px_rgba(197,180,233,0.35)] sm:h-[4.5rem] sm:w-[4.5rem] ${defendAnim ? '' : 'opacity-80'}`}
+                                    className={`combat-sprite-barrier pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 border-game border-galatime-accent bg-galatime-primary/10 shadow-[0_0_10px_rgba(197,180,233,0.35)] ${defendAnim ? '' : 'opacity-80'}`}
                                     style={defendAnim
                                         ? { animation: `combat-defend-barrier ${ARENA_DEFEND_MS}ms ease-out ${at(defendAnim.startMs)}ms both` }
                                         : undefined}
@@ -913,7 +927,7 @@ function CombatFormationEntityBase({
                             {reflected && (
                                 <span
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute left-1/2 top-0 z-40 h-8 w-8 -translate-x-1/2 border-game border-galatime-stats-manaTo sm:h-16 sm:w-16"
+                                    className="combat-sprite-box pointer-events-none absolute left-1/2 top-0 z-40 -translate-x-1/2 border-game border-galatime-stats-manaTo"
                                     style={{ animation: `combat-shield 460ms ease-out ${at(ARENA_IMPACT_MS)}ms both` }}
                                 />
                             )}

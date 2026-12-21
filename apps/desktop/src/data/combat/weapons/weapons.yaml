@@ -318,29 +318,6 @@ weapons:
     damage_variance: [0.8, 1.1]
     durability: { max: 110, wear: 1 }
 
-  - id: peace_maker
-    name: Peace Maker
-    type: mace
-    element: lux
-    damage_type: physical
-    target: any_one
-    hits: 1
-    accuracy: 0.80
-    power: 60
-    stamina_cost: 2
-    damage_variance: [0.9, 1.3]
-    durability: { max: 200, wear: 1 }
-    effects:
-      - effect_id: peace_maker_stun
-        status_effect: Stun
-        apply_to: target
-        turns: 4
-        effect_hit_chance: 0.4
-        prevent_actions: [attack, defend, rest, inventory, switch_line, flee]
-        debuff:
-          physical_attack: 15
-          magical_attack: 15
-
   - id: golden_scepter
     name: Golden Scepter
     type: staff

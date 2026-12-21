@@ -127,13 +127,25 @@ interface HoldLaneMetrics {
     height: number;
     laneWidth: number;
     entitySize: number;
+    spriteSize: number;
     frontBottom: number;
+}
+
+/** Drawn footprint of a unit: its button anchor or a larger source sprite, whichever is wider. */
+function unitFootprint(metrics: Pick<HoldLaneMetrics, 'entitySize' | 'spriteSize'>): number {
+    return Math.max(metrics.entitySize, metrics.spriteSize);
+}
+
+/** Scaled visual size of a hold-lane unit and its offset from the button box's left edge. */
+function holdLaneVisual(metrics: HoldLaneMetrics): { visual: number; inset: number } {
+    const visual = unitFootprint(metrics) * HOLD_LANE_SCALE;
+    const inset = (metrics.entitySize - visual) / 2;
+    return { visual, inset };
 }
 
 /** Fixed strip width reserved for a side's visible hold lane. */
 function holdLaneReservedWidth(metrics: HoldLaneMetrics): number {
-    const visual = metrics.entitySize * HOLD_LANE_SCALE;
-    const inset = (metrics.entitySize - visual) / 2;
+    const { visual, inset } = holdLaneVisual(metrics);
     const extent = inset + visual * (1 + HOLD_LANE_COLUMN_STEP);
     return Math.max(visual, Math.min(extent, metrics.laneWidth * HOLD_LANE_WIDTH_RATIO));
 }
@@ -141,8 +153,7 @@ function holdLaneReservedWidth(metrics: HoldLaneMetrics): number {
 /** Compact vertical stack of the waiting lane, ordered bottom to top. */
 function holdLaneSlots(count: number, metrics: HoldLaneMetrics): Array<{ out: number; up: number }> {
     if (count <= 0) return [];
-    const visual = metrics.entitySize * HOLD_LANE_SCALE;
-    const inset = (metrics.entitySize - visual) / 2;
+    const { visual, inset } = holdLaneVisual(metrics);
     const columns = count > HOLD_LANE_MAX_ROWS ? 2 : 1;
     const rows = Math.ceil(count / columns);
     const width = holdLaneReservedWidth(metrics);
@@ -445,12 +456,15 @@ export function CombatFormationSide({
             // entrance, the rear wall's scale) would otherwise be measured mid-transform.
             const entitySize = board.querySelector('button')?.offsetWidth ?? 0;
             // The *drawn* sprite rides the button's bottom, so the wall's build-up and
-            // centring are measured on the sprite itself, not the button box. The sprite is
-            // tagged rather than matched as `button img`: a raster sprite is a canvas, and
+            // centring are measured on the sprites themselves, not the button box. The sprite
+            // is tagged rather than matched as `button img`: a raster sprite is a canvas, and
             // the damage number's element orb is an `<img>` inside the same button — measuring
-            // that would re-centre the whole wall the moment a blow lands.
-            const sprite = board.querySelector('[data-unit-sprite]') as HTMLElement | null;
-            const spriteSize = sprite?.offsetHeight ?? 0;
+            // that would re-centre the whole wall the moment a blow lands. A larger source
+            // canvas (64x64 entities) grows this box, so the side watches the widest one.
+            let spriteSize = 0;
+            for (const sprite of board.querySelectorAll<HTMLElement>('[data-unit-sprite]')) {
+                spriteSize = Math.max(spriteSize, sprite.offsetWidth, sprite.offsetHeight);
+            }
             const laneWidth = frontLaneRef.current?.clientWidth ?? board.clientWidth;
 
             setMetrics((current) => (
@@ -475,10 +489,28 @@ export function CombatFormationSide({
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(board);
+        // A sprite can change size after layout: a larger bitmap settles its natural size once
+        // decoded, or a unit remounts after a lane change. Watch each tagged sprite and re-hook
+        // newly mounted ones so the wall metrics follow without waiting for a roster change.
+        const observedSprites = new Set<Element>();
+        const observeSprites = () => {
+            for (const sprite of board.querySelectorAll('[data-unit-sprite]')) {
+                if (observedSprites.has(sprite)) continue;
+                observedSprites.add(sprite);
+                observer.observe(sprite);
+            }
+        };
+        observeSprites();
+        const mutations = new MutationObserver(() => {
+            observeSprites();
+            measure();
+        });
+        mutations.observe(board, { childList: true, subtree: true });
         // Crossing a breakpoint resizes the sprites without resizing the side.
         window.addEventListener('resize', measure);
         return () => {
             observer.disconnect();
+            mutations.disconnect();
             window.removeEventListener('resize', measure);
         };
     }, [rosterSize]);
@@ -591,7 +623,7 @@ export function CombatFormationSide({
                     roster.length,
                     metrics.laneWidth - WALL_EDGE_PX * 2,
                     metrics.height - laneBottom - WALL_EDGE_PX,
-                    metrics.entitySize,
+                    unitFootprint(metrics),
                 );
                 const groundSpan = (roster.length - 1) * step;
                 // The rear line takes half the climb: behind reads through the lift and
@@ -785,8 +817,8 @@ export function CombatFormationSide({
                         const holdAdvance = advanceAnim
                             ? {
                                 dx: side === 'allies'
-                                    ? -Math.round(metrics.entitySize * 0.9 + 24)
-                                    : Math.round(metrics.entitySize * 0.9 + 24),
+                                    ? -Math.round(unitFootprint(metrics) * 0.9 + 24)
+                                    : Math.round(unitFootprint(metrics) * 0.9 + 24),
                                 delayMs: Math.max(0, advanceAnim.startMs - (sequence?.impactAtMs ?? ARENA_IMPACT_MS)),
                             }
                             : undefined;

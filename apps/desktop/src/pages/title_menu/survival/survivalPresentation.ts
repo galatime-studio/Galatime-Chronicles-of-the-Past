@@ -1,7 +1,7 @@
 import { getItemDefinition } from '@/services/inventory/itemService';
 import { getEntityImages } from '@/services/entityImageService';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
-import type { ItemRarity } from '@/types/InventoryType';
+import type { ItemDefinition, ItemRarity } from '@/types/InventoryType';
 import type {
     SurvivalEntityType,
     SurvivalMarketPack,
@@ -16,6 +16,27 @@ export interface SurvivalEntityDisplay {
     description: string;
     rarity: ItemRarity;
     imageUrl?: string;
+}
+
+const RESOURCE_LABEL: Record<string, string> = {
+    hp: 'HP',
+    mana: 'MP',
+    stamina: 'SP',
+};
+
+/** A compact shelf label such as `HP +30 · MP +20`. */
+export function itemEffectSummary(item: ItemDefinition): string {
+    return item.effects
+        .flatMap((effect) => {
+            if (effect.type === 'restore') {
+                return [`${RESOURCE_LABEL[effect.resource]} +${effect.amount}`];
+            }
+            if (effect.type === 'restore_percent') {
+                return [`${RESOURCE_LABEL[effect.resource]} +${effect.amountPercent}%`];
+            }
+            return [];
+        })
+        .join(' · ');
 }
 
 /** Rarity is a colour cue everywhere it is printed. */

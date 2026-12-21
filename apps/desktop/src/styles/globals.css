@@ -748,6 +748,32 @@
   }
 }
 
+/* Combat sprite boxes. A 32x32 source sprite keeps the standard 2rem / 4rem box;
+   larger source canvases (64x64 entities) multiply it through the per-unit
+   `--combat-sprite-scale` var so the pixels-per-source-pixel ratio stays the same.
+   The barrier and shield ring follow the same scale to hug the larger sprite. */
+.combat-sprite-box {
+  width: calc(2rem * var(--combat-sprite-scale, 1));
+  height: calc(2rem * var(--combat-sprite-scale, 1));
+}
+
+.combat-sprite-barrier {
+  width: calc(2.25rem * var(--combat-sprite-scale, 1));
+  height: calc(2.25rem * var(--combat-sprite-scale, 1));
+}
+
+@media (min-width: 640px) {
+  .combat-sprite-box {
+    width: calc(4rem * var(--combat-sprite-scale, 1));
+    height: calc(4rem * var(--combat-sprite-scale, 1));
+  }
+
+  .combat-sprite-barrier {
+    width: calc(4.5rem * var(--combat-sprite-scale, 1));
+    height: calc(4.5rem * var(--combat-sprite-scale, 1));
+  }
+}
+
 /* One wall of the ground plane. Absolutely placed (the rear one higher up), so the
    walls never need transforms or z-indexes of their own â€” the unit buttons keep
    comparing their z-indexes directly across walls. The unit buttons are placed in

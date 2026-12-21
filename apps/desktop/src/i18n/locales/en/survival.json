@@ -33,6 +33,50 @@
 		},
 		"roundCleared": "Round {{round}} cleared.",
 		"comingSoon": "Soon",
+		"hub": {
+			"title": "The Crossroads",
+			"shopInn": "Shop & Inn",
+			"bag": "Bag",
+			"party": "Party",
+			"character": "Character",
+			"nextRound": "Next Round"
+		},
+		"shopkeeper": {
+			"name": "Olivia",
+			"talk": "Welcome, traveller. The roads are long and the night is longer. What can I get you?",
+			"buy": "Have a look at the shelf. Everything behind me is for sale.",
+			"sell": "Selling? Let me see what you carry.",
+			"rest": "A bed and a warm meal. Five coins and you'll be back on your feet."
+		},
+		"shopActions": {
+			"label": "Shop actions",
+			"talk": "Talk",
+			"buy": "Buy",
+			"sell": "Sell",
+			"rest": "Rest",
+			"buyTitle": "Buy",
+			"sellTitle": "Sell",
+			"restTitle": "Rest at the inn",
+			"buyAction": "Buy · {{price}} coins",
+			"sellAction": "Sell · +{{price}} coins",
+			"restAction": "Rest · {{price}} coins",
+			"restOffer": "Restore up to {{percent}}% max HP",
+			"restSubline": "{{price}} coins · all deployed allies",
+			"emptySell": "You have nothing to sell.",
+			"owned": "Owned ×{{quantity}}"
+		},
+		"characterArea": {
+			"tabsLabel": "Character sections",
+			"stats": "Stats",
+			"skillTree": "Skill Tree",
+			"elements": "Elements",
+			"noElements": "No elements"
+		},
+		"nextRoundArea": {
+			"hintNormal": "The road continues. Rest, stock up, and march on.",
+			"hintMiniBoss": "A mini-boss waits on the next stretch of road.",
+			"hintBoss": "A boss guards the next stretch of road."
+		},
 		"tabs": {
 			"label": "Market sections",
 			"shop": "Shop",
@@ -68,6 +112,12 @@
 			"upgradeAria": "Spend {{cost}} coins to raise every stat of {{name}} by {{percent}}%",
 			"upgradeBonus": "All stats +{{percent}}%",
 			"needCoins": "You need more coins.",
+			"selectHint": "Pick a character from the list, then choose a slot to place them.",
+			"inParty": "In party",
+			"removeFromParty": "Remove from party",
+			"place": "Place in the {{lane}} lane",
+			"statsTitle": "Stats",
+			"elementsTitle": "Elements",
 			"lines": {
 				"front": "Front",
 				"rear": "Rear"
@@ -185,7 +235,14 @@
 			"title": "Bag",
 			"count_one": "{{count}} item",
 			"count_other": "{{count}} items",
-			"quantity": "×{{quantity}}"
+			"quantity": "×{{quantity}}",
+			"drop": "Drop",
+			"dropTitle": "Drop item",
+			"dropMessage": "Drop {{name}} from the bag? This cannot be undone.",
+			"dropConfirm": "Drop",
+			"empty": "The bag is empty.",
+			"effect": "Effect",
+			"details": "Details"
 		},
 		"rarity": {
 			"common": "Common",

@@ -1,0 +1,27 @@
+name: Olivia
+surname: ???
+gender: Female
+age: 18
+height: "not defined"
+weight: "not defined"
+birthday: "not defined"
+origin: Sedra
+description: >
+  Add a description.
+
+elements:
+  - florere
+
+base_stats:
+  hp: 510
+  mana: 15
+  stamina: 22
+  physical_attack: 25
+  magical_attack: 12
+  physical_defense: 20
+  magical_defense: 11
+  speed: 53
+
+skills:
+
+weapon:

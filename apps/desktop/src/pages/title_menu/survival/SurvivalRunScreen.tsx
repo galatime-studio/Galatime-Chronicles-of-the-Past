@@ -68,6 +68,7 @@ import {
     canHealSurvivalRun,
     countGoldCoins,
     createSurvivalEncounter,
+    dropSurvivalItem,
     healSurvivalRun,
     isSurvivalArthur,
     isSurvivalOfferPurchased,
@@ -78,9 +79,9 @@ import {
     resolveSurvivalVictory,
     rollSurvivalArthurStats,
     sellSurvivalEntity,
+    sellSurvivalItem,
     setSurvivalTeamSlot,
     survivalAmmoInventories,
-    survivalCurrentHp,
     survivalMaxHp,
     survivalPackPool,
     survivalRecruitStatOverlay,
@@ -472,7 +473,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         ? characterStats.maxHp
         : (rolledArthurBaseStats?.hp ?? 0);
     const maxHp = survivalMaxHp(run, Math.max(1, baseMaxHp));
-    const currentHp = survivalCurrentHp(run, maxHp);
     const teamHealth = useMemo(
         () => survivalTeamHealth(run, maxHp, recruitMaxHp),
         [run, maxHp, recruitMaxHp],
@@ -572,6 +572,18 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
 
     const upgradeRecruit = useCallback((uid: string) => {
         const nextRun = upgradeSurvivalRecruit(run, uid);
+        if (nextRun === run) return;
+        void persist({ ...record, survival: nextRun });
+    }, [run, record, persist]);
+
+    const sellItem = useCallback((itemId: string, price: number) => {
+        const nextRun = sellSurvivalItem(run, itemId, price);
+        if (nextRun === run) return;
+        void persist({ ...record, survival: nextRun });
+    }, [run, record, persist]);
+
+    const dropItem = useCallback((itemId: string) => {
+        const nextRun = dropSurvivalItem(run, itemId);
         if (nextRun === run) return;
         void persist({ ...record, survival: nextRun });
     }, [run, record, persist]);
@@ -867,8 +879,9 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     }, [cancelScheduledSave, flushOnExit, onQuit]);
 
     /**
-     * `deny` (Escape / the east face button) pauses the run — in the marketplace
-     * and behind the fight alike — through the shared `PauseMenu` overlay.
+     * `deny` (Escape / the east face button) pauses the fight through the
+     * shared `PauseMenu` overlay. The marketplace owns its own Escape chain
+     * (subpages walk back, the hub hands the key to Pause via `onPause`).
      *
      * Combat keeps first claim on the key: its own Escape capture still cancels a
      * pending selection or a pinned unit, so Pause is only reached with nothing
@@ -879,7 +892,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             || settingsOpen
             || packReveal !== null
             || leavingStage !== null
-            || (phase !== 'combat' && phase !== 'market')
+            || phase !== 'combat'
             ? {}
             : { deny: () => setPauseOpen(true) },
         { mutedByModal: true },
@@ -896,11 +909,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const openSettingsFromPause = () => {
         settingsFromPause.current = true;
         setPauseOpen(false);
-        setSettingsOpen(true);
-    };
-
-    const openSettingsFromMarket = () => {
-        settingsFromPause.current = false;
         setSettingsOpen(true);
     };
 
@@ -1095,8 +1103,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         >
             <SurvivalMarket
                 run={run}
-                currentHp={currentHp}
-                maxHp={maxHp}
                 teamHealth={teamHealth}
                 ready={ready}
                 canHeal={canHealSurvivalRun(run, maxHp, recruitMaxHp)}
@@ -1119,7 +1125,9 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 onEquipSkill={equipSkill}
                 onUnequipSkill={unequipSkill}
                 onStart={startRound}
-                onSettings={openSettingsFromMarket}
+                onPause={() => setPauseOpen(true)}
+                onSellItem={sellItem}
+                onDropItem={dropItem}
             />
 
             {pauseMenu}

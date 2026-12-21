@@ -233,6 +233,23 @@ characters:
           - emotion: annoyed
             lines:
               - "...wimp."
+      - id: beat_him_up
+        segments:
+          - emotion: neutral
+            lines:
+              - "... hey."
+          - emotion: thinking
+            lines:
+              - "Can you do me a favour?"
+          - emotion: serious
+            lines:
+              - "If you ever have Raphael on your team, beat him up for me."
+          - emotion: suspicious
+            lines:
+              - "Why, you ask?"
+          - emotion: annoyed
+            lines:
+              - "He's Raphael. That's self explanatory."
   # ######################################################
   # Pacci
   # ######################################################
@@ -296,3 +313,25 @@ characters:
           - emotion: relaxed
             lines:
               - "Have a great day!"
+  # ######################################################
+  # Raphael
+  # ######################################################
+  - id: raphael
+    dialogues:
+      - id: finishing_blow
+        segments:
+          - emotion: happy
+            lines:
+              - "Hello there."
+          - emotion: trusting
+            lines:
+              - "Could I ask you for a favour?"
+          - emotion: laughing
+            lines:
+              - "If we ever fight against Kelly, be a good sport and let me have the finishing blow."
+          - emotion: thinking
+            lines:
+              - "\"Why would I do that?\""
+          - emotion: laughing
+            lines:
+              - "Because it's Kelly, that's why."

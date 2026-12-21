@@ -121,6 +121,27 @@ loot:
     quantity: 1
     chance: 0.5
 
+abilities:
+  - id: cinder_body
+    name: Cinder Body
+    description: Born of dark flame, the imp is immune to ignis attacks and damage.
+    trigger:
+      event: before_damage
+      scope: self
+    condition:
+      all:
+        - element:
+            id: ignis
+            operator: eq
+    action:
+      type: modify_damage
+      target: self
+      parameters:
+        multiplier: 0
+    display:
+      visible: true
+      priority: 80
+
 ai:
   style: balanced
   flee:

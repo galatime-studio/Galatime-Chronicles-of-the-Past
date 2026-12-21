@@ -46,7 +46,7 @@ import { threatScore } from '../../../services/combat/threatScore';
 import { loadSurvivalMarket } from '../../../services/survival/marketService';
 import { loadSurvivalWaves } from '../../../services/survival/waveService';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
-import { addItem } from '../../../services/inventory/entityInventoryService';
+import { addItem, removeItem } from '../../../services/inventory/entityInventoryService';
 import { loadItemCatalogue } from '../../../services/inventory/itemService';
 import { itemIsAmmo } from '../../../services/inventory/ammoService';
 import { resolveWeaponReference } from '../../../services/weaponCatalogService';
@@ -576,6 +576,42 @@ export function buySurvivalItem(
     return { ...run, coins: run.coins - price, inventory };
 }
 
+/** What the shop pays for one unit of an item: half its market price, rounded. */
+export function survivalItemSellPrice(
+    item: ItemDefinition,
+    market: SurvivalMarketConfig = loadSurvivalMarket(),
+): number {
+    const marketPrice = market.items.find((entry) => entry.itemId === item.id)?.price;
+    const price = marketPrice ?? item.price;
+    if (!Number.isFinite(price) || price <= 0) return 0;
+    return Math.max(1, Math.round(price / 2));
+}
+
+/** Sells one unit of an owned item for coins; returns the run unchanged when illegal. */
+export function sellSurvivalItem(run: SurvivalRun, itemId: string, price: number): SurvivalRun {
+    if (!Number.isFinite(price) || price < 0) return run;
+    const owned = run.inventory[itemId] ?? 0;
+    if (owned <= 0) return run;
+
+    const inventory = { ...run.inventory };
+    const removed = removeItem(inventory, itemId, 1);
+    if (!removed.ok) return run;
+
+    return { ...run, coins: run.coins + Math.round(price), inventory };
+}
+
+/** Discards the whole owned stack of an item; returns the run unchanged when absent. */
+export function dropSurvivalItem(run: SurvivalRun, itemId: string): SurvivalRun {
+    const owned = run.inventory[itemId] ?? 0;
+    if (owned <= 0) return run;
+
+    const inventory = { ...run.inventory };
+    const removed = removeItem(inventory, itemId, owned);
+    if (!removed.ok) return run;
+
+    return { ...run, inventory };
+}
+
 /** Whether this offer was already bought on the current round. */
 export function isSurvivalOfferPurchased(run: SurvivalRun, key: string): boolean {
     return run.purchased.includes(key);
@@ -907,7 +943,7 @@ export function upgradeSurvivalRecruit(run: SurvivalRun, uid: string): SurvivalR
  * Places or moves a recruit, or removes it with `null`.
  *
  * Arthur may move between lanes but can never leave the team. A target lane
- * refuses the move when it already holds three other recruits.
+ * refuses the move when it already holds SURVIVAL_TEAM_LINE_SIZE other recruits.
  */
 export function setSurvivalTeamSlot(
     run: SurvivalRun,
