@@ -26,6 +26,7 @@ import { loadItemCatalogue } from '@/services/inventory/itemService';
 import { unloadSessionContent } from '@/services/sessionContentService';
 import { preloadSkillTreeLayouts } from '@/services/skillTreeLayoutService';
 import { preloadSpriteUrls } from '@/services/spriteCacheService';
+import { loadSurvivalArenas } from '@/services/survival/arenaService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
 import { loadSurvivalWaves } from '@/services/survival/waveService';
 import type { SaveData } from '@/services/saveService';
@@ -56,9 +57,11 @@ import type {
     CombatState,
     CombatStats,
 } from '@/types/CombatType';
-import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
+import type { SurvivalArenaOffer, SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import { useControlListener } from '@/context/GameContext';
 import { SettingsScreen } from '../SettingsScreen';
+import { rollSurvivalArenaOffers } from './arenaModel';
+import { SurvivalArenaChoice, resolveArenaBackgroundUrl } from './SurvivalArenaChoice';
 import { SurvivalDefeat, type SurvivalDefeatSummary } from './SurvivalDefeat';
 import { SurvivalElementChoice } from './SurvivalElementChoice';
 import { SurvivalMarket } from './SurvivalMarket';
@@ -84,6 +87,7 @@ import {
     setSurvivalTeamSlot,
     skipSurvivalRound,
     survivalAmmoInventories,
+    survivalArenaEconomy,
     survivalMaxHp,
     survivalPackPool,
     survivalRecruitStatOverlay,
@@ -110,7 +114,7 @@ interface SurvivalRunScreenProps {
     onQuit: () => void;
 }
 
-type SurvivalPhase = 'market' | 'combat' | 'victory' | 'defeat';
+type SurvivalPhase = 'market' | 'combat' | 'victory' | 'defeat' | 'arenaChoice';
 
 /** How a persisted record reaches disk: immediately or after market coalescing. */
 type PersistMode = 'immediate' | 'debounced';
@@ -140,7 +144,9 @@ const LOAD_STAGE_LABEL_KEYS: Record<string, string> = {
 export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenProps) {
     const { t } = useTranslation(['survival', 'common']);
     const [record, setRecord] = useState(save);
-    const [phase, setPhase] = useState<SurvivalPhase>('market');
+    const [phase, setPhase] = useState<SurvivalPhase>(() => (
+        save.survival.pendingArenaChoice ? 'arenaChoice' : 'market'
+    ));
     const [pauseOpen, setPauseOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     /** Whether the open Settings sheet was reached through Pause → Options. */
@@ -228,6 +234,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                                 loadItemCatalogue();
                                 loadSurvivalMarket();
                                 loadSurvivalWaves();
+                                loadSurvivalArenas();
                             },
                         },
                         {
@@ -499,12 +506,36 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         [characters, allMobs],
     );
     const market = useMemo(() => loadSurvivalMarket(), []);
+    const waves = useMemo(() => loadSurvivalWaves(), []);
+    const arenas = useMemo(() => loadSurvivalArenas(), []);
     const catalogue = useMemo(() => [...loadItemCatalogue().values()], []);
-    // The shelf is derived from the save seed and the round, so it changes
-    // only when the run advances — never between two renders of the same visit.
+    const arenaEconomy = useMemo(
+        () => survivalArenaEconomy(run, arenas),
+        [run, arenas],
+    );
+    const rarityWeights = arenaEconomy.economy.rarityWeights ?? waves.rarityWeights;
+    // The shelf is derived from the save seed, the round and the arena, so it
+    // changes only when the run advances — never between two renders of the
+    // same visit.
     const shopStock = useMemo(
-        () => survivalShopStock(run.round, market, catalogue, packPool, record.seed),
-        [run.round, market, catalogue, packPool, record.seed],
+        () => survivalShopStock(
+            run.round,
+            market,
+            catalogue,
+            packPool,
+            `${record.seed}:arena-${run.arenaId}:caveat-${run.arenaCaveatId ?? 'none'}`,
+            rarityWeights,
+        ),
+        [
+            run.round,
+            run.arenaId,
+            run.arenaCaveatId,
+            market,
+            catalogue,
+            packPool,
+            record.seed,
+            rarityWeights,
+        ],
     );
 
     // One stream per wave: reloading the same round restarts the same fight
@@ -594,6 +625,19 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         if (nextRun === run) return;
         void persist({ ...record, survival: nextRun });
     }, [run, record, persist]);
+
+    /** Applies the arena picked at a boss milestone and returns to the market. */
+    const chooseArena = useCallback((offer: SurvivalArenaOffer) => {
+        const current = recordRef.current;
+        const nextRun: SurvivalRun = {
+            ...current.survival,
+            arenaId: offer.arenaId,
+            arenaCaveatId: offer.caveatId ? offer.caveatId : null,
+            pendingArenaChoice: null,
+        };
+        void persist({ ...current, survival: nextRun }, 'immediate');
+        setPhase('market');
+    }, [persist]);
 
     const improveCharacterStat = useCallback((stat: PlayerStatKey) => {
         if (!rolledArthurBaseStats) return;
@@ -716,11 +760,15 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setSummary(null);
         setVictory(null);
         const kind = survivalRoundKind(nextRun.round);
-        const arenaName = kind === 'boss'
+        const arenaLabel = t(arenaEconomy.arena.nameKey);
+        const kindLabel = kind === 'boss'
             ? t('survival.bossArena')
             : kind === 'miniBoss'
                 ? t('survival.miniBossArena')
                 : t('survival.arena');
+        const arenaName = kind === 'normal'
+            ? arenaLabel
+            : `${kindLabel} · ${arenaLabel}`;
         const nextEncounter = createSurvivalEncounter({
             round: nextRun.round,
             run: nextRun,
@@ -734,13 +782,28 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             allyControl: record.allyControl,
             difficulty: record.difficulty,
             teamProgress: progressionUpgradeCount(record.progression),
+            arena: arenaEconomy.arena,
+            caveat: arenaEconomy.caveat,
             random: createSeededCombatRandom(`survival-wave:${record.seed}:${nextRun.round}`),
         });
         waveEnemiesPlaced.current = nextEncounter.enemies.length;
         setEncounter(nextEncounter);
         setPhase('combat');
         void persist(nextRecord, 'immediate');
-    }, [ready, waveMobs, run, maxHp, characterStats, recruitStats, recruitInventories, bossCharacters, record, t, persist]);
+    }, [
+        ready,
+        waveMobs,
+        run,
+        maxHp,
+        characterStats,
+        recruitStats,
+        recruitInventories,
+        bossCharacters,
+        record,
+        arenaEconomy,
+        t,
+        persist,
+    ]);
 
     // A fresh run opens directly on round 1 — after the element choice — and
     // later rounds open on the market.
@@ -750,11 +813,12 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             || !ready
             || phase !== 'market'
             || run.round !== 1
+            || run.pendingArenaChoice
             || !record.protagonist.elementsChosen
         ) return;
         autoStarted.current = true;
         startRound();
-    }, [ready, phase, run.round, record.protagonist.elementsChosen, startRound]);
+    }, [ready, phase, run.round, run.pendingArenaChoice, record.protagonist.elementsChosen, startRound]);
 
     const rest = (uids: string[]) => {
         const next = restSurvivalMembers(run, uids, maxHp, recruitMaxHp);
@@ -803,14 +867,29 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                     createSeededCombatRandom(`survival-boss-book:${record.seed}:${run.round}`),
                 )
                 : null;
-            const nextRun = resolveSurvivalVictory(
+            const resolvedRun = resolveSurvivalVictory(
                 run,
                 state,
                 run.round,
                 inventory,
                 enemiesPlaced,
                 vetusBookDropId,
+                arenaEconomy.economy.coinMultiplier ?? 1,
             );
+            const nextRun: SurvivalRun = survivalRoundKind(run.round) === 'boss'
+                ? {
+                    ...resolvedRun,
+                    pendingArenaChoice: {
+                        options: rollSurvivalArenaOffers(
+                            run.arenaId,
+                            arenas,
+                            run.round,
+                            `${record.seed}:arena-choice:${run.round}`,
+                        ),
+                        bossRound: run.round,
+                    },
+                }
+                : { ...resolvedRun, pendingArenaChoice: null };
             const gain = gainExperience(
                 record.progression,
                 defeatedEnemyExperience(state) * SURVIVAL_XP_MULTIPLIER,
@@ -1019,6 +1098,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                     coins={run.coins}
                     showFlee={false}
                     paused={pauseOpen || settingsOpen}
+                    backdropImage={resolveArenaBackgroundUrl(arenaEconomy.arena.background)}
                     onFinish={finishRound}
                     className="h-full"
                 />
@@ -1060,7 +1140,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                     summary={victory}
                     onContinue={() => {
                         setVictory(null);
-                        setPhase('market');
+                        setPhase(run.pendingArenaChoice ? 'arenaChoice' : 'market');
                     }}
                 />
                 {autosaveIndicator}
@@ -1079,6 +1159,28 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 transition={PAGE_FADE_TRANSITION}
             >
                 <SurvivalDefeat summary={summary} onRetry={retryRun} onMainMenu={leaveToTitle} />
+                {autosaveIndicator}
+            </motion.div>
+        );
+    }
+
+    if (phase === 'arenaChoice' && run.pendingArenaChoice) {
+        return (
+            <motion.div
+                key="survival-arena-choice"
+                className="relative h-full overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={PAGE_FADE_TRANSITION}
+            >
+                <SurvivalArenaChoice
+                    options={run.pendingArenaChoice.options}
+                    currentArenaId={run.arenaId}
+                    bossRound={run.pendingArenaChoice.bossRound}
+                    arenas={arenas}
+                    onSelect={chooseArena}
+                />
                 {autosaveIndicator}
             </motion.div>
         );

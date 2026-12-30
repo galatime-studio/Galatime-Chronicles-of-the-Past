@@ -1,0 +1,91 @@
+# Arena: the open plains. Fixed modifiers apply in every run here; caveats are
+# the rotating themes rolled for the run.
+background: images/arenas/planicie/background.png
+
+combat:
+  ally_stats:
+    speed: 0.05
+  enemy_stats: {}
+
+economy:
+  coin_multiplier: 1.05
+  rarity_weights:
+    common: 100
+    uncommon: 75
+    rare: 30
+    epic: 12
+    legendary: 4
+
+# Caveat weights are additive deltas on the arena's base table; coin_multiplier
+# is a delta added to the arena's multiplier.
+caveats:
+  - id: clear_skies
+    combat:
+      ally_stats:
+        speed: 0.05
+    economy:
+      coin_multiplier: 0.10
+  - id: scarce_supplies
+    economy:
+      rarity_weights:
+        rare: 20
+        epic: 10
+      coin_multiplier: -0.20
+  - id: sun_bleach
+    combat:
+      ally_stats:
+        max_hp: 0.08
+        max_mana: -0.10
+
+# Normal-wave mobs. `danger` is the cost in danger points of one body at its
+# base stats; `weight` multiplies the rarity weight.
+mobs:
+  - entity_id: small_slime
+    entity_type: mob
+    danger: 1
+    weight: 0.7
+  - entity_id: slime
+    entity_type: mob
+    danger: 3
+    weight: 0.8
+  - entity_id: hopper
+    entity_type: mob
+    danger: 4
+    weight: 0.8
+  - entity_id: rock_ant
+    entity_type: mob
+    danger: 4
+    weight: 0.8
+  - entity_id: shade
+    entity_type: mob
+    danger: 5
+    weight: 0.5
+  - entity_id: flowerling
+    entity_type: mob
+    danger: 6
+    weight: 0.6
+  - entity_id: fire_cloak
+    entity_type: mob
+    danger: 10
+    weight: 0.5
+  - entity_id: totem
+    entity_type: mob
+    danger: 5
+    weight: 0.6
+
+# Elite-scaled mini-boss candidates for this arena.
+mini_bosses:
+  - entity_id: big_slime
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 18
+  - entity_id: fire_cloak
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 10
+
+bosses:
+  - id: kelly
+    weight: 1

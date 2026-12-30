@@ -75,6 +75,12 @@ export interface SurvivalRun {
     bestRound: number;
     /** Whether a run has been started; a fresh save opens on its first camp. */
     active: boolean;
+    /** The arena the run currently fights in. */
+    arenaId: SurvivalArenaId;
+    /** The active arena caveat, or `null` when none applies. */
+    arenaCaveatId: string | null;
+    /** Pending two-way arena choice after a boss, or `null`. */
+    pendingArenaChoice: SurvivalPendingArenaChoice | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -216,13 +222,102 @@ export interface SurvivalBossEntry {
     difficulties?: Difficulty[];
 }
 
-/** The whole authored wave composition, as loaded from `data/survival/waves.yaml`. */
+/**
+ * Shared wave configuration from `data/survival/waves.yaml`: global rarity
+ * weights, schedule and boss definitions. `mobs` and `miniBosses` remain as
+ * optional legacy/catalogue-wide fallback pools for callers that do not opt
+ * into an arena; arena runs draw their spawns from `data/survival/arenas/`.
+ */
 export interface SurvivalWavesConfig {
     rarityWeights: Record<ItemRarity, number>;
     schedule: SurvivalWaveSchedule;
+    bosses: SurvivalBossEntry[];
+    mobs?: SurvivalWaveMobEntry[];
+    miniBosses?: SurvivalMiniBossEntry[];
+}
+
+// ---------------------------------------------------------------------------
+// Arena catalogue (`data/survival/arenas/*.yaml`)
+// ---------------------------------------------------------------------------
+
+/** The five authored Survival arenas. */
+export type SurvivalArenaId = 'planicie' | 'floresta' | 'caverna' | 'montanhas' | 'templo';
+
+/** Percent stat deltas applied to a side in an arena (0.05 = +5%). */
+export interface SurvivalArenaStatModifiers {
+    maxHp?: number;
+    maxMana?: number;
+    maxStamina?: number;
+    physicalAttack?: number;
+    magicalAttack?: number;
+    physicalDefense?: number;
+    magicalDefense?: number;
+    speed?: number;
+}
+
+/** Per-side stat deltas an arena or caveat applies in combat. */
+export interface SurvivalArenaCombatModifiers {
+    allyStats?: SurvivalArenaStatModifiers;
+    enemyStats?: SurvivalArenaStatModifiers;
+}
+
+/**
+ * Economy modifiers an arena or caveat applies.
+ *
+ * On an arena `coinMultiplier` is the absolute reward multiplier and
+ * `rarityWeights` is the base rarity table; on a caveat `coinMultiplier` is a
+ * delta added to the arena multiplier and `rarityWeights` are additive deltas
+ * on top of the arena table.
+ */
+export interface SurvivalArenaEconomyModifiers {
+    rarityWeights?: Partial<Record<ItemRarity, number>>;
+    coinMultiplier?: number;
+}
+
+/** One rotating theme an arena can roll for a run. */
+export interface SurvivalArenaCaveat {
+    id: string;
+    nameKey: string;
+    descriptionKey: string;
+    combat?: SurvivalArenaCombatModifiers;
+    economy?: SurvivalArenaEconomyModifiers;
+}
+
+/** One boss that may headline a boss round in an arena. */
+export interface SurvivalArenaBossRef {
+    id: string;
+    weight?: number;
+}
+
+/** The whole authored arena, as loaded from `data/survival/arenas/<id>.yaml`. */
+export interface SurvivalArenaConfig {
+    id: SurvivalArenaId;
+    nameKey: string;
+    descriptionKey: string;
+    background: string | null;
+    combat: SurvivalArenaCombatModifiers;
+    economy: SurvivalArenaEconomyModifiers;
+    caveats: SurvivalArenaCaveat[];
     mobs: SurvivalWaveMobEntry[];
     miniBosses: SurvivalMiniBossEntry[];
-    bosses: SurvivalBossEntry[];
+    bosses: SurvivalArenaBossRef[];
+}
+
+/** The whole arena catalogue: always all five arenas, in canonical order. */
+export interface SurvivalArenasConfig {
+    arenas: SurvivalArenaConfig[];
+}
+
+/** One path option offered after a boss: an arena paired with a caveat. */
+export interface SurvivalArenaOffer {
+    arenaId: SurvivalArenaId;
+    caveatId: string;
+}
+
+/** The two-way arena choice waiting to be resolved after a boss round. */
+export interface SurvivalPendingArenaChoice {
+    options: [SurvivalArenaOffer, SurvivalArenaOffer];
+    bossRound: number;
 }
 
 /** A resolved boss phase ready to send to the combat engine. */

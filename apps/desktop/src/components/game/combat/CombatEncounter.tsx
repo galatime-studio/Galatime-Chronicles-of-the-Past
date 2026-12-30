@@ -128,6 +128,11 @@ export interface CombatEncounterProps {
      */
     coins?: number;
     /**
+     * Optional full-bleed arena backdrop art (Survival arenas). When it is
+     * absent or fails to load, the board falls back to the procedural sky.
+     */
+    backdropImage?: string | null;
+    /**
      * Extra options for the `startCombat` call, read once when the fight opens.
      *
      * Held in a ref like `onEvents`, so an inline object does not restart the
@@ -160,6 +165,7 @@ export function CombatEncounter({
     aiDelayMs = DEFAULT_AI_DELAY_MS,
     inventoryPicker = false,
     coins,
+    backdropImage,
     startOptions,
     paused = false,
     className = '',
@@ -834,6 +840,7 @@ export function CombatEncounter({
                 gridConfig={gridConfig}
                 showFlee={showFlee}
                 leftSide={leftSide}
+                backdropImage={backdropImage}
                 className="h-full"
             />
 

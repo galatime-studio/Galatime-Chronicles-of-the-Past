@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ElementIcon, UnknownIcon } from '@/assets/GalatimeIcon';
@@ -12,6 +12,11 @@ import { focusNavAttributes } from '@/context/FocusNavigationContext';
 import { useControlListener } from '@/context/GameContext';
 import { playSfx } from '@/controllers/audioController';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import {
+    getSurvivalArena,
+    getSurvivalArenaCaveat,
+    loadSurvivalArenas,
+} from '@/services/survival/arenaService';
 import { getEntityImages } from '@/services/entityImageService';
 import { getElementDataSync } from '@/types/ElementDataType';
 import type { PublicAttack } from '@/types/AttackDataType';
@@ -71,9 +76,9 @@ interface SurvivalMarketProps {
  * The Survival marketplace: a hub with the Shop & Inn, Bag, Party, Character
  * and Next Round areas.
  *
- * Navigation is a small stack: areas return to the hub, and the Shop's
- * Buy/Sell/Rest views return to the Shop keeper first. `deny` walks back through
- * the stack and only pauses the run from the hub.
+ * Every area returns to the hub; the top-left Back (and `deny`) leaves the area
+ * outright, including from the Shop's Buy/Sell/Rest views, and only pauses the
+ * run from the hub.
  */
 export function SurvivalMarket({
     run,
@@ -124,10 +129,6 @@ export function SurvivalMarket({
 
     const goBack = () => {
         playSfx('click');
-        if (area === 'shop' && shopView !== 'talk') {
-            setShopView('talk');
-            return;
-        }
         setArea('hub');
     };
 
@@ -142,6 +143,16 @@ export function SurvivalMarket({
                     : area === 'character'
                         ? t('survival.hub.character')
                         : t('survival.hub.nextRound');
+
+    const activeArenaDisplay = useMemo(() => {
+        const arenas = loadSurvivalArenas();
+        const arena = getSurvivalArena(run.arenaId, arenas);
+        const caveat = getSurvivalArenaCaveat(arena, run.arenaCaveatId);
+        return {
+            arenaName: t(arena.nameKey),
+            caveatName: caveat ? t(caveat.nameKey) : null,
+        };
+    }, [run.arenaId, run.arenaCaveatId, t]);
 
     const nextRoundKind = survivalRoundKind(run.round);
     const skipNextRound = canSkipSurvivalRound(run);
@@ -213,6 +224,8 @@ export function SurvivalMarket({
                         {area === 'hub' && (
                             <SurvivalHub
                                 clearedRound={clearedRound}
+                                arenaName={activeArenaDisplay.arenaName}
+                                caveatName={activeArenaDisplay.caveatName}
                                 onOpenShop={() => {
                                     setShopView('talk');
                                     setArea('shop');

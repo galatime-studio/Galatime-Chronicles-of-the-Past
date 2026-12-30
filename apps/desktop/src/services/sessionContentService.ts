@@ -14,6 +14,7 @@ import { clearEntityInventoryStore } from './inventory/entityInventoryStore';
 import { clearItemCache } from './inventory/itemService';
 import { clearSkillTreeLayoutCache } from './skillTreeLayoutService';
 import { resetWorldClock } from './state/worldClock';
+import { clearSurvivalArenasCache } from './survival/arenaService';
 import { clearSurvivalMarketCache } from './survival/marketService';
 import { clearSurvivalWavesCache } from './survival/waveService';
 import { clearWeaponCatalogCache } from './weaponCatalogService';
@@ -40,6 +41,7 @@ export function unloadSessionContent(): void {
     clearAttackContentCache();
     clearItemCache();
     clearWeaponCatalogCache();
+    clearSurvivalArenasCache();
     clearSurvivalMarketCache();
     clearSurvivalWavesCache();
     clearEntityCache();

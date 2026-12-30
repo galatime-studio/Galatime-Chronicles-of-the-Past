@@ -32,7 +32,8 @@ export function CombatFormationHUD({
     tooltipVisible,
     hour,
     timePhase,
-}: CombatFormationHUDProps) {
+    backdropImage,
+}: CombatFormationHUDProps & { backdropImage?: string | null }) {
     const { gameState, isModalLayerOpen } = useGame();
     const [hoveredEntity, setHoveredEntity] = useState<FocusedEntity>(null);
     /** The board the particle layer measures its bursts against. */
@@ -160,7 +161,7 @@ export function CombatFormationHUD({
         >
             {/* The battlefield itself: sky, sun or moon, the city on the
                 horizon and the ground the combatants stand on. */}
-            <CombatArenaBackdrop hour={hour} timePhase={timePhase} />
+            <CombatArenaBackdrop hour={hour} timePhase={timePhase} backdropImage={backdropImage} />
 
             {/* Sparks and dust for the whole board, in one pair of canvases. */}
             <CombatArenaParticles sequence={sequence ?? null} boardRef={boardRef} />

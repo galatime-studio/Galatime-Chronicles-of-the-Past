@@ -48,6 +48,11 @@ import { progressionStatOverlay } from '../../../services/progressionService';
 import { threatScore } from '../../../services/combat/threatScore';
 import { loadSurvivalMarket } from '../../../services/survival/marketService';
 import { loadSurvivalWaves } from '../../../services/survival/waveService';
+import {
+    combineArenaModifiers,
+    getSurvivalArena,
+    getSurvivalArenaCaveat,
+} from '../../../services/survival/arenaService';
 import { createSeededCombatRandom } from '../../../services/combat/ai/training/seededRandom';
 import { addItem, removeItem } from '../../../services/inventory/entityInventoryService';
 import { loadItemCatalogue } from '../../../services/inventory/itemService';
@@ -55,10 +60,17 @@ import { itemIsAmmo } from '../../../services/inventory/ammoService';
 import { resolveWeaponReference } from '../../../services/weaponCatalogService';
 import { applyAllyControl } from '../../../utils/allyControlUtils';
 import { createRandomSeed } from '../../../utils/seedUtils';
+import { arenaRarityWeights, applyArenaStatModifiers } from './arenaModel';
 import type { BaseStats, CharacterData, EntitiesData, MobData } from '../../../types/EntityDataType';
 import type { EntityInventoryState, ItemDefinition, ItemRarity } from '../../../types/InventoryType';
 import type { ProtagonistData } from '../../../types/ProtagonistType';
 import type {
+    SurvivalArenaCaveat,
+    SurvivalArenaCombatModifiers,
+    SurvivalArenaConfig,
+    SurvivalArenaEconomyModifiers,
+    SurvivalArenasConfig,
+    SurvivalArenaStatModifiers,
     SurvivalBossEntry,
     SurvivalBossPhaseEntry,
     SurvivalBossWhen,
@@ -108,6 +120,10 @@ export interface SurvivalWaveOptions {
     teamProgress?: number;
     /** Optional parsed wave catalogue override (tests); defaults to `waves.yaml`. */
     waves?: SurvivalWavesConfig;
+    /** Arena shaping this round; defaults to the base arena. */
+    arena?: SurvivalArenaConfig | null;
+    /** Caveat rolled with the arena; defaults to none. */
+    caveat?: SurvivalArenaCaveat | null;
     /** Injectable randomness, so tests can pin a composition. */
     random?: () => number;
 }
@@ -583,9 +599,10 @@ type ShelfCandidate =
  *
  * The market catalogue is the only source of stock. Packs and supplies are
  * filtered by the ladder's `minRound`. Each shelf slot first rolls one unlocked
- * rarity uniformly (only rarities that have at least one eligible offer), then
- * draws uniformly among that rarity's items and packs. A pack's authored
- * `weight` still biases it against its rarity neighbours, while items weigh 1.
+ * rarity (only rarities that have at least one eligible offer), weighted by
+ * `rarityWeights` when supplied and uniformly otherwise, then draws among that
+ * rarity's items and packs. A pack's authored `weight` still biases it against
+ * its rarity neighbours, while items weigh 1.
  *
  * Slots draw independently, so the same item or pack can appear several times
  * on one shelf. Each offer key carries its slot (`item:<id>:<slot>` /
@@ -599,7 +616,8 @@ export function survivalShopStock(
     market: SurvivalMarketConfig,
     catalogue: readonly ItemDefinition[],
     packPool: readonly SurvivalPackEntity[],
-    seed?: number,
+    seed?: number | string,
+    rarityWeights?: Partial<Record<ItemRarity, number>>,
 ): SurvivalMarketOffer[] {
     const safeRound = Math.max(1, Math.round(round));
     const random = createSeededCombatRandom(
@@ -645,13 +663,18 @@ export function survivalShopStock(
 
     const shelfSize = Math.max(0, market.shelfSize);
     const offers: SurvivalMarketOffer[] = [];
+    const rarityOptions: WeightedOption<ItemRarity>[] = unlockedRarities.map((rarity) => {
+        const configured = rarityWeights?.[rarity];
+        const weight = configured === undefined
+            ? 1
+            : typeof configured === 'number' && Number.isFinite(configured) && configured > 0
+                ? configured
+                : 0;
+        return { value: rarity, weight };
+    });
 
     for (let slot = 0; slot < shelfSize; slot += 1) {
-        const rarityIndex = Math.min(
-            unlockedRarities.length - 1,
-            Math.floor(random() * unlockedRarities.length),
-        );
-        const rarity = unlockedRarities[rarityIndex];
+        const rarity = pickWeighted(rarityOptions, random);
         if (!rarity) continue;
         const candidates = candidatesByRarity.get(rarity) ?? [];
         const [picked] = drawWeighted(
@@ -682,6 +705,38 @@ export function survivalShopStock(
     }
 
     return offers;
+}
+
+/**
+ * Resolves the run's current arena, caveat and merged modifiers.
+ *
+ * The arena and caveat join through `arenaService`, and the combined economy
+ * weights are sanitised to positive values so shelf and coin helpers can apply
+ * them without extra checks.
+ */
+export function survivalArenaEconomy(
+    run: SurvivalRun,
+    arenas?: SurvivalArenasConfig,
+): {
+    combat: SurvivalArenaCombatModifiers;
+    economy: SurvivalArenaEconomyModifiers;
+    arena: SurvivalArenaConfig;
+    caveat: SurvivalArenaCaveat | null;
+} {
+    const arena = getSurvivalArena(run.arenaId, arenas);
+    const caveat = getSurvivalArenaCaveat(arena, run.arenaCaveatId);
+    const combined = combineArenaModifiers(arena, caveat);
+    const rarityWeights = arenaRarityWeights(combined.economy.rarityWeights);
+    const economy: SurvivalArenaEconomyModifiers = { ...combined.economy };
+    if (rarityWeights === undefined) delete economy.rarityWeights;
+    else economy.rarityWeights = rarityWeights;
+
+    return {
+        combat: combined.combat,
+        economy,
+        arena,
+        caveat,
+    };
 }
 
 /** Whether the run can pay for one more of an item and still carry it. */
@@ -1197,6 +1252,24 @@ export async function survivalAmmoInventories(
     return result;
 }
 
+const ARENA_ALLY_STAT_KEYS: readonly (keyof SurvivalArenaStatModifiers)[] = [
+    'maxHp',
+    'maxMana',
+    'maxStamina',
+    'physicalAttack',
+    'magicalAttack',
+    'physicalDefense',
+    'magicalDefense',
+    'speed',
+];
+
+function hasEffectiveArenaStatModifiers(modifiers: SurvivalArenaStatModifiers): boolean {
+    return ARENA_ALLY_STAT_KEYS.some((key) => {
+        const value = modifiers[key];
+        return typeof value === 'number' && Number.isFinite(value) && value !== 0;
+    });
+}
+
 /**
  * The allies a wave starts with.
  *
@@ -1207,9 +1280,12 @@ export async function survivalAmmoInventories(
  * `playerOnly`. Arthur carries the run's inventory, bought stat increases and
  * current health into the fight; recruits carry their saved current health from
  * `run.memberHp` (absent reads as full) and receive their per-match ammo
- * inventory when supplied. Combat unifies the party's declared stock into one
- * shared pool, so any member can use the run bag or the recruits' ammo. Arthur
- * is unshifted if a malformed run somehow lacks him.
+ * inventory when supplied. When an arena supplies ally stat modifiers, every
+ * ally's overlay is modified in place on a copy, deriving a full overlay from
+ * the entity's base stats when the caller supplied none. Combat unifies the
+ * party's declared stock into one shared pool, so any member can use the run
+ * bag or the recruits' ammo. Arthur is unshifted if a malformed run somehow
+ * lacks him.
  */
 export function survivalAllies(
     run: SurvivalRun,
@@ -1218,6 +1294,8 @@ export function survivalAllies(
     recruitStats?: Readonly<Record<string, Partial<CombatStats>>>,
     recruitInventories?: Readonly<Record<string, EntityInventoryState>>,
     protagonist?: ProtagonistData,
+    arenaStatModifiers?: SurvivalArenaStatModifiers | null,
+    baseStatsFor?: (entityType: SurvivalEntityType, entityId: string) => BaseStats | null,
 ): CombatEncounterMember[] {
     const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
     const allies: CombatEncounterMember[] = [];
@@ -1227,6 +1305,27 @@ export function survivalAllies(
             elementIds: protagonist.elements.filter((elementId): elementId is string => elementId !== null),
         }
         : {};
+    const hasArenaModifiers = arenaStatModifiers !== undefined
+        && arenaStatModifiers !== null
+        && hasEffectiveArenaStatModifiers(arenaStatModifiers);
+
+    const resolveAllyStats = (
+        entry: SurvivalRosterEntry,
+        arthur: boolean,
+        overlay: Partial<CombatStats> | undefined,
+    ): Partial<CombatStats> | undefined => {
+        let stats = overlay;
+        if (!stats && hasArenaModifiers) {
+            const base = baseStatsFor?.(entry.entityType, entry.entityId);
+            if (base) {
+                stats = arthur
+                    ? progressionStatOverlay(base, {}, 1)
+                    : survivalRecruitStatOverlay(base, entry.upgrades ?? 0);
+            }
+        }
+        if (!stats) return undefined;
+        return applyArenaStatModifiers(stats, arenaStatModifiers ?? undefined);
+    };
 
     const resting = new Set(run.resting ?? []);
     for (const slot of run.team) {
@@ -1234,11 +1333,15 @@ export function survivalAllies(
         if (!entry || resting.has(slot.uid)) continue;
 
         const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
-        const recruitStatsFor = arthur ? undefined : recruitStats?.[entry.uid];
         const recruitInventory = arthur
             ? undefined
             : recruitInventories?.[`${entry.entityType}:${entry.entityId}`];
         const savedHp = arthur ? undefined : run.memberHp?.[entry.uid];
+        const stats = resolveAllyStats(
+            entry,
+            arthur,
+            arthur ? characterStats : recruitStats?.[entry.uid],
+        );
         allies.push({
             entityId: entry.entityId,
             entityType: entry.entityType,
@@ -1247,10 +1350,10 @@ export function survivalAllies(
             ...(arthur ? {
                 inventory: { ...run.inventory },
                 ...protagonistLoadout,
-                ...(characterStats ? { stats: characterStats } : {}),
+                ...(stats ? { stats } : {}),
                 ...(run.hp === null ? {} : { currentHp: run.hp }),
             } : {
-                ...(recruitStatsFor ? { stats: recruitStatsFor } : {}),
+                ...(stats ? { stats } : {}),
                 ...(recruitInventory ? { inventory: { ...recruitInventory } } : {}),
                 ...(typeof savedHp === 'number' && Number.isFinite(savedHp)
                     ? { currentHp: savedHp }
@@ -1263,6 +1366,12 @@ export function survivalAllies(
         !resting.has(SURVIVAL_ARTHUR_UID)
         && !allies.some((ally) => isSurvivalArthur(ally.entityType, ally.entityId))
     ) {
+        const fallbackArthur: SurvivalRosterEntry = {
+            uid: SURVIVAL_ARTHUR_UID,
+            entityType: 'character',
+            entityId: SURVIVAL_CHARACTER_ID,
+        };
+        const stats = resolveAllyStats(fallbackArthur, true, characterStats);
         allies.unshift({
             entityId: SURVIVAL_CHARACTER_ID,
             entityType: 'character',
@@ -1270,7 +1379,7 @@ export function survivalAllies(
             isPlayerControlled: true,
             inventory: { ...run.inventory },
             ...protagonistLoadout,
-            ...(characterStats ? { stats: characterStats } : {}),
+            ...(stats ? { stats } : {}),
             ...(run.hp === null ? {} : { currentHp: run.hp }),
         });
     }
@@ -1419,11 +1528,14 @@ function weightedWaveMobs(
     waves: SurvivalWavesConfig,
     mobs: readonly MobData[],
     difficulty: Difficulty,
+    entryPool?: readonly SurvivalWaveMobEntry[],
 ): WaveMobOption[] {
     const mobsById = new Map(mobs.map((mob) => [mob.id, mob]));
+    const legacyWaves = waves as SurvivalWavesConfig & { mobs?: SurvivalWaveMobEntry[] };
+    const poolEntries = entryPool ?? legacyWaves.mobs ?? [];
     const eligible: WaveMobOption[] = [];
 
-    for (const entry of waves.mobs) {
+    for (const entry of poolEntries) {
         const mob = mobsById.get(entry.entityId);
         if (!mob) continue;
         if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
@@ -1440,7 +1552,7 @@ function weightedWaveMobs(
     // A custom/partial YAML still has to field a fight: fall back to configured
     // mobs present in the catalogue, then to the passed mob catalogue itself.
     const fallback: WaveMobOption[] = [];
-    for (const entry of waves.mobs) {
+    for (const entry of poolEntries) {
         const mob = mobsById.get(entry.entityId);
         if (!mob) continue;
         fallback.push({
@@ -1521,13 +1633,17 @@ function memberOf(
     scale: number,
     hold?: number,
     enemyStatMultiplier = SURVIVAL_ENEMY_STAT_MULTIPLIER,
+    statModifiers?: SurvivalArenaStatModifiers,
 ): CombatEncounterMember {
     return {
         entityId: mob.id,
         entityType: 'mob',
         line,
         ...(hold === undefined ? {} : { hold }),
-        stats: scaledMobStats(mob, scale, enemyStatMultiplier),
+        stats: applyArenaStatModifiers(
+            scaledMobStats(mob, scale, enemyStatMultiplier),
+            statModifiers,
+        ),
     };
 }
 
@@ -1536,19 +1652,22 @@ function memberOf(
  *
  * The team fights under the save's ally-control preference; only Arthur carries
  * the run's health, inventory and bought stat increases. Wave composition comes
- * from `data/survival/waves.yaml`: every round has a danger target
+ * from the run's arena (`data/survival/arenas/*.yaml`) over the shared schedule
+ * in `data/survival/waves.yaml`: every round has a danger target
  * (`survivalWaveDangerTarget`) and the wave spends it body by body. Normal mobs
  * are drawn by their rarity weight times the entry weight among those whose
  * authored danger fits the remaining target, so there is no earliest-round gate
  * and a heavy body simply needs a bigger target. Mini-boss rounds first draw an
- * elite from the explicit roster whose elite cost (danger times the elite
- * scale) fits the target, then spend the rest on normal mobs without repeating
- * the elite. Boss rounds draw an explicit boss (default Kelly) with
- * `boss: true`, so her authored boss mechanic runs, and the YAML may override
- * her phase minions by difficulty, team size and bought stat upgrades. Field
- * enemies are split randomly between the front and rear lines (at least one
- * front, 10 per line); bodies beyond the 20 field slots wait in off-field hold
- * lanes of up to 10 each.
+ * elite from the arena's explicit roster whose elite cost (danger times the
+ * elite scale) fits the target, then spend the rest on normal mobs without
+ * repeating the elite. Boss rounds draw a boss ref from the arena resolved
+ * against the shared boss definitions with `boss: true`, so its authored boss
+ * mechanic runs, and the YAML may override its phase minions by difficulty,
+ * team size and bought stat upgrades. Enemy stat modifiers from the combined
+ * arena/caveat apply to every enemy overlay after round scaling; ally stat
+ * modifiers apply to every ally overlay. Field enemies are split randomly
+ * between the front and rear lines (at least one front, 10 per line); bodies
+ * beyond the 20 field slots wait in off-field hold lanes of up to 10 each.
  */
 export function createSurvivalEncounter({
     round,
@@ -1564,13 +1683,47 @@ export function createSurvivalEncounter({
     difficulty = 'normal',
     teamProgress = 0,
     waves = loadSurvivalWaves(),
+    arena: arenaOption,
+    caveat: caveatOption,
     random = Math.random,
 }: SurvivalWaveOptions): CombatEncounter {
     const safeRound = Math.max(1, round);
     const kind = survivalRoundKind(safeRound, waves);
     const tuning = SURVIVAL_DIFFICULTY_TUNING[difficulty] ?? SURVIVAL_DIFFICULTY_TUNING.normal;
     const scale = 1 + Math.max(0, safeRound - 1) * tuning.roundScaling;
-    const allies = survivalAllies(run, characterStats, allyControl, recruitStats, recruitInventories, protagonist);
+    const arena = arenaOption ?? getSurvivalArena(null);
+    const caveat = caveatOption ?? null;
+    const modifiers = combineArenaModifiers(arena, caveat).combat;
+    const enemyStatModifiers = modifiers.enemyStats;
+    const legacyWaves = waves as SurvivalWavesConfig & {
+        mobs?: SurvivalWaveMobEntry[];
+        miniBosses?: SurvivalMiniBossEntry[];
+    };
+    const waveMobEntries = legacyWaves.mobs ?? [];
+    const waveMiniBosses = legacyWaves.miniBosses ?? [];
+    // Callers that do not opt into an arena keep the legacy catalogue-wide
+    // roster (or their own explicit wave pools); only arena-aware calls restrict
+    // spawns to that arena's authored mob and mini-boss tables.
+    const arenaMobEntries = arenaOption
+        ? (arena.mobs.length > 0 ? arena.mobs : waveMobEntries)
+        : waveMobEntries;
+    const arenaMiniBosses = arenaOption
+        ? (arena.miniBosses.length > 0 ? arena.miniBosses : waveMiniBosses)
+        : waveMiniBosses;
+    const baseStatsFor = (entityType: SurvivalEntityType, entityId: string): BaseStats | null => {
+        if (entityType === 'mob') return mobs.find((mob) => mob.id === entityId)?.base_stats ?? null;
+        return characters?.find((character) => character.id === entityId)?.base_stats ?? null;
+    };
+    const allies = survivalAllies(
+        run,
+        characterStats,
+        allyControl,
+        recruitStats,
+        recruitInventories,
+        protagonist,
+        modifiers.allyStats,
+        baseStatsFor,
+    );
     const teamSize = run.team.length;
     const progress = Math.max(0, teamProgress);
 
@@ -1579,11 +1732,28 @@ export function createSurvivalEncounter({
             entry: SurvivalBossEntry;
             entity: MobData | CharacterData;
         }>[] = [];
-        for (const entry of waves.bosses) {
-            if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
-            const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
-            if (!entity) continue;
-            candidates.push({ value: { entry, entity }, weight: entry.weight });
+        const collectBossCandidates = (refs: ReadonlyArray<{ id: string; weight?: number }>) => {
+            for (const ref of refs) {
+                const entry = waves.bosses.find((boss) => boss.entityId === ref.id);
+                if (!entry) continue;
+                if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
+                const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
+                if (!entity) continue;
+                candidates.push({
+                    value: { entry, entity },
+                    weight: ref.weight ?? entry.weight,
+                });
+            }
+        };
+        collectBossCandidates(
+            arena.bosses.length > 0
+                ? arena.bosses
+                : waves.bosses.map((entry) => ({ id: entry.entityId, weight: entry.weight })),
+        );
+        if (candidates.length === 0 && arena.bosses.length > 0) {
+            collectBossCandidates(
+                waves.bosses.map((entry) => ({ id: entry.entityId, weight: entry.weight })),
+            );
         }
 
         const picked = pickWeighted(candidates, random);
@@ -1606,7 +1776,10 @@ export function createSurvivalEncounter({
                     ...(entry.regenPercentPerRound === undefined
                         ? {}
                         : { bossRegenPercentPerRound: entry.regenPercentPerRound }),
-                    stats: scaledStats(entity.base_stats, scale, tuning.enemyStatMultiplier),
+                    stats: applyArenaStatModifiers(
+                        scaledStats(entity.base_stats, scale, tuning.enemyStatMultiplier),
+                        enemyStatModifiers,
+                    ),
                 }],
             };
         }
@@ -1614,8 +1787,8 @@ export function createSurvivalEncounter({
 
     const target = survivalWaveDangerTarget(safeRound, difficulty);
     let remaining = target;
-    const pool = weightedWaveMobs(waves, mobs, difficulty);
-    const mobEntriesById = new Map(waves.mobs.map((entry) => [entry.entityId, entry]));
+    const pool = weightedWaveMobs(waves, mobs, difficulty, arenaMobEntries);
+    const mobEntriesById = new Map(arenaMobEntries.map((entry) => [entry.entityId, entry]));
     const miniBossDanger = (
         entry: SurvivalMiniBossEntry,
         entity: MobData | CharacterData,
@@ -1636,7 +1809,7 @@ export function createSurvivalEncounter({
             eliteScale: number;
             cost: number;
         }>[] = [];
-        for (const entry of waves.miniBosses) {
+        for (const entry of arenaMiniBosses) {
             if (!allowsDifficulty(entry.difficulties, difficulty)) continue;
             const entity = findEntityForWave(entry.entityType, entry.entityId, mobs, characters);
             if (!entity) continue;
@@ -1655,7 +1828,10 @@ export function createSurvivalEncounter({
                 entityId: entry.entityId,
                 entityType: entry.entityType,
                 line: 'front',
-                stats: scaledStats(entity.base_stats, scale * eliteScale, tuning.enemyStatMultiplier),
+                stats: applyArenaStatModifiers(
+                    scaledStats(entity.base_stats, scale * eliteScale, tuning.enemyStatMultiplier),
+                    enemyStatModifiers,
+                ),
             };
         }
     }
@@ -1688,10 +1864,24 @@ export function createSurvivalEncounter({
 
         if (index < fieldSlots) {
             const line = fieldLines[index] ?? 'front';
-            enemies.push(memberOf(option.mob, line, scale, undefined, tuning.enemyStatMultiplier));
+            enemies.push(memberOf(
+                option.mob,
+                line,
+                scale,
+                undefined,
+                tuning.enemyStatMultiplier,
+                enemyStatModifiers,
+            ));
         } else {
             const holdLane = 1 + Math.floor((index - fieldSlots) / MAX_UNITS_PER_LINE);
-            enemies.push(memberOf(option.mob, 'rear', scale, holdLane, tuning.enemyStatMultiplier));
+            enemies.push(memberOf(
+                option.mob,
+                'rear',
+                scale,
+                holdLane,
+                tuning.enemyStatMultiplier,
+                enemyStatModifiers,
+            ));
         }
     }
 
@@ -1706,7 +1896,14 @@ export function createSurvivalEncounter({
             : null;
         const fallback = cheapest?.mob ?? mobs[0];
         if (fallback) {
-            enemies.push(memberOf(fallback, 'front', scale, undefined, tuning.enemyStatMultiplier));
+            enemies.push(memberOf(
+                fallback,
+                'front',
+                scale,
+                undefined,
+                tuning.enemyStatMultiplier,
+                enemyStatModifiers,
+            ));
         }
     }
 
@@ -1729,9 +1926,11 @@ export function survivalVictoryIncome(enemiesDefeated: number): number {
  * else resets. A full-health recruit is dropped from `memberHp` so it reads as
  * untouched. The purse gains the fight's gold coins,
  * the wave income when the caller reports the enemy count, and the round's
- * bonus when it was a mini boss or a boss. Clearing a boss round may also drop
- * one Vetus tome chosen by the caller for a branch still left to learn.
- * Bought offers unlock because the next round rotates the shelf.
+ * bonus when it was a mini boss or a boss. The arena/caveat coin multiplier
+ * applies only to those earned rewards, never to the carried purse or the
+ * fight's loot. Clearing a boss round may also drop one Vetus tome chosen by
+ * the caller for a branch still left to learn. Bought offers unlock because the
+ * next round rotates the shelf.
  */
 export function resolveSurvivalVictory(
     run: SurvivalRun,
@@ -1740,6 +1939,7 @@ export function resolveSurvivalVictory(
     inventory: EntityInventoryState = run.inventory,
     enemiesDefeated?: number,
     vetusBookDropId?: string | null,
+    coinMultiplier = 1,
 ): SurvivalRun {
     const arthur = state.units.find((unit) => (
         unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
@@ -1808,10 +2008,11 @@ export function resolveSurvivalVictory(
         else memberHp[entry.uid] = currentHp;
     }
 
-    const earned = run.coins
-        + countGoldCoins(state)
-        + survivalRoundReward(round)
+    const baseReward = survivalRoundReward(round)
         + (enemiesDefeated === undefined ? 0 : survivalVictoryIncome(enemiesDefeated));
+    const multiplier = Number.isFinite(coinMultiplier) ? coinMultiplier : 1;
+    const reward = Math.max(0, Math.round(baseReward * multiplier));
+    const earned = run.coins + countGoldCoins(state) + reward;
 
     return {
         ...run,

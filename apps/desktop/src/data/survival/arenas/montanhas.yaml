@@ -1,0 +1,88 @@
+# Arena: the wind-bitten mountains. Fixed modifiers apply in every run here;
+# caveats are the rotating themes rolled for the run.
+background: images/arenas/montanhas/background.png
+
+combat:
+  ally_stats:
+    physical_defense: 0.08
+    max_hp: 0.05
+  enemy_stats:
+    physical_attack: 0.08
+
+economy:
+  coin_multiplier: 1.15
+  rarity_weights:
+    common: 110
+    uncommon: 55
+    rare: 25
+    epic: 10
+    legendary: 3
+
+# Caveat weights are additive deltas on the arena's base table; coin_multiplier
+# is a delta added to the arena's multiplier.
+caveats:
+  - id: thin_air
+    combat:
+      ally_stats:
+        max_stamina: 0.15
+        max_mana: -0.12
+  - id: rich_vein
+    economy:
+      coin_multiplier: 0.25
+      rarity_weights:
+        rare: -10
+        epic: -6
+  - id: avalanche_risk
+    combat:
+      ally_stats:
+        physical_attack: 0.12
+        max_hp: -0.10
+
+# Normal-wave mobs. `danger` is the cost in danger points of one body at its
+# base stats; `weight` multiplies the rarity weight.
+mobs:
+  - entity_id: snowver
+    entity_type: mob
+    danger: 14
+    weight: 0.6
+  - entity_id: elder_snowver
+    entity_type: mob
+    danger: 24
+    weight: 0.5
+  - entity_id: snow_wyvern
+    entity_type: mob
+    danger: 21
+    weight: 0.5
+  - entity_id: harpy
+    entity_type: mob
+    danger: 38
+    weight: 0.4
+  - entity_id: voltantu
+    entity_type: mob
+    danger: 18
+    weight: 0.6
+  - entity_id: rock_ant
+    entity_type: mob
+    danger: 4
+    weight: 0.8
+  - entity_id: shadow
+    entity_type: mob
+    danger: 15
+    weight: 0.5
+
+# Elite-scaled mini-boss candidates for this arena.
+mini_bosses:
+  - entity_id: harpy
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 38
+  - entity_id: snow_wyvern
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 21
+
+bosses:
+  - id: kelly
+    weight: 1

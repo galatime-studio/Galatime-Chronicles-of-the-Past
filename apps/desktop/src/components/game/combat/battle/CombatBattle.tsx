@@ -58,8 +58,9 @@ export function CombatBattle({
     gridConfig,
     showFlee = true,
     leftSide,
+    backdropImage,
     className = '',
-}: CombatBattleProps) {
+}: CombatBattleProps & { backdropImage?: string | null }) {
     const { t } = useTranslation('combat');
     const { controls } = useControls();
     // The Deselect cancel is hardwired to the physical Escape key in the encounter
@@ -201,6 +202,7 @@ export function CombatBattle({
                     animationsEnabled={animationsEnabled}
                     hour={state.hour}
                     timePhase={effectiveTimePhase(state)}
+                    backdropImage={backdropImage}
                     onEntitySelect={handleFormationSelect}
                     tooltipVisible={tooltipVisible}
                     className="h-full"

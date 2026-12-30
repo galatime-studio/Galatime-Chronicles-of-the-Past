@@ -1,0 +1,87 @@
+# Arena: the echoing cavern. Fixed modifiers apply in every run here; caveats
+# are the rotating themes rolled for the run.
+background: images/arenas/caverna/background.png
+
+combat:
+  ally_stats:
+    magical_attack: 0.08
+  enemy_stats:
+    magical_defense: 0.10
+
+economy:
+  coin_multiplier: 0.90
+  rarity_weights:
+    common: 80
+    uncommon: 60
+    rare: 40
+    epic: 20
+    legendary: 7
+
+# Caveat weights are additive deltas on the arena's base table; coin_multiplier
+# is a delta added to the arena's multiplier.
+caveats:
+  - id: echoing_halls
+    combat:
+      ally_stats:
+        magical_attack: 0.12
+        max_hp: -0.08
+  - id: gem_vein
+    economy:
+      rarity_weights:
+        epic: 15
+        legendary: 5
+      coin_multiplier: -0.25
+  - id: narrow_passages
+    combat:
+      ally_stats:
+        physical_defense: 0.10
+        speed: -0.08
+
+# Normal-wave mobs. `danger` is the cost in danger points of one body at its
+# base stats; `weight` multiplies the rarity weight.
+mobs:
+  - entity_id: cave_crab
+    entity_type: mob
+    danger: 11
+    weight: 0.5
+  - entity_id: crystal_mage
+    entity_type: mob
+    danger: 9
+    weight: 0.5
+  - entity_id: rock_ant
+    entity_type: mob
+    danger: 4
+    weight: 0.8
+  - entity_id: big_slime
+    entity_type: mob
+    danger: 18
+    weight: 0.4
+  - entity_id: imp
+    entity_type: mob
+    danger: 13
+    weight: 0.6
+  - entity_id: shadow
+    entity_type: mob
+    danger: 15
+    weight: 0.5
+  - entity_id: bad_soul
+    entity_type: mob
+    danger: 14
+    weight: 0.6
+
+# Elite-scaled mini-boss candidates for this arena.
+mini_bosses:
+  - entity_id: big_slime
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 18
+  - entity_id: corrupted_soul
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 34
+
+bosses:
+  - id: kelly
+    weight: 1

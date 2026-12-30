@@ -1,0 +1,96 @@
+# Arena: the deep forest. Fixed modifiers apply in every run here; caveats are
+# the rotating themes rolled for the run.
+background: images/arenas/floresta/background.png
+
+combat:
+  ally_stats:
+    max_mana: 0.10
+  enemy_stats:
+    max_hp: 0.08
+
+economy:
+  coin_multiplier: 0.95
+  rarity_weights:
+    common: 90
+    uncommon: 65
+    rare: 38
+    epic: 16
+    legendary: 5
+
+# Caveat weights are additive deltas on the arena's base table; coin_multiplier
+# is a delta added to the arena's multiplier.
+caveats:
+  - id: overgrowth
+    combat:
+      ally_stats:
+        max_hp: 0.10
+        speed: -0.05
+  - id: bloom_bounty
+    economy:
+      rarity_weights:
+        rare: 15
+        epic: 8
+      coin_multiplier: -0.15
+  - id: predator_den
+    economy:
+      coin_multiplier: 0.20
+    combat:
+      ally_stats:
+        physical_defense: -0.08
+
+# Normal-wave mobs. `danger` is the cost in danger points of one body at its
+# base stats; `weight` multiplies the rarity weight.
+mobs:
+  - entity_id: flowerling
+    entity_type: mob
+    danger: 6
+    weight: 0.6
+  - entity_id: hopper
+    entity_type: mob
+    danger: 4
+    weight: 0.8
+  - entity_id: totem
+    entity_type: mob
+    danger: 5
+    weight: 0.6
+  - entity_id: regular_tree
+    entity_type: mob
+    danger: 20
+    weight: 0.4
+  - entity_id: fire_cloak
+    entity_type: mob
+    danger: 10
+    weight: 0.5
+  - entity_id: shade
+    entity_type: mob
+    danger: 5
+    weight: 0.5
+  - entity_id: greedy_soul
+    entity_type: mob
+    danger: 5
+    weight: 0.6
+  - entity_id: charitable_soul
+    entity_type: mob
+    danger: 5
+    weight: 0.5
+  - entity_id: good_soul
+    entity_type: mob
+    danger: 15
+    weight: 0.5
+
+# Elite-scaled mini-boss candidates for this arena.
+mini_bosses:
+  - entity_id: regular_tree
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 20
+  - entity_id: fire_cloak
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 10
+
+bosses:
+  - id: kelly
+    weight: 1

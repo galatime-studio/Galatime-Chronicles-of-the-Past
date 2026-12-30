@@ -1,10 +1,12 @@
-import { memo, type FC } from 'react';
+import { memo, useEffect, useState, type FC } from 'react';
 import type { CombatTimePhase, EffectiveCombatTimePhase } from '../../../../types/CombatType';
 import { timePhaseForHour } from '../../../../services/state/worldClock';
 
 interface CombatArenaBackdropProps {
 	hour?: number;
 	timePhase?: EffectiveCombatTimePhase;
+	/** Optional full-bleed arena art; falls back to the procedural scene on error. */
+	backdropImage?: string | null;
 	className?: string;
 }
 
@@ -204,7 +206,15 @@ function glowOf(color: string): string {
 const LEFT_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#FF5B4C10 0%,#00000000 100%)';
 const RIGHT_POOL = 'radial-gradient(ellipse 50% 50% at 50% 50%,#4DE3A412 0%,#00000000 100%)';
 
-const CombatArenaBackdropBase: FC<CombatArenaBackdropProps> = ({ hour, timePhase, className = '' }) => {
+const CombatArenaBackdropBase: FC<CombatArenaBackdropProps> = ({ hour, timePhase, backdropImage, className = '' }) => {
+	// A failed image reverts to the painted scene; a new image retries the load.
+	const [imageFailed, setImageFailed] = useState(false);
+	useEffect(() => {
+		setImageFailed(false);
+	}, [backdropImage]);
+	const trimmedBackdrop = typeof backdropImage === 'string' ? backdropImage.trim() : '';
+	const backdropSrc = trimmedBackdrop.length > 0 && !imageFailed ? trimmedBackdrop : null;
+
 	// The base band drives the palette and the sky: a `no_solar`/`no_lunar`
 	// state still belongs to dawn, day, dusk or night.
 	const basePhase: CombatTimePhase = timePhase
@@ -260,11 +270,40 @@ const CombatArenaBackdropBase: FC<CombatArenaBackdropProps> = ({ hour, timePhase
 			data-combat-hour={label}
 			className={`pointer-events-none absolute inset-0 overflow-hidden select-none ${className}`}
 		>
-			{/* Sky */}
-			<div
-				className="absolute inset-x-0 top-0"
-				style={{ height: '47.75%', backgroundImage: palette.sky }}
-			/>
+			{backdropSrc !== null ? (
+				<>
+					{/* Arena background art covers the whole board when it loads; the
+					    foreground causeway, light pools, bluff and vignettes below
+					    still layer over it so fighters stay grounded. */}
+					<img
+						src={backdropSrc}
+						alt=""
+						draggable={false}
+						className="absolute inset-0 h-full w-full object-cover"
+						onError={() => setImageFailed(true)}
+					/>
+					<div
+						className="absolute inset-x-0 top-0"
+						style={{
+							height: '47.75%',
+							backgroundImage: 'linear-gradient(180deg, rgba(9,9,26,0.32) 0%, rgba(9,9,26,0) 100%)',
+						}}
+					/>
+					<div
+						className="absolute inset-x-0 bottom-0"
+						style={{
+							top: '47.75%',
+							backgroundImage: 'linear-gradient(180deg, rgba(9,9,26,0) 0%, rgba(9,9,26,0.35) 55%, rgba(9,9,26,0.62) 100%)',
+						}}
+					/>
+				</>
+			) : (
+				<>
+					{/* Sky */}
+					<div
+						className="absolute inset-x-0 top-0"
+						style={{ height: '47.75%', backgroundImage: palette.sky }}
+					/>
 
 			{/* Stars, fully out at night and faint through the two twilights. */}
 			{starOpacity > 0 && STARS.map((star) => (
@@ -521,6 +560,8 @@ const CombatArenaBackdropBase: FC<CombatArenaBackdropProps> = ({ hour, timePhase
 				className="absolute inset-x-0 bottom-0"
 				style={{ top: '52%', backgroundImage: palette.turf }}
 			/>
+				</>
+			)}
 			{/* Causeway: the lit path narrowing towards the horizon, so the ground has
 			    a direction instead of reading as a flat lawn. */}
 			<svg

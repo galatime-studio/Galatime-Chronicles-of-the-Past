@@ -1,0 +1,98 @@
+# Arena: the ancient temple. Fixed modifiers apply in every run here; caveats
+# are the rotating themes rolled for the run.
+background: images/arenas/templo/background.png
+
+combat:
+  ally_stats:
+    magical_defense: 0.10
+    max_mana: 0.05
+  enemy_stats:
+    max_mana: 0.12
+    magical_attack: 0.06
+
+economy:
+  coin_multiplier: 0.85
+  rarity_weights:
+    common: 75
+    uncommon: 55
+    rare: 45
+    epic: 24
+    legendary: 9
+
+# Caveat weights are additive deltas on the arena's base table; coin_multiplier
+# is a delta added to the arena's multiplier.
+caveats:
+  - id: ancient_blessing
+    combat:
+      ally_stats:
+        max_mana: 0.15
+    economy:
+      coin_multiplier: -0.20
+  - id: relic_hoard
+    economy:
+      rarity_weights:
+        epic: 16
+        legendary: 6
+      coin_multiplier: -0.30
+  - id: hallowed_ward
+    combat:
+      ally_stats:
+        magical_defense: 0.12
+        physical_attack: -0.08
+
+# Normal-wave mobs. `danger` is the cost in danger points of one body at its
+# base stats; `weight` multiplies the rarity weight.
+mobs:
+  - entity_id: pure_soul
+    entity_type: mob
+    danger: 32
+    weight: 0.5
+  - entity_id: corrupted_soul
+    entity_type: mob
+    danger: 34
+    weight: 0.5
+  - entity_id: good_soul
+    entity_type: mob
+    danger: 15
+    weight: 0.5
+  - entity_id: bad_soul
+    entity_type: mob
+    danger: 14
+    weight: 0.6
+  - entity_id: greedy_soul
+    entity_type: mob
+    danger: 5
+    weight: 0.6
+  - entity_id: charitable_soul
+    entity_type: mob
+    danger: 5
+    weight: 0.5
+  - entity_id: crystal_mage
+    entity_type: mob
+    danger: 9
+    weight: 0.5
+  - entity_id: shadow
+    entity_type: mob
+    danger: 15
+    weight: 0.5
+  - entity_id: shade
+    entity_type: mob
+    danger: 5
+    weight: 0.5
+
+# Elite-scaled mini-boss candidates for this arena.
+mini_bosses:
+  - entity_id: corrupted_soul
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 34
+  - entity_id: pure_soul
+    entity_type: mob
+    weight: 1
+    scale: 1.2
+    danger: 32
+
+bosses:
+  - id: kelly
+    weight: 1

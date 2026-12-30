@@ -1,7 +1,15 @@
 import type { Difficulty } from './DifficultyConstants';
 import type { EntityInventoryState, ItemRarity } from '../types/InventoryType';
 import type { PlayerStatKey } from '../types/ProgressionType';
-import type { SurvivalLine, SurvivalRosterEntry, SurvivalRun, SurvivalTeamSlot } from '../types/SurvivalType';
+import type {
+    SurvivalArenaId,
+    SurvivalArenaOffer,
+    SurvivalLine,
+    SurvivalPendingArenaChoice,
+    SurvivalRosterEntry,
+    SurvivalRun,
+    SurvivalTeamSlot,
+} from '../types/SurvivalType';
 
 /** Entity id of the player character in Survival Mode. */
 export const SURVIVAL_CHARACTER_ID = 'arthur';
@@ -211,6 +219,37 @@ export const SURVIVAL_BOSS_REWARD_BASE = 150;
 /** Extra coins per round on top of the boss flat reward. */
 export const SURVIVAL_BOSS_REWARD_PER_ROUND = 10;
 
+/** The five authored arenas, in catalogue order. */
+export const SURVIVAL_ARENA_IDS: readonly SurvivalArenaId[] = [
+    'planicie',
+    'floresta',
+    'caverna',
+    'montanhas',
+    'templo',
+];
+
+/** Arena a fresh run (and any invalid save) falls back to. */
+export const SURVIVAL_DEFAULT_ARENA_ID: SurvivalArenaId = 'planicie';
+
+/** Whether a value is one of the known arena ids. */
+export function isSurvivalArenaId(value: unknown): value is SurvivalArenaId {
+    return typeof value === 'string' && (SURVIVAL_ARENA_IDS as readonly string[]).includes(value);
+}
+
+/** Caveat ids authored per arena, mirrored here so saves validate without loading YAML. */
+export const SURVIVAL_ARENA_CAVEAT_IDS: Record<SurvivalArenaId, readonly string[]> = {
+    planicie: ['clear_skies', 'scarce_supplies', 'sun_bleach'],
+    floresta: ['overgrowth', 'bloom_bounty', 'predator_den'],
+    caverna: ['echoing_halls', 'gem_vein', 'narrow_passages'],
+    montanhas: ['thin_air', 'rich_vein', 'avalanche_risk'],
+    templo: ['ancient_blessing', 'relic_hoard', 'hallowed_ward'],
+};
+
+/** Whether a caveat id belongs to the given arena's caveat pool. */
+export function isSurvivalArenaCaveatId(arenaId: SurvivalArenaId, value: unknown): value is string {
+    return typeof value === 'string' && SURVIVAL_ARENA_CAVEAT_IDS[arenaId].includes(value);
+}
+
 /** A run that has not started yet. */
 export function createDefaultSurvivalRun(): SurvivalRun {
     return {
@@ -233,6 +272,9 @@ export function createDefaultSurvivalRun(): SurvivalRun {
         purchased: [],
         bestRound: 0,
         active: false,
+        arenaId: SURVIVAL_DEFAULT_ARENA_ID,
+        arenaCaveatId: null,
+        pendingArenaChoice: null,
     };
 }
 
@@ -380,6 +422,43 @@ function normalizeTeam(
     return [...front, ...rear];
 }
 
+function normalizeArenaId(raw: unknown): SurvivalArenaId {
+    return isSurvivalArenaId(raw) ? raw : SURVIVAL_DEFAULT_ARENA_ID;
+}
+
+function normalizeArenaCaveatId(raw: unknown, arenaId: SurvivalArenaId): string | null {
+    return isSurvivalArenaCaveatId(arenaId, raw) ? raw : null;
+}
+
+function normalizeArenaOffer(raw: unknown): SurvivalArenaOffer | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+    const data = raw as Partial<SurvivalArenaOffer>;
+    const arenaId = data.arenaId;
+    const caveatId = data.caveatId;
+    if (!isSurvivalArenaId(arenaId)) return null;
+    if (!isSurvivalArenaCaveatId(arenaId, caveatId)) return null;
+    return { arenaId, caveatId };
+}
+
+/** Keeps a pending choice only when it has two distinct valid offers and a numeric boss round. */
+function normalizePendingArenaChoice(raw: unknown): SurvivalPendingArenaChoice | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+    const data = raw as Partial<SurvivalPendingArenaChoice>;
+    if (!Array.isArray(data.options) || data.options.length !== 2) return null;
+    if (typeof data.bossRound !== 'number' || !Number.isFinite(data.bossRound)) return null;
+
+    const first = normalizeArenaOffer(data.options[0]);
+    const second = normalizeArenaOffer(data.options[1]);
+    if (!first || !second || first.arenaId === second.arenaId) return null;
+
+    return {
+        options: [first, second],
+        bossRound: Math.max(1, Math.round(data.bossRound)),
+    };
+}
+
 /** Normalises a run read from a save, so old or malformed saves still open. */
 export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
     if (!raw || typeof raw !== 'object') return createDefaultSurvivalRun();
@@ -387,6 +466,7 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
     const data = raw as Partial<SurvivalRun>;
     const roster = normalizeRoster(data.roster);
     const resting = normalizeResting(data.resting, roster);
+    const arenaId = normalizeArenaId(data.arenaId);
     return {
         round: wholeNumber(data.round, 1, 1),
         hp: typeof data.hp === 'number' && Number.isFinite(data.hp)
@@ -405,5 +485,8 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
         purchased: normalizePurchased(data.purchased),
         bestRound: wholeNumber(data.bestRound, 0),
         active: data.active === true,
+        arenaId,
+        arenaCaveatId: normalizeArenaCaveatId(data.arenaCaveatId, arenaId),
+        pendingArenaChoice: normalizePendingArenaChoice(data.pendingArenaChoice),
     };
 }

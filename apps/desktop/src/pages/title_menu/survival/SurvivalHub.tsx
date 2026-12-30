@@ -11,6 +11,10 @@ import CommonButton from '@/components/common/CommonButton';
 
 interface SurvivalHubProps {
     clearedRound: number | null;
+    /** Resolved name of the run's current arena, when known. */
+    arenaName?: string;
+    /** Resolved name of the active arena caveat, if any. */
+    caveatName?: string | null;
     onOpenShop: () => void;
     onOpenBag: () => void;
     onOpenParty: () => void;
@@ -38,6 +42,8 @@ interface HubTile {
  */
 export function SurvivalHub({
     clearedRound,
+    arenaName,
+    caveatName,
     onOpenShop,
     onOpenBag,
     onOpenParty,
@@ -79,10 +85,20 @@ export function SurvivalHub({
 
     return (
         <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto">
-            {clearedRound !== null && (
-                <p className="shrink-0 text-xs uppercase tracking-[0.12em] text-galatime-success">
-                    {t('survival.roundCleared', { round: clearedRound })}
-                </p>
+            {(clearedRound !== null || arenaName || caveatName) && (
+                <div className="flex shrink-0 flex-col items-center gap-1 text-center">
+                    {clearedRound !== null && (
+                        <p className="text-xs uppercase tracking-[0.12em] text-galatime-success">
+                            {t('survival.roundCleared', { round: clearedRound })}
+                        </p>
+                    )}
+                    {(arenaName || caveatName) && (
+                        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-2xs uppercase tracking-[0.12em] text-galatime-inkMuted">
+                            {arenaName && <span>{t('survival.hub.arena', { arena: arenaName })}</span>}
+                            {caveatName && <span>{t('survival.hub.caveat', { caveat: caveatName })}</span>}
+                        </p>
+                    )}
+                </div>
             )}
 
             <div className="grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
