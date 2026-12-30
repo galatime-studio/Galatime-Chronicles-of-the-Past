@@ -5,9 +5,10 @@ import { AddIcon, FitIcon, RemoveIcon, UNKNOWN_ELEMENT_ICON } from '@/assets/Gal
 import CommonImage from '@/components/common/CommonImage';
 import CommonButton from '@/components/common/CommonButton';
 import CommonTooltip from '@/components/common/CommonTooltip';
-import { SkillNodeTooltip } from '@/components/game/skills/SkillNodeTooltip';
+import { SkillNodeTooltip, type SkillNodeAction } from '@/components/game/skills/SkillNodeTooltip';
 import { getViewportRect, useLayoutReference } from '@/hooks/useCursorTooltip';
 import { skillLevelLabel } from '@/services/combat/skillLevels';
+import type { FocusNavAttributes } from '@/types/FocusNavigationType';
 import type { PublicAttack } from '@/types/AttackDataType';
 import {
     FIT_ZOOM_FLOOR,
@@ -46,6 +47,12 @@ interface SkillTreeMapProps {
     nodeViews?: Readonly<Record<string, SkillTreeNodeView>>;
     selectedSkillId?: string | null;
     onSelectNode?: (skill: PublicAttack) => void;
+    /** Double-click on a node, used by hosted trees to learn or upgrade directly. */
+    onActivateNode?: (skill: PublicAttack) => void;
+    /** Optional Learn / Upgrade action rendered inside the node's hover tooltip. */
+    getNodeAction?: (skill: PublicAttack) => SkillNodeAction | undefined;
+    /** Optional focus-navigation attributes for hosted maps that opt into arrow-key navigation. */
+    focusAttributes?: (key: string) => FocusNavAttributes | undefined;
 }
 
 /** Camera of the map: a scale plus the translation applied to the laid-out world. */
@@ -81,6 +88,9 @@ export function SkillTreeMap({
     nodeViews,
     selectedSkillId,
     onSelectNode,
+    onActivateNode,
+    getNodeAction,
+    focusAttributes,
 }: SkillTreeMapProps) {
     const viewportRef = useRef<HTMLDivElement | null>(null);
     const activeDrag = useRef<{ pointerId: number; startX: number; startY: number; viewX: number; viewY: number } | null>(null);
@@ -270,6 +280,9 @@ export function SkillTreeMap({
                         view={nodeViews?.[node.skill.id]}
                         selected={selectedSkillId === node.skill.id}
                         onSelect={onSelectNode}
+                        onActivate={onActivateNode}
+                        action={getNodeAction?.(node.skill)}
+                        focusAttributes={focusAttributes?.(`node-${node.skill.id}`)}
                     />
                 ))}
             </div>
@@ -285,6 +298,7 @@ export function SkillTreeMap({
                         className="h-6 w-6 opacity-70 hover:opacity-100"
                         aria-label={labels.zoomOut}
                         onPress={() => zoomByStep(1 / ZOOM_BUTTON_STEP)}
+                        {...focusAttributes?.('zoom-out')}
                     />
                 </CommonTooltip>
                 <CommonTooltip content={labels.fitView}>
@@ -294,6 +308,7 @@ export function SkillTreeMap({
                         className="h-6 w-6 opacity-70 hover:opacity-100"
                         aria-label={labels.fitView}
                         onPress={fitToView}
+                        {...focusAttributes?.('fit-view')}
                     />
                 </CommonTooltip>
                 <CommonTooltip content={labels.zoomIn}>
@@ -303,6 +318,7 @@ export function SkillTreeMap({
                         className="h-6 w-6 opacity-70 hover:opacity-100"
                         aria-label={labels.zoomIn}
                         onPress={() => zoomByStep(ZOOM_BUTTON_STEP)}
+                        {...focusAttributes?.('zoom-in')}
                     />
                 </CommonTooltip>
             </div>
@@ -319,6 +335,9 @@ function SkillTreeNode({
     view,
     selected,
     onSelect,
+    onActivate,
+    action,
+    focusAttributes,
 }: {
     skill: PublicAttack;
     /** Centre of the node, already scaled by the map zoom. */
@@ -329,8 +348,34 @@ function SkillTreeNode({
     view?: SkillTreeNodeView;
     selected: boolean;
     onSelect?: (skill: PublicAttack) => void;
+    onActivate?: (skill: PublicAttack) => void;
+    action?: SkillNodeAction;
+    focusAttributes?: FocusNavAttributes;
 }) {
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+    const closeTimer = useRef<number | null>(null);
+
+    // The hover card can host a Learn / Upgrade button across the small gap from the node,
+    // so closing is delayed just enough for the pointer to enter the card.
+    const openTooltip = useCallback(() => {
+        if (closeTimer.current !== null) {
+            window.clearTimeout(closeTimer.current);
+            closeTimer.current = null;
+        }
+        setIsTooltipOpen(true);
+    }, []);
+
+    const scheduleClose = useCallback(() => {
+        if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+        closeTimer.current = window.setTimeout(() => {
+            closeTimer.current = null;
+            setIsTooltipOpen(false);
+        }, 160);
+    }, []);
+
+    useEffect(() => () => {
+        if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    }, []);
     // The world is painted in layout pixels, but `html` carries the render scale as a CSS zoom,
     // so a raw DOM rect comes back in visual pixels. Handing that to floating-ui would place the
     // bubble in one unit system while sizing it in the other, and the tooltip would land far from
@@ -375,10 +420,15 @@ function SkillTreeNode({
                 aria-pressed={onSelect ? selected : undefined}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => onSelect?.(skill)}
-                onMouseEnter={() => setIsTooltipOpen(true)}
-                onMouseLeave={() => setIsTooltipOpen(false)}
-                onFocus={() => setIsTooltipOpen(true)}
-                onBlur={() => setIsTooltipOpen(false)}
+                onDoubleClick={(event) => {
+                    event.stopPropagation();
+                    onActivate?.(skill);
+                }}
+                onMouseEnter={openTooltip}
+                onMouseLeave={scheduleClose}
+                onFocus={openTooltip}
+                onBlur={scheduleClose}
+                {...focusAttributes}
                 className={`absolute z-1 flex items-center justify-center border-0 bg-transparent p-0 outline-game outline-offset-2 transition-[outline-color,opacity] duration-150 focus-visible:outline-white ${selectionClass} ${statusClass}`}
                 style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
             >
@@ -407,6 +457,9 @@ function SkillTreeNode({
                 open={isTooltipOpen}
                 floatingRef={refs.setFloating}
                 floatingStyles={floatingStyles}
+                action={action}
+                onMouseEnter={openTooltip}
+                onMouseLeave={scheduleClose}
             />
         </>
     );

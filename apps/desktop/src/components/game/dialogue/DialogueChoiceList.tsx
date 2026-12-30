@@ -31,6 +31,12 @@ export interface DialogueChoiceListProps {
     onSelect: (choice: DialogueChoiceView) => void;
     /** True while a step is in flight, so a second pick cannot be queued. */
     disabled?: boolean;
+    /**
+     * How the chips sit in their host. `end` (default) hugs the right edge as
+     * the stage overlay; `stretch` makes each chip a full-width row, for a host
+     * that gives the options their own panel.
+     */
+    align?: 'end' | 'stretch';
     className?: string;
 }
 
@@ -40,6 +46,7 @@ export function DialogueChoiceList({
     onHighlight,
     onSelect,
     disabled = false,
+    align = 'end',
     className = '',
 }: DialogueChoiceListProps) {
     const { t } = useTranslation('dialogue');
@@ -55,7 +62,7 @@ export function DialogueChoiceList({
             variants={DIALOGUE_CHOICE_CONTAINER_VARIANTS}
             initial="hidden"
             animate="visible"
-            className={`flex flex-col items-end ${DIALOGUE_CHOICE_STACK_GAP_CLASS} ${className}`}
+            className={`flex flex-col ${align === 'stretch' ? 'items-stretch' : 'items-end'} ${DIALOGUE_CHOICE_STACK_GAP_CLASS} ${className}`}
         >
             {choices.map((choice, index) => {
                 const isSelected = index === selectedIndex;
@@ -72,7 +79,7 @@ export function DialogueChoiceList({
                         // The wrapper takes the entrance motion and keeps the chip on the
                         // list's right edge; the selected shift lives on the button, so the
                         // column never reflows and framer-motion never fights it.
-                        className="flex justify-end"
+                        className={`flex ${align === 'stretch' ? 'w-full' : 'justify-end'}`}
                     >
                         <button
                             type="button"
@@ -119,6 +126,8 @@ export function DialogueChoiceList({
                             // says which one the pointer is on, and the movement says it
                             // again without the list changing size.
                             className={`dialogue-surface relative flex items-center justify-end gap-2 px-6 py-4 text-right transition duration-300 ease-out ${
+                                align === 'stretch' ? 'w-full' : ''
+                            } ${
                                 isSelected ? '-translate-x-3' : ''
                             } ${
                                 isLocked || disabled

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 
 interface StatBarProps {
     label: string;
@@ -8,6 +8,20 @@ interface StatBarProps {
     showValue?: boolean;
     /** Tighter row used inside cards and tooltips. */
     compact?: boolean;
+    /** Reserved slot before the label for a caller-supplied stat glyph. */
+    icon?: React.ReactNode;
+    /** Overrides the default compact/regular label width and size. */
+    labelClassName?: string;
+    /** Overrides the threshold-based fill colour. */
+    barClassName?: string;
+}
+
+/** Quality-based meter colour shared by stat bars and custom stat ledgers. */
+export function statQualityColor(percentage: number): string {
+    if (percentage < 25) return 'bg-galatime-error';
+    if (percentage < 50) return 'bg-galatime-warning';
+    if (percentage < 80) return 'bg-galatime-success';
+    return 'bg-galatime-accent';
 }
 
 const StatBar: React.FC<StatBarProps> = ({
@@ -16,22 +30,19 @@ const StatBar: React.FC<StatBarProps> = ({
     max,
     showValue = true,
     compact = false,
+    icon,
+    labelClassName,
+    barClassName,
 }) => {
     const percentage = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
 
-    let barColor = 'bg-galatime-accent';
-    if (percentage < 25) {
-        barColor = 'bg-galatime-error';
-    } else if (percentage < 50) {
-        barColor = 'bg-galatime-warning';
-    } else if (percentage < 80) {
-        barColor = 'bg-galatime-success';
-    }
+    const barColor = barClassName ?? statQualityColor(percentage);
 
     return (
         <div className={compact ? 'flex items-center gap-2' : 'flex items-center gap-4'}>
+            {icon}
             <span
-                className={`${compact ? 'w-24 text-2xs' : 'w-36 text-xs'} shrink-0 truncate whitespace-nowrap text-galatime-inkMuted font-custom capitalize`}
+                className={`${labelClassName ?? (compact ? 'w-24 text-2xs' : 'w-36 text-xs')} shrink-0 truncate whitespace-nowrap text-galatime-inkMuted font-custom capitalize`}
             >
                 {label.replace(/_/g, ' ')}
             </span>

@@ -8,6 +8,7 @@ import { CombatEncounter } from '@/components/game/combat/CombatEncounter';
 import { PauseMenu } from '@/components/game/PauseMenu';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
 import {
+    SURVIVAL_ARTHUR_UID,
     SURVIVAL_CHARACTER_ID,
     SURVIVAL_MARKET_SAVE_DEBOUNCE_MS,
     SURVIVAL_XP_MULTIPLIER,
@@ -65,11 +66,10 @@ import { SurvivalPackReveal } from './SurvivalPackReveal';
 import { SurvivalVictory, type SurvivalVictorySummary } from './SurvivalVictory';
 import {
     buySurvivalItem,
-    canHealSurvivalRun,
+    canSkipSurvivalRound,
     countGoldCoins,
     createSurvivalEncounter,
     dropSurvivalItem,
-    healSurvivalRun,
     isSurvivalArthur,
     isSurvivalOfferPurchased,
     markSurvivalOfferPurchased,
@@ -77,16 +77,19 @@ import {
     raiseSurvivalMaxHp,
     resolveSurvivalDefeatSave,
     resolveSurvivalVictory,
+    restSurvivalMembers,
     rollSurvivalArthurStats,
     sellSurvivalEntity,
     sellSurvivalItem,
     setSurvivalTeamSlot,
+    skipSurvivalRound,
     survivalAmmoInventories,
     survivalMaxHp,
     survivalPackPool,
     survivalRecruitStatOverlay,
     survivalRoundHour,
     survivalRoundKind,
+    survivalRosterHealth,
     survivalRoundReward,
     survivalShopStock,
     survivalTeamHealth,
@@ -477,6 +480,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         () => survivalTeamHealth(run, maxHp, recruitMaxHp),
         [run, maxHp, recruitMaxHp],
     );
+    const rosterHealth = useMemo(
+        () => survivalRosterHealth(run, maxHp, recruitMaxHp),
+        [run, maxHp, recruitMaxHp],
+    );
     const ready = rolledArthurBaseStats !== null
         && allMobs !== null
         && waveMobs !== null
@@ -558,8 +565,8 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setPackReveal(null);
     }, []);
 
-    const setTeamSlot = useCallback((uid: string, line: SurvivalLine | null) => {
-        const nextRun = setSurvivalTeamSlot(run, uid, line);
+    const setTeamSlot = useCallback((uid: string, line: SurvivalLine | null, index?: number) => {
+        const nextRun = setSurvivalTeamSlot(run, uid, line, index);
         if (nextRun === run) return;
         void persist({ ...record, survival: nextRun });
     }, [run, record, persist]);
@@ -694,6 +701,15 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             maxHp: run.maxHp > 0 ? run.maxHp : maxHp,
             active: true,
         };
+        if (canSkipSurvivalRound(nextRun)) {
+            const skipped = skipSurvivalRound(nextRun);
+            setClearedRound(null);
+            setSummary(null);
+            setVictory(null);
+            void persist({ ...record, survival: skipped }, 'immediate');
+            return;
+        }
+        if (nextRun.team.length === 0) return;
         const nextRecord: SaveData = { ...record, survival: nextRun };
 
         setClearedRound(null);
@@ -740,9 +756,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         startRound();
     }, [ready, phase, run.round, record.protagonist.elementsChosen, startRound]);
 
-    const heal = () => {
-        if (!canHealSurvivalRun(run, maxHp, recruitMaxHp)) return;
-        void persist({ ...record, survival: healSurvivalRun(run, maxHp, recruitMaxHp) });
+    const rest = (uids: string[]) => {
+        const next = restSurvivalMembers(run, uids, maxHp, recruitMaxHp);
+        if (next === run) return;
+        void persist({ ...record, survival: next });
     };
 
     const finishRound = (outcome: CombatOutcome, state: CombatState) => {
@@ -752,11 +769,13 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setEncounter(null);
 
         // Arthur's fall ends the run even when the recruits finish the wave:
-        // the run's health, bag and progression belong to him alone.
+        // the run's health, bag and progression belong to him alone. An Arthur
+        // resting this round is absent from combat by design, not fallen.
         const arthur = state.units.find((unit) => (
             unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
         ));
-        const arthurFell = !arthur || arthur.currentHp <= 0;
+        const arthurResting = (run.resting ?? []).includes(SURVIVAL_ARTHUR_UID);
+        const arthurFell = arthur ? arthur.currentHp <= 0 : !arthurResting;
 
         if (outcome === 'victory' && !arthurFell) {
             // The party shares one combat inventory, so the remaining bag has to
@@ -764,7 +783,11 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             // already held is kept: the recruits' per-match ammo lives in the
             // same pool but is granted fresh every wave, so carrying its
             // leftovers would pile up in the saved bag.
-            const carried = arthur ? fetchCombatInventory(state.sessionId, arthur.id) : null;
+            const inventoryUnit = arthur
+                ?? state.units.find((unit) => unit.side === 'allies');
+            const carried = inventoryUnit
+                ? fetchCombatInventory(state.sessionId, inventoryUnit.id)
+                : null;
             const inventory = carried?.ok
                 ? Object.fromEntries(
                     carried.data
@@ -1104,8 +1127,8 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             <SurvivalMarket
                 run={run}
                 teamHealth={teamHealth}
+                rosterHealth={rosterHealth}
                 ready={ready}
-                canHeal={canHealSurvivalRun(run, maxHp, recruitMaxHp)}
                 clearedRound={clearedRound}
                 stock={shopStock}
                 progression={record.progression}
@@ -1114,7 +1137,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 baseStats={rolledArthurBaseStats}
                 characters={characters ?? []}
                 mobs={allMobs ?? []}
-                onHeal={heal}
+                onRest={rest}
                 onBuy={buyOffer}
                 onSetTeamSlot={setTeamSlot}
                 onSell={sellEntity}

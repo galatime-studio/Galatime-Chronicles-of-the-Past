@@ -141,7 +141,19 @@ export function useDialogueSession({ reduceMotion = false }: DialogueSessionOpti
     const sessionIdRef = useRef<string | null>(null);
     sessionIdRef.current = sessionId;
 
+    /**
+     * Which start request is the current one.
+     *
+     * Starting loads the dialogue file asynchronously, so a second start, a
+     * finish or an unmount can happen while a previous request is in flight.
+     * Only the newest request may apply its response; a stale one closes the
+     * session it opened instead of replacing the screen or leaking in the map.
+     */
+    const startTokenRef = useRef(0);
+
     useEffect(() => () => {
+        startTokenRef.current += 1;
+
         const id = sessionIdRef.current;
 
         if (id) {
@@ -186,11 +198,30 @@ export function useDialogueSession({ reduceMotion = false }: DialogueSessionOpti
     }, []);
 
     const start = useCallback(async (dialogueId: string, worldState: WorldStateInput = {}) => {
+        const token = startTokenRef.current + 1;
+        startTokenRef.current = token;
+
+        // A conversation replaced without finish() (a new session key, a page
+        // change) is still held by the engine. Close it before opening the next.
+        const previousId = sessionIdRef.current;
+
+        if (previousId) {
+            endDialogue(previousId);
+            sessionIdRef.current = null;
+        }
+
         setStatus('loading');
         setResponse(null);
         setError(null);
 
         const outcome = await startDialogue(dialogueId, worldState);
+
+        if (token !== startTokenRef.current) {
+            if (outcome.ok) {
+                endDialogue(outcome.data.session_id);
+            }
+            return;
+        }
 
         if (!outcome.ok) {
             setError(outcome.error);
@@ -349,6 +380,8 @@ export function useDialogueSession({ reduceMotion = false }: DialogueSessionOpti
     }, [nextAction]);
 
     const finish = useCallback((): DialogueEndResult | null => {
+        startTokenRef.current += 1;
+
         if (!sessionId) {
             setResponse(null);
             setStatus('idle');
@@ -356,6 +389,7 @@ export function useDialogueSession({ reduceMotion = false }: DialogueSessionOpti
         }
 
         const outcome = endDialogue(sessionId);
+        sessionIdRef.current = null;
 
         setResponse(null);
         setError(null);
@@ -365,6 +399,7 @@ export function useDialogueSession({ reduceMotion = false }: DialogueSessionOpti
     }, [sessionId]);
 
     const reset = useCallback(() => {
+        startTokenRef.current += 1;
         setResponse(null);
         setError(null);
         setStatus('idle');

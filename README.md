@@ -28,8 +28,8 @@ Windows, macOS and Linux.</p>
   <img src="https://img.shields.io/badge/Framework-React%20%2B%20Tauri-8F92D6" alt="React + Tauri">
   <img src="https://img.shields.io/badge/Styling-Tailwind%20CSS-C5B4E9" alt="Tailwind CSS">
   <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-24292f" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/macOS-11%2B%20%C2%B7%20Apple%20Silicon%20%C2%B7%20Intel-24292f" alt="macOS 11 or newer">
-  <img src="https://img.shields.io/badge/Linux-x86__64-24292f" alt="Linux x86_64">
+  <img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Safari%2018.4%2B%20%C2%B7%20Apple%20Silicon%20%C2%B7%20Intel-24292f" alt="macOS 13 or newer with Safari 18.4 or newer">
+  <img src="https://img.shields.io/badge/Linux-x86__64%20%C2%B7%20deb%20%2B%20AppImage-24292f" alt="Linux x86_64, deb and AppImage">
   <img src="https://img.shields.io/badge/status-WIP-FFBB00" alt="Work In Progress">
   <img src="https://img.shields.io/badge/license-GPLv3-24292f" alt="License GPLv3">
 </p>
@@ -55,8 +55,18 @@ Windows, macOS and Linux.</p>
 > [!WARNING]
 > The build is not code-signed, so Windows SmartScreen may warn on first launch. Choose **More info → Run anyway** if you trust the source.
 
-> [!NOTE]
-> macOS and Linux builds are not published yet. You can run the game from source — see below.
+### macOS (13+, Apple Silicon & Intel)
+
+- **[Download the universal DMG](https://github.com/galatime-studio/Galatime-Chronicles-of-the-Past/releases/latest)** — one `.dmg` for both Apple Silicon and Intel Macs.
+- Music and sound effects use Ogg audio, which requires **Safari 18.4 or newer** (available on macOS Ventura 13, Sonoma 14 and Sequoia 15).
+
+> [!WARNING]
+> The DMG is ad-hoc signed but not notarized. macOS Gatekeeper will block the first launch; open **System Settings → Privacy & Security → Open Anyway**, or run `xattr -cr "Galatime - Chronicles of the Past.app"` after copying the app to Applications.
+
+### Linux (x86_64)
+
+- **[Download from the latest release](https://github.com/galatime-studio/Galatime-Chronicles-of-the-Past/releases/latest)** — `.deb` for Debian/Ubuntu (22.04+, Debian 12+) and `.AppImage` for other distributions.
+- Install the `.deb` with `sudo apt install ./Galatime*.deb`, or make the `.AppImage` executable and run it directly (`chmod +x Galatime*.AppImage && ./Galatime*.AppImage`). The AppImage needs FUSE (`libfuse2` on Ubuntu 22.04).
 
 ## How to Install and Run
 
@@ -67,6 +77,12 @@ Windows, macOS and Linux.</p>
 3. Launch **Galatime - Chronicles of the Past** from the Start Menu or the desktop shortcut.
 
 ### From source
+
+System prerequisites for `npm run dev:desktop` / `npm run build:desktop`:
+
+- **macOS:** Xcode Command Line Tools (`xcode-select --install`).
+- **Linux (Debian/Ubuntu):** `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev`.
+- **Windows:** Visual Studio Build Tools with the C++ workload and WebView2.
 
 1. **Clone the repo**
     ```bash

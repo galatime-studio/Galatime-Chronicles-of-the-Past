@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonImage from '../components/common/CommonImage';
 
@@ -24,15 +24,20 @@ import itemsUrl from './images/ui/items.svg';
 import keyUrl from './images/ui/key.svg';
 import languageUrl from './images/ui/language.svg';
 import leaveUrl from './images/ui/leave.svg';
+import magicalAttackUrl from './images/ui/magical_attack.svg';
+import magicalDefenseUrl from './images/ui/magical_defense.svg';
 import magicalUrl from './images/ui/magical.svg';
-import meleeUrl from './images/ui/melee.svg';
 import musicNoteUrl from './images/ui/music_note.svg';
 import personUrl from './images/ui/person.svg';
+import physicalAttackUrl from './images/ui/physical_attack.svg';
+import physicalDefenseUrl from './images/ui/physical_defense.svg';
+import physicalUrl from './images/ui/physical.svg';
 import potionsUrl from './images/ui/potions.svg';
 import reloadUrl from './images/ui/reload.svg';
 import removeUrl from './images/ui/remove.svg';
 import restUrl from './images/ui/rest.svg';
 import selectorUrl from './images/ui/selector.svg';
+import staminaUrl from './images/ui/stamina.svg';
 import soundUrl from './images/ui/sound.svg';
 import switchUrl from './images/ui/switch.svg';
 import trashUrl from './images/ui/trash.svg';
@@ -303,9 +308,17 @@ export const ChangeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <Ma
 // The traced type glyphs applied as CSS masks, so they follow `currentColor` and sit in
 // the same colour as the label beside them (`magical`, `buff`â€¦). Size is a call-site class.
 export const MagicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={magicalUrl} className={className} />;
-export const PhysicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={meleeUrl} className={className} />;
+export const PhysicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={physicalUrl} className={className} />;
 export const BuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={buffUrl} className={className} />;
 export const DebuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={debuffUrl} className={className} />;
+
+// --- Stat Glyphs (from `src/assets/images/ui/`) ---
+// One glyph per stat, applied as a CSS mask so it follows `currentColor`.
+export const StaminaIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={staminaUrl} className={className} />;
+export const PhysicalAttackIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={physicalAttackUrl} className={className} />;
+export const MagicalAttackIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={magicalAttackUrl} className={className} />;
+export const PhysicalDefenseIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={physicalDefenseUrl} className={className} />;
+export const MagicalDefenseIcon: React.FC<MiscIconProps> = ({ className = '' }) => <MaskIcon src={magicalDefenseUrl} className={className} />;
 
 // --- Loading Component ---
 interface LoadingProps {

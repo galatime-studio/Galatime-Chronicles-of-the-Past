@@ -17,8 +17,10 @@ import {
     SURVIVAL_BOSS_REWARD_BASE,
     SURVIVAL_BOSS_REWARD_PER_ROUND,
     SURVIVAL_CHARACTER_ID,
-    SURVIVAL_HEAL_COST,
-    SURVIVAL_HEAL_FRACTION,
+    SURVIVAL_REST_RECOVERY_LOW_MAX,
+    SURVIVAL_REST_RECOVERY_MID_MAX,
+    SURVIVAL_REST_RECOVERY_THRESHOLD_LOW,
+    SURVIVAL_REST_RECOVERY_THRESHOLD_MID,
     SURVIVAL_MINI_BOSS_REWARD_BASE,
     SURVIVAL_MINI_BOSS_REWARD_PER_ROUND,
     SURVIVAL_DIFFICULTY_TUNING,
@@ -34,6 +36,7 @@ import {
     createDefaultSurvivalRun,
     isItemRarity,
     survivalRecruitUpgradeCost,
+    survivalRestCost,
     survivalWaveDangerTarget,
 } from '../../../constants/SurvivalConstants';
 import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
@@ -262,54 +265,185 @@ export function survivalTeamHealth(
     return members;
 }
 
-/** Whether the inn rest is useful and affordable for at least one team member. */
-export function canHealSurvivalRun(
+/** Health of every owned roster member, including recruits resting or benched. */
+export function survivalRosterHealth(
     run: SurvivalRun,
+    arthurMaxHp: number,
+    memberMaxHp: SurvivalMemberMaxHp = {},
+): SurvivalTeamMemberHealth[] {
+    const safeArthurMaxHp = Math.max(1, Math.round(arthurMaxHp));
+    const members: SurvivalTeamMemberHealth[] = [];
+    for (const entry of run.roster) {
+        if (isSurvivalArthur(entry.entityType, entry.entityId)) {
+            members.push({
+                uid: entry.uid,
+                currentHp: survivalCurrentHp(run, safeArthurMaxHp),
+                maxHp: safeArthurMaxHp,
+            });
+            continue;
+        }
+        const maxHp = memberMaxHp[entry.uid];
+        if (typeof maxHp !== 'number' || !Number.isFinite(maxHp) || maxHp <= 0) continue;
+        const safeMax = Math.max(1, Math.round(maxHp));
+        members.push({
+            uid: entry.uid,
+            currentHp: survivalMemberCurrentHp(run, entry.uid, safeMax),
+            maxHp: safeMax,
+        });
+    }
+    return members;
+}
+
+/** Coin price per resting character at a given round. */
+export { survivalRestCost };
+
+/** Fraction of maximum health a resting character is restored up to. */
+export function survivalRestTargetFraction(currentHp: number, maxHp: number): number {
+    const safeMax = Math.max(1, Math.round(maxHp));
+    const ratio = Math.max(0, Math.round(currentHp)) / safeMax;
+    if (ratio < SURVIVAL_REST_RECOVERY_THRESHOLD_LOW) return SURVIVAL_REST_RECOVERY_LOW_MAX;
+    if (ratio < SURVIVAL_REST_RECOVERY_THRESHOLD_MID) return SURVIVAL_REST_RECOVERY_MID_MAX;
+    return 1;
+}
+
+/** Health a character reaches after resting from `currentHp`. */
+export function survivalRestHealedHp(currentHp: number, maxHp: number): number {
+    const safeMax = Math.max(1, Math.round(maxHp));
+    const current = Math.max(0, Math.min(safeMax, Math.round(currentHp)));
+    const target = Math.round(safeMax * survivalRestTargetFraction(current, safeMax));
+    return Math.min(safeMax, Math.max(current, target));
+}
+
+/** Whether the selected active team members can be sent to rest now. */
+export function canRestSurvivalMembers(
+    run: SurvivalRun,
+    uids: readonly string[],
     maxHp: number,
     memberMaxHp: SurvivalMemberMaxHp = {},
 ): boolean {
-    if (run.coins < SURVIVAL_HEAL_COST) return false;
-    return survivalTeamHealth(run, maxHp, memberMaxHp)
-        .some((member) => member.currentHp < member.maxHp);
+    const selected = [...new Set(uids.filter((uid) => typeof uid === 'string' && uid.length > 0))];
+    if (selected.length === 0) return false;
+    const teamUids = new Set(run.team.map((slot) => slot.uid));
+    if (!selected.every((uid) => teamUids.has(uid) && !(run.resting ?? []).includes(uid))) {
+        return false;
+    }
+    const cost = survivalRestCost(run.round) * selected.length;
+    if (!Number.isFinite(run.coins) || run.coins < cost) return false;
+    if (survivalRoundKind(run.round) !== 'normal' && selected.length >= run.team.length) {
+        return false;
+    }
+    // Every selected member must resolve a usable health pool.
+    const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
+    for (const uid of selected) {
+        const entry = roster.get(uid);
+        if (!entry) return false;
+        if (!isSurvivalArthur(entry.entityType, entry.entityId)) {
+            const rawMax = memberMaxHp[uid];
+            if (typeof rawMax !== 'number' || !Number.isFinite(rawMax) || rawMax <= 0) return false;
+        }
+    }
+    const safeArthurMax = Math.max(1, Math.round(maxHp));
+    return safeArthurMax > 0;
 }
 
-/** Spends coins to restore a fixed percentage of every team member's health. */
-export function healSurvivalRun(
+/**
+ * Sends the selected active team members to rest for the round. They are
+ * healed up to the band cap, removed from `team`, recorded in `resting` and
+ * each one charges the round's rest price. The rest cannot be reverted.
+ */
+export function restSurvivalMembers(
     run: SurvivalRun,
+    uids: readonly string[],
     maxHp: number,
     memberMaxHp: SurvivalMemberMaxHp = {},
 ): SurvivalRun {
-    if (!canHealSurvivalRun(run, maxHp, memberMaxHp)) return run;
-
+    if (!canRestSurvivalMembers(run, uids, maxHp, memberMaxHp)) return run;
+    const selected = new Set(uids.filter((uid) => run.team.some((slot) => slot.uid === uid)));
     const arthurMaxHp = Math.max(1, Math.round(maxHp));
-    const arthurHealed = Math.min(
-        arthurMaxHp,
-        survivalCurrentHp(run, arthurMaxHp) + Math.round(arthurMaxHp * SURVIVAL_HEAL_FRACTION),
-    );
     const memberHp = { ...(run.memberHp ?? {}) };
+    let arthurHp = run.hp;
 
-    for (const slot of run.team) {
-        const entry = run.roster.find((candidate) => candidate.uid === slot.uid);
-        if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) continue;
-        const rawMax = memberMaxHp[entry.uid];
+    for (const uid of selected) {
+        const entry = run.roster.find((candidate) => candidate.uid === uid);
+        if (!entry) continue;
+        if (isSurvivalArthur(entry.entityType, entry.entityId)) {
+            const current = survivalCurrentHp(run, arthurMaxHp);
+            const healed = survivalRestHealedHp(current, arthurMaxHp);
+            arthurHp = healed >= arthurMaxHp ? null : healed;
+            continue;
+        }
+        const rawMax = memberMaxHp[uid];
         if (typeof rawMax !== 'number' || !Number.isFinite(rawMax) || rawMax <= 0) continue;
-
         const safeMax = Math.max(1, Math.round(rawMax));
-        const current = survivalMemberCurrentHp(run, entry.uid, safeMax);
-        if (current >= safeMax) continue;
-        const healed = Math.min(
-            safeMax,
-            current + Math.round(safeMax * SURVIVAL_HEAL_FRACTION),
-        );
-        if (healed >= safeMax) delete memberHp[entry.uid];
-        else memberHp[entry.uid] = healed;
+        const current = survivalMemberCurrentHp(run, uid, safeMax);
+        const healed = survivalRestHealedHp(current, safeMax);
+        if (healed >= safeMax) delete memberHp[uid];
+        else memberHp[uid] = healed;
+    }
+
+    const resting = [...(run.resting ?? [])];
+    for (const uid of selected) {
+        if (!resting.includes(uid)) resting.push(uid);
     }
 
     return {
         ...run,
-        hp: arthurHealed,
+        hp: arthurHp,
         memberHp,
-        coins: run.coins - SURVIVAL_HEAL_COST,
+        team: run.team.filter((slot) => !selected.has(slot.uid)),
+        resting,
+        coins: run.coins - survivalRestCost(run.round) * selected.size,
+    };
+}
+
+/** Returns every resting roster member to the formation after their round. */
+export function restoreRestingToTeam(run: SurvivalRun): SurvivalRun {
+    const resting = [...new Set(run.resting ?? [])];
+    if (resting.length === 0) return run;
+    const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
+    const front = run.team.filter((slot) => slot.line === 'front');
+    const rear = run.team.filter((slot) => slot.line === 'rear');
+    const placed = new Set(run.team.map((slot) => slot.uid));
+
+    for (const uid of resting) {
+        const entry = roster.get(uid);
+        if (!entry || placed.has(uid)) continue;
+        const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
+        if (front.length < SURVIVAL_TEAM_LINE_SIZE) {
+            const slot = { uid, line: 'front' as const };
+            if (arthur) front.unshift(slot);
+            else front.push(slot);
+            placed.add(uid);
+        } else if (rear.length < SURVIVAL_TEAM_LINE_SIZE) {
+            const slot = { uid, line: 'rear' as const };
+            if (arthur) rear.unshift(slot);
+            else rear.push(slot);
+            placed.add(uid);
+        }
+    }
+
+    return { ...run, team: [...front, ...rear], resting: [] };
+}
+
+/** Whether the whole party is resting on a round that can be skipped. */
+export function canSkipSurvivalRound(run: SurvivalRun): boolean {
+    return survivalRoundKind(run.round) === 'normal'
+        && run.team.length === 0
+        && (run.resting ?? []).length > 0;
+}
+
+/**
+ * Skips a normal round when the whole party is resting: no fight, loot or
+ * rewards, then the next round begins with everyone back from rest.
+ */
+export function skipSurvivalRound(run: SurvivalRun): SurvivalRun {
+    if (!canSkipSurvivalRound(run)) return run;
+    const restored = restoreRestingToTeam(run);
+    return {
+        ...restored,
+        round: run.round + 1,
+        purchased: [],
+        active: true,
     };
 }
 
@@ -874,6 +1008,7 @@ export function isSurvivalArthur(entityType: SurvivalEntityType, entityId: strin
 export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
+    if (run.resting?.includes(uid)) return run;
     if (!Number.isFinite(price) || price < 0) return run;
 
     const memberHp = { ...(run.memberHp ?? {}) };
@@ -884,6 +1019,7 @@ export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number)
         memberHp,
         roster: run.roster.filter((candidate) => candidate.uid !== uid),
         team: run.team.filter((slot) => slot.uid !== uid),
+        resting: (run.resting ?? []).filter((restingUid) => restingUid !== uid),
     };
 }
 
@@ -924,6 +1060,7 @@ export function survivalRecruitStatOverlay(
 export function upgradeSurvivalRecruit(run: SurvivalRun, uid: string): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
+    if (run.resting?.includes(uid)) return run;
     const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
     const cost = survivalRecruitUpgradeCost(upgrades);
     if (!Number.isFinite(run.coins) || run.coins < cost) return run;
@@ -942,16 +1079,21 @@ export function upgradeSurvivalRecruit(run: SurvivalRun, uid: string): SurvivalR
 /**
  * Places or moves a recruit, or removes it with `null`.
  *
- * Arthur may move between lanes but can never leave the team. A target lane
- * refuses the move when it already holds SURVIVAL_TEAM_LINE_SIZE other recruits.
+ * Arthur may move between lanes but can never leave the team. Without an explicit
+ * `index`, a recruit appends to the target lane and a full lane refuses the move.
+ * With an `index`, a same-lane move swaps two positions, a cross-lane move swaps
+ * with the slot already at `index`, and placing from the bench sends that slot's
+ * occupant back to the bench.
  */
 export function setSurvivalTeamSlot(
     run: SurvivalRun,
     uid: string,
     line: SurvivalLine | null,
+    index?: number,
 ): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry) return run;
+    if (run.resting?.includes(uid)) return run;
 
     const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
     if (line === null) {
@@ -960,6 +1102,49 @@ export function setSurvivalTeamSlot(
     }
 
     const current = run.team.find((slot) => slot.uid === uid);
+
+    if (index !== undefined) {
+        if (current?.line === line) {
+            const lane = run.team.filter((slot) => slot.line === line);
+            const from = lane.findIndex((slot) => slot.uid === uid);
+            const to = Math.max(0, Math.min(index, lane.length - 1));
+            if (from < 0 || from === to) return run;
+            const reordered = [...lane];
+            [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+            return {
+                ...run,
+                team: line === 'front'
+                    ? [...reordered, ...run.team.filter((slot) => slot.line === 'rear')]
+                    : [...run.team.filter((slot) => slot.line === 'front'), ...reordered],
+            };
+        }
+
+        const front = run.team.filter((slot) => slot.line === 'front' && slot.uid !== uid);
+        const rear = run.team.filter((slot) => slot.line === 'rear' && slot.uid !== uid);
+        const target = line === 'front' ? front : rear;
+        const source = current ? (current.line === 'front' ? front : rear) : null;
+        const insertAt = Math.max(0, Math.min(index, target.length));
+        const displaced = insertAt < target.length ? target[insertAt] : null;
+        if (!displaced && target.length >= SURVIVAL_TEAM_LINE_SIZE) return run;
+
+        if (displaced) {
+            target[insertAt] = { uid, line };
+            if (source && current) {
+                const sourceIndex = run.team
+                    .filter((slot) => slot.line === current.line)
+                    .findIndex((slot) => slot.uid === uid);
+                source.splice(Math.min(sourceIndex, source.length), 0, {
+                    uid: displaced.uid,
+                    line: current.line,
+                });
+            }
+        } else {
+            target.push({ uid, line });
+        }
+
+        return { ...run, team: [...front, ...rear] };
+    }
+
     if (current?.line === line) return run;
 
     const occupied = run.team.filter((slot) => slot.line === line && slot.uid !== uid).length;
@@ -1043,9 +1228,10 @@ export function survivalAllies(
         }
         : {};
 
+    const resting = new Set(run.resting ?? []);
     for (const slot of run.team) {
         const entry = roster.get(slot.uid);
-        if (!entry) continue;
+        if (!entry || resting.has(slot.uid)) continue;
 
         const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
         const recruitStatsFor = arthur ? undefined : recruitStats?.[entry.uid];
@@ -1073,7 +1259,10 @@ export function survivalAllies(
         });
     }
 
-    if (!allies.some((ally) => isSurvivalArthur(ally.entityType, ally.entityId))) {
+    if (
+        !resting.has(SURVIVAL_ARTHUR_UID)
+        && !allies.some((ally) => isSurvivalArthur(ally.entityType, ally.entityId))
+    ) {
         allies.unshift({
             entityId: SURVIVAL_CHARACTER_ID,
             entityType: 'character',
@@ -1569,7 +1758,11 @@ export function resolveSurvivalVictory(
         const entry = roster.get(slot.uid);
         if (entry) expectedAllies.push({ entry, line: slot.line });
     }
-    if (!expectedAllies.some(({ entry }) => isSurvivalArthur(entry.entityType, entry.entityId))) {
+    const arthurResting = (run.resting ?? []).includes(SURVIVAL_ARTHUR_UID);
+    if (
+        !arthurResting
+        && !expectedAllies.some(({ entry }) => isSurvivalArthur(entry.entityType, entry.entityId))
+    ) {
         expectedAllies.unshift({
             entry: {
                 uid: SURVIVAL_ARTHUR_UID,
@@ -1587,6 +1780,10 @@ export function resolveSurvivalVictory(
         allyByUnitId.set(`allies_${line}_${slot}_${entry.entityId}`, entry);
     }
 
+    const restored = restoreRestingToTeam(run);
+    let team = restored.team;
+    const nextResting: string[] = [];
+    let fallenRestCost = 0;
     const memberHp = { ...(run.memberHp ?? {}) };
     for (const unit of state.units) {
         if (unit.side !== 'allies') continue;
@@ -1595,10 +1792,26 @@ export function resolveSurvivalVictory(
         if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) continue;
 
         const maxHp = Math.max(1, Math.round(unit.stats.maxHp));
+        if (unit.currentHp <= 0) {
+            team = team.filter((slot) => slot.uid !== entry.uid);
+            if (!nextResting.includes(entry.uid)) {
+                nextResting.push(entry.uid);
+                fallenRestCost += survivalRestCost(round + 1);
+            }
+            const healed = survivalRestHealedHp(0, maxHp);
+            if (healed >= maxHp) delete memberHp[entry.uid];
+            else memberHp[entry.uid] = healed;
+            continue;
+        }
         const currentHp = Math.min(maxHp, Math.max(1, Math.round(unit.currentHp)));
         if (currentHp >= maxHp) delete memberHp[entry.uid];
         else memberHp[entry.uid] = currentHp;
     }
+
+    const earned = run.coins
+        + countGoldCoins(state)
+        + survivalRoundReward(round)
+        + (enemiesDefeated === undefined ? 0 : survivalVictoryIncome(enemiesDefeated));
 
     return {
         ...run,
@@ -1606,10 +1819,9 @@ export function resolveSurvivalVictory(
         hp: arthur ? Math.max(1, Math.round(arthur.currentHp)) : run.hp,
         maxHp: arthur ? Math.max(1, Math.round(arthur.stats.maxHp)) : run.maxHp,
         memberHp,
-        coins: run.coins
-            + countGoldCoins(state)
-            + survivalRoundReward(round)
-            + (enemiesDefeated === undefined ? 0 : survivalVictoryIncome(enemiesDefeated)),
+        team,
+        resting: nextResting,
+        coins: Math.max(0, earned - fallenRestCost),
         inventory: nextInventory,
         purchased: [],
         bestRound: Math.max(run.bestRound, round),

@@ -70,11 +70,23 @@ export function survivalRecruitUpgradeCost(upgrades: number): number {
     return (count + 1) * SURVIVAL_RECRUIT_UPGRADE_BASE_COST;
 }
 
-/** Coins charged for one Sleep in Inn heal. */
-export const SURVIVAL_HEAL_COST = 5;
+/** Base coin price for one character to rest for a round. */
+export const SURVIVAL_REST_COST_BASE = 5;
 
-/** Fraction of maximum health restored to each team member by Sleep in Inn. */
-export const SURVIVAL_HEAL_FRACTION = 0.5;
+/** Extra coins added to the per-character rest price for every round advanced. */
+export const SURVIVAL_REST_COST_PER_ROUND = 1;
+
+/** Coin price for one character to rest at the given round: 5, 6, 7, … */
+export function survivalRestCost(round: number): number {
+    const safeRound = Number.isFinite(round) ? Math.max(1, Math.round(round)) : 1;
+    return SURVIVAL_REST_COST_BASE + (safeRound - 1) * SURVIVAL_REST_COST_PER_ROUND;
+}
+
+/** Rest recovery band caps: below 50% -> 90% max, below 80% -> 95%, else 100%. */
+export const SURVIVAL_REST_RECOVERY_LOW_MAX = 0.9;
+export const SURVIVAL_REST_RECOVERY_MID_MAX = 0.95;
+export const SURVIVAL_REST_RECOVERY_THRESHOLD_LOW = 0.5;
+export const SURVIVAL_REST_RECOVERY_THRESHOLD_MID = 0.8;
 
 /** How much every enemy stat grows per round, on top of the previous round. */
 export const SURVIVAL_ROUND_SCALING = 0.12;
@@ -216,6 +228,7 @@ export function createDefaultSurvivalRun(): SurvivalRun {
             },
         ],
         team: [{ uid: SURVIVAL_ARTHUR_UID, line: 'front' }],
+        resting: [],
         packPulls: 0,
         purchased: [],
         bestRound: 0,
@@ -310,12 +323,28 @@ function normalizeRoster(raw: unknown): SurvivalRosterEntry[] {
     return roster;
 }
 
-/**
- * Keeps the formation valid: only owned uids, no duplicates, at most three per
- * lane, and Arthur always present (front when his old slot is unusable).
- */
-function normalizeTeam(raw: unknown, roster: SurvivalRosterEntry[]): SurvivalTeamSlot[] {
+/** Keeps resting uids unique and limited to owned roster entries. */
+function normalizeResting(raw: unknown, roster: SurvivalRosterEntry[]): string[] {
+    if (!Array.isArray(raw)) return [];
     const owned = new Set(roster.map((entry) => entry.uid));
+    const resting = new Set<string>();
+    for (const value of raw) {
+        if (typeof value === 'string' && owned.has(value)) resting.add(value);
+    }
+    return [...resting];
+}
+
+/**
+ * Keeps the formation valid: only owned, non-resting uids, no duplicates and at
+ * most five per lane. Arthur is restored when he is absent and not resting.
+ */
+function normalizeTeam(
+    raw: unknown,
+    roster: SurvivalRosterEntry[],
+    resting: string[],
+): SurvivalTeamSlot[] {
+    const owned = new Set(roster.map((entry) => entry.uid));
+    const restingSet = new Set(resting);
     const placed = new Map<string, SurvivalLine>();
 
     if (Array.isArray(raw)) {
@@ -324,17 +353,21 @@ function normalizeTeam(raw: unknown, roster: SurvivalRosterEntry[]): SurvivalTea
 
             const data = entry as Partial<SurvivalTeamSlot>;
             const uid = typeof data.uid === 'string' ? data.uid.trim() : '';
-            if (!uid || !owned.has(uid) || placed.has(uid)) continue;
+            if (!uid || !owned.has(uid) || restingSet.has(uid) || placed.has(uid)) continue;
             if (data.line !== 'front' && data.line !== 'rear') continue;
 
             placed.set(uid, data.line);
         }
     }
 
+    if (!placed.has(SURVIVAL_ARTHUR_UID) && !restingSet.has(SURVIVAL_ARTHUR_UID)) {
+        placed.set(SURVIVAL_ARTHUR_UID, 'front');
+    }
+
     const front: SurvivalTeamSlot[] = [];
     const rear: SurvivalTeamSlot[] = [];
-    const arthurLine = placed.get(SURVIVAL_ARTHUR_UID) ?? 'front';
-    (arthurLine === 'front' ? front : rear).push({ uid: SURVIVAL_ARTHUR_UID, line: arthurLine });
+    const arthurLine = placed.get(SURVIVAL_ARTHUR_UID);
+    if (arthurLine) (arthurLine === 'front' ? front : rear).push({ uid: SURVIVAL_ARTHUR_UID, line: arthurLine });
 
     for (const [uid, line] of placed) {
         if (uid === SURVIVAL_ARTHUR_UID) continue;
@@ -353,6 +386,7 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
 
     const data = raw as Partial<SurvivalRun>;
     const roster = normalizeRoster(data.roster);
+    const resting = normalizeResting(data.resting, roster);
     return {
         round: wholeNumber(data.round, 1, 1),
         hp: typeof data.hp === 'number' && Number.isFinite(data.hp)
@@ -365,7 +399,8 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
             : SURVIVAL_STARTING_COINS,
         inventory: normalizeInventory(data.inventory),
         roster,
-        team: normalizeTeam(data.team, roster),
+        team: normalizeTeam(data.team, roster, resting),
+        resting,
         packPulls: wholeNumber(data.packPulls, 0),
         purchased: normalizePurchased(data.purchased),
         bestRound: wholeNumber(data.bestRound, 0),

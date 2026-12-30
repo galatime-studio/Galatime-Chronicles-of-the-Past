@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+    ArrowRight,
     BagIcon,
     ChevronRight,
     GameIcon,
     PersonIcon,
 } from '@/assets/GalatimeIcon';
-import { playSfx } from '@/controllers/audioController';
+import CommonButton from '@/components/common/CommonButton';
 
 interface SurvivalHubProps {
     clearedRound: number | null;
@@ -28,10 +29,12 @@ interface HubTile {
 /**
  * The Crossroads: the hub between waves where the player picks the next area.
  *
- * Compact centred buttons: the Shop & Inn card carries a token-built
- * storefront (no background art) and the four tiles on the right are a soft
- * icon over a large centred label, with Next Round in the primary lavender to
- * mark it as the progression action.
+ * Every entry is a framed `CommonButton` sharing the same hover bracket frame.
+ * The Shop & Inn card carries a token-built storefront (no background art) and
+ * the four tiles on the right fill its height in two equal rows. Each tile stacks
+ * a large glyph above the label row, with a trailing chevron at the right edge;
+ * the leading glyph is a bag, person, gamepad or arrow, with Next Round in the
+ * primary lavender to mark it as the progression action.
  */
 export function SurvivalHub({
     clearedRound,
@@ -47,28 +50,28 @@ export function SurvivalHub({
         {
             id: 'bag',
             label: t('survival.hub.bag'),
-            icon: <BagIcon className="h-8 w-8" />,
+            icon: <BagIcon className="text-3xl" />,
             primary: false,
             onPress: onOpenBag,
         },
         {
             id: 'party',
             label: t('survival.hub.party'),
-            icon: <PersonIcon className="h-8 w-8" />,
+            icon: <PersonIcon className="text-3xl" />,
             primary: false,
             onPress: onOpenParty,
         },
         {
             id: 'character',
             label: t('survival.hub.character'),
-            icon: <GameIcon className="h-8 w-8" />,
+            icon: <GameIcon className="text-3xl" />,
             primary: false,
             onPress: onOpenCharacter,
         },
         {
             id: 'nextRound',
             label: t('survival.hub.nextRound'),
-            icon: <ChevronRight className="h-9 w-9" />,
+            icon: <ArrowRight className="text-3xl" />,
             primary: true,
             onPress: onOpenNextRound,
         },
@@ -82,74 +85,77 @@ export function SurvivalHub({
                 </p>
             )}
 
-            <div className="grid w-full max-w-3xl gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-                <button
-                    type="button"
+            <div className="grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                <CommonButton
+                    variant="outline"
                     aria-label={t('survival.hub.shopInn')}
-                    onMouseEnter={() => playSfx('hover')}
-                    onClick={() => {
-                        playSfx('click');
-                        onOpenShop();
-                    }}
-                    className="group relative flex h-56 flex-col overflow-hidden border-game border-galatime-line bg-galatime-dark/70 p-4 text-left outline-offset-2 transition-colors duration-200 hover:border-galatime-primary/70 focus-visible:outline focus-visible:outline-game focus-visible:outline-galatime-primary"
+                    onPress={onOpenShop}
+                    className="group common-button-anchor h-64 w-full overflow-hidden p-0 text-left tracking-normal sm:h-72"
                 >
-                    <div className="flex min-h-0 flex-1 items-center justify-center" aria-hidden="true">
-                        <div className="relative w-32 sm:w-40">
-                            <div className="grid h-4 grid-cols-8 overflow-hidden border-game border-galatime-line">
-                                {Array.from({ length: 8 }).map((_, index) => (
-                                    <span
-                                        key={index}
-                                        className={index % 2 === 0 ? 'bg-galatime-primary' : 'bg-galatime-accent'}
-                                    />
-                                ))}
-                            </div>
-                            <div className="border-x-game border-b-game border-galatime-line bg-galatime-darkHover/80 px-2.5 pb-2.5 pt-2.5">
-                                <div className="grid grid-cols-[1fr_0.6fr] gap-1.5">
-                                    <div className="flex flex-col gap-1 border-game border-galatime-line bg-galatime-background p-1">
-                                        <span className="h-1 bg-galatime-lineMid" />
-                                        <span className="h-1 bg-galatime-lineMid" />
-                                    </div>
-                                    <div className="border-game border-galatime-line bg-galatime-dark" />
-                                </div>
-                                <div className="mt-2 h-1.5 border-game border-galatime-line bg-galatime-panelRaised" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-center gap-2">
-                        <span className="text-base uppercase tracking-[0.18em] text-white">
-                            {t('survival.hub.shopInn')}
+                    <span className="flex h-full w-full min-h-0 flex-col p-4">
+                        <span className="flex min-h-0 flex-1 items-center justify-center" aria-hidden="true">
+                            <span className="relative block w-40 sm:w-48">
+                                <span className="grid h-4 grid-cols-8 overflow-hidden border-game border-galatime-line">
+                                    {Array.from({ length: 8 }).map((_, index) => (
+                                        <span
+                                            key={index}
+                                            className={index % 2 === 0 ? 'bg-galatime-primary' : 'bg-galatime-accent'}
+                                        />
+                                    ))}
+                                </span>
+                                <span className="block border-x-game border-b-game border-galatime-line bg-galatime-darkHover/80 px-2.5 pb-2.5 pt-2.5">
+                                    <span className="grid grid-cols-[1fr_0.6fr] gap-1.5">
+                                        <span className="flex flex-col gap-1 border-game border-galatime-line bg-galatime-background p-1">
+                                            <span className="h-1 bg-galatime-lineMid" />
+                                            <span className="h-1 bg-galatime-lineMid" />
+                                        </span>
+                                        <span className="block border-game border-galatime-line bg-galatime-dark" />
+                                    </span>
+                                    <span className="mt-2 block h-1.5 border-game border-galatime-line bg-galatime-panelRaised" />
+                                </span>
+                            </span>
                         </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-galatime-inkMuted transition-colors group-hover:text-white" />
-                    </div>
-                </button>
 
-                <div className="grid grid-cols-2 gap-3">
+                        <span className="mt-3 flex w-full items-center gap-3">
+                            <span className="text-xl uppercase leading-none tracking-[0.18em] text-white sm:text-2xl">
+                                {t('survival.hub.shopInn')}
+                            </span>
+                            <ChevronRight className="ml-auto shrink-0 text-xl text-galatime-inkMuted transition-colors group-hover:text-white" />
+                        </span>
+                    </span>
+                </CommonButton>
+
+                <div className="grid grid-cols-2 grid-rows-2 gap-3">
                     {tiles.map((tile) => (
-                        <button
+                        <CommonButton
                             key={tile.id}
-                            type="button"
+                            variant="outline"
                             aria-label={tile.label}
-                            onMouseEnter={() => playSfx('hover')}
-                            onClick={() => {
-                                playSfx('click');
-                                tile.onPress();
-                            }}
-                            className={`group flex h-24 flex-col items-center justify-center gap-2 border-game px-3 outline-offset-2 transition-colors duration-200 focus-visible:outline focus-visible:outline-game focus-visible:outline-galatime-primary ${tile.primary
-                                ? 'border-galatime-primaryHover bg-galatime-primary text-white hover:bg-galatime-primaryHover'
-                                : 'border-galatime-line bg-galatime-dark/70 text-white hover:border-galatime-primary/70'}`}
+                            onPress={tile.onPress}
+                            className={`group common-button-anchor h-full min-h-24 w-full overflow-hidden p-0 tracking-normal ${tile.primary
+                                ? 'border-galatime-primaryHover bg-galatime-primary text-white hover:border-galatime-primaryHover hover:bg-galatime-primaryHover hover:text-white focus-visible:border-galatime-primaryHover focus-visible:bg-galatime-primaryHover focus-visible:text-white active:border-galatime-dark active:bg-galatime-accent active:text-galatime-dark'
+                                : ''}`}
                         >
-                            <span
-                                className={`flex items-center justify-center transition-colors ${tile.primary
-                                    ? 'text-white'
-                                    : 'text-galatime-accent/80 group-hover:text-galatime-accent'}`}
-                            >
-                                {tile.icon}
+                            <span className="flex h-full w-full flex-col justify-center gap-2.5 px-4">
+                                <span
+                                    className={`flex shrink-0 items-center justify-start transition-colors ${tile.primary
+                                        ? 'text-white'
+                                        : 'text-galatime-accent/80 group-hover:text-galatime-accent'}`}
+                                >
+                                    {tile.icon}
+                                </span>
+                                <span className="flex w-full items-center gap-2">
+                                    <span className="text-base leading-none uppercase tracking-[0.14em] text-white">
+                                        {tile.label}
+                                    </span>
+                                    <ChevronRight
+                                        className={`ml-auto shrink-0 text-base transition-colors ${tile.primary
+                                            ? 'text-white'
+                                            : 'text-galatime-inkMuted group-hover:text-white'}`}
+                                    />
+                                </span>
                             </span>
-                            <span className="text-center text-base leading-none uppercase tracking-[0.16em]">
-                                {tile.label}
-                            </span>
-                        </button>
+                        </CommonButton>
                     ))}
                 </div>
             </div>

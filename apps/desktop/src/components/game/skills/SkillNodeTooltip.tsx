@@ -1,9 +1,18 @@
 ﻿import type { CSSProperties, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { ElementIcon } from '../../../assets/GalatimeIcon';
+import CommonButton from '../../common/CommonButton';
 import CommonTooltipCard from '../../common/CommonTooltipCard';
 import { applySkillLevel } from '@/services/combat/skillLevels';
 import type { PublicAttack } from '../../../types/AttackDataType';
+
+/** Optional Learn / Upgrade action hosted by an interactive skill hover card. */
+export interface SkillNodeAction {
+    label: string;
+    ariaLabel?: string;
+    disabled?: boolean;
+    onPress: () => void;
+}
 
 interface SkillNodeTooltipProps {
     skill: PublicAttack;
@@ -12,6 +21,9 @@ interface SkillNodeTooltipProps {
     open: boolean;
     floatingRef: Ref<HTMLDivElement>;
     floatingStyles: CSSProperties;
+    action?: SkillNodeAction;
+    onMouseEnter?: () => void;
+    onMouseLeave?: () => void;
 }
 
 /**
@@ -19,9 +31,19 @@ interface SkillNodeTooltipProps {
  *
  * The skill name is the heading and the element is only a badge next to it, so nothing is repeated.
  * The stat row reuses the in-game attack card's notation (`PW` / `MN` / `SN`) and adds the XP the
- * skill costs to learn. It is portalled because the map clips its own overflow.
+ * skill costs to learn. It is portalled because the map clips its own overflow. A hosted action
+ * opts the card into pointer events so the Learn / Upgrade button can be clicked.
  */
-export function SkillNodeTooltip({ skill, level = 1, open, floatingRef, floatingStyles }: SkillNodeTooltipProps) {
+export function SkillNodeTooltip({
+    skill,
+    level = 1,
+    open,
+    floatingRef,
+    floatingStyles,
+    action,
+    onMouseEnter,
+    onMouseLeave,
+}: SkillNodeTooltipProps) {
     if (!open) return null;
 
     const displayed = applySkillLevel(skill, level);
@@ -31,7 +53,12 @@ export function SkillNodeTooltip({ skill, level = 1, open, floatingRef, floating
             ref={floatingRef}
             style={floatingStyles}
             role="tooltip"
-            className="z-100 flex w-72 flex-col"
+            onMouseEnter={onMouseEnter}
+            onMouseLeave={onMouseLeave}
+            /* React portal events bubble into SkillTreeMap's pan surface, whose pointer capture
+               would steal the release before the hosted button can receive a click. */
+            onPointerDown={action ? (event) => event.stopPropagation() : undefined}
+            className={`z-100 flex w-72 flex-col ${action ? 'pointer-events-auto' : ''}`}
         >
             <div className="flex items-center gap-2 px-3 pb-2 pt-2.5">
                 <ElementIcon id={displayed.element_id} className="h-6 w-6 shrink-0" />
@@ -48,6 +75,19 @@ export function SkillNodeTooltip({ skill, level = 1, open, floatingRef, floating
                 <SkillStat label="SN" value={readNumber(displayed.costs?.stamina)} />
                 <SkillStat label="XP" value={readNumber(displayed.learning_cost?.experience_points)} />
             </dl>
+
+            {action && (
+                <CommonButton
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-full justify-center border-t-game border-galatime-line text-2xs"
+                    disabled={action.disabled}
+                    aria-label={action.ariaLabel}
+                    onPress={action.onPress}
+                >
+                    {action.label}
+                </CommonButton>
+            )}
         </CommonTooltipCard>,
         document.body,
     );

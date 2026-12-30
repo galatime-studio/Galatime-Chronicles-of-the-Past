@@ -1,19 +1,23 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonTooltipCard from '@/components/common/CommonTooltipCard';
-import { DialogueFrame } from '@/components/common/DialogueFrame';
+import DialogueFrame from '@/components/common/DialogueFrame';
+import { DialogueBox } from '@/components/game/dialogue/DialogueBox';
 import {
     BagIcon,
+    ChevronLeft,
+    ChevronRight,
     ItemsIcon,
     PersonIcon,
     RestIcon,
     UNKNOWN_ELEMENT_ICON,
     UnknownIcon,
 } from '@/assets/GalatimeIcon';
-import { SURVIVAL_HEAL_COST, SURVIVAL_HEAL_FRACTION } from '@/constants/SurvivalConstants';
+import { SURVIVAL_ARTHUR_UID } from '@/constants/SurvivalConstants';
 import { playSfx } from '@/controllers/audioController';
+import type { DialogueSessionSnapshot } from '@/hooks/useDialogueSession';
 import { getItemDefinition } from '@/services/inventory/itemService';
 import { loadSurvivalMarket } from '@/services/survival/marketService';
 import type { CharacterData, MobData } from '@/types/EntityDataType';
@@ -21,8 +25,12 @@ import type { ItemDefinition } from '@/types/InventoryType';
 import type { SurvivalRun } from '@/types/SurvivalType';
 import {
     canBuySurvivalItem,
+    canRestSurvivalMembers,
     isSurvivalOfferPurchased,
     survivalItemSellPrice,
+    survivalRestCost,
+    survivalRestHealedHp,
+    survivalRoundKind,
     type SurvivalMarketOffer,
     type SurvivalTeamMemberHealth,
 } from './survivalModel';
@@ -39,13 +47,12 @@ interface SurvivalShopProps {
     run: SurvivalRun;
     stock: readonly SurvivalMarketOffer[];
     ready: boolean;
-    canHeal: boolean;
-    teamHealth: readonly SurvivalTeamMemberHealth[];
+    rosterHealth: readonly SurvivalTeamMemberHealth[];
     characters: readonly CharacterData[];
     mobs: readonly MobData[];
     view: ShopView;
     onViewChange: (view: ShopView) => void;
-    onHeal: () => void;
+    onRest: (uids: string[]) => void;
     onBuy: (offer: SurvivalMarketOffer) => void;
     onSellItem: (itemId: string, price: number) => void;
 }
@@ -74,28 +81,32 @@ function ItemArt({ itemId, className }: { itemId: string; className: string }) {
  * Shop & Inn: two columns throughout.
  *
  * Left column is the counter stage (wares resting on the shelf board, Olivia
- * close behind the counter, her line in a dialogue box below the stage). The
- * shelf is scenery except in Buy, where its wares can be selected and the
- * selected ware floats its description tooltip underneath. The right column
- * swaps between the talk actions and the Buy / Sell / Rest panels.
+ * behind the counter, and the real dialogue box below the stage driven by
+ * `survival_shop.yaml`). The shelf is scenery except in Buy, where its wares
+ * can be selected and the selected ware floats its description tooltip
+ * underneath. The right column swaps between the talk actions and the
+ * Buy / Sell / Rest panels.
  */
 export function SurvivalShop({
     run,
     stock,
     ready,
-    canHeal,
-    teamHealth,
+    rosterHealth,
     characters,
     mobs,
     view,
     onViewChange,
-    onHeal,
+    onRest,
     onBuy,
     onSellItem,
 }: SurvivalShopProps) {
-    const { t } = useTranslation(['survival']);
+    const { t } = useTranslation(['survival', 'common']);
     const [selectedOfferKey, setSelectedOfferKey] = useState(stock[0]?.key ?? '');
     const [selectedSellId, setSelectedSellId] = useState('');
+    const [selectedRestUids, setSelectedRestUids] = useState<string[]>([]);
+    const [talkActive, setTalkActive] = useState(false);
+    const [dialogueEpoch, setDialogueEpoch] = useState(0);
+    const [choiceSlot, setChoiceSlot] = useState<HTMLElement | null>(null);
 
     const market = useMemo(() => loadSurvivalMarket(), []);
 
@@ -143,44 +154,97 @@ export function SurvivalShop({
                     ? t('survival.shop.stackFull')
                     : undefined;
 
-    const healthFull = teamHealth.length > 0 && teamHealth.every((member) => member.currentHp >= member.maxHp);
-    const healHint = healthFull
-        ? t('survival.fountain.full')
-        : run.coins < SURVIVAL_HEAL_COST
-            ? t('survival.fountain.needCoins')
-            : t('survival.fountain.description', {
-                percent: Math.round(SURVIVAL_HEAL_FRACTION * 100),
-            });
+    const restingUids = run.resting ?? [];
+    const selectedRest = selectedRestUids.filter((uid) => (
+        run.team.some((slot) => slot.uid === uid) && !restingUids.includes(uid)
+    ));
+    const restCostPerCharacter = survivalRestCost(run.round);
+    const restTotalCost = restCostPerCharacter * selectedRest.length;
+    const restMemberMaxHp = useMemo(
+        () => Object.fromEntries(rosterHealth.map((member) => [member.uid, member.maxHp])),
+        [rosterHealth],
+    );
+    const restArthurMaxHp = restMemberMaxHp[SURVIVAL_ARTHUR_UID] ?? 1;
+    const canPayRest = ready && canRestSurvivalMembers(
+        run,
+        selectedRest,
+        restArthurMaxHp,
+        restMemberMaxHp,
+    );
+    const restHint = selectedRest.length === 0
+        ? undefined
+        : run.coins < restTotalCost
+            ? t('survival.shopActions.needCoins')
+            : survivalRoundKind(run.round) !== 'normal' && selectedRest.length >= run.team.length
+                ? t('survival.shopActions.restBlocked')
+                : undefined;
 
-    const teamHealthRows = useMemo(() => {
-        const roster = new Map(run.roster.map((entry) => [entry.uid, entry]));
-        return teamHealth.flatMap((member) => {
-            const entry = roster.get(member.uid);
-            if (!entry) return [];
+    const restRows = useMemo(() => {
+        const healthByUid = new Map(rosterHealth.map((member) => [member.uid, member]));
+        return run.roster.flatMap((entry) => {
+            const resting = restingUids.includes(entry.uid);
+            const inTeam = run.team.some((slot) => slot.uid === entry.uid);
+            if (!resting && !inTeam) return [];
+            const health = healthByUid.get(entry.uid);
+            if (!health) return [];
             const display = survivalEntityDisplay(entry.entityType, entry.entityId, characters, mobs);
-            const healAmount = Math.max(
-                0,
-                Math.min(
-                    member.maxHp,
-                    member.currentHp + Math.round(member.maxHp * SURVIVAL_HEAL_FRACTION),
-                ) - member.currentHp,
-            );
             return [{
-                ...member,
-                name: display?.name ?? entry.entityId ?? member.uid,
+                uid: entry.uid,
+                name: display?.name ?? entry.entityId ?? entry.uid,
                 imageUrl: display?.imageUrl,
-                healAmount,
+                entityType: display?.entityType === 'mob' ? 'mob' as const : 'character' as const,
+                currentHp: health.currentHp,
+                maxHp: health.maxHp,
+                healedHp: survivalRestHealedHp(health.currentHp, health.maxHp),
+                resting,
+                selected: selectedRest.includes(entry.uid),
             }];
         });
-    }, [teamHealth, run.roster, characters, mobs]);
+    }, [run.roster, run.team, restingUids, rosterHealth, characters, mobs, selectedRest]);
 
-    const speechLine = view === 'talk'
-        ? t('survival.shopkeeper.talk')
-        : view === 'buy'
-            ? t('survival.shopkeeper.buy')
-            : view === 'sell'
-                ? t('survival.shopkeeper.sell')
-                : t('survival.shopkeeper.rest');
+    const toggleRestUid = (uid: string) => {
+        playSfx('click');
+        setSelectedRestUids((current) => (
+            current.includes(uid)
+                ? current.filter((candidate) => candidate !== uid)
+                : [...current, uid]
+        ));
+    };
+
+    const inTalk = talkActive && view === 'talk';
+    const dialogueScene = view === 'talk' ? (inTalk ? 'talk' : 'greeting') : view;
+    const dialogueSessionKey = `${dialogueScene}:${dialogueEpoch}`;
+
+    // Leaving the Talk page ends an active conversation without restarting it
+    // when the player comes back later.
+    useEffect(() => {
+        if (view !== 'talk') {
+            setTalkActive(false);
+        }
+    }, [view]);
+
+    const handleDialogueSessionChange = useCallback((snapshot: DialogueSessionSnapshot) => {
+        // A finished Talk conversation returns the page to Olivia's greeting.
+        if (snapshot.status === 'completed') {
+            setTalkActive(false);
+        }
+    }, []);
+
+    const handleDialogueExit = useCallback(() => {
+        setTalkActive(false);
+        setDialogueEpoch((epoch) => epoch + 1);
+    }, []);
+
+    const handleAction = (action: ShopView) => {
+        if (action === 'talk') {
+            setTalkActive(true);
+            setDialogueEpoch((epoch) => epoch + 1);
+            return;
+        }
+
+        setTalkActive(false);
+        onViewChange(action);
+    };
 
     const actions: Array<{ id: ShopView; label: string; icon: ReactNode }> = [
         { id: 'talk', label: t('survival.shopActions.talk'), icon: <PersonIcon className="h-5 w-5" /> },
@@ -214,160 +278,186 @@ export function SurvivalShop({
 
     return (
         <div className="grid h-full min-h-0 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            {/* Left column: stage + dialogue box underneath */}
-            <div className="flex min-h-0 flex-col gap-3">
-                <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden border-game border-galatime-line bg-galatime-dark/70">
-                    <div className="pointer-events-none flex shrink-0 justify-center gap-4 px-6 pt-4">
-                        {Array.from({ length: 9 }).map((_, index) => (
-                            <span
-                                key={index}
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                    index % 2 === 0 ? 'bg-galatime-accent/70' : 'bg-galatime-primary/70'
-                                }`}
-                            />
-                        ))}
-                    </div>
+            {/* Left column: dialogue stage with the shop scenery around the cast */}
+            <DialogueBox
+                dialogueId="survival_shop"
+                worldState={{ flags: { shop_scene: dialogueScene } }}
+                sessionKey={dialogueSessionKey}
+                controlMode={inTalk ? 'modal' : 'ambient'}
+                retainEndedLine
+                choiceContainer={inTalk ? choiceSlot : null}
+                choiceAlign="stretch"
+                onSessionChange={handleDialogueSessionChange}
+                onExit={handleDialogueExit}
+                className="h-full min-h-0"
+                stageClassName="min-h-0"
+                renderStage={({ cast }) => (
+                    <div className="absolute inset-0 flex flex-col overflow-hidden">
+                        <div className="pointer-events-none flex shrink-0 justify-center gap-4 px-6 pt-4">
+                            {Array.from({ length: 9 }).map((_, index) => (
+                                <span
+                                    key={index}
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                        index % 2 === 0 ? 'bg-galatime-accent/70' : 'bg-galatime-primary/70'
+                                    }`}
+                                />
+                            ))}
+                        </div>
 
-                    <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-2">
-                        {/* Shelf: scenery in every view, selectable only in Buy */}
-                        <div className="relative z-30 w-full max-w-md">
-                            <div className="flex items-end justify-center gap-4 px-2">
-                                {shelfEntries.length === 0 && (
-                                    <p className="py-3 text-xs text-galatime-inkFaint">
-                                        {t('survival.shop.empty')}
-                                    </p>
-                                )}
-                                {shelfEntries.map((entry) => {
-                                    const art = (
-                                        <>
-                                            {entry.item ? (
-                                                <ItemArt itemId={entry.item.id} className="h-9 w-9" />
-                                            ) : (
-                                                <UnknownIcon className="h-7 w-7 text-galatime-accent/60" />
-                                            )}
-                                        </>
-                                    );
-                                    return (
-                                        <div key={entry.key} className="relative flex flex-col items-center">
-                                            {view === 'buy' ? (
-                                                <button
-                                                    type="button"
-                                                    aria-label={entry.label}
-                                                    aria-pressed={entry.selected}
-                                                    onMouseEnter={() => playSfx('hover')}
-                                                    onClick={() => {
-                                                        playSfx('click');
-                                                        setSelectedOfferKey(entry.key);
-                                                    }}
-                                                    className={`flex size-12 items-center justify-center rounded-full bg-black/30 transition-opacity duration-150 hover:bg-black/45 ${entry.selected ? 'opacity-100' : 'opacity-75'}`}
-                                                >
-                                                    {art}
-                                                </button>
-                                            ) : (
-                                                <span className="flex size-12 items-center justify-center rounded-full bg-black/25 opacity-80">
-                                                    {art}
-                                                </span>
-                                            )}
+                        <div className="relative min-h-0 flex-1">
+                            {/* Shelf: scenery behind the cast, blurred until Buy brings it into focus */}
+                            <div className={`absolute inset-x-0 top-6 flex flex-col items-center px-4 transition duration-300 ${view === 'buy' ? 'z-30' : 'pointer-events-none z-10 opacity-50 blur-[2px]'}`}>
+                                <div className="relative w-full max-w-2xl">
+                                    <div className="flex items-end justify-center gap-3 px-3 sm:gap-5">
+                                        {shelfEntries.length === 0 && (
+                                            <p className="py-3 text-xs text-galatime-inkFaint">
+                                                {t('survival.shop.empty')}
+                                            </p>
+                                        )}
+                                        {shelfEntries.map((entry) => {
+                                            const art = (
+                                                <>
+                                                    {entry.item ? (
+                                                        <ItemArt itemId={entry.item.id} className="h-10 w-10 sm:h-12 sm:w-12" />
+                                                    ) : (
+                                                        <UnknownIcon className="h-8 w-8 text-galatime-accent/60 sm:h-10 sm:w-10" />
+                                                    )}
+                                                </>
+                                            );
+                                            const interactive = view === 'buy';
+                                            return (
+                                                <div key={entry.key} className="relative flex flex-col items-center">
+                                                    {/* One stable element across views so the sprite never remounts (and flashes) */}
+                                                    <button
+                                                        type="button"
+                                                        aria-label={entry.label}
+                                                        aria-pressed={interactive ? entry.selected : undefined}
+                                                        tabIndex={interactive ? undefined : -1}
+                                                        onMouseEnter={interactive ? () => playSfx('hover') : undefined}
+                                                        onClick={interactive ? () => {
+                                                            playSfx('click');
+                                                            setSelectedOfferKey(entry.key);
+                                                        } : undefined}
+                                                        className={`flex size-14 items-center justify-center rounded-full transition-opacity duration-150 sm:size-16 ${interactive
+                                                            ? `bg-black/30 hover:bg-black/45 ${entry.selected ? 'opacity-100' : 'opacity-75'}`
+                                                            : 'pointer-events-none bg-black/25 opacity-80'}`}
+                                                    >
+                                                        {art}
+                                                    </button>
 
-                                            {view === 'buy' && entry.selected && shelfTooltip && (
-                                                <div className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-56 -translate-x-1/2">
-                                                    <CommonTooltipCard className="w-full p-2.5">
-                                                        <p className="text-sm leading-none text-white">{shelfTooltip.name}</p>
-                                                        <p className={`mt-1 text-2xs uppercase tracking-[0.18em] ${RARITY_CLASS[shelfTooltip.rarity]}`}>
-                                                            {t(`survival.rarity.${shelfTooltip.rarity}`)}
-                                                        </p>
-                                                        {shelfTooltip.summary && (
-                                                            <p className="mt-1.5 text-2xs uppercase tracking-[0.14em] text-galatime-stats-health">
-                                                                {shelfTooltip.summary}
-                                                            </p>
-                                                        )}
-                                                        {shelfTooltip.description && (
-                                                            <p className="mt-1.5 text-xs leading-5 text-white/90">
-                                                                {shelfTooltip.description}
-                                                            </p>
-                                                        )}
-                                                        {shelfTooltip.owned > 0 && (
-                                                            <p className="mt-1.5 text-2xs uppercase tracking-[0.14em] text-galatime-inkMuted">
-                                                                {t('survival.shopActions.owned', { quantity: shelfTooltip.owned })}
-                                                            </p>
-                                                        )}
-                                                    </CommonTooltipCard>
+                                                    {view === 'buy' && entry.selected && shelfTooltip && (
+                                                        <div className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-56 -translate-x-1/2">
+                                                            <CommonTooltipCard className="w-full p-2.5">
+                                                                <p className="text-sm leading-none text-white">{shelfTooltip.name}</p>
+                                                                <p className={`mt-1 text-2xs uppercase tracking-[0.18em] ${RARITY_CLASS[shelfTooltip.rarity]}`}>
+                                                                    {t(`survival.rarity.${shelfTooltip.rarity}`)}
+                                                                </p>
+                                                                {shelfTooltip.summary && (
+                                                                    <p className="mt-1.5 text-2xs uppercase tracking-[0.14em] text-galatime-stats-health">
+                                                                        {shelfTooltip.summary}
+                                                                    </p>
+                                                                )}
+                                                                {shelfTooltip.description && (
+                                                                    <p className="mt-1.5 text-xs leading-5 text-white/90">
+                                                                        {shelfTooltip.description}
+                                                                    </p>
+                                                                )}
+                                                                {shelfTooltip.owned > 0 && (
+                                                                    <p className="mt-1.5 text-2xs uppercase tracking-[0.14em] text-galatime-inkMuted">
+                                                                        {t('survival.shopActions.owned', { quantity: shelfTooltip.owned })}
+                                                                    </p>
+                                                                )}
+                                                            </CommonTooltipCard>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
+                                            );
+                                        })}
+                                    </div>
+                                    {/* Wooden shelf board right under the wares */}
+                                    <div className="relative -mt-1">
+                                        <div className="h-3 w-full border-x-game border-t-game border-galatime-goldLine bg-galatime-goldDeep sm:h-3.5" />
+                                        <div className="h-1 w-full bg-black/40 sm:h-1.5" />
+                                    </div>
+                                </div>
                             </div>
-                            {/* Wooden shelf board right under the wares */}
-                            <div className="relative -mt-1">
-                                <div className="h-2.5 w-full border-x-game border-t-game border-galatime-goldLine bg-galatime-goldDeep" />
-                                <div className="h-1 w-full bg-black/40" />
-                            </div>
-                        </div>
 
-                        {/* Olivia close below the shelf, behind the counter */}
-                        <div className="relative z-10 -mt-1 flex items-center justify-center">
-                            <UnknownIcon className="h-24 w-24 text-galatime-lineStrong sm:h-32 sm:w-32" />
-                        </div>
-                        <div className="relative z-20 flex w-full max-w-sm flex-col items-center">
-                            <div className="h-2 w-full border-x-game border-t-game border-galatime-goldLine bg-galatime-goldDeep" />
-                            <div className="border-x-game border-b-game border-galatime-goldLine bg-galatime-darkHover px-4 py-1.5">
-                                <p className="text-2xs uppercase tracking-[0.25em] text-galatime-ink">
-                                    {t('survival.shopkeeper.name')}
-                                </p>
+                            {/* Cast in front of the shelf, dimmed while Buy focuses the wares */}
+                            <div className={`pointer-events-none absolute inset-0 z-20 transition duration-300 ${view === 'buy' ? 'opacity-60 blur-[2px]' : ''}`}>
+                                {cast}
                             </div>
                         </div>
                     </div>
-                </section>
+                )}
+            />
 
-                <div className="dialogue-box relative flex w-full shrink-0 flex-col overflow-hidden">
-                    <DialogueFrame />
-                    <div className="w-full px-10 pt-5">
-                        <span className="text-2xl text-white">
-                            {t('survival.shopkeeper.name')}
-                        </span>
-                    </div>
-                    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden pt-3 pb-6">
-                        <p className="pl-20 pr-16 font-custom text-sm text-white/80 whitespace-pre-wrap">
-                            &ldquo;{speechLine}&rdquo;
-                        </p>
-                    </div>
-                </div>
-            </div>
+            {/* Right column: one panel whose header and content follow the active shop view */}
+            <section className="flex min-h-0 flex-col overflow-hidden">
+                <header className="flex shrink-0 items-center gap-2 border-b-game border-galatime-line px-1 pb-2">
+                    {view !== 'talk' ? (
+                        <CommonButton
+                            variant="ghost"
+                            size="sm"
+                            icon={<ChevronLeft />}
+                            aria-label={t('common:back')}
+                            className="h-7 w-7 shrink-0 p-0"
+                            onPress={() => {
+                                playSfx('click');
+                                onViewChange('talk');
+                            }}
+                        />
+                    ) : (
+                        <span aria-hidden="true" className="h-7 w-7 shrink-0" />
+                    )}
+                    <h2 className="truncate text-xs uppercase tracking-[0.3em] text-galatime-inkMuted">
+                        {view === 'talk'
+                            ? inTalk
+                                ? t('survival.shopActions.talk')
+                                : t('survival.shopActions.label')
+                            : view === 'buy'
+                                ? t('survival.shopActions.buyTitle')
+                                : view === 'sell'
+                                    ? t('survival.shopActions.sellTitle')
+                                    : t('survival.shopActions.restTitle')}
+                    </h2>
+                </header>
 
-            {/* Right column: actions or the active shop view */}
-            <section className="flex min-h-0 flex-col overflow-hidden border-game border-galatime-line bg-galatime-dark/70">
-                {view === 'talk' && (
+                {view === 'talk' && !inTalk && (
                     <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-                        <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                            {t('survival.shopActions.label')}
-                        </h2>
                         <div className="mt-1 flex flex-col gap-2" role="group" aria-label={t('survival.shopActions.label')}>
                             {actions.map((action) => (
                                 <CommonButton
                                     key={action.id}
                                     variant="ghost"
                                     size="lg"
-                                    className="h-12 w-full justify-start px-4 tracking-normal"
+                                    className="group h-12 w-full justify-start px-4 tracking-normal [&>.common-button-content]:w-full"
                                     icon={action.icon}
                                     iconPosition="left"
-                                    onPress={() => onViewChange(action.id)}
+                                    onPress={() => handleAction(action.id)}
                                 >
                                     <span className="flex-1 text-left text-sm normal-case">
                                         {action.label}
                                     </span>
+                                    <ChevronRight className="ml-auto shrink-0 text-base text-galatime-inkMuted transition-colors group-hover:text-white" />
                                 </CommonButton>
                             ))}
                         </div>
                     </div>
                 )}
 
+                {view === 'talk' && inTalk && (
+                    <div className="flex min-h-0 flex-1 flex-col">
+                        {/* The dialogue box portals its choice list here while Arthur talks. */}
+                        <div
+                            ref={setChoiceSlot}
+                            className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto p-3 sm:p-4"
+                        />
+                    </div>
+                )}
+
                 {view === 'buy' && (
                     <div className="flex min-h-0 flex-1 flex-col">
-                        <h2 className="shrink-0 border-b-game border-galatime-line px-4 py-2.5 text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                            {t('survival.shopActions.buyTitle')}
-                        </h2>
-                        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">
+                        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3 sm:p-4">
                             {stock.length === 0 && (
                                 <p className="p-3 text-xs text-galatime-inkFaint">
                                     {t('survival.shop.empty')}
@@ -431,7 +521,7 @@ export function SurvivalShop({
                                 );
                             })}
                         </div>
-                        <div className="shrink-0 px-4 pb-3">
+                        <div className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
                             <p className="min-h-[1rem] text-center text-2xs uppercase tracking-[0.14em] text-galatime-inkMuted">
                                 {buyHint ?? ''}
                             </p>
@@ -441,10 +531,7 @@ export function SurvivalShop({
 
                 {view === 'sell' && (
                     <div className="flex min-h-0 flex-1 flex-col">
-                        <h2 className="shrink-0 border-b-game border-galatime-line px-4 py-2.5 text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                            {t('survival.shopActions.sellTitle')}
-                        </h2>
-                        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3">
+                        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3 sm:p-4">
                             {owned.length === 0 && (
                                 <p className="p-3 text-xs text-galatime-inkFaint">
                                     {t('survival.shopActions.emptySell')}
@@ -483,7 +570,7 @@ export function SurvivalShop({
                                 );
                             })}
                         </div>
-                        <div className="shrink-0 border-t-game border-galatime-line p-3">
+                        <div className="shrink-0 p-3 sm:p-4">
                             <CommonButton
                                 variant="primary"
                                 size="lg"
@@ -502,65 +589,134 @@ export function SurvivalShop({
                 )}
 
                 {view === 'rest' && (
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4">
-                        <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                            {t('survival.shopActions.restTitle')}
-                        </h2>
-                        <div className="mt-3 border-game border-galatime-line bg-galatime-darkHover/40 p-3">
-                            <p className="text-sm text-white">
-                                {t('survival.shopActions.restOffer', {
-                                    percent: Math.round(SURVIVAL_HEAL_FRACTION * 100),
-                                })}
-                            </p>
-                            <p className="mt-1 text-2xs uppercase tracking-[0.14em] text-galatime-inkMuted">
-                                {t('survival.shopActions.restSubline', { price: SURVIVAL_HEAL_COST })}
-                            </p>
+                    <div className="flex min-h-0 flex-1 flex-col">
+                        <div className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-3">
+                            {restRows.length === 0 ? (
+                                <p className="p-3 text-xs text-galatime-inkFaint">
+                                    {t('survival.shopActions.emptyRest')}
+                                </p>
+                            ) : (
+                                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {restRows.map((row) => (
+                                        <li key={row.uid}>
+                                            <button
+                                                type="button"
+                                                disabled={row.resting}
+                                                aria-pressed={row.resting ? undefined : row.selected}
+                                                aria-label={row.resting
+                                                    ? t('survival.shopActions.restingAria', { name: row.name })
+                                                    : t('survival.shopActions.restSelectAria', { name: row.name })}
+                                                onMouseEnter={row.resting ? undefined : () => playSfx('hover')}
+                                                onClick={row.resting ? undefined : () => toggleRestUid(row.uid)}
+                                                className={`group relative flex aspect-[5/6] w-full flex-col overflow-hidden text-left transition-[filter,opacity,transform] duration-200 disabled:cursor-default ${
+                                                    row.resting
+                                                        ? 'opacity-60'
+                                                        : row.selected
+                                                            ? 'brightness-110'
+                                                            : 'cursor-pointer hover:-translate-y-0.5 hover:brightness-110 focus-visible:-translate-y-0.5 focus-visible:brightness-110'
+                                                }`}
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={`absolute inset-0 bg-gradient-to-b ${
+                                                        row.resting
+                                                            ? 'from-galatime-panelSunken to-galatime-dark'
+                                                            : 'from-galatime-panelRaised via-galatime-panelCard to-galatime-panelSunken'
+                                                    }`}
+                                                />
+                                                {row.resting && (
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="absolute inset-0 z-20 bg-galatime-dark/60"
+                                                    />
+                                                )}
+                                                <span className="relative z-10 flex min-h-0 flex-1 items-end justify-center">
+                                                    {row.imageUrl ? (
+                                                        <CommonImage
+                                                            src={row.imageUrl}
+                                                            alt=""
+                                                            className={row.entityType === 'mob'
+                                                                ? 'h-16 w-16 sm:h-20 sm:w-20'
+                                                                : 'aspect-[5/6] h-[92%] w-auto max-w-none'}
+                                                            style={row.entityType === 'mob'
+                                                                ? { imageRendering: 'pixelated' }
+                                                                : undefined}
+                                                        />
+                                                    ) : (
+                                                        <UnknownIcon className="mb-4 h-12 w-12 text-galatime-lineStrong" />
+                                                    )}
+                                                </span>
+                                                <span className="relative z-20 block bg-galatime-dark/80 px-2 pb-2 pt-1.5">
+                                                    <span className="block truncate text-center text-xs text-galatime-ink">
+                                                        {row.name}
+                                                    </span>
+                                                    <SurvivalHealthMeter
+                                                        value={row.currentHp}
+                                                        max={row.maxHp}
+                                                        previewValue={row.selected ? row.healedHp : undefined}
+                                                        compact
+                                                        showLabel={false}
+                                                        className="mt-1.5 w-full"
+                                                    />
+                                                </span>
+                                                {row.selected ? (
+                                                    <DialogueFrame
+                                                        inset="compact"
+                                                        cornerSize="sm"
+                                                        className="z-30"
+                                                    />
+                                                ) : !row.resting ? (
+                                                    <DialogueFrame
+                                                        inset="compact"
+                                                        cornerSize="sm"
+                                                        className="z-30 opacity-0 transition-opacity duration-200 group-hover:opacity-60 group-focus-visible:opacity-100"
+                                                    />
+                                                ) : null}
+                                                {row.resting && (
+                                                    <RestIcon
+                                                        aria-hidden="true"
+                                                        className="absolute right-2 top-2 z-30 h-4 w-4 text-galatime-inkMuted"
+                                                    />
+                                                )}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </div>
-                        <ul className="mt-3 flex flex-col gap-2">
-                            {teamHealthRows.map((row) => (
-                                <li
-                                    key={row.uid}
-                                    className="flex items-center gap-3 border-game border-galatime-line bg-galatime-darkHover/40 p-2"
-                                >
-                                    <span className="flex size-10 shrink-0 items-center justify-center">
-                                        {row.imageUrl ? (
-                                            <CommonImage src={row.imageUrl} alt="" className="h-9 w-9" />
-                                        ) : (
-                                            <UnknownIcon className="h-7 w-7 text-galatime-lineStrong" />
-                                        )}
+                        <div className="flex shrink-0 flex-col gap-1.5 px-2 pb-2 pt-3 sm:px-3 sm:pb-3">
+                            <div className="flex items-center justify-between gap-3">
+                                <span className="flex items-center gap-1.5 text-xs text-galatime-warning">
+                                    <CommonImage src="/images/ui/coin.png" alt="" className="h-4 w-4" />
+                                    {restCostPerCharacter}
+                                    <span className="text-galatime-inkMuted">
+                                        {t('survival.shopActions.restPerCharacter')}
                                     </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-xs text-white">{row.name}</span>
-                                        <SurvivalHealthMeter
-                                            value={row.currentHp}
-                                            max={row.maxHp}
-                                            compact
-                                            showLabel={false}
-                                            className="mt-1 w-full"
-                                        />
+                                </span>
+                                {restHint && (
+                                    <span className="text-2xs uppercase tracking-[0.14em] text-galatime-inkMuted">
+                                        {restHint}
                                     </span>
-                                    <span className="shrink-0 text-xs text-galatime-stats-gain-health">
-                                        {row.healAmount > 0
-                                            ? `+${row.healAmount} ${t('survival.hp')}`
-                                            : '—'}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="mt-auto pt-4">
-                            <p className="mb-2 text-center text-2xs uppercase tracking-[0.14em] text-galatime-inkMuted">
-                                {healHint}
-                            </p>
+                                )}
+                            </div>
                             <CommonButton
                                 variant="primary"
                                 size="lg"
                                 particles
                                 className="w-full justify-center"
-                                disabled={!ready || !canHeal}
-                                title={healHint}
-                                onPress={onHeal}
+                                disabled={!canPayRest}
+                                title={restHint}
+                                onPress={() => {
+                                    if (!canPayRest || selectedRest.length === 0) return;
+                                    onRest(selectedRest);
+                                    setSelectedRestUids([]);
+                                }}
                             >
-                                {t('survival.shopActions.restAction', { price: SURVIVAL_HEAL_COST })}
+                                <span className="flex items-center justify-center gap-2">
+                                    <span>{t('survival.shopActions.rest')}</span>
+                                    <CommonImage src="/images/ui/coin.png" alt="" className="h-4 w-4" />
+                                    <span>{restTotalCost}</span>
+                                </span>
                             </CommonButton>
                         </div>
                     </div>

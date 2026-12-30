@@ -1,0 +1,263 @@
+# Shop & Inn: page captions and Olivia's Talk conversation.
+# The host routes scenes through flags.shop_scene:
+# greeting (Talk page before pressing Talk) | talk | buy | sell | rest.
+
+start_node: scene_router
+nodes:
+  scene_router:
+    type: conditional
+    branches:
+      - branch_id: talk_scene
+        if:
+          all:
+            - condition: equals
+              left: flags.shop_scene
+              right: talk
+        next: talk_enter_olivia
+      - branch_id: buy_scene
+        if:
+          all:
+            - condition: equals
+              left: flags.shop_scene
+              right: buy
+        next: buy_enter_olivia
+      - branch_id: sell_scene
+        if:
+          all:
+            - condition: equals
+              left: flags.shop_scene
+              right: sell
+        next: sell_enter_olivia
+      - branch_id: rest_scene
+        if:
+          all:
+            - condition: equals
+              left: flags.shop_scene
+              right: rest
+        next: rest_enter_olivia
+      - branch_id: greeting_scene
+        next: greeting_enter_olivia
+
+  # Talk page before Talk is pressed: Olivia greets the traveller.
+  greeting_enter_olivia:
+    type: character_enter
+    character_id: olivia
+    position: center
+    emotion: neutral
+    next: greeting_welcome
+  greeting_welcome:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Welcome, traveller. The roads are long, and the night is longer.
+    next: greeting_offer
+  greeting_offer:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Ask me anything, or tell me what you need.
+    next: scene_done
+
+  # Buy page.
+  buy_enter_olivia:
+    type: character_enter
+    character_id: olivia
+    position: center
+    emotion: neutral
+    next: buy_line
+  buy_line:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Have a look at the shelf. Everything behind me is for sale.
+    next: scene_done
+
+  # Sell page.
+  sell_enter_olivia:
+    type: character_enter
+    character_id: olivia
+    position: center
+    emotion: neutral
+    next: sell_line
+  sell_line:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: Selling? Let me see what you carry.
+    next: scene_done
+
+  # Rest page.
+  rest_enter_olivia:
+    type: character_enter
+    character_id: olivia
+    position: center
+    emotion: neutral
+    next: rest_line
+  rest_line:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    auto_advance: true
+    text:
+      - type: text
+        value: A bed and a warm meal. Five coins and you will be back on your feet.
+    next: scene_done
+
+  # Talk: Arthur steps up beside Olivia and picks a question.
+  talk_enter_olivia:
+    type: character_enter
+    character_id: olivia
+    position: left
+    emotion: neutral
+    next: talk_enter_arthur
+  talk_enter_arthur:
+    type: character_enter
+    character_id: arthur
+    position: right
+    emotion: neutral
+    next: talk_hub
+  talk_hub:
+    type: choice
+    prompt:
+      speaker_id: olivia
+      emotion: neutral
+      text:
+        - type: text
+          value: Something on your mind, traveller?
+    choices:
+      - choice_id: ask_shop
+        text: What do you have for sale?
+        next: arthur_ask_shop
+      - choice_id: ask_rest
+        text: What does a night at the inn include?
+        next: arthur_ask_rest
+      - choice_id: ask_road
+        text: Any news from the road?
+        next: arthur_ask_road
+      - choice_id: ask_olivia
+        text: Who are you?
+        next: arthur_ask_olivia
+      - choice_id: leave_talk
+        text: That is all for now.
+        next: arthur_leave_talk
+
+  # Arthur (the player) speaks the chosen question, then Olivia answers. Replicate
+  # this Arthur -> Olivia pair for new questions so the player stays in the scene.
+  arthur_ask_shop:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: What do you have for sale?
+    next: answer_shop
+  arthur_ask_rest:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: What does a night at the inn include?
+    next: answer_rest
+  arthur_ask_road:
+    type: line
+    speaker_id: arthur
+    emotion: thinking
+    animation_id: idle
+    text:
+      - type: text
+        value: Any news from the road?
+    next: answer_road
+  arthur_ask_olivia:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Who are you?
+    next: answer_olivia
+  arthur_leave_talk:
+    type: line
+    speaker_id: arthur
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: That is all for now.
+    next: talk_farewell
+
+  answer_shop:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Potions, tonics, and a few odds and ends I picked up along the road. Have a look at the shelf when you are ready.
+    next: talk_hub
+  answer_rest:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: A warm meal and a bed by the fire, for five coins. It will mend half your hurts and put you back on your feet.
+    next: talk_hub
+  answer_road:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Only rumours, and none of them cheerful. The roads grow darker every night, so keep your coin close and your blade closer.
+    next: talk_hub
+  answer_olivia:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Olivia, keeper of this shop and its kettle. I stay open for travellers like you.
+    next: talk_hub
+
+  talk_farewell:
+    type: line
+    speaker_id: olivia
+    emotion: neutral
+    animation_id: idle
+    text:
+      - type: text
+        value: Safe travels, traveller. Come back when the road wears you thin.
+    next: talk_arthur_exit
+  talk_arthur_exit:
+    type: character_exit
+    character_id: arthur
+    animation_id: step_out
+    direction: right
+    next: scene_done
+
+  scene_done:
+    type: end
+    result: neutral

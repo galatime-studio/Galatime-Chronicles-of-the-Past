@@ -18,6 +18,29 @@ function clampVolume(value: number): number {
 /** Extra attenuation applied to the SFX channel so effects don't overpower music/ambient. */
 const SFX_ATTENUATION = 0.7;
 
+/**
+ * All shipped tracks are Ogg Opus/Vorbis. WebKit only gained Ogg support in Safari 18.4,
+ * so older macOS WebViews would otherwise lose all music and SFX silently.
+ */
+function warnIfOggUnsupported(): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    try {
+        const probe = document.createElement('audio');
+        if (probe.canPlayType('audio/ogg; codecs="opus"') || probe.canPlayType('audio/ogg; codecs="vorbis"')) {
+            return;
+        }
+    } catch {
+        return;
+    }
+
+    console.warn(
+        'Ogg audio is not supported by this WebView. On macOS, update Safari to 18.4 or newer to enable music and sound effects.'
+    );
+}
+
 function toNormalizedVolume(value: number): number {
     const clamped = clampVolume(value) / 100;
     // Perceptual curve (quadratic): makes each slider step feel
@@ -45,6 +68,8 @@ export class AudioService {
     private readonly musicStartedListeners = new Set<(track: AudioTrackDefinition) => void>();
 
     constructor(catalog: AudioCatalog, initialVolumes: AudioVolumes) {
+        warnIfOggUnsupported();
+
         this.trackMap = {
             music: new Map(catalog.music.map((track) => [track.id, track])),
             sfx: new Map(catalog.sfx.map((track) => [track.id, track])),

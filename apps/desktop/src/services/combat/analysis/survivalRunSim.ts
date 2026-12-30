@@ -48,16 +48,17 @@ import type { AllyControl } from '@/constants/AllyControlConstants';
 import {
     SURVIVAL_DIFFICULTY_TUNING,
     SURVIVAL_ENEMY_INCOME,
-    SURVIVAL_HEAL_COST,
     SURVIVAL_ROUND_INCOME,
     SURVIVAL_STARTING_COINS,
     SURVIVAL_XP_MULTIPLIER,
     createDefaultSurvivalRun,
+    survivalRestCost,
 } from '@/constants/SurvivalConstants';
 import {
     raiseSurvivalMaxHp,
-    canHealSurvivalRun,
-    healSurvivalRun,
+    restSurvivalMembers,
+    restoreRestingToTeam,
+    survivalMemberCurrentHp,
     survivalCurrentHp,
     survivalMaxHp,
     survivalRoundHour,
@@ -992,7 +993,7 @@ function runMarket(
         boughtRecruit = buyOffer(recruitOffer);
     }
 
-    // 2. Heal before spending on supplies when badly hurt.
+    // 2. Rest wounded members before spending on supplies when badly hurt.
     let healCount = 0;
     {
         let safety = 0;
@@ -1001,19 +1002,31 @@ function runMarket(
             const maxHp = currentMaxHp();
             const hp = survivalCurrentHp(run, maxHp);
             if (hp / maxHp >= HEAL_THRESHOLD) break;
+            const restPrice = survivalRestCost(run.round);
             const memberMaxHp = recruitMaxHpMap(run, context);
-            if (!canHealSurvivalRun(run, maxHp, memberMaxHp)) break;
+            const restUids = run.team.map((slot) => slot.uid).filter((uid) => {
+                const entry = run.roster.find((candidate) => candidate.uid === uid);
+                if (!entry) return false;
+                const max = isSurvivalArthur(entry.entityType, entry.entityId)
+                    ? maxHp
+                    : memberMaxHp[uid];
+                return typeof max === 'number'
+                    && survivalMemberCurrentHp(run, uid, max) < max;
+            });
             const next = options.fullHeal
-                ? (run.coins >= SURVIVAL_HEAL_COST
-                    ? { ...run, coins: run.coins - SURVIVAL_HEAL_COST, hp: maxHp }
+                ? (run.coins >= restPrice
+                    ? { ...run, coins: run.coins - restPrice, hp: maxHp }
                     : run)
-                : healSurvivalRun(run, maxHp, memberMaxHp);
+                : (restUids.length > 0
+                    ? restoreRestingToTeam(restSurvivalMembers(run, restUids, maxHp, memberMaxHp))
+                    : run);
             if (next === run) break;
+            const spent = Math.max(0, run.coins - next.coins);
             run = next;
-            coinsSpent += SURVIVAL_HEAL_COST;
+            coinsSpent += spent;
             healsBought += 1;
             healCount += 1;
-            purchases.push({ round, kind: 'heal', id: 'fountain', price: SURVIVAL_HEAL_COST });
+            purchases.push({ round, kind: 'heal', id: 'fountain', price: spent || restPrice });
         }
     }
 
@@ -1072,7 +1085,7 @@ function runMarket(
                 if (entry.entityType === 'character' && entry.entityId === 'arthur') continue;
                 const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
                 const cost = survivalRecruitNextUpgradeCost(entry);
-                if (run.coins - cost < SURVIVAL_HEAL_COST) continue;
+                if (run.coins - cost < survivalRestCost(run.round)) continue;
                 if (
                     !best
                     || cost < best.cost

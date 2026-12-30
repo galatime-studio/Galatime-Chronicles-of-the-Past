@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ElementIcon, UnknownIcon } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import { BackButton } from '@/components/common/BackButton';
+import DialogueFrame from '@/components/common/DialogueFrame';
 import { PAGE_FADE_TRANSITION } from '@/constants/AnimationConstants';
 import { SURVIVAL_ARTHUR_UID, SURVIVAL_CHARACTER_ID } from '@/constants/SurvivalConstants';
+import { focusNavAttributes } from '@/context/FocusNavigationContext';
 import { useControlListener } from '@/context/GameContext';
 import { playSfx } from '@/controllers/audioController';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -19,26 +21,28 @@ import type { ProtagonistData } from '@/types/ProtagonistType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import type { ProtagonistSkillError } from '@/services/protagonistService';
 import {
+    canSkipSurvivalRound,
     survivalRoundKind,
     type SurvivalMarketOffer,
     type SurvivalTeamMemberHealth,
 } from './survivalModel';
 import { SurvivalBag } from './SurvivalBag';
 import { SurvivalCharacter } from './SurvivalCharacter';
-import { SurvivalHealthMeter } from './SurvivalHealthMeter';
 import { SurvivalHub } from './SurvivalHub';
 import { SurvivalShop, type ShopView } from './SurvivalShop';
 import { SurvivalSkillTree } from './SurvivalSkillTree';
 import { SurvivalTeam } from './SurvivalTeam';
+import { statIcon } from './survivalStatIcons';
 
 type MarketArea = 'hub' | 'shop' | 'party' | 'bag' | 'character' | 'nextRound';
-type CharacterTab = 'stats' | 'skillTree';
+const CHARACTER_TABS = ['stats', 'skillTree'] as const;
+type CharacterTab = (typeof CHARACTER_TABS)[number];
 
 interface SurvivalMarketProps {
     run: SurvivalRun;
     teamHealth: readonly SurvivalTeamMemberHealth[];
+    rosterHealth: readonly SurvivalTeamMemberHealth[];
     ready: boolean;
-    canHeal: boolean;
     clearedRound: number | null;
     stock: readonly SurvivalMarketOffer[];
     progression: PlayerProgression;
@@ -47,9 +51,9 @@ interface SurvivalMarketProps {
     baseStats: BaseStats | null;
     characters: readonly CharacterData[] | null;
     mobs: readonly MobData[] | null;
-    onHeal: () => void;
+    onRest: (uids: string[]) => void;
     onBuy: (offer: SurvivalMarketOffer) => void;
-    onSetTeamSlot: (uid: string, line: SurvivalLine | null) => void;
+    onSetTeamSlot: (uid: string, line: SurvivalLine | null, index?: number) => void;
     onSell: (uid: string, price: number) => void;
     onUpgradeRecruit: (uid: string) => void;
     onImproveStat: (stat: PlayerStatKey) => void;
@@ -74,8 +78,8 @@ interface SurvivalMarketProps {
 export function SurvivalMarket({
     run,
     teamHealth,
+    rosterHealth,
     ready,
-    canHeal,
     clearedRound,
     stock,
     progression,
@@ -84,7 +88,7 @@ export function SurvivalMarket({
     baseStats,
     characters,
     mobs,
-    onHeal,
+    onRest,
     onBuy,
     onSetTeamSlot,
     onSell,
@@ -104,10 +108,19 @@ export function SurvivalMarket({
     const [area, setArea] = useState<MarketArea>('hub');
     const [shopView, setShopView] = useState<ShopView>('talk');
     const [characterTab, setCharacterTab] = useState<CharacterTab>('stats');
+    const previousTabRef = useRef<CharacterTab>('stats');
 
     // Subpages register their own BackButton deny handler; the hub hands the key
     // to the shared pause menu.
     useControlListener(area === 'hub' ? { deny: onPause } : {}, { mutedByModal: true });
+
+    const selectCharacterTab = (tab: CharacterTab) => {
+        if (tab === characterTab) return;
+        previousTabRef.current = characterTab;
+        setCharacterTab(tab);
+    };
+    const tabDirection = CHARACTER_TABS.indexOf(characterTab)
+        >= CHARACTER_TABS.indexOf(previousTabRef.current) ? 1 : -1;
 
     const goBack = () => {
         playSfx('click');
@@ -131,6 +144,7 @@ export function SurvivalMarket({
                         : t('survival.hub.nextRound');
 
     const nextRoundKind = survivalRoundKind(run.round);
+    const skipNextRound = canSkipSurvivalRound(run);
     const nextRoundHint = nextRoundKind === 'boss'
         ? t('survival.nextRoundArea.hintBoss')
         : nextRoundKind === 'miniBoss'
@@ -153,13 +167,16 @@ export function SurvivalMarket({
     const xpProgress = progression.xpToNext > 0
         ? Math.max(0, Math.min(100, (progression.xp / progression.xpToNext) * 100))
         : 0;
+    const hpPercent = arthurMaxHp > 0
+        ? Math.max(0, Math.min(100, (arthurCurrentHp / arthurMaxHp) * 100))
+        : 0;
 
     return (
-        <div className="flex h-full flex-col overflow-hidden bg-gradient-to-b from-galatime-darkHover via-galatime-dark to-galatime-background text-white">
+        <div data-focus-nav-root className="flex h-full flex-col overflow-hidden bg-gradient-to-b from-galatime-darkHover via-galatime-dark to-galatime-background text-white">
             <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line px-4">
                 <div className="flex min-w-0 items-center gap-2.5">
                     {area !== 'hub' ? (
-                        <BackButton label={t('common.back')} onClick={goBack} />
+                        <BackButton label={t('common:back')} focusId="title-menu-back" onClick={goBack} />
                     ) : (
                         <span aria-hidden="true" className="h-8 w-8 shrink-0" />
                     )}
@@ -212,13 +229,12 @@ export function SurvivalMarket({
                                 run={run}
                                 stock={stock}
                                 ready={ready}
-                                canHeal={canHeal}
-                                teamHealth={teamHealth}
+                                rosterHealth={rosterHealth}
                                 characters={characters ?? []}
                                 mobs={mobs ?? []}
                                 view={shopView}
                                 onViewChange={setShopView}
-                                onHeal={onHeal}
+                                onRest={onRest}
                                 onBuy={onBuy}
                                 onSellItem={onSellItem}
                             />
@@ -241,126 +257,227 @@ export function SurvivalMarket({
                         {area === 'bag' && <SurvivalBag run={run} onDropItem={onDropItem} />}
 
                         {area === 'character' && (
-                            <div className="grid h-full min-h-0 gap-4 lg:grid-cols-5">
-                                <aside className="flex min-h-0 flex-col overflow-y-auto border-game border-galatime-line bg-galatime-dark/50 p-4 lg:col-span-2">
-                                    <div className="flex items-center gap-3">
+                            <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(15rem,0.6fr)_minmax(0,1.4fr)]">
+                                <section
+                                    aria-label={t('survival.character')}
+                                    className="relative flex min-h-0 flex-col overflow-hidden border-b-game border-galatime-line"
+                                >
+                                    <div
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-0 bg-galatime-line opacity-10 [mask-image:linear-gradient(to_right,black_1px,transparent_1px),linear-gradient(to_bottom,black_1px,transparent_1px)] [mask-size:32px_32px]"
+                                    />
+                                    <div className="relative flex min-h-0 flex-1 items-end justify-center overflow-hidden">
+                                        {elements[0] && (
+                                            <ElementIcon
+                                                id={elements[0]}
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute -right-10 -top-8 z-0 h-48 w-48 opacity-15"
+                                            />
+                                        )}
+                                        {elements[1] && (
+                                            <ElementIcon
+                                                id={elements[1]}
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute -left-10 top-1/4 z-0 h-40 w-40 opacity-15"
+                                            />
+                                        )}
+                                        <span
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute bottom-0 right-0 z-0 rotate-180 whitespace-nowrap text-7xl leading-none tracking-[0.06em] text-galatime-ink/25 [writing-mode:vertical-rl]"
+                                        >
+                                            {t('survival.character')}
+                                        </span>
                                         {portraitUrl ? (
                                             <CommonImage
                                                 src={portraitUrl}
                                                 alt={t('survival.character')}
-                                                className="h-20 w-20 shrink-0"
+                                                className="relative z-10 aspect-[5/6] h-[115%] w-auto max-w-none"
                                             />
                                         ) : (
-                                            <UnknownIcon className="h-16 w-16 shrink-0 text-galatime-lineStrong" />
+                                            <UnknownIcon className="relative z-10 mb-4 h-32 w-32 text-galatime-lineStrong" />
                                         )}
-                                        <div className="min-w-0 flex-1">
-                                            <p className="truncate text-xl uppercase tracking-[0.16em] text-white">
+                                        <span
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[45%] bg-gradient-to-t from-galatime-dark/90 via-galatime-dark/20 to-transparent"
+                                        />
+                                        <DialogueFrame
+                                            inset="compact"
+                                            cornerSize="sm"
+                                            className="z-30 opacity-40"
+                                        />
+                                    </div>
+
+                                    <div className="relative z-30 shrink-0 space-y-2 bg-galatime-dark/80 px-2 pb-2 pt-3">
+                                        <div className="flex items-end justify-between gap-2">
+                                            <h2 className="min-w-0 truncate text-2xl uppercase leading-none tracking-[0.06em] text-white">
                                                 {t('survival.character')}
-                                            </p>
-                                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                            </h2>
+                                            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 pb-0.5">
                                                 {elements.length > 0 ? (
                                                     elements.map((element) => (
                                                         <span
                                                             key={element}
-                                                            className="flex items-center gap-1 bg-galatime-background px-2 py-1 text-xs text-white"
+                                                            className="flex items-center gap-1 text-2xs text-galatime-inkMuted"
                                                         >
-                                                            <ElementIcon id={element} className="h-3.5 w-3.5" />
+                                                            <ElementIcon id={element} className="h-4 w-4" />
                                                             {getElementDataSync(element)?.name ?? element}
                                                         </span>
                                                     ))
                                                 ) : (
-                                                    <span className="text-xs text-galatime-inkFaint">
+                                                    <span className="text-2xs text-galatime-inkFaint">
                                                         {t('survival.characterArea.noElements')}
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
-                                    </div>
-
-                                    <div className="mt-4">
-                                        <p className="text-2xs uppercase tracking-[0.18em] text-galatime-inkFaint">
-                                            {t('survival.hp')}
-                                        </p>
-                                        <SurvivalHealthMeter
-                                            value={arthurCurrentHp}
-                                            max={arthurMaxHp}
-                                            showLabel={false}
-                                            className="mt-1.5 w-full"
-                                        />
-                                    </div>
-
-                                    <div className="mt-4 border-game border-galatime-line bg-galatime-darkHover/40 p-3">
-                                        <div className="flex items-baseline justify-between gap-3">
-                                            <p className="text-xs uppercase tracking-[0.2em] text-galatime-inkFaint">
-                                                {t('survival.characterPage.experience')}
-                                            </p>
-                                            <p className="text-xs leading-none text-galatime-inkMuted">
-                                                {t('survival.characterPage.experienceProgress', {
-                                                    xp: progression.xp,
-                                                    next: progression.xpToNext,
-                                                })}
-                                            </p>
-                                        </div>
-                                        <div
-                                            className="relative mt-2 h-2.5 border-game border-galatime-line bg-galatime-background p-0.5"
-                                            role="progressbar"
-                                            aria-label={t('survival.characterPage.experience')}
-                                            aria-valuemin={0}
-                                            aria-valuemax={progression.xpToNext}
-                                            aria-valuenow={progression.xp}
-                                        >
+                                        <div className="border-b-game border-galatime-lineSoft pb-2">
+                                            <div className="flex items-baseline justify-between gap-3">
+                                                <p className="text-2xs uppercase tracking-[0.18em] text-galatime-inkFaint">
+                                                    {t('survival.characterPage.experience')}
+                                                </p>
+                                                <p className="text-2xs text-galatime-inkMuted">
+                                                    {t('survival.characterPage.experienceProgress', {
+                                                        xp: progression.xp,
+                                                        next: progression.xpToNext,
+                                                    })}
+                                                </p>
+                                            </div>
                                             <div
-                                                className="relative h-full bg-galatime-primary transition-[width] duration-300"
-                                                style={{ width: `${xpProgress}%` }}
+                                                className="relative mt-2 h-2 bg-galatime-panelInset"
+                                                role="progressbar"
+                                                aria-label={t('survival.characterPage.experience')}
+                                                aria-valuemin={0}
+                                                aria-valuemax={progression.xpToNext}
+                                                aria-valuenow={progression.xp}
                                             >
-                                                <span className="absolute left-full top-1/2 h-2.5 w-1 -translate-y-1/2 bg-galatime-ink" />
+                                                <div
+                                                    className="relative h-full bg-galatime-primary transition-[width] duration-300"
+                                                    style={{ width: `${xpProgress}%` }}
+                                                >
+                                                    <span className="absolute left-full top-1/2 h-2.5 w-1 -translate-y-1/2 bg-galatime-ink" />
+                                                </div>
                                             </div>
                                         </div>
+                                        <div className="block">
+                                            <span className="flex items-center gap-1.5 text-xs text-galatime-inkMuted">
+                                                {statIcon('maxHp')}
+                                                {t('survival.hp')}
+                                            </span>
+                                            <span
+                                                className="mt-1 block h-2 bg-galatime-panelInset"
+                                                role="progressbar"
+                                                aria-label={t('survival.hp')}
+                                                aria-valuemin={0}
+                                                aria-valuemax={arthurMaxHp}
+                                                aria-valuenow={arthurCurrentHp}
+                                            >
+                                                <span
+                                                    className="block h-full bg-galatime-stats-health transition-[width] duration-300"
+                                                    style={{ width: `${hpPercent}%` }}
+                                                />
+                                            </span>
+                                        </div>
+                                        <div className="block">
+                                            <span className="flex items-center gap-1.5 text-xs text-galatime-inkMuted">
+                                                {statIcon('maxMana')}
+                                                {t('survival.team.mp')}
+                                            </span>
+                                            <span aria-hidden="true" className="mt-1 block h-2 bg-galatime-panelInset">
+                                                <span className="block h-full bg-gradient-to-r from-galatime-stats-manaFrom to-galatime-stats-manaTo" />
+                                            </span>
+                                        </div>
+                                        <div className="block">
+                                            <span className="flex items-center gap-1.5 text-xs text-galatime-inkMuted">
+                                                {statIcon('maxStamina')}
+                                                {t('survival.team.sp')}
+                                            </span>
+                                            <span aria-hidden="true" className="mt-1 block h-2 bg-galatime-panelInset">
+                                                <span className="block h-full bg-galatime-stats-stamina" />
+                                            </span>
+                                        </div>
                                     </div>
-                                </aside>
 
-                                <div className="flex min-h-0 flex-col gap-3 lg:col-span-3">
+                                </section>
+
+                                <div className="flex min-h-0 flex-col gap-2">
                                     <div
                                         role="tablist"
                                         aria-label={t('survival.characterArea.tabsLabel')}
-                                        className="flex shrink-0 items-center gap-1.5"
+                                        data-focus-zone="character-tabs"
+                                        className="flex shrink-0 items-center gap-1.5 border-b-game border-galatime-line px-1 pb-2"
                                     >
-                                        {(['stats', 'skillTree'] as const).map((tab) => (
+                                        {CHARACTER_TABS.map((tab, index) => (
                                             <CommonButton
                                                 key={tab}
+                                                id={`character-tab-button-${tab}`}
                                                 role="tab"
                                                 aria-selected={characterTab === tab}
+                                                aria-controls="character-panel"
                                                 variant="ghost"
                                                 size="sm"
                                                 selected={characterTab === tab}
-                                                onPress={() => setCharacterTab(tab)}
+                                                data-focus-initial={characterTab === tab ? 'true' : undefined}
+                                                onPress={() => selectCharacterTab(tab)}
+                                                {...focusNavAttributes({
+                                                    id: `character-tab-${tab}`,
+                                                    neighbors: {
+                                                        up: 'title-menu-back',
+                                                        down: '@first:character-body',
+                                                        left: index === 0 ? null : 'character-tab-stats',
+                                                        right: index === 0 ? 'character-tab-skillTree' : null,
+                                                    },
+                                                })}
                                                 className="h-8 px-3 text-2xs"
                                             >
                                                 {t(`survival.characterArea.${tab}`)}
                                             </CommonButton>
                                         ))}
                                     </div>
-                                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                                        {characterTab === 'stats' ? (
-                                            <SurvivalCharacter
-                                                progression={progression}
-                                                baseStats={baseStats}
-                                                embedded
-                                                onImproveStat={onImproveStat}
-                                            />
-                                        ) : (
-                                            <SurvivalSkillTree
-                                                protagonist={protagonist}
-                                                progression={progression}
-                                                inventory={run.inventory}
-                                                attacks={attacks}
-                                                embedded
-                                                onLearnSkill={onLearnSkill}
-                                                onUpgradeSkill={onUpgradeSkill}
-                                                onEquipSkill={onEquipSkill}
-                                                onUnequipSkill={onUnequipSkill}
-                                            />
-                                        )}
+                                    <div
+                                        id="character-panel"
+                                        role="tabpanel"
+                                        aria-labelledby={`character-tab-button-${characterTab}`}
+                                        data-focus-zone="character-body"
+                                        data-focus-target-left="@first:character-tabs"
+                                        className="min-h-0 flex-1 overflow-hidden"
+                                    >
+                                        <AnimatePresence mode="wait" initial={false}>
+                                            <motion.div
+                                                key={characterTab}
+                                                initial={prefersReducedMotion
+                                                    ? false
+                                                    : { opacity: 0, x: tabDirection * 12 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={prefersReducedMotion
+                                                    ? undefined
+                                                    : { opacity: 0, x: -tabDirection * 12 }}
+                                                transition={{
+                                                    duration: prefersReducedMotion ? 0 : 0.18,
+                                                    ease: 'easeOut',
+                                                }}
+                                                className="h-full min-h-0"
+                                            >
+                                                {characterTab === 'stats' ? (
+                                                    <SurvivalCharacter
+                                                        progression={progression}
+                                                        baseStats={baseStats}
+                                                        onImproveStat={onImproveStat}
+                                                    />
+                                                ) : (
+                                                    <SurvivalSkillTree
+                                                        protagonist={protagonist}
+                                                        progression={progression}
+                                                        inventory={run.inventory}
+                                                        attacks={attacks}
+                                                        embedded
+                                                        onLearnSkill={onLearnSkill}
+                                                        onUpgradeSkill={onUpgradeSkill}
+                                                        onEquipSkill={onEquipSkill}
+                                                        onUnequipSkill={onUnequipSkill}
+                                                    />
+                                                )}
+                                            </motion.div>
+                                        </AnimatePresence>
                                     </div>
                                 </div>
                             </div>
@@ -386,7 +503,9 @@ export function SurvivalMarket({
                                         disabled={!ready}
                                         onPress={onStart}
                                     >
-                                        {t('survival.start', { round: run.round })}
+                                        {skipNextRound
+                                            ? t('survival.skipRound', { round: run.round })
+                                            : t('survival.start', { round: run.round })}
                                     </CommonButton>
                                 </div>
                             </div>

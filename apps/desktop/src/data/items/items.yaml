@@ -2,7 +2,7 @@ items:
   # ── POTIONS ───────────────────────────────────────────────────────
   - id: hp_potion
     name: HP Potion
-    description: Restores 30 HP to one ally.
+    description: Restores 80 HP to one ally.
     category: consumable
     rarity: common
     price: 3
@@ -10,7 +10,7 @@ items:
     effects:
       - type: restore
         resource: hp
-        amount: 30
+        amount: 80
     usable_in_combat: true
     usable_outside_combat: true
     consumed_on_use: true
@@ -18,7 +18,7 @@ items:
 
   - id: hp_potion_plus
     name: HP Potion+
-    description: Restores 75 HP to one ally.
+    description: Restores 180 HP to one ally.
     category: consumable
     rarity: uncommon
     price: 6
@@ -26,7 +26,7 @@ items:
     effects:
       - type: restore
         resource: hp
-        amount: 75
+        amount: 180
     usable_in_combat: true
     usable_outside_combat: true
     consumed_on_use: true
@@ -34,7 +34,7 @@ items:
 
   - id: mega_hp_potion
     name: Mega HP Potion
-    description: Restores 200 HP to one ally.
+    description: Restores 500 HP to one ally.
     category: consumable
     rarity: rare
     price: 12
@@ -42,7 +42,7 @@ items:
     effects:
       - type: restore
         resource: hp
-        amount: 200
+        amount: 500
     usable_in_combat: true
     usable_outside_combat: true
     consumed_on_use: true
@@ -50,7 +50,7 @@ items:
 
   - id: team_hp_potion
     name: Team HP Potion
-    description: Restores 40 HP to all allies.
+    description: Restores 120 HP to all allies.
     category: consumable
     rarity: uncommon
     price: 5
@@ -58,7 +58,7 @@ items:
     effects:
       - type: restore
         resource: hp
-        amount: 40
+        amount: 120
     usable_in_combat: true
     usable_outside_combat: true
     consumed_on_use: true

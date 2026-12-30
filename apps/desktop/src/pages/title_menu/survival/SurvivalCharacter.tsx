@@ -1,40 +1,60 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CommonButton from '@/components/common/CommonButton';
-import StatBar from '@/components/common/StatBar';
-import { PLAYER_STAT_ORDER } from '@/constants/ProgressionConstants';
+import { statQualityColor } from '@/components/common/StatBar';
 import { SURVIVAL_STAT_DISPLAY_MAX } from '@/constants/SurvivalConstants';
+import { focusNavAttributes } from '@/context/FocusNavigationContext';
 import {
     canImproveStat,
     progressionStatOverlay,
-    statBonusPercent,
+    statGain,
     statUpgradeCost,
 } from '@/services/progressionService';
 import type { BaseStats } from '@/types/EntityDataType';
 import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
+import { statIcon } from './survivalStatIcons';
 
 interface SurvivalCharacterProps {
     progression: PlayerProgression;
     baseStats: BaseStats | null;
-    /** Hides the panel's own title strip when hosted inside the Character area. */
-    embedded?: boolean;
     onImproveStat: (stat: PlayerStatKey) => void;
 }
 
+/** Each row pairs a stat from the left column with one from the right: HP + SPD, SN + MN, PATK + MATK, PDEF + MDEF. */
+const STAT_COLUMNS: readonly (readonly PlayerStatKey[])[] = [
+    ['maxHp', 'maxStamina', 'physicalAttack', 'physicalDefense'],
+    ['speed', 'maxMana', 'magicalAttack', 'magicalDefense'],
+];
+
+function statFocusId(stat: PlayerStatKey): string {
+    return `character-stat-${stat}`;
+}
+
+function statNeighbors(column: number, row: number) {
+    const up = row > 0 ? statFocusId(STAT_COLUMNS[column][row - 1]) : '@first:character-tabs';
+    const down = row < STAT_COLUMNS[column].length - 1
+        ? statFocusId(STAT_COLUMNS[column][row + 1])
+        : null;
+    const left = column === 1 ? statFocusId(STAT_COLUMNS[0][row]) : '@first:character-tabs';
+    const right = column === 0 ? statFocusId(STAT_COLUMNS[1][row]) : null;
+    return { up, down, left, right };
+}
+
 /**
- * The character stats panel opened from the marketplace.
+ * Arthur's eight parameters as a compact two-column ledger inside the Character area.
  *
  * Each parameter is upgraded separately with skill points: one purchase adds a
  * fixed flat gain, and its price rises from 1 to 4 SKP as the accumulated bonus
  * grows relative to the parameter's base value. Skill learning spends the same
- * points, so every card offers its own purchase button.
+ * points, so every row offers its own purchase button.
  */
 export function SurvivalCharacter({
     progression,
     baseStats,
-    embedded = false,
     onImproveStat,
 }: SurvivalCharacterProps) {
     const { t } = useTranslation(['survival']);
+    const [previewStat, setPreviewStat] = useState<PlayerStatKey | null>(null);
     const overlay = baseStats
         ? progressionStatOverlay(baseStats, progression.statBonuses, 1)
         : {};
@@ -55,76 +75,88 @@ export function SurvivalCharacter({
     };
 
     return (
-        <div className="flex flex-col border-game border-galatime-line bg-galatime-dark/50 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-            {!embedded && (
-                <div className="flex shrink-0 items-center justify-between gap-3 border-b-game border-galatime-line px-3 py-2">
-                    <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                        {t('survival.characterPage.title')}
-                    </h2>
-                    <p className="text-xs text-galatime-accent">
-                        {t('survival.characterPage.skillPointsOwned', { total: progression.skillPoints })}
-                    </p>
-                </div>
-            )}
-
-            <div className="p-3 sm:p-4">
-                <div className="border-game border-galatime-line bg-galatime-darkHover/40 p-3">
-                    <p className="text-xs uppercase tracking-[0.12em] text-galatime-inkFaint">
-                        {progression.skillPoints > 0
-                            ? t('survival.characterPage.hint')
-                            : t('survival.characterPage.noPoints')}
-                    </p>
-                </div>
-
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                    {PLAYER_STAT_ORDER.map((stat) => {
+        <div
+            data-focus-spatial-scope
+            className="grid h-full min-h-0 grid-cols-2 divide-x divide-galatime-lineSoft overflow-y-auto"
+        >
+            {STAT_COLUMNS.map((column, columnIndex) => (
+                <ul key={columnIndex} className="flex min-h-0 flex-col">
+                    {column.map((stat, rowIndex) => {
                         const label = t(`survival.characterPage.stats.${stat}`);
-                        const bonus = progression.statBonuses[stat] ?? 0;
-                        const percent = baseStats
-                            ? Math.round(statBonusPercent(progression, stat, baseStats) * 10) / 10
-                            : 0;
                         const cost = baseStats ? statUpgradeCost(progression, stat, baseStats) : 1;
                         const canImprove = baseStats !== null
                             && canImproveStat(progression, stat, baseStats);
+                        const value = statValue(stat);
+                        const max = SURVIVAL_STAT_DISPLAY_MAX[stat];
+                        const currentPercent = Math.min(100, (value / max) * 100);
+                        const previewPercent = Math.min(
+                            100,
+                            (Math.min(max, value + statGain(stat)) / max) * 100,
+                        );
+                        const deltaPercent = Math.max(0, previewPercent - currentPercent);
                         return (
                             <li
                                 key={stat}
-                                className="flex flex-col gap-1 border-game border-galatime-line bg-galatime-darkHover/40 p-2.5"
+                                className={`relative flex flex-col justify-center gap-2.5 px-3 py-2.5 ${
+                                    rowIndex < column.length - 1 ? 'border-b-game border-galatime-lineSoft' : ''
+                                }`}
                             >
-                                <StatBar
-                                    label={label}
-                                    value={statValue(stat)}
-                                    max={SURVIVAL_STAT_DISPLAY_MAX[stat]}
-                                    showValue={false}
-                                    compact
-                                />
-                                <p
-                                    className={`text-xs leading-none ${
-                                        bonus > 0 ? 'text-galatime-accent' : 'text-galatime-inkFaint'
-                                    }`}
-                                >
-                                    {t('survival.characterPage.bonus', {
-                                        bonus: `+${bonus}`,
-                                        percent: `${percent}%`,
-                                    })}
-                                </p>
-                                <CommonButton
-                                    variant="outline"
-                                    size="sm"
-                                    className="mt-1 w-full justify-center"
-                                    disabled={!canImprove}
-                                    title={canImprove
-                                        ? t('survival.characterPage.improveAria', { cost, stat: label })
-                                        : t('survival.characterPage.noPoints')}
-                                    onPress={() => onImproveStat(stat)}
-                                >
-                                    {t('survival.characterPage.improve', { cost })}
-                                </CommonButton>
+                                <div className="flex min-w-0 items-center gap-2">
+                                    {statIcon(stat)}
+                                    <span className="truncate font-custom text-xs capitalize text-galatime-inkMuted">
+                                        {label}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <div
+                                        className="relative h-2 min-w-0 flex-1 bg-galatime-panelInset"
+                                        role="progressbar"
+                                        aria-label={label}
+                                        aria-valuemin={0}
+                                        aria-valuemax={max}
+                                        aria-valuenow={value}
+                                    >
+                                        <div
+                                            className={`h-full transition-[width] duration-300 ${statQualityColor(currentPercent)}`}
+                                            style={{ width: `${currentPercent}%` }}
+                                        />
+                                        {previewStat === stat && deltaPercent > 0 && (
+                                            <div
+                                                aria-hidden="true"
+                                                className="animate-stat-preview motion-reduce:animate-none absolute inset-y-0 bg-white/60"
+                                                style={{
+                                                    left: `${currentPercent}%`,
+                                                    width: `${deltaPercent}%`,
+                                                }}
+                                            />
+                                        )}
+                                    </div>
+                                    <CommonButton
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 shrink-0 px-1.5 text-2xs"
+                                        disabled={!canImprove}
+                                        title={canImprove
+                                            ? t('survival.characterPage.improveAria', { cost, stat: label })
+                                            : t('survival.characterPage.noPoints')}
+                                        onPress={() => onImproveStat(stat)}
+                                        onMouseEnter={() => setPreviewStat(stat)}
+                                        onMouseLeave={() => setPreviewStat(null)}
+                                        onFocus={() => setPreviewStat(stat)}
+                                        onBlur={() => setPreviewStat(null)}
+                                        {...focusNavAttributes({
+                                            id: statFocusId(stat),
+                                            neighbors: statNeighbors(columnIndex, rowIndex),
+                                        })}
+                                    >
+                                        {t('survival.characterPage.improve', { cost })}
+                                    </CommonButton>
+                                </div>
                             </li>
                         );
                     })}
                 </ul>
-            </div>
+            ))}
         </div>
     );
 }

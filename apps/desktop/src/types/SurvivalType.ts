@@ -60,8 +60,13 @@ export interface SurvivalRun {
     inventory: EntityInventoryState;
     /** Every entity recruited in this run, including Arthur. */
     roster: SurvivalRosterEntry[];
-    /** The formation taken into battle; always contains Arthur. */
+    /** The formation taken into battle. */
     team: SurvivalTeamSlot[];
+    /**
+     * Roster uids resting this round. They have left `team`, cannot be acted on
+     * and return healed when the round resolves.
+     */
+    resting: string[];
     /** Packs opened in this run, used as the deterministic draw counter. */
     packPulls: number;
     /** Offer keys (`item:<id>`, `pack:<id>`) already bought this round. */
