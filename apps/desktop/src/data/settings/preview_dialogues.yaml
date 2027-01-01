@@ -335,3 +335,174 @@ characters:
           - emotion: laughing
             lines:
               - "Because it's Kelly, that's why."
+  # ######################################################
+  # Duha
+  # ######################################################
+  - id: duha
+    dialogues:
+      - id: try_to_rest
+        segments:
+          - emotion: neutral
+            lines:
+              - "If you're low on health and don't have any items, try to rest."
+          - emotion: neutral
+            lines:
+              - "I know it sounds ridiculous."
+          - emotion: neutral
+            lines:
+              - "But after things get tough, you should try to rest"
+          - emotion: neutral
+            lines:
+              - "Just don't do what Barasturon does and rest in front of the enemy."
+          - emotion: neutral
+            lines:
+              - "Please."
+      - id: you_know_arthur
+        segments:
+          - emotion: neutral
+            lines:
+              - "..."
+          - emotion: neutral
+            lines:
+              - "So..."
+          - emotion: neutral
+            lines:
+              - "You know Arthur?"
+          - emotion: neutral
+            lines:
+              - "... Oh right, we can't exactly talk..."
+      - id: ask_nicima
+        segments:
+          - emotion: neutral
+            lines:
+              - "Pst."
+          - emotion: neutral
+            lines:
+              - "Hey, can you do me a favor?"
+          - emotion: neutral
+            lines:
+              - "I..."
+          - emotion: neutral
+            lines:
+              - "I want you to ask Nicima if she ever regrets becoming an adventurer with me."
+          - emotion: neutral
+            lines:
+              - "I've tried to ask her myself but..."
+          - emotion: neutral
+            lines:
+              - "I think she's lying of my sake."
+          - emotion: neutral
+            lines:
+              - "Can you please do this for me?"
+          - emotion: neutral
+            lines:
+              - "..."
+      - id: arthur_always_weird
+        segments:
+          - emotion: neutral
+            lines:
+              - "I have a question."
+          - emotion: neutral
+            lines:
+              - "Has Arthur always been weird?"
+          - emotion: neutral
+            lines:
+              - "I mean, don't get me wrong. He's a good guy."
+          - emotion: neutral
+            lines:
+              - "Better than Barasturon"
+          - emotion: neutral
+            lines:
+              - "But he has this... thing about him."
+          - emotion: neutral
+            lines:
+              - "He get's jumpy every time a monster appears, other than slimes."
+          - emotion: neutral
+            lines:
+              - "And likes to take breaks by the river."
+          - emotion: neutral
+            lines:
+              - "... Maybe I'm overthinking it."
+          - emotion: neutral
+            lines:
+              - "Forget it."
+  # ######################################################
+  # Nicima
+  # ######################################################
+  - id: nicima
+    dialogues:
+      - id: stay_in_the_back
+        segments:
+          - emotion: neutral
+            lines:
+              - "H-hey."
+          - emotion: neutral
+            lines:
+              - "I know I'm going to have to f-fight at some p-p-point."
+          - emotion: neutral
+            lines:
+              - "So, could I p-please stay on the b-back with Duha?"
+          - emotion: neutral
+            lines:
+              - "I..."
+          - emotion: neutral
+            lines:
+              - "I... not really g-good at fighting up c-close..."
+          - emotion: neutral
+            lines:
+              - "Please."
+      - id: you_frightened_me
+        segments:
+          - emotion: neutral
+            lines:
+              - "EEEEEEEK!!!"
+          - emotion: neutral
+            lines:
+              - "..."
+          - emotion: neutral
+            lines:
+              - "Oh... Oh, thank gods."
+          - emotion: neutral
+            lines:
+              - "You f-f-frightened me."
+          - emotion: neutral
+            lines:
+              - "I-I wasn't expecting you."
+          - emotion: neutral
+            lines:
+              - "D-don't mind me, just... do what you need to do..."
+      - id: is_duha_alright
+        segments:
+          - emotion: neutral
+            lines:
+              - "Uhm..."
+          - emotion: neutral
+            lines:
+              - "E-excuse me."
+          - emotion: neutral
+            lines:
+              - "Could you... do me a f-favour?"
+          - emotion: neutral
+            lines:
+              - "It's not much I swear!"
+          - emotion: neutral
+            lines:
+              - "It's just..."
+          - emotion: neutral
+            lines:
+              - "Duha has been looking worried lately."
+          - emotion: neutral
+            lines:
+              - "I asked him if everything was okay, but he just gave a faint smile and said everything was alright."
+          - emotion: neutral
+            lines:
+              - "He probably doesn't want to make me worried."
+          - emotion: neutral
+            lines:
+              - "But that's no excuse to lie to m-me!"
+          - emotion: neutral
+            lines:
+              - "So... Can you please ask him if everything is a-alright?"
+          - emotion: neutral
+            lines:
+              - "..."

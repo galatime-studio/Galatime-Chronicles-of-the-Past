@@ -87,7 +87,9 @@
 			"typeMagical": "Magical",
 			"typePhysical": "Physical",
 			"typeBuff": "Buff",
-			"typeDebuff": "Debuff"
+			"typeDebuff": "Debuff",
+			"cooldownLeft_one": "{{count}} round of cooldown left",
+			"cooldownLeft_other": "{{count}} rounds of cooldown left"
 		},
 		"tooltip": {
 			"effects": "Effects",

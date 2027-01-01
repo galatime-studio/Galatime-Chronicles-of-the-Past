@@ -12,6 +12,7 @@ import checkUrl from './images/ui/check.svg';
 import chevronLeftUrl from './images/ui/chevron_left.svg';
 import closeUrl from './images/ui/close.svg';
 import controlsUrl from './images/ui/controls.svg';
+import deathUrl from './images/ui/death.svg';
 import debuffUrl from './images/ui/debuff.svg';
 import defendUrl from './images/ui/defend.svg';
 import displayUrl from './images/ui/display.svg';
@@ -27,6 +28,7 @@ import leaveUrl from './images/ui/leave.svg';
 import magicalAttackUrl from './images/ui/magical_attack.svg';
 import magicalDefenseUrl from './images/ui/magical_defense.svg';
 import magicalUrl from './images/ui/magical.svg';
+import meleeUrl from './images/ui/melee.svg';
 import musicNoteUrl from './images/ui/music_note.svg';
 import personUrl from './images/ui/person.svg';
 import physicalAttackUrl from './images/ui/physical_attack.svg';
@@ -298,6 +300,7 @@ interface CombatIconProps {
 
 export const DefendIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={defendUrl} className={className} />;
 export const RestIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={restUrl} className={className} />;
+export const DeathIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={deathUrl} className={className} />;
 export const WeaponIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={weaponsUrl} className={className} />;
 export const InventoryIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={bagUrl} className={className} />;
 
@@ -309,6 +312,7 @@ export const ChangeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <Ma
 // the same colour as the label beside them (`magical`, `buff`â€¦). Size is a call-site class.
 export const MagicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={magicalUrl} className={className} />;
 export const PhysicalTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={physicalUrl} className={className} />;
+export const MeleeTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={meleeUrl} className={className} />;
 export const BuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={buffUrl} className={className} />;
 export const DebuffTypeIcon: React.FC<CombatIconProps> = ({ className = '' }) => <MaskIcon src={debuffUrl} className={className} />;
 

@@ -154,7 +154,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
     const [encounter, setEncounter] = useState<CombatEncounterData | null>(null);
     const [summary, setSummary] = useState<SurvivalDefeatSummary | null>(null);
     const [victory, setVictory] = useState<SurvivalVictorySummary | null>(null);
-    const [clearedRound, setClearedRound] = useState<number | null>(null);
     // Every mob in the catalogue; entities without sprites still stand in the
     // arena through the unknown-entity fallback image.
     const [allMobs, setAllMobs] = useState<MobData[] | null>(null);
@@ -747,7 +746,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         };
         if (canSkipSurvivalRound(nextRun)) {
             const skipped = skipSurvivalRound(nextRun);
-            setClearedRound(null);
             setSummary(null);
             setVictory(null);
             void persist({ ...record, survival: skipped }, 'immediate');
@@ -756,7 +754,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         if (nextRun.team.length === 0) return;
         const nextRecord: SaveData = { ...record, survival: nextRun };
 
-        setClearedRound(null);
         setSummary(null);
         setVictory(null);
         const kind = survivalRoundKind(nextRun.round);
@@ -839,7 +836,9 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
         ));
         const arthurResting = (run.resting ?? []).includes(SURVIVAL_ARTHUR_UID);
-        const arthurFell = arthur ? arthur.currentHp <= 0 : !arthurResting;
+        const arthurFell = arthur
+            ? arthur.currentHp <= 0 || (arthur.status !== undefined && arthur.status !== 'alive')
+            : !arthurResting;
 
         if (outcome === 'victory' && !arthurFell) {
             // The party shares one combat inventory, so the remaining bag has to
@@ -909,7 +908,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 skillPoints: gain.progression.skillPoints,
                 skillPointsGained: gain.skillPointsGained,
             });
-            setClearedRound(run.round);
             setPhase('victory');
             void persist({ ...record, survival: nextRun, progression: gain.progression }, 'immediate');
             return;
@@ -939,7 +937,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         setPackReveal(null);
         setVictory(null);
         setSummary(null);
-        setClearedRound(null);
         setPauseOpen(false);
         setSettingsOpen(false);
         setPhase('market');
@@ -1231,7 +1228,6 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 teamHealth={teamHealth}
                 rosterHealth={rosterHealth}
                 ready={ready}
-                clearedRound={clearedRound}
                 stock={shopStock}
                 progression={record.progression}
                 protagonist={record.protagonist}

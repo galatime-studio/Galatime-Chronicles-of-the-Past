@@ -24,6 +24,14 @@ export function statQualityColor(percentage: number): string {
     return 'bg-galatime-accent';
 }
 
+/** Lighter partner of each quality tier, for upgraded portions of a meter. */
+export function statQualityLightColor(percentage: number): string {
+    if (percentage < 25) return 'bg-galatime-errorHover';
+    if (percentage < 50) return 'bg-galatime-warningHover';
+    if (percentage < 80) return 'bg-galatime-successHover';
+    return 'bg-galatime-stats-manaFrom';
+}
+
 const StatBar: React.FC<StatBarProps> = ({
     label,
     value,

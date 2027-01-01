@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, PhysicalTypeIcon, RestIcon, ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
+import { ArrowRight, ChangeIcon, DefendIcon, InventoryIcon, MeleeTypeIcon, PhysicalTypeIcon, RestIcon, ElementIcon, UNKNOWN_ELEMENT_ICON } from '../../../../assets/GalatimeIcon';
 import CommonImage from '../../../common/CommonImage';
 import CommonKeycap from '../../../common/CommonKeycap';
 import CommonTooltipCard from '../../../common/CommonTooltipCard';
@@ -16,9 +16,10 @@ import type { CombatMovementWeapon } from './CombatHUD';
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
     defend: DefendIcon,
     rest: RestIcon,
-    // The weapon movement is a melee strike, so it wears the sword glyph; the
-    // carried weapons in the bag keep `WeaponIcon`.
-    weapon: PhysicalTypeIcon,
+    // The weapon movement is a melee strike, so it wears the melee glyph; the
+    // carried weapons in the bag keep `WeaponIcon`. A bow shot or a throw is
+    // not melee and keeps the physical glyph (see the `melee` flag below).
+    weapon: MeleeTypeIcon,
     inventory: InventoryIcon,
     switch_line: ChangeIcon,
     // No dedicated runner glyph yet; the arrow reads as "leave the fight".
@@ -79,7 +80,9 @@ const ExtraMovementCard: React.FC<ExtraMovementCardProps> = ({
     className = "",
 }) => {
     const { t } = useTranslation('combat');
-    const IconComponent = ICON_MAP[iconKind] ?? DefendIcon;
+    const IconComponent = iconKind === 'weapon' && weapon && !weapon.melee
+        ? PhysicalTypeIcon
+        : ICON_MAP[iconKind] ?? DefendIcon;
     const [isHovered, setIsHovered] = useState(false);
     const [isTooltipVisible, setIsTooltipVisible] = useState(false);
     const aboutToBreak = weapon != null

@@ -448,7 +448,11 @@ function payCosts(actor: CombatUnit, action: CombatAction): CombatEvent[] {
     // A skill that costs health takes it from its own user.
     if (costs.hp > 0) events.push(...changeResource(actor, 'hp', -costs.hp));
 
-    if (costs.cooldown > 0) actor.cooldowns[action.id] = costs.cooldown;
+    // A cast starts its cooldown counting from the *next* round boundary: the
+    // boundary closing the cast round must not eat the first round of wait, or
+    // a 1-round cooldown would never block the following round. The extra step
+    // is consumed by that boundary tick.
+    if (costs.cooldown > 0) actor.cooldowns[action.id] = costs.cooldown + 1;
     return events;
 }
 
@@ -457,6 +461,8 @@ function payCosts(actor: CombatUnit, action: CombatAction): CombatEvent[] {
  *
  * Cooldowns are measured in rounds, not in the bearer's own turns: a 3-round
  * cooldown must cost the same real time to a speed-40 unit and a speed-90 unit.
+ * `payCosts` banks one extra step so this tick cannot erase the cast round's
+ * own cooldown: an authored cooldown of N blocks the next N whole rounds.
  * Suspended units are filtered by the caller so stasis does not refill them.
  */
 function tickRoundCooldowns(units: CombatUnit[]): void {

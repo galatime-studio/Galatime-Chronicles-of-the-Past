@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ARENA_IMPACT_MS } from '../../../../constants/CombatAnimationConstants';
 import { CombatFormationEntity } from './CombatFormationEntity';
 import { findAnimation, type ArenaSequence } from '../battle/combatArenaSequence';
@@ -53,6 +53,35 @@ function entityKey(side: CombatFormationSideId, lane: CombatFormationLaneId, ent
 }
 
 /**
+ * Depth placement of one combat row, in painter's order from back to front:
+ * left-rear, left-front, right-front, right-rear. `depthBase` bands the unit
+ * z-indexes so a far unit can never paint over a nearer row, even while focused
+ * (+40) or showing a damage preview (+20); `scale` is written to the row's
+ * `--arena-row-scale` var and inherited by its units.
+ */
+interface ArenaRowLayer {
+    className: string;
+    depthBase: number;
+    depthRank: number;
+    scale: number;
+}
+
+const ROW_LAYERS: Record<CombatFormationSideId, Record<CombatFormationLaneId, ArenaRowLayer>> = {
+    allies: {
+        rear: { className: 'combat-arena-row--left-rear', depthBase: 0, depthRank: 0, scale: 0.82 },
+        front: { className: 'combat-arena-row--left-front', depthBase: 100, depthRank: 1, scale: 0.92 },
+    },
+    adversaries: {
+        front: { className: 'combat-arena-row--right-front', depthBase: 200, depthRank: 2, scale: 1 },
+        rear: { className: 'combat-arena-row--right-rear', depthBase: 300, depthRank: 3, scale: 1.08 },
+    },
+};
+
+type ArenaRowStyle = CSSProperties & {
+    '--arena-row-scale': number;
+};
+
+/**
  * Breathing room kept between a wall and its column's edges, horizontally on both
  * sides and vertically above its crest.
  */
@@ -62,11 +91,10 @@ const WALL_EDGE_PX = 10;
 const MAX_STEP_WIDTHS = 0.75;
 
 /**
- * How far the front wall leans in toward the centre.
+ * How far the front row leans in toward the centre.
  *
- * The rear wall keeps the full row lift as extra outboard room, so the two rows
- * separate on both axes: the front sits nearer the gap, the back is higher and
- * further out.
+ * The rear row keeps the depth gap as extra outboard room, so the two rows
+ * separate on both axes: the front sits nearer the gap, the back is further out.
  */
 const FRONT_INBOARD_PX = 32;
 
@@ -77,14 +105,12 @@ const FRONT_INBOARD_PX = 32;
 const MAX_WALL_OVERLAP = 0.7;
 
 /**
- * Climb of the walls: for every pixel a wall advances along the ground, it rises
- * this many. A full 45° wall (`1`) reads the rear line from its height alone, but
- * pushes its deep slots off the top of the board and stretches short line-ups
- * across it; flattening the diagonal (~20°) keeps the line-ups breathing side by
- * side — a whole row stays in one vertical band, nobody reaches the board's top —
- * and the rear one a lift behind the front.
+ * Slight climb inside one depth row: every pixel a row advances sideways rises
+ * this many. The 45-degree read comes from the four row baselines and their
+ * scales, not from tilting each line into a wall, so the diagonal is kept tiny
+ * and a row stays on its own ground band.
  */
-const WALL_CLIMB = 0.35;
+const WALL_CLIMB = 0.08;
 
 /**
  * Diagonal distance between two consecutive units of one wall.
@@ -168,7 +194,7 @@ function holdLaneSlots(count: number, metrics: HoldLaneMetrics): Array<{ out: nu
     }));
 }
 
-/** One side of the formation. Two diagonal walls of units climbing into the field. */
+/** One side of the formation: its two depth rows, the party on the left of the field. */
 export function CombatFormationSide({
     side,
     semanticSide = side === 'allies' ? 'allies' : 'enemies',
@@ -189,9 +215,8 @@ export function CombatFormationSide({
     onTogglePin,
     onClearHover,
 }: CombatFormationSideProps) {
-    // Both walls draw their back line first: the walls are absolutely placed on the
-    // ground plane (front low, rear lifted and behind), so this order is only for a
-    // stable layout and ref wiring, not a facing.
+    // The two rows of this side are absolutely placed on their own ground bands, so
+    // this order is only for a stable layout and ref wiring, not a facing.
     const rows: CombatFormationLaneId[] = ['rear', 'front'];
 
     const boardRef = useRef<HTMLDivElement | null>(null);
@@ -309,18 +334,18 @@ export function CombatFormationSide({
      * Measured ground of the side.
      *
      * None of these numbers is in the markup: the side's box comes from the screen
-     * around it, the sprite's size from the breakpoint, and the rows' ground line
-     * and the lift between them live in the arena classes — so they are *read* off
-     * the rendered boxes (`laneBottom`/`lift`) rather than duplicated here. A wall
-     * dividing its slope by its unit count needs all of them (`wallStep`).
+     * around it, the sprite's size from the breakpoint, and each row's ground line
+     * lives in the arena classes — so they are *read* off the rendered boxes
+     * (`frontBottom`/`rearBottom`) rather than duplicated here. A row dividing its
+     * width by its unit count needs all of them (`wallStep`).
      */
     const [metrics, setMetrics] = useState({
         height: 0,
         laneWidth: 0,
         entitySize: 0,
         spriteSize: 0,
-        lift: 0,
         frontBottom: 0,
+        rearBottom: 0,
     });
     const holdUnits = holdLane?.units ?? [];
     const rosterSize = lanes.front.length + lanes.rear.length + holdUnits.length;
@@ -448,8 +473,8 @@ export function CombatFormationSide({
             const frontLane = frontLaneRef.current?.getBoundingClientRect();
             const rearLane = rearLaneRef.current?.getBoundingClientRect();
             // Rect bottoms, not boxes: the rows are bottom-anchored absolute boxes of zero
-            // height, so their *ground line* is the bottom edge, and the distance between
-            // the two ground lines is the lift the rear wall stands on.
+            // height, so their *ground line* is the bottom edge. Each side has its own
+            // pair of depth baselines (left rear is highest, right rear is lowest).
             const frontBottom = frontLane ? Math.round(boardRect.bottom - frontLane.bottom) : 0;
             const rearBottom = rearLane ? Math.round(boardRect.bottom - rearLane.bottom) : 0;
             // `offsetWidth`, not a rect: an animation running on that button (a lunge, an
@@ -472,16 +497,16 @@ export function CombatFormationSide({
                 && current.laneWidth === laneWidth
                 && current.entitySize === entitySize
                 && current.spriteSize === spriteSize
-                && current.lift === rearBottom - frontBottom
                 && current.frontBottom === frontBottom
+                && current.rearBottom === rearBottom
                     ? current
                     : {
                         height: boardRect.height,
                         laneWidth,
                         entitySize,
                         spriteSize,
-                        lift: Math.max(0, rearBottom - frontBottom),
                         frontBottom,
+                        rearBottom,
                     }
             ));
         };
@@ -551,18 +576,23 @@ export function CombatFormationSide({
     const nextLanes = new Map<string, CombatFormationLaneId>();
     const nextOrders: Record<CombatFormationLaneId, string[]> = { front: [], rear: [] };
 
+    // The hold lane waits on the side's nearer depth baseline; its slots are measured
+    // from that ground line just like the field rows.
+    const holdMetrics = { ...metrics, frontBottom: metrics.rearBottom };
     const holdReserved = holdUnits.length > 0
-        ? holdLaneReservedWidth(metrics) + HOLD_LANE_GAP_PX
+        ? holdLaneReservedWidth(holdMetrics) + HOLD_LANE_GAP_PX
         : 0;
-    const holdSlots = holdLaneSlots(holdUnits.length, metrics);
+    const holdSlots = holdLaneSlots(holdUnits.length, holdMetrics);
     const holdPlaced = holdUnits.map((entity, index) => ({
         entity,
         out: holdSlots[index]?.out ?? WALL_EDGE_PX,
-        up: holdSlots[index]?.up ?? metrics.frontBottom,
+        up: holdSlots[index]?.up ?? holdMetrics.frontBottom,
     }));
     const holdDeployedGroup = sequence?.holdDeployed.find((group) => group.side === semanticSide);
     const holdDeployedIds = holdDeployedGroup?.unitIds ?? [];
-    const holdDeployedSlots = holdLaneSlots(holdDeployedIds.length, metrics);
+    const holdDeployedSlots = holdLaneSlots(holdDeployedIds.length, holdMetrics);
+    const holdLayer = ROW_LAYERS[side].rear;
+    const rowGap = Math.abs(metrics.rearBottom - metrics.frontBottom);
 
     return (
         <div ref={boardRef} role="group" aria-label={`${sideLabel} formation`} className="relative h-full min-w-0">
@@ -616,9 +646,8 @@ export function CombatFormationSide({
                 }
                 const roster = entries.map((entry) => entry.entity);
                 const isRearWall = lane === 'rear';
-                const laneBottom = isRearWall
-                    ? metrics.frontBottom + metrics.lift
-                    : metrics.frontBottom;
+                const layer = ROW_LAYERS[side][lane];
+                const laneBottom = isRearWall ? metrics.rearBottom : metrics.frontBottom;
                 const step = wallStep(
                     roster.length,
                     metrics.laneWidth - WALL_EDGE_PX * 2,
@@ -626,10 +655,8 @@ export function CombatFormationSide({
                     unitFootprint(metrics),
                 );
                 const groundSpan = (roster.length - 1) * step;
-                // The rear line takes half the climb: behind reads through the lift and
-                // the horizontal step — a full diagonal inside the back line too would
-                // stretch its first member to the board's top and its last onto the
-                // front line's spots, which hid which line anybody belonged to.
+                // The rear row uses half the slight in-row climb: its extra depth already
+                // comes from the higher/lower baseline and its smaller/larger scale.
                 const climb = isRearWall ? WALL_CLIMB * 0.5 : WALL_CLIMB;
                 // The *drawn* wall — sprite bottom to sprite crest — is what the player
                 // reads, so it is that surface, not the button boxes, that gets centred
@@ -640,8 +667,8 @@ export function CombatFormationSide({
                 const feetBase = 0;
                 const usableWidth = metrics.laneWidth - WALL_EDGE_PX * 2 - holdReserved;
                 const lowOut = Math.max(0, (usableWidth - groundSpan - graphicSize) / 2);
-                /** Front leans in; rear keeps the lift as extra outboard room. */
-                const rowShift = isRearWall ? -metrics.lift : FRONT_INBOARD_PX;
+                /** Front leans in; rear keeps the depth gap as extra outboard room. */
+                const rowShift = isRearWall ? -rowGap : FRONT_INBOARD_PX;
                 const outboardStart = WALL_EDGE_PX + holdReserved;
                 // The wall runs out from its low end: the last slot stands on
                 // the wall's own ground, every earlier slot a step higher
@@ -672,13 +699,16 @@ export function CombatFormationSide({
                 lastLanes.current = new Map([...lastLanes.current, ...nextLanes]);
                 lastOrders.current = { ...lastOrders.current, [lane]: nextOrders[lane] };
 
+                const rowStyle: ArenaRowStyle = { '--arena-row-scale': layer.scale };
+
                 return (
                     <div
                         key={lane}
                         ref={laneRefs[lane]}
                         role="group"
                         aria-label={`${sideLabel} ${lane} line`}
-                        className={`combat-arena-row ${lane === 'front' ? 'combat-arena-row--front' : 'combat-arena-row--rear'}`}
+                        className={`combat-arena-row ${layer.className}`}
+                        style={rowStyle}
                     >
                         {placed.map(({ entity, pendingLaneMove, up, out }, index) => {
                             const key = entityKey(side, lane, entity);
@@ -720,6 +750,8 @@ export function CombatFormationSide({
                             const laneMountAtMs = impacted && stepAnim && laneChangedHere && laneMoved.has(entity.id)
                                 ? laneMoveStarts.get(entity.id)
                                 : undefined;
+                            const stepFromOriginScale = ROW_LAYERS[side][lane === 'front' ? 'rear' : 'front'].scale;
+                            const stepScale = stepFromOriginScale / layer.scale;
                             let stepFrom: { dx: number; dy: number } | undefined;
                             if (stepAnim) {
                                 const cached = stepOffsets.current.get(entity.id);
@@ -733,10 +765,16 @@ export function CombatFormationSide({
                                             dy: Math.round(up + laneBottom - previous.up),
                                         };
                                     } else {
-                                        const inboard = FRONT_INBOARD_PX + metrics.lift;
+                                        const inboard = FRONT_INBOARD_PX + rowGap;
+                                        // Destination baseline minus origin baseline: the positive or
+                                        // negative travel differs per side now that the nearest rows
+                                        // are right-rear and left-rear.
+                                        const stepDy = lane === 'front'
+                                            ? metrics.frontBottom - metrics.rearBottom
+                                            : metrics.rearBottom - metrics.frontBottom;
                                         stepFrom = lane === 'front'
-                                            ? { dx: side === 'allies' ? -inboard : inboard, dy: -metrics.lift }
-                                            : { dx: side === 'allies' ? inboard : -inboard, dy: metrics.lift };
+                                            ? { dx: side === 'allies' ? -inboard : inboard, dy: stepDy }
+                                            : { dx: side === 'allies' ? inboard : -inboard, dy: stepDy };
                                     }
                                     stepOffsets.current.set(entity.id, stepFrom);
                                 }
@@ -766,12 +804,15 @@ export function CombatFormationSide({
                                     entity={entity}
                                     side={side}
                                     lane={lane}
+                                    depthBase={layer.depthBase}
+                                    depthRank={layer.depthRank}
                                     spriteMirrored={entity.spriteMirrored}
                                     spriteFilter={spriteFilter}
                                     stackIndex={index}
                                     wallOut={out}
                                     wallUp={up}
                                     stepFrom={stepFrom}
+                                    stepFromScale={stepScale}
                                     laneStepPending={pendingLaneMove}
                                     stepDelayMs={stepDelayMs}
                                     mountAtMs={laneMountAtMs}
@@ -830,6 +871,8 @@ export function CombatFormationSide({
                                 entity={entity}
                                 side={side}
                                 lane="front"
+                                depthBase={holdLayer.depthBase}
+                                depthRank={holdLayer.depthRank}
                                 laneLabel="hold lane"
                                 spriteMirrored={entity.spriteMirrored}
                                 spriteFilter={spriteFilter}

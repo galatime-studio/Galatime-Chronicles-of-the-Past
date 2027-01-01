@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ElementIcon, UnknownIcon } from '@/assets/GalatimeIcon';
+import { ArrowRight, ElementIcon, UnknownIcon } from '@/assets/GalatimeIcon';
 import CommonButton from '@/components/common/CommonButton';
+import CommonPopup from '@/components/common/CommonPopup';
 import CommonImage from '@/components/common/CommonImage';
 import { BackButton } from '@/components/common/BackButton';
 import DialogueFrame from '@/components/common/DialogueFrame';
@@ -39,7 +40,7 @@ import { SurvivalSkillTree } from './SurvivalSkillTree';
 import { SurvivalTeam } from './SurvivalTeam';
 import { statIcon } from './survivalStatIcons';
 
-type MarketArea = 'hub' | 'shop' | 'party' | 'bag' | 'character' | 'nextRound';
+type MarketArea = 'hub' | 'shop' | 'party' | 'bag' | 'character';
 const CHARACTER_TABS = ['stats', 'skillTree'] as const;
 type CharacterTab = (typeof CHARACTER_TABS)[number];
 
@@ -48,7 +49,6 @@ interface SurvivalMarketProps {
     teamHealth: readonly SurvivalTeamMemberHealth[];
     rosterHealth: readonly SurvivalTeamMemberHealth[];
     ready: boolean;
-    clearedRound: number | null;
     stock: readonly SurvivalMarketOffer[];
     progression: PlayerProgression;
     protagonist: ProtagonistData;
@@ -73,8 +73,8 @@ interface SurvivalMarketProps {
 }
 
 /**
- * The Survival marketplace: a hub with the Shop & Inn, Bag, Party, Character
- * and Next Round areas.
+ * The Survival marketplace: a Town Square hub with the Shop & Inn, Bag, Party
+ * and Character areas, plus a Next Round confirmation popup.
  *
  * Every area returns to the hub; the top-left Back (and `deny`) leaves the area
  * outright, including from the Shop's Buy/Sell/Rest views, and only pauses the
@@ -85,7 +85,6 @@ export function SurvivalMarket({
     teamHealth,
     rosterHealth,
     ready,
-    clearedRound,
     stock,
     progression,
     protagonist,
@@ -113,6 +112,7 @@ export function SurvivalMarket({
     const [area, setArea] = useState<MarketArea>('hub');
     const [shopView, setShopView] = useState<ShopView>('talk');
     const [characterTab, setCharacterTab] = useState<CharacterTab>('stats');
+    const [startConfirmOpen, setStartConfirmOpen] = useState(false);
     const previousTabRef = useRef<CharacterTab>('stats');
 
     // Subpages register their own BackButton deny handler; the hub hands the key
@@ -140,27 +140,26 @@ export function SurvivalMarket({
                 ? t('survival.hub.party')
                 : area === 'bag'
                     ? t('survival.hub.bag')
-                    : area === 'character'
-                        ? t('survival.hub.character')
-                        : t('survival.hub.nextRound');
+                    : t('survival.hub.character');
 
-    const activeArenaDisplay = useMemo(() => {
+    const caveatName = useMemo(() => {
         const arenas = loadSurvivalArenas();
-        const arena = getSurvivalArena(run.arenaId, arenas);
-        const caveat = getSurvivalArenaCaveat(arena, run.arenaCaveatId);
-        return {
-            arenaName: t(arena.nameKey),
-            caveatName: caveat ? t(caveat.nameKey) : null,
-        };
+        const arena = getSurvivalArenaCaveat(
+            getSurvivalArena(run.arenaId, arenas),
+            run.arenaCaveatId,
+        );
+        return arena ? t(arena.nameKey) : null;
     }, [run.arenaId, run.arenaCaveatId, t]);
 
     const nextRoundKind = survivalRoundKind(run.round);
     const skipNextRound = canSkipSurvivalRound(run);
-    const nextRoundHint = nextRoundKind === 'boss'
-        ? t('survival.nextRoundArea.hintBoss')
-        : nextRoundKind === 'miniBoss'
-            ? t('survival.nextRoundArea.hintMiniBoss')
-            : t('survival.nextRoundArea.hintNormal');
+    const nextRoundHint = skipNextRound
+        ? t('survival.nextRoundArea.hintSkip')
+        : nextRoundKind === 'boss'
+            ? t('survival.nextRoundArea.hintBoss')
+            : nextRoundKind === 'miniBoss'
+                ? t('survival.nextRoundArea.hintMiniBoss')
+                : t('survival.nextRoundArea.hintNormal');
 
     const arthurHealth = teamHealth.find((member) => member.uid === SURVIVAL_ARTHUR_UID)
         ?? teamHealth[0]
@@ -223,9 +222,7 @@ export function SurvivalMarket({
                     >
                         {area === 'hub' && (
                             <SurvivalHub
-                                clearedRound={clearedRound}
-                                arenaName={activeArenaDisplay.arenaName}
-                                caveatName={activeArenaDisplay.caveatName}
+                                caveatName={caveatName}
                                 onOpenShop={() => {
                                     setShopView('talk');
                                     setArea('shop');
@@ -233,7 +230,7 @@ export function SurvivalMarket({
                                 onOpenBag={() => setArea('bag')}
                                 onOpenParty={() => setArea('party')}
                                 onOpenCharacter={() => setArea('character')}
-                                onOpenNextRound={() => setArea('nextRound')}
+                                onOpenNextRound={() => setStartConfirmOpen(true)}
                             />
                         )}
 
@@ -260,7 +257,7 @@ export function SurvivalMarket({
                                 mobs={mobs ?? []}
                                 progression={progression}
                                 baseStats={baseStats}
-                                teamHealth={teamHealth}
+                                rosterHealth={rosterHealth}
                                 onSetSlot={onSetTeamSlot}
                                 onSell={onSell}
                                 onUpgrade={onUpgradeRecruit}
@@ -496,36 +493,28 @@ export function SurvivalMarket({
                             </div>
                         )}
 
-                        {area === 'nextRound' && (
-                            <div className="flex h-full items-center justify-center">
-                                <div className="w-full max-w-md border-game border-galatime-primary/60 bg-galatime-dark/85 p-6 text-center shadow-[0_0_40px_rgba(109,114,202,0.18)]">
-                                    <p className="text-xs uppercase tracking-[0.3em] text-galatime-inkFaint">
-                                        {t('survival.hub.nextRound')}
-                                    </p>
-                                    <h2 className="mt-2 text-3xl uppercase tracking-[0.18em] text-white">
-                                        {t('survival.round', { round: run.round })}
-                                    </h2>
-                                    <p className="mt-3 text-xs leading-6 text-galatime-inkMuted">
-                                        {nextRoundHint}
-                                    </p>
-                                    <CommonButton
-                                        variant="primary"
-                                        size="lg"
-                                        particles
-                                        className="mt-5 w-full justify-center border-galatime-primaryHover bg-galatime-primary text-white hover:bg-galatime-primaryHover"
-                                        disabled={!ready}
-                                        onPress={onStart}
-                                    >
-                                        {skipNextRound
-                                            ? t('survival.skipRound', { round: run.round })
-                                            : t('survival.start', { round: run.round })}
-                                    </CommonButton>
-                                </div>
-                            </div>
-                        )}
                     </motion.div>
                 </AnimatePresence>
             </main>
+
+            <CommonPopup
+                open={startConfirmOpen}
+                headerLabel={t('survival.hub.nextRound')}
+                title={skipNextRound
+                    ? t('survival.skipConfirmTitle', { round: run.round })
+                    : t('survival.startConfirmTitle', { round: run.round })}
+                message={nextRoundHint}
+                icon={<ArrowRight className="h-4 w-4" />}
+                cancelAction={{ label: t('common.cancel') }}
+                confirmAction={{
+                    label: skipNextRound
+                        ? t('survival.skipRound', { round: run.round })
+                        : t('survival.start', { round: run.round }),
+                    disabled: !ready,
+                    onPress: () => { if (ready) onStart(); },
+                }}
+                onDismiss={() => setStartConfirmOpen(false)}
+            />
         </div>
     );
 }

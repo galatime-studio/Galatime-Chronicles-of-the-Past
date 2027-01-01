@@ -385,6 +385,13 @@ function toTraitLabels(action: CombatAction): string[] {
 /** One backend action as an attack card. */
 export function toAttackCard(action: CombatAction, actor?: CombatUnit | null): Attack {
     const costs = actor ? effectiveActionCost(actor, action) : action.costs;
+    const cooldownTotal = Math.max(0, Math.round(costs.cooldown));
+    const rawCooldown = actor?.cooldowns?.[action.id] ?? 0;
+    // The stored counter carries the cast round's grace step, so cap the
+    // displayed countdown at the authored length (a fresh cast shows full).
+    const cooldownRemaining = rawCooldown > 0
+        ? Math.max(1, Math.min(rawCooldown, cooldownTotal > 0 ? cooldownTotal : rawCooldown))
+        : undefined;
     return {
         id: action.id,
         title: action.name,
@@ -396,6 +403,12 @@ export function toAttackCard(action: CombatAction, actor?: CombatUnit | null): A
         stamina_cost: costs.stamina,
         description: action.description || undefined,
         traits: toTraitLabels(action),
+        ...(cooldownRemaining === undefined
+            ? {}
+            : {
+                cooldownRemaining,
+                cooldownTotal: Math.max(cooldownRemaining, cooldownTotal),
+            }),
     };
 }
 
@@ -497,6 +510,9 @@ export function toExtraMovements(
                         elementId: action.elementId,
                         durability: actor?.weapon?.durability ?? null,
                         indestructible: actor?.weapon?.indestructible,
+                        // A bow shot or a thrown weapon is not a melee strike, so
+                        // only the swing itself wears the melee glyph.
+                        melee: !action.weapon.throw && action.weapon.type !== 'bow',
                     }
                     : undefined,
                 disabled: availability.disabled,

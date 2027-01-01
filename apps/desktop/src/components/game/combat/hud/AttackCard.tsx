@@ -40,6 +40,10 @@ export interface Attack {
     disabled?: boolean;
     /** Why it is refused, in the player's words (`Not enough mana.`). */
     disabledReason?: string;
+    /** Whole rounds left before this skill leaves cooldown; absent when ready. */
+    cooldownRemaining?: number;
+    /** Authored cooldown length in rounds, used for the countdown ring. */
+    cooldownTotal?: number;
     /** Key that presses this card, spelled as a key cap (`Q`, `1`); omitted when unbound. */
     hotkey?: string | null;
     /** The control behind that key, so a held key can paint the card pressed. */
@@ -85,6 +89,10 @@ const ATTACK_TYPE_KEYS: Record<Attack['type'], string> = {
     debuff: 'combat.hud.typeDebuff',
 };
 
+/** The cooldown ring geometry, shared by the four skill cards. */
+const COOLDOWN_RING_RADIUS = 16;
+const COOLDOWN_RING_CIRCUMFERENCE = 2 * Math.PI * COOLDOWN_RING_RADIUS;
+
 const AttackCard: React.FC<AttackCardProps> = ({
     attack,
     onClick,
@@ -97,7 +105,11 @@ const AttackCard: React.FC<AttackCardProps> = ({
     className = "",
 }) => {
     const { t } = useTranslation('combat');
-    const { title, elementId, type, power, accuracy, mana_cost, stamina_cost, description } = attack;
+    const { title, elementId, type, power, accuracy, mana_cost, stamina_cost, description, cooldownRemaining, cooldownTotal } = attack;
+    const onCooldown = disabled && (cooldownRemaining ?? 0) > 0;
+    const cooldownFraction = onCooldown
+        ? Math.max(0.05, Math.min(1, (cooldownRemaining ?? 1) / Math.max(1, cooldownTotal ?? cooldownRemaining ?? 1)))
+        : 0;
     const [isHovered, setIsHovered] = useState(false);
     const [isElementTooltipVisible, setIsElementTooltipVisible] = useState(false);
     const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
@@ -190,7 +202,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
             }}
             aria-disabled={disabled || undefined}
             title={disabled ? disabledReason : undefined}
-            className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? 'cursor-not-allowed opacity-35 grayscale' : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
+            className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? (onCooldown ? 'cursor-not-allowed opacity-85' : 'cursor-not-allowed opacity-35 grayscale') : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
             <div
                 className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${aimed ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelCard outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}
@@ -206,14 +218,60 @@ const AttackCard: React.FC<AttackCardProps> = ({
                     className={`transition-opacity duration-300 ${highlighted && !aimed ? 'opacity-100' : 'opacity-0'}`}
                 />
 
-                {/* The skill's own art, bare: no slot frame around it. */}
-                <div className="flex aspect-square w-[clamp(44px,3.5vw,56px)] shrink-0 items-center justify-center">
+                {/* The skill's own art, bare: no slot frame around it. A cooling
+                    skill keeps a readable countdown ring and rounds-left number
+                    over its sprite instead of fading into the generic disabled look. */}
+                <div className="relative flex aspect-square w-[clamp(44px,3.5vw,56px)] shrink-0 items-center justify-center">
                     <CommonImage
                         src={mainIconPath}
                         alt={title}
                         fallbackSrc={UNKNOWN_ELEMENT_ICON}
-                        className="h-full w-full object-contain"
+                        className={`h-full w-full object-contain ${onCooldown ? 'opacity-45 grayscale' : ''}`}
                     />
+                    {onCooldown && (
+                        <>
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 bg-galatime-dark/55"
+                            />
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 40 40"
+                                className="pointer-events-none absolute inset-0 h-full w-full"
+                            >
+                                <circle
+                                    cx="20"
+                                    cy="20"
+                                    r={COOLDOWN_RING_RADIUS}
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    className="text-galatime-lineMid"
+                                />
+                                <circle
+                                    cx="20"
+                                    cy="20"
+                                    r={COOLDOWN_RING_RADIUS}
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                    strokeDasharray={`${COOLDOWN_RING_CIRCUMFERENCE * cooldownFraction} ${COOLDOWN_RING_CIRCUMFERENCE}`}
+                                    transform="rotate(-90 20 20)"
+                                    className="text-galatime-warning"
+                                />
+                            </svg>
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 flex items-center justify-center font-custom text-sm leading-none tabular-nums text-galatime-warningHover"
+                            >
+                                {cooldownRemaining}
+                            </span>
+                            <span className="sr-only">
+                                {t('combat.hud.cooldownLeft', { count: cooldownRemaining })}
+                            </span>
+                        </>
+                    )}
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 @5xl:gap-2.5">

@@ -52,6 +52,8 @@
 		"heal": "Rest",
 		"start": "Start round {{round}}",
 		"skipRound": "Skip round {{round}}",
+		"startConfirmTitle": "Start round {{round}}?",
+		"skipConfirmTitle": "Skip round {{round}}?",
 		"loading": "Preparing the waves...",
 		"loadingTitle": "Opening the chronicle...",
 		"loadingProgress": "{{current}} / {{total}}",
@@ -72,7 +74,6 @@
 			"description": "Pick one or two different elements before the first wave. They fix your affinity and open their skill trees later in the run.",
 			"confirm": "Confirm elements"
 		},
-		"roundCleared": "Round {{round}} cleared.",
 		"comingSoon": "Soon",
 		"arenaChoice": {
 			"title": "Choose your path",
@@ -93,13 +94,12 @@
 			}
 		},
 		"hub": {
-			"title": "The Crossroads",
+			"title": "Town Square",
 			"shopInn": "Shop & Inn",
 			"bag": "Bag",
 			"party": "Party",
 			"character": "Character",
 			"nextRound": "Next Round",
-			"arena": "Arena: {{arena}}",
 			"caveat": "Theme: {{caveat}}"
 		},
 		"shopActions": {
@@ -134,7 +134,8 @@
 		"nextRoundArea": {
 			"hintNormal": "The road continues. Rest, stock up, and march on.",
 			"hintMiniBoss": "A mini-boss waits on the next stretch of road.",
-			"hintBoss": "A boss guards the next stretch of road."
+			"hintBoss": "A boss guards the next stretch of road.",
+			"hintSkip": "The whole party is resting, so this round will be skipped."
 		},
 		"tabs": {
 			"label": "Market sections",
@@ -172,12 +173,14 @@
 			"sellConfirm": "Sell",
 			"upgrade": "Upgrade",
 			"upgradeAria": "Spend {{cost}} coins to raise every stat of {{name}} by {{percent}}%",
-			"upgradeBonus": "All stats +{{percent}}%",
+			"upgradeGain": "+{{percent}}%",
+			"upgradeAnnounce": "{{name}} upgraded to +{{percent}}%",
 			"needCoins": "You need more coins.",
 			"selectSomeone": "Select a recruit",
 			"switchLane": "Show {{lane}} lane",
 			"inParty": "In party",
 			"resting": "Resting",
+			"dead": "Dead",
 			"removeFromParty": "Remove from party",
 			"place": "Place in the {{lane}} lane",
 			"placeInParty": "Place in party",

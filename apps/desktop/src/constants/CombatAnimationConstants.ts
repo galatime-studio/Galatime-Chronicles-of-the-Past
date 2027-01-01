@@ -182,13 +182,13 @@ export const ARENA_STATUS_DELAY_MS = 360;
 export const ARENA_STATUS_STAGGER_MS = 90;
 
 /**
- * Scale of the rear line on the two-row ground plane.
+ * Scale of the farthest depth row (left-rear) on the four-row ground plane.
  *
- * Documentation only: the live value is the CSS var `--arena-row-scale` in
- * `styles/globals.css`, so the drawn rows and the step-forward entrance read the
- * same depth out of one number.
+ * Documentation only: the live values are the per-row `--arena-row-scale` CSS
+ * vars set from the row layer table in `CombatFormationSide`, so the drawn rows
+ * and the step entry points read their depth from one number.
  */
-export const ARENA_ROW_SCALE_REAR = 0.9;
+export const ARENA_ROW_SCALE_REAR = 0.82;
 
 /** Square particles thrown off by a landed hit. */
 export const ARENA_HIT_PARTICLES = 20;

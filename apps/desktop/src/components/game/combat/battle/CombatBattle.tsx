@@ -219,7 +219,7 @@ export function CombatBattle({
                         pressed={escHeld}
                         hotkey={t('combat.escKey')}
                         hotkeySide="left"
-                        className="absolute right-3 bottom-2.5 z-30"
+                        className="absolute right-3 bottom-2.5 z-[500]"
                         onPress={onCancelSelection}
                     >
                         {t('combat.cancelSelection')}

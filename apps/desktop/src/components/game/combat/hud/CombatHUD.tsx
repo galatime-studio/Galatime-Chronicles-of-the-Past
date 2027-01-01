@@ -18,6 +18,8 @@ export interface CombatMovementWeapon {
 	elementId: string;
 	durability?: number | null;
 	indestructible?: boolean;
+	/** `true` when the swing is a melee strike (not a bow shot or a throw), so it wears the melee glyph. */
+	melee?: boolean;
 }
 
 export interface CombatExtraMovement {

@@ -9,6 +9,7 @@ import {
     BagIcon,
     ChevronLeft,
     ChevronRight,
+    DeathIcon,
     ItemsIcon,
     PersonIcon,
     RestIcon,
@@ -27,6 +28,7 @@ import {
     canBuySurvivalItem,
     canRestSurvivalMembers,
     isSurvivalOfferPurchased,
+    isSurvivalRecruitFallen,
     survivalItemSellPrice,
     survivalRestCost,
     survivalRestHealedHp,
@@ -156,7 +158,11 @@ export function SurvivalShop({
 
     const restingUids = run.resting ?? [];
     const selectedRest = selectedRestUids.filter((uid) => (
-        run.team.some((slot) => slot.uid === uid) && !restingUids.includes(uid)
+        !restingUids.includes(uid)
+        && (
+            run.team.some((slot) => slot.uid === uid)
+            || isSurvivalRecruitFallen(run, uid)
+        )
     ));
     const restCostPerCharacter = survivalRestCost(run.round);
     const restTotalCost = restCostPerCharacter * selectedRest.length;
@@ -171,11 +177,13 @@ export function SurvivalShop({
         restArthurMaxHp,
         restMemberMaxHp,
     );
+    const restingWholeTeam = run.team.length > 0
+        && run.team.every((slot) => selectedRest.includes(slot.uid));
     const restHint = selectedRest.length === 0
         ? undefined
         : run.coins < restTotalCost
             ? t('survival.shopActions.needCoins')
-            : survivalRoundKind(run.round) !== 'normal' && selectedRest.length >= run.team.length
+            : survivalRoundKind(run.round) !== 'normal' && restingWholeTeam
                 ? t('survival.shopActions.restBlocked')
                 : undefined;
 
@@ -183,8 +191,9 @@ export function SurvivalShop({
         const healthByUid = new Map(rosterHealth.map((member) => [member.uid, member]));
         return run.roster.flatMap((entry) => {
             const resting = restingUids.includes(entry.uid);
+            const fallen = isSurvivalRecruitFallen(run, entry.uid);
             const inTeam = run.team.some((slot) => slot.uid === entry.uid);
-            if (!resting && !inTeam) return [];
+            if (!resting && !inTeam && !fallen) return [];
             const health = healthByUid.get(entry.uid);
             if (!health) return [];
             const display = survivalEntityDisplay(entry.entityType, entry.entityId, characters, mobs);
@@ -197,10 +206,11 @@ export function SurvivalShop({
                 maxHp: health.maxHp,
                 healedHp: survivalRestHealedHp(health.currentHp, health.maxHp),
                 resting,
+                dead: fallen,
                 selected: selectedRest.includes(entry.uid),
             }];
         });
-    }, [run.roster, run.team, restingUids, rosterHealth, characters, mobs, selectedRest]);
+    }, [run, restingUids, rosterHealth, characters, mobs, selectedRest]);
 
     const toggleRestUid = (uid: string) => {
         playSfx('click');
@@ -624,11 +634,16 @@ export function SurvivalShop({
                                                             : 'from-galatime-panelRaised via-galatime-panelCard to-galatime-panelSunken'
                                                     }`}
                                                 />
-                                                {row.resting && (
+                                                {(row.resting || row.dead) && (
                                                     <span
                                                         aria-hidden="true"
-                                                        className="absolute inset-0 z-20 bg-galatime-dark/60"
+                                                        className={`absolute inset-0 z-20 ${row.dead ? 'bg-galatime-dark/65' : 'bg-galatime-dark/60'}`}
                                                     />
+                                                )}
+                                                {row.dead && (
+                                                    <span className="pointer-events-none absolute left-1 top-1 z-30 bg-galatime-dark/85 px-1 text-2xs uppercase tracking-[0.12em] text-galatime-error">
+                                                        {t('survival.team.dead')}
+                                                    </span>
                                                 )}
                                                 <span className="relative z-10 flex min-h-0 flex-1 items-end justify-center">
                                                     {row.imageUrl ? (
@@ -672,12 +687,17 @@ export function SurvivalShop({
                                                         className="z-30 opacity-0 transition-opacity duration-200 group-hover:opacity-60 group-focus-visible:opacity-100"
                                                     />
                                                 ) : null}
-                                                {row.resting && (
+                                                {row.resting ? (
                                                     <RestIcon
                                                         aria-hidden="true"
                                                         className="absolute right-2 top-2 z-30 h-4 w-4 text-galatime-inkMuted"
                                                     />
-                                                )}
+                                                ) : row.dead ? (
+                                                    <DeathIcon
+                                                        aria-hidden="true"
+                                                        className="absolute right-2 top-2 z-30 h-4 w-4 text-galatime-error"
+                                                    />
+                                                ) : null}
                                             </button>
                                         </li>
                                     ))}

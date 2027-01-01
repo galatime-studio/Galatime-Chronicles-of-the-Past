@@ -10,9 +10,6 @@ import {
 import CommonButton from '@/components/common/CommonButton';
 
 interface SurvivalHubProps {
-    clearedRound: number | null;
-    /** Resolved name of the run's current arena, when known. */
-    arenaName?: string;
     /** Resolved name of the active arena caveat, if any. */
     caveatName?: string | null;
     onOpenShop: () => void;
@@ -31,7 +28,7 @@ interface HubTile {
 }
 
 /**
- * The Crossroads: the hub between waves where the player picks the next area.
+ * Town Square: the hub between waves where the player picks the next area.
  *
  * Every entry is a framed `CommonButton` sharing the same hover bracket frame.
  * The Shop & Inn card carries a token-built storefront (no background art) and
@@ -41,8 +38,6 @@ interface HubTile {
  * primary lavender to mark it as the progression action.
  */
 export function SurvivalHub({
-    clearedRound,
-    arenaName,
     caveatName,
     onOpenShop,
     onOpenBag,
@@ -85,19 +80,11 @@ export function SurvivalHub({
 
     return (
         <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto">
-            {(clearedRound !== null || arenaName || caveatName) && (
+            {caveatName && (
                 <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-                    {clearedRound !== null && (
-                        <p className="text-xs uppercase tracking-[0.12em] text-galatime-success">
-                            {t('survival.roundCleared', { round: clearedRound })}
-                        </p>
-                    )}
-                    {(arenaName || caveatName) && (
-                        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-2xs uppercase tracking-[0.12em] text-galatime-inkMuted">
-                            {arenaName && <span>{t('survival.hub.arena', { arena: arenaName })}</span>}
-                            {caveatName && <span>{t('survival.hub.caveat', { caveat: caveatName })}</span>}
-                        </p>
-                    )}
+                    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-2xs uppercase tracking-[0.12em] text-galatime-inkMuted">
+                        <span>{t('survival.hub.caveat', { caveat: caveatName })}</span>
+                    </p>
                 </div>
             )}
 

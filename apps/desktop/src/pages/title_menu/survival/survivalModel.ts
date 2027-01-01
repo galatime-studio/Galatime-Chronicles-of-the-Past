@@ -227,6 +227,19 @@ export interface SurvivalTeamMemberHealth {
     maxHp: number;
 }
 
+/**
+ * Whether an owned recruit is fallen.
+ *
+ * A fallen recruit is stored with zero health in `memberHp`, is kept out of
+ * `team`, and can only return through a paid rest. Absent health reads as full.
+ */
+export function isSurvivalRecruitFallen(run: SurvivalRun, uid: string): boolean {
+    const entry = run.roster.find((candidate) => candidate.uid === uid);
+    if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return false;
+    const stored = run.memberHp?.[uid];
+    return typeof stored === 'number' && Number.isFinite(stored) && stored <= 0;
+}
+
 /** Current health of one roster member; absent recruit health reads as full. */
 export function survivalMemberCurrentHp(
     run: SurvivalRun,
@@ -339,13 +352,23 @@ export function canRestSurvivalMembers(
 ): boolean {
     const selected = [...new Set(uids.filter((uid) => typeof uid === 'string' && uid.length > 0))];
     if (selected.length === 0) return false;
+    const rosterUids = new Set(run.roster.map((entry) => entry.uid));
     const teamUids = new Set(run.team.map((slot) => slot.uid));
-    if (!selected.every((uid) => teamUids.has(uid) && !(run.resting ?? []).includes(uid))) {
+    const restingUids = new Set(run.resting ?? []);
+    if (!selected.every((uid) => (
+        rosterUids.has(uid)
+        && !restingUids.has(uid)
+        && (teamUids.has(uid) || isSurvivalRecruitFallen(run, uid))
+    ))) {
         return false;
     }
     const cost = survivalRestCost(run.round) * selected.length;
     if (!Number.isFinite(run.coins) || run.coins < cost) return false;
-    if (survivalRoundKind(run.round) !== 'normal' && selected.length >= run.team.length) {
+    if (
+        survivalRoundKind(run.round) !== 'normal'
+        && run.team.length > 0
+        && run.team.every((slot) => selected.includes(slot.uid))
+    ) {
         return false;
     }
     // Every selected member must resolve a usable health pool.
@@ -374,7 +397,13 @@ export function restSurvivalMembers(
     memberMaxHp: SurvivalMemberMaxHp = {},
 ): SurvivalRun {
     if (!canRestSurvivalMembers(run, uids, maxHp, memberMaxHp)) return run;
-    const selected = new Set(uids.filter((uid) => run.team.some((slot) => slot.uid === uid)));
+    const restingUids = new Set(run.resting ?? []);
+    const teamUids = new Set(run.team.map((slot) => slot.uid));
+    const selected = new Set(uids.filter((uid) => (
+        run.roster.some((entry) => entry.uid === uid)
+        && !restingUids.has(uid)
+        && (teamUids.has(uid) || isSurvivalRecruitFallen(run, uid))
+    )));
     const arthurMaxHp = Math.max(1, Math.round(maxHp));
     const memberHp = { ...(run.memberHp ?? {}) };
     let arthurHp = run.hp;
@@ -1063,7 +1092,7 @@ export function isSurvivalArthur(entityType: SurvivalEntityType, entityId: strin
 export function sellSurvivalEntity(run: SurvivalRun, uid: string, price: number): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
-    if (run.resting?.includes(uid)) return run;
+    if (run.resting?.includes(uid) || isSurvivalRecruitFallen(run, uid)) return run;
     if (!Number.isFinite(price) || price < 0) return run;
 
     const memberHp = { ...(run.memberHp ?? {}) };
@@ -1115,7 +1144,7 @@ export function survivalRecruitStatOverlay(
 export function upgradeSurvivalRecruit(run: SurvivalRun, uid: string): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) return run;
-    if (run.resting?.includes(uid)) return run;
+    if (run.resting?.includes(uid) || isSurvivalRecruitFallen(run, uid)) return run;
     const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
     const cost = survivalRecruitUpgradeCost(upgrades);
     if (!Number.isFinite(run.coins) || run.coins < cost) return run;
@@ -1148,7 +1177,7 @@ export function setSurvivalTeamSlot(
 ): SurvivalRun {
     const entry = run.roster.find((candidate) => candidate.uid === uid);
     if (!entry) return run;
-    if (run.resting?.includes(uid)) return run;
+    if (run.resting?.includes(uid) || isSurvivalRecruitFallen(run, uid)) return run;
 
     const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
     if (line === null) {
@@ -1330,7 +1359,7 @@ export function survivalAllies(
     const resting = new Set(run.resting ?? []);
     for (const slot of run.team) {
         const entry = roster.get(slot.uid);
-        if (!entry || resting.has(slot.uid)) continue;
+        if (!entry || resting.has(slot.uid) || isSurvivalRecruitFallen(run, slot.uid)) continue;
 
         const arthur = isSurvivalArthur(entry.entityType, entry.entityId);
         const recruitInventory = arthur
@@ -1924,13 +1953,15 @@ export function survivalVictoryIncome(enemiesDefeated: number): number {
  * The run after clearing one wave: Arthur's health, every deployed recruit's
  * remaining health, coins and whatever is left in the bag carry; everything
  * else resets. A full-health recruit is dropped from `memberHp` so it reads as
- * untouched. The purse gains the fight's gold coins,
- * the wave income when the caller reports the enemy count, and the round's
- * bonus when it was a mini boss or a boss. The arena/caveat coin multiplier
- * applies only to those earned rewards, never to the carried purse or the
- * fight's loot. Clearing a boss round may also drop one Vetus tome chosen by
- * the caller for a branch still left to learn. Bought offers unlock because the
- * next round rotates the shelf.
+ * untouched. A fallen recruit is removed from `team` and stays at `0` health in
+ * `memberHp` — it is not auto-rested or healed and its rest price is not
+ * charged; it only returns through a paid rest. The purse gains the fight's
+ * gold coins, the wave income when the caller reports the enemy count, and the
+ * round's bonus when it was a mini boss or a boss. The arena/caveat coin
+ * multiplier applies only to those earned rewards, never to the carried purse
+ * or the fight's loot. Clearing a boss round may also drop one Vetus tome
+ * chosen by the caller for a branch still left to learn. Bought offers unlock
+ * because the next round rotates the shelf.
  */
 export function resolveSurvivalVictory(
     run: SurvivalRun,
@@ -1982,8 +2013,6 @@ export function resolveSurvivalVictory(
 
     const restored = restoreRestingToTeam(run);
     let team = restored.team;
-    const nextResting: string[] = [];
-    let fallenRestCost = 0;
     const memberHp = { ...(run.memberHp ?? {}) };
     for (const unit of state.units) {
         if (unit.side !== 'allies') continue;
@@ -1992,15 +2021,11 @@ export function resolveSurvivalVictory(
         if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) continue;
 
         const maxHp = Math.max(1, Math.round(unit.stats.maxHp));
-        if (unit.currentHp <= 0) {
+        // A unit taken out by a flee-below-HP effect stays `defeated` with
+        // positive HP, so the status decides as much as the health pool.
+        if (unit.currentHp <= 0 || (unit.status !== undefined && unit.status !== 'alive')) {
             team = team.filter((slot) => slot.uid !== entry.uid);
-            if (!nextResting.includes(entry.uid)) {
-                nextResting.push(entry.uid);
-                fallenRestCost += survivalRestCost(round + 1);
-            }
-            const healed = survivalRestHealedHp(0, maxHp);
-            if (healed >= maxHp) delete memberHp[entry.uid];
-            else memberHp[entry.uid] = healed;
+            memberHp[entry.uid] = 0;
             continue;
         }
         const currentHp = Math.min(maxHp, Math.max(1, Math.round(unit.currentHp)));
@@ -2021,8 +2046,8 @@ export function resolveSurvivalVictory(
         maxHp: arthur ? Math.max(1, Math.round(arthur.stats.maxHp)) : run.maxHp,
         memberHp,
         team,
-        resting: nextResting,
-        coins: Math.max(0, earned - fallenRestCost),
+        resting: [],
+        coins: Math.max(0, earned),
         inventory: nextInventory,
         purchased: [],
         bestRound: Math.max(run.bestRound, round),

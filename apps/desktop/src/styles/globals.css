@@ -552,7 +552,7 @@
   0% {
     opacity: 1;
     translate: var(--arena-step-dx, -0.5rem) var(--arena-step-dy, -1.5rem);
-    scale: var(--arena-row-scale, 0.9);
+    scale: var(--arena-step-scale, 1);
   }
   60% {
     scale: 1.06;
@@ -564,13 +564,13 @@
   }
 }
 
-/* A unit re-placed into the rear line starts where it stood in front (lower and
-   closer to the gap) and settles into its raised, smaller spot. */
+/* A unit re-placed into the rear line starts where it stood in front (on its
+   own depth row) and settles into its raised, smaller or larger spot. */
 @keyframes combat-step-back {
   0% {
     opacity: 1;
     translate: var(--arena-step-dx, 0) var(--arena-step-dy, 0.6rem);
-    scale: 1.08;
+    scale: var(--arena-step-scale, 1);
   }
   55% {
     scale: 1.02;
@@ -728,24 +728,24 @@
   }
 }
 
-/* The arena's ground plane. Each side deploys as two shallow diagonal walls
-   climbing into the field: the front wall's low end stands on the shared ground
-   line and leans in toward the centre, while the rear wall is lifted behind it.
-   The lift doubles as the rear wall's outboard shift (applied per unit by the
-   row), so the back line reads higher and further from the gap. The numbers are
-   vars on the board itself, so both sides always march in step, and
-   `--arena-row-scale` doubles as the rear entry point of `combat-step-forward`. */
+/* The arena's ground plane. The plains art is pinned at a 38% horizon and the
+   four combat rows sit on the grass strip in front of it, ordered back to
+   front: left-rear, left-front, right-front, right-rear. The far rows stand
+   higher and smaller, the near rows lower and larger, so the board reads as a
+   45-degree view without warping any background pixels. `--arena-row-scale` is
+   set per row from the row layer table in `CombatFormationSide`; the step
+   keyframes read a matching origin-scale ratio from the same table. */
 .combat-arena-board {
-  --arena-ground-inset: 2.5rem;
-  --arena-row-lift: 3.5rem;
-  --arena-row-scale: 0.9;
-}
-
-@media (min-width: 640px) {
-  .combat-arena-board {
-    --arena-ground-inset: 3.5rem;
-    --arena-row-lift: 5rem;
-  }
+  --arena-horizon: 38%;
+  /* 93 source rows of grass x 3 (nearest-neighbour ground scale). */
+  --arena-grass-height: 279px;
+  /* Visible grass below the horizon (the full strip on tall boards, the cropped
+     board depth on short ones), used to size the row spread. */
+  --arena-grass-depth: min(calc(100% - var(--arena-horizon)), var(--arena-grass-height));
+  /* Distance from the board bottom up to the grass/sand edge (0 when cropped). */
+  --arena-grass-end: max(0px, calc(100% - var(--arena-horizon) - var(--arena-grass-height)));
+  --arena-floor-inset: clamp(0.5rem, calc(var(--arena-grass-depth) * 0.05), 1rem);
+  --arena-row-step: calc(var(--arena-grass-depth) * 0.22);
 }
 
 /* Combat sprite boxes. A 32x32 source sprite keeps the standard 2rem / 4rem box;
@@ -783,12 +783,23 @@
   inset-inline: 0.5rem;
 }
 
-.combat-arena-row--front {
-  bottom: var(--arena-ground-inset);
+/* The four depth rows, nearest to farthest. Every baseline is measured from the
+   grass/sand edge so the whole formation stays on the grass at every board
+   height; the far rows add a row step each. */
+.combat-arena-row--right-rear {
+  bottom: calc(var(--arena-grass-end) + var(--arena-floor-inset));
 }
 
-.combat-arena-row--rear {
-  bottom: calc(var(--arena-ground-inset) + var(--arena-row-lift));
+.combat-arena-row--right-front {
+  bottom: calc(var(--arena-grass-end) + var(--arena-floor-inset) + (var(--arena-row-step) * 1));
+}
+
+.combat-arena-row--left-front {
+  bottom: calc(var(--arena-grass-end) + var(--arena-floor-inset) + (var(--arena-row-step) * 2));
+}
+
+.combat-arena-row--left-rear {
+  bottom: calc(var(--arena-grass-end) + var(--arena-floor-inset) + (var(--arena-row-step) * 3));
 }
 
 @font-face {

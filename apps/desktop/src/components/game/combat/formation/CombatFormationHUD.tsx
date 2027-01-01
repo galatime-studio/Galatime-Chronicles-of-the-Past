@@ -176,10 +176,11 @@ export function CombatFormationHUD({
                 style={{ background: 'radial-gradient(115% 90% at 50% 32%, transparent 55%, rgba(0,0,0,0.5) 100%)' }}
             />
 
-            <div className="mx-auto grid h-full min-h-56 w-full max-w-6xl grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)]">
-                {/* The battle is drawn side-view: the player's party stands on the left of
-                    the field, the enemies on the right, both leaning into the central gap
-                    with their walls climbing at 45° into their own side. */}
+            <div className="mx-auto grid h-full min-h-56 w-full max-w-7xl grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)]">
+                {/* The battle is drawn as a 45-degree view onto the field: four depth
+                    rows run back to front from left-rear, left-front, right-front to
+                    right-rear, the player's party on the left of the field and the
+                    enemies on the right. */}
                 <CombatFormationSide
                     side="allies"
                     semanticSide={leftSide}

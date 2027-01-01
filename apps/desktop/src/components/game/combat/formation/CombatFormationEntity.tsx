@@ -45,6 +45,7 @@ import { CombatFormationTooltip } from './CombatFormationTooltip';
 /** Inline style carrying the side's facing and where a wall journey starts, so one keyframe serves both sides. */
 type ArenaLayerStyle = CSSProperties & {
     '--arena-dir'?: number;
+    '--arena-step-scale'?: number;
     '--arena-step-dx'?: string;
     '--arena-step-dy'?: string;
     '--arena-birth-dx'?: string;
@@ -61,6 +62,21 @@ type FormationEntityButtonStyle = CSSProperties & {
 
 /** Status chips drawn on a sprite before the rest are dropped; the tooltip lists them all. */
 const MAX_STATUS_BADGES = 4;
+
+/**
+ * Depth shading and ground shadow per row, from farthest (rank 0, left-rear) to
+ * nearest (rank 3, right-rear). Deeper rows sit a little dimmer and cast a
+ * smaller, fainter shadow; the nearest row stays at full brightness.
+ */
+const DEPTH_TINTS: Record<number, string> = {
+    0: 'brightness-70 saturate-75',
+    1: 'brightness-85 saturate-85',
+    2: 'brightness-95',
+    3: '',
+};
+const DEPTH_SHADOW_HEIGHT_PX = [2, 3, 4, 5] as const;
+const DEPTH_SHADOW_WIDTH_PERCENT = [75, 82, 89, 95] as const;
+const DEPTH_SHADOW_ALPHA = [0.5, 0.58, 0.67, 0.75] as const;
 
 
 /** How long a corpse stays on the board: its sink transition (`ARENA_DEATH_SINK_MS`). */
@@ -255,25 +271,31 @@ interface CombatFormationEntityProps {
     entity: CombatFormationEntityData;
     side: CombatFormationSideId;
     lane: CombatFormationLaneId;
+    /** Depth z-index band of this row (0 left-rear, 100 left-front, 200 right-front, 300 right-rear). */
+    depthBase: number;
+    /** Depth rank 0 (farthest) to 3 (nearest), driving shading and shadow size. */
+    depthRank: number;
     stackIndex: number;
     /**
-     * Where the unit stands on its wall, in px.
+     * Where the unit stands on its depth row, in px.
      *
-     * `CombatFormationSide` places each unit along its 45° diagonal: `wallUp` is
-     * the height above the wall's ground line, `wallOut` the matching distance from
-     * the outboard edge — at 45°, both climb together.
+     * `wallOut` is the distance from the outboard edge, `wallUp` the in-row climb
+     * above that row's ground line; depth itself comes from the row baseline and
+     * scale set by `CombatFormationSide`.
      */
     wallOut: number;
     wallUp: number;
     /**
-     * Where the rear twin of this wall's slots stands, if this wall has one.
+     * The travel from the opposite row's slot, when this unit changed lines.
      *
-     * A unit promoted from the rear wall remounts on the front wall when the state
+     * A unit promoted from the rear row remounts on the front row when the state
      * swaps, and the entrance animation starts from these offsets, so the journey
-     * appears to continue. The rear row itself animates back with its own (smaller)
+     * appears to continue. The other row itself animates back with its own (smaller)
      * re-place, which needs no numbers.
      */
     stepFrom?: { dx: number; dy: number };
+    /** Origin row scale divided by destination row scale, so a lane step starts at the true old size. */
+    stepFromScale?: number;
     /**
      * The unit's lane switch is being held in its old row until its beat.
      *
@@ -375,10 +397,13 @@ function CombatFormationEntityBase({
     entity,
     side,
     lane,
+    depthBase,
+    depthRank,
     stackIndex,
     wallOut,
     wallUp,
     stepFrom,
+    stepFromScale,
     laneStepPending = false,
     stepDelayMs,
     mountAtMs,
@@ -538,12 +563,13 @@ function CombatFormationEntityBase({
     // (or fill) when the blow lands instead of only under the pointer.
     const arenaReveal = isActor || hitBeats.length > 0 || reflected !== undefined;
 
-    /** Inline vars carrying where this unit's wall journey starts, if it just climbed rows. */
+    /** Inline vars carrying where this unit's row journey starts, if it just changed lines. */
     const journey: ArenaLayerStyle = {
         ...(stepFrom
             ? {
                 '--arena-step-dx': `${Math.round(stepFrom.dx)}px`,
                 '--arena-step-dy': `${Math.round(stepFrom.dy)}px`,
+                '--arena-step-scale': stepFromScale ?? 1,
             }
             : {}),
         ...(holdDeploy
@@ -627,10 +653,13 @@ function CombatFormationEntityBase({
     const statusLabel = entity.statusBadges.length > 0
         ? `, ${entity.statusBadges.map((badge) => badge.label).join(', ')}`
         : '';
-    // The front row stands nearer the viewer, so its units paint over the rear
-    // ones wherever the ground plane draws the rows close together.
-    const depthBase = lane === 'front' ? 60 : 0;
-    const isRearLine = lane === 'rear';
+    // The four depth rows sit in painter's order: a nearer row can cover the feet
+    // and shadows of the row behind it, while focus and preview only lift a unit
+    // inside its own 100-wide band so a far unit never jumps over a nearer row.
+    const shadowRank = Math.min(3, Math.max(0, depthRank));
+    const depthTint = !isFocused && !hasFocus ? DEPTH_TINTS[shadowRank] ?? '' : '';
+    const previewBoost = preview?.kind === 'damage' && isTargetable ? 20 : 0;
+    const focusBoost = isFocused ? 40 : 0;
 
     useEffect(() => {
         if (isDefeated && !isDying) {
@@ -751,27 +780,17 @@ function CombatFormationEntityBase({
                     // Larger source canvases grow the sprite box and its overlays without
                     // changing the fixed button anchor or the wall's placement maths.
                     '--combat-sprite-scale': spriteBoxScale,
-                    // The rear line stands deeper in the field: drawn smaller from its
-                    // feet up, so it reads further away wherever the walls visually
-                    // meet. The origin keeps the feet on the wall's ground line, which
-                    // the HP meter hangs from.
+                    // Each depth row owns its scale, so the far rows read smaller and
+                    // sit higher while the near row reads larger and lower. The origin
+                    // keeps the feet on that row's ground line. The hold lane composes
+                    // its own reserve scale on top of the default row scale of 1.
                     transformOrigin: '50% 100%',
-                    transform: isRearLine
-                        ? spriteScale !== undefined
-                            ? `scale(var(--arena-row-scale, 0.9)) scale(${spriteScale})`
-                            : 'scale(var(--arena-row-scale, 0.9))'
-                        : spriteScale !== undefined
-                            ? `scale(${spriteScale})`
-                            : undefined,
-                    // A unit carrying an effectiveness chip is lifted above its
-                    // neighbours, which otherwise overlap it from the wall's negative
-                    // spacing. The front wall owns a higher base than the rear one, so
-                    // where the walls touch, the nearer unit is drawn on top.
-                    zIndex: isFocused
-                        ? 2147483647
-                        : preview?.kind === 'damage' && isTargetable
-                            ? depthBase + 100 + stackIndex
-                            : depthBase + stackIndex + 1,
+                    transform: spriteScale !== undefined
+                        ? `scale(var(--arena-row-scale, 1)) scale(${spriteScale})`
+                        : 'scale(var(--arena-row-scale, 1))',
+                    // Focus and damage preview lift a unit only inside its row's band;
+                    // the band itself keeps the painter's order across rows.
+                    zIndex: depthBase + focusBoost + previewBoost + stackIndex + 1,
                     outline: keyboardFocused ? 'var(--game-border-width, 2px) solid #EAE9F2' : 'none',
                     outlineOffset: keyboardFocused ? '2px' : '0',
                 } as FormationEntityButtonStyle}
@@ -783,7 +802,7 @@ function CombatFormationEntityBase({
                 <div style={lungeStyle} className="relative">
                     <div style={hitStyle} className="relative">
                         <div
-                            className={`pointer-events-none relative flex flex-col items-center transition-[transform,opacity,filter] duration-200 motion-reduce:transition-none motion-reduce:translate-y-0 motion-reduce:scale-100 ${isDefeated ? 'motion-reduce:translate-y-0' : inert ? 'opacity-40 saturate-50' : isFocused ? '-translate-y-1 scale-110' : hasFocus ? 'opacity-40 grayscale' : isTargeting && isTargetable ? '' : 'group-hover:-translate-y-0.5 motion-reduce:group-hover:translate-y-0'} ${isRearLine && !isFocused ? 'brightness-70 saturate-75' : ''}`}
+                            className={`pointer-events-none relative flex flex-col items-center transition-[transform,opacity,filter] duration-200 motion-reduce:transition-none motion-reduce:translate-y-0 motion-reduce:scale-100 ${isDefeated ? 'motion-reduce:translate-y-0' : inert ? 'opacity-40 saturate-50' : isFocused ? '-translate-y-1 scale-110' : hasFocus ? 'opacity-40 grayscale' : isTargeting && isTargetable ? '' : 'group-hover:-translate-y-0.5 motion-reduce:group-hover:translate-y-0'} ${depthTint}`}
                         >
                             {/* The patch of ground the unit stands on. It rides the same
                                 layer that scales and dims the sprite, so a deeper line
@@ -792,8 +811,11 @@ function CombatFormationEntityBase({
                                 instead of dragging it underground with the corpse. */}
                             <span
                                 aria-hidden="true"
-                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto h-2 w-11/12 rounded-[50%] bg-black/70 blur-[3px] transition-opacity motion-reduce:transition-none ${isDying ? 'opacity-0' : flying ? 'opacity-40' : ''}`}
+                                className={`pointer-events-none absolute bottom-0 inset-x-0 mx-auto rounded-[50%] blur-[3px] transition-opacity motion-reduce:transition-none ${isDying ? 'opacity-0' : flying ? 'opacity-40' : ''}`}
                                 style={{
+                                    height: `${DEPTH_SHADOW_HEIGHT_PX[shadowRank]}px`,
+                                    width: `${DEPTH_SHADOW_WIDTH_PERCENT[shadowRank]}%`,
+                                    backgroundColor: `rgba(0,0,0,${DEPTH_SHADOW_ALPHA[shadowRank]})`,
                                     ...(birth
                                         ? { animation: `combat-enter-shadow ${ARENA_BIRTH_MS}ms ease-out backwards ${birth.delayMs}ms` }
                                         : entering

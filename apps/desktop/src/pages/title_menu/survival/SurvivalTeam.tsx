@@ -6,8 +6,9 @@ import CommonButton from '@/components/common/CommonButton';
 import CommonImage from '@/components/common/CommonImage';
 import CommonPopup from '@/components/common/CommonPopup';
 import DialogueFrame from '@/components/common/DialogueFrame';
-import { statQualityColor } from '@/components/common/StatBar';
+import { statQualityColor, statQualityLightColor } from '@/components/common/StatBar';
 import {
+  DeathIcon,
   ElementIcon,
   PersonIcon,
   RemoveIcon,
@@ -26,6 +27,7 @@ import type { PlayerProgression, PlayerStatKey } from '@/types/ProgressionType';
 import type { SurvivalLine, SurvivalRun } from '@/types/SurvivalType';
 import {
   isSurvivalArthur,
+  isSurvivalRecruitFallen,
   survivalEntitySellValue,
   survivalRecruitBonusPercent,
   survivalRecruitNextUpgradeCost,
@@ -46,7 +48,7 @@ interface SurvivalTeamProps {
   mobs: readonly MobData[];
   progression: PlayerProgression;
   baseStats: BaseStats | null;
-  teamHealth: readonly SurvivalTeamMemberHealth[];
+  rosterHealth: readonly SurvivalTeamMemberHealth[];
   onSetSlot: (uid: string, line: SurvivalLine | null, index?: number) => void;
   onSell: (uid: string, price: number) => void;
   onUpgrade: (uid: string) => void;
@@ -59,12 +61,14 @@ interface RosterView {
   arthur: boolean;
   line: SurvivalLine | null;
   resting: boolean;
+  dead: boolean;
   copy: string;
   sellPrice: number;
   upgrades: number;
   upgradeCost: number;
   upgradePercent: number;
   stats: Partial<Record<PlayerStatKey, number>>;
+  baseStats: Partial<Record<PlayerStatKey, number>>;
   elements: readonly string[];
 }
 
@@ -82,6 +86,11 @@ interface PopoverState {
 
 const SLOT_INDICES = Array.from({ length: SURVIVAL_TEAM_LINE_SIZE }, (_, index) => index);
 
+/** How long the upgrade pulse (and its slider blink) stays visible after a purchase. */
+const UPGRADE_PULSE_MS = 900;
+/** Sell exit beat: the entity fades out while its coins rise, then the sale applies. */
+const SELL_ANIMATION_MS = 1000;
+
 /** Percentage of a meter, clamped to the track. */
 function meterPercent(value: number, max: number): number {
   return max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -93,37 +102,220 @@ function meterPercent(value: number, max: number): number {
  * at the card edges; mobs (32×32 or 64×64) share one normalised pixelated square
  * that fills the card width so the two resolutions read at the same on-screen size.
  */
+const SELL_VARIANTS = {
+  idle: { opacity: 1, y: 0, scale: 1 },
+  vanish: {
+    opacity: [1, 0.8, 0.25, 0],
+    y: [0, -2, -5, -8],
+    scale: [1, 1, 0.96, 0.94],
+    transition: { duration: 0.28, times: [0, 0.3, 0.7, 1], ease: 'linear' as const },
+  },
+};
+
 function EntityArt({
   display,
   className = '',
   characterSize = 'aspect-[5/6] h-[55%] w-auto max-w-none',
   mobSize = 'aspect-square h-auto max-h-full w-[105%] max-w-40',
   align = 'end',
+  selling = false,
 }: {
   display: SurvivalEntityDisplay;
   className?: string;
   characterSize?: string;
   mobSize?: string;
   align?: 'start' | 'end';
+  /** Plays the stepped pixel dissolve while a confirmed sale animates out. */
+  selling?: boolean;
 }) {
   const alignment = align === 'start' ? 'items-start' : 'items-end';
-  if (!display.imageUrl) {
+  const reduceMotion = usePrefersReducedMotion();
+  const variants = {
+    idle: SELL_VARIANTS.idle,
+    vanish: reduceMotion
+      ? { ...SELL_VARIANTS.vanish, transition: { duration: 0 } }
+      : SELL_VARIANTS.vanish,
+  };
+
+  const content = !display.imageUrl ? (
+    <UnknownIcon className="h-8 w-8 text-galatime-inkFaint" />
+  ) : (
+    <CommonImage
+      src={display.imageUrl}
+      alt={display.name}
+      className={
+        display.entityType === 'mob'
+          ? `${mobSize} transition-[width] duration-300 ease-out`
+          : characterSize
+      }
+      style={display.entityType === 'mob' ? { imageRendering: 'pixelated' } : undefined}
+    />
+  );
+  return (
+    <motion.span
+      initial={false}
+      animate={selling ? 'vanish' : 'idle'}
+      variants={variants}
+      className={`flex justify-center ${alignment} ${className}`}
+    >
+      {content}
+    </motion.span>
+  );
+}
+
+/**
+ * Upgrade feedback reads as a gold swell, matching the economy's yellow: a
+ * bottom-up yellow gradient glow, rising "+" marks and a brief +N% gain word.
+ * The host's sprite is never recoloured or resized; key={nonce} replays a clean
+ * one-shot on repeat purchases.
+ */
+function UpgradeBurst({
+  nonce,
+  gain,
+  gainClassName = 'top-[6%]',
+  reduceMotion,
+}: {
+  nonce: number;
+  gain: string;
+  gainClassName?: string;
+  reduceMotion: boolean;
+}) {
+  if (nonce <= 0) return null;
+  const glowClass =
+    'pointer-events-none absolute inset-x-0 bottom-[18%] z-[15] h-[62%] bg-gradient-to-t from-galatime-warning/75 via-galatime-gold/25 to-transparent';
+  const gainClass = `absolute inset-x-0 flex justify-center text-2xs uppercase tracking-[0.12em] text-galatime-warningHover tabular-nums ${gainClassName}`;
+
+  if (reduceMotion) {
     return (
-      <span className={`flex justify-center ${alignment} ${className}`}>
-        <UnknownIcon className="h-8 w-8 text-galatime-inkFaint" />
-      </span>
+      <>
+        <span aria-hidden="true" className={glowClass} />
+        <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-40 ${gainClass}`}>
+          {gain}
+        </span>
+      </>
     );
   }
-  const mob = display.entityType === 'mob';
+
   return (
-    <span className={`flex justify-center ${alignment} ${className}`}>
-      <CommonImage
-        src={display.imageUrl}
-        alt={display.name}
-        className={mob ? `${mobSize} transition-[width] duration-300 ease-out` : characterSize}
-        style={mob ? { imageRendering: 'pixelated' } : undefined}
+    <>
+      <motion.span
+        aria-hidden="true"
+        initial={{ opacity: 0, bottom: '8%' }}
+        animate={{ opacity: [0, 1, 0.85, 0], bottom: ['8%', '18%', '24%', '30%'] }}
+        transition={{ duration: 0.72, times: [0, 0.22, 0.62, 1], ease: 'easeOut' }}
+        className={glowClass}
       />
-    </span>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
+        {[
+          { left: 'left-[18%]', delay: 0, top: '80%', size: 'text-xs' },
+          { left: 'left-[38%]', delay: 0.06, top: '88%', size: 'text-sm' },
+          { left: 'left-[58%]', delay: 0.03, top: '84%', size: 'text-sm' },
+          { left: 'left-[76%]', delay: 0.1, top: '76%', size: 'text-xs' },
+        ].map((plus, index) => (
+          <motion.span
+            key={index}
+            initial={{ opacity: 0, bottom: '10%' }}
+            animate={{ opacity: [0, 1, 1, 0], bottom: ['10%', '36%', '65%', plus.top] }}
+            transition={{
+              duration: 0.68,
+              times: [0, 0.2, 0.62, 1],
+              delay: plus.delay,
+              ease: 'easeOut',
+            }}
+            className={`absolute ${plus.left} ${plus.size} font-custom leading-none text-galatime-warningHover`}
+          >
+            +
+          </motion.span>
+        ))}
+        <motion.span
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: [0, 1, 1, 0], y: [6, 0, -10, -16] }}
+          transition={{ duration: 0.62, times: [0, 0.18, 0.65, 1], ease: 'easeOut' }}
+          className={gainClass}
+        >
+          {gain}
+        </motion.span>
+      </span>
+    </>
+  );
+}
+
+/** Gold bracket snap on the host whose recruit is selling out. */
+function SellFrameSnap({ inset = 'compact' }: { inset?: 'compact' | 'edge' }) {
+  return (
+    <motion.span
+      aria-hidden="true"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: [0, 1, 0] }}
+      transition={{ duration: 0.28, times: [0, 0.3, 1], delay: 0.06, ease: 'easeOut' }}
+      className="pointer-events-none absolute inset-0 z-40"
+    >
+      <DialogueFrame
+        inset={inset}
+        cornerSize="sm"
+        className="outline-galatime-warning [&>span]:border-galatime-warning"
+      />
+    </motion.span>
+  );
+}
+
+/** Coin + price that rises and fades where a sold recruit stood. One-shot on mount. */
+function SellCoinRise({ price, className = '' }: { price: number; className?: string }) {
+  return (
+    <motion.span
+      aria-hidden="true"
+      initial={{ opacity: 0, y: 8, scale: 0.9 }}
+      animate={{ opacity: [0, 1, 1, 0], y: [8, 0, -22, -34], scale: [0.9, 1, 1, 1] }}
+      transition={{ duration: 0.72, delay: 0.14, times: [0, 0.18, 0.68, 1], ease: 'easeOut' }}
+      className={`pointer-events-none absolute inset-x-0 z-40 flex items-center justify-center gap-1 text-galatime-warning ${className}`}
+    >
+      <CommonImage src="/images/ui/coin.png" alt="" className="h-5 w-5" />
+      <span className="text-xs tabular-nums">+{price}</span>
+      {[-14, 14, 0].map((dx, index) => (
+        <motion.span
+          key={index}
+          initial={{ opacity: 0, x: 0, y: 0 }}
+          animate={{ opacity: [0, 1, 0], x: dx, y: -12 }}
+          transition={{ duration: 0.34, delay: 0.18 + index * 0.04, times: [0, 0.3, 1], ease: 'easeOut' }}
+          className="absolute h-1 w-1 bg-galatime-gold"
+        />
+      ))}
+    </motion.span>
+  );
+}
+
+/** Shared upgrade/sell overlay stack for the three portrait hosts. */
+function HostFeedback({
+  pulseNonce,
+  sellingPrice,
+  frameInset = 'compact',
+  gain,
+  gainClassName,
+  coinClassName,
+  reduceMotion,
+}: {
+  pulseNonce: number;
+  sellingPrice: number | null;
+  frameInset?: 'compact' | 'edge';
+  gain: string;
+  gainClassName?: string;
+  coinClassName: string;
+  reduceMotion: boolean;
+}) {
+  return (
+    <>
+      {pulseNonce > 0 && (
+        <UpgradeBurst
+          key={pulseNonce}
+          nonce={pulseNonce}
+          gain={gain}
+          gainClassName={gainClassName}
+          reduceMotion={reduceMotion}
+        />
+      )}
+      {sellingPrice !== null && <SellFrameSnap inset={frameInset} />}
+      {sellingPrice !== null && <SellCoinRise price={sellingPrice} className={coinClassName} />}
+    </>
   );
 }
 
@@ -133,23 +325,44 @@ export function SurvivalTeam({
   mobs,
   progression,
   baseStats,
-  teamHealth,
+  rosterHealth,
   onSetSlot,
   onSell,
   onUpgrade,
 }: SurvivalTeamProps) {
   const { t } = useTranslation(['survival', 'common']);
   const reduceMotion = usePrefersReducedMotion();
+  const upgradeGain = t('survival.team.upgradeGain', {
+    percent: survivalRecruitBonusPercent(1),
+  });
   const [activeLane, setActiveLane] = useState<SurvivalLine>('front');
   const [popover, setPopover] = useState<PopoverState | null>(null);
   const [placing, setPlacing] = useState(false);
   const [sellTarget, setSellTarget] = useState<SellTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const swapTimer = useRef<number | null>(null);
+  const [upgradePulse, setUpgradePulse] = useState<{ uid: string; nonce: number } | null>(null);
+  const upgradeTimer = useRef<number | null>(null);
+  const [selling, setSelling] = useState<{ uid: string; price: number } | null>(null);
+  const sellTimer = useRef<number | null>(null);
+  const pendingSellRef = useRef<{ uid: string; price: number } | null>(null);
+  const onSellRef = useRef(onSell);
+  onSellRef.current = onSell;
 
-  useEffect(() => () => {
-    if (swapTimer.current !== null) window.clearTimeout(swapTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (swapTimer.current !== null) window.clearTimeout(swapTimer.current);
+      if (upgradeTimer.current !== null) window.clearTimeout(upgradeTimer.current);
+      if (sellTimer.current !== null) window.clearTimeout(sellTimer.current);
+      // Leaving Party mid-exit must not silently cancel a confirmed sale.
+      const pending = pendingSellRef.current;
+      if (pending) {
+        pendingSellRef.current = null;
+        onSellRef.current(pending.uid, pending.price);
+      }
+    },
+    [],
+  );
 
   const roster = useMemo<RosterView[]>(() => {
     return run.roster.flatMap((entry) => {
@@ -163,10 +376,13 @@ export function SurvivalTeam({
           : mobs.find((mob) => mob.id === entry.entityId);
       const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
       let stats: Partial<Record<PlayerStatKey, number>> = {};
+      let baseStatBlock: Partial<Record<PlayerStatKey, number>> = {};
       if (arthur) {
         stats = baseStats ? progressionStatOverlay(baseStats, progression.statBonuses, 1) : {};
+        baseStatBlock = stats;
       } else if (entity) {
         stats = survivalRecruitStatOverlay(entity.base_stats, upgrades);
+        baseStatBlock = survivalRecruitStatOverlay(entity.base_stats, 0);
       }
       const hashIndex = entry.uid.indexOf('#');
       return [
@@ -177,17 +393,19 @@ export function SurvivalTeam({
           arthur,
           line: slot?.line ?? null,
           resting: (run.resting ?? []).includes(entry.uid),
+          dead: isSurvivalRecruitFallen(run, entry.uid),
           copy: hashIndex >= 0 ? entry.uid.slice(hashIndex) : '',
           sellPrice: entity ? survivalEntitySellValue(entity, entry.entityType, upgrades) : 0,
           upgrades,
           upgradeCost: survivalRecruitNextUpgradeCost(entry),
           upgradePercent: survivalRecruitBonusPercent(upgrades),
           stats,
+          baseStats: baseStatBlock,
           elements: entity?.elements ?? [],
         },
       ];
     });
-  }, [run.roster, run.team, run.resting, characters, mobs, progression.statBonuses, baseStats]);
+  }, [run.roster, run.team, run.resting, run.memberHp, characters, mobs, progression.statBonuses, baseStats]);
 
   /** Selection lives with the popover; nothing is selected when Party opens. */
   const selectedView = useMemo(
@@ -197,9 +415,9 @@ export function SurvivalTeam({
 
   const healthByUid = useMemo(() => {
     const map = new Map<string, SurvivalTeamMemberHealth>();
-    for (const member of teamHealth) map.set(member.uid, member);
+    for (const member of rosterHealth) map.set(member.uid, member);
     return map;
-  }, [teamHealth]);
+  }, [rosterHealth]);
 
   const membersByLane = useMemo(() => {
     const result: Record<SurvivalLine, RosterView[]> = { front: [], rear: [] };
@@ -235,9 +453,35 @@ export function SurvivalTeam({
     setNotice(null);
   };
 
+  const pulseNonceFor = (uid: string) =>
+    upgradePulse?.uid === uid ? upgradePulse.nonce : 0;
+
+  /** Confirming a sale plays the disappear + coin-rise exit before the sale applies. */
+  const confirmSell = () => {
+    if (!sellTarget) return;
+    const target = sellTarget;
+    setSellTarget(null);
+    closePopover();
+    if (reduceMotion) {
+      onSell(target.uid, target.price);
+      return;
+    }
+    setSelling({ uid: target.uid, price: target.price });
+    pendingSellRef.current = { uid: target.uid, price: target.price };
+    if (sellTimer.current !== null) window.clearTimeout(sellTimer.current);
+    sellTimer.current = window.setTimeout(() => {
+      sellTimer.current = null;
+      pendingSellRef.current = null;
+      setSelling(null);
+      onSell(target.uid, target.price);
+    }, SELL_ANIMATION_MS);
+  };
+
   /** Clicking the same card again clears the selection and closes the popover. */
   const handleRecruitClick = (uid: string, event: MouseEvent<HTMLElement>) => {
-    if (roster.find((entry) => entry.uid === uid)?.resting) return;
+    if (selling?.uid === uid) return;
+    const view = roster.find((entry) => entry.uid === uid);
+    if (view?.resting || view?.dead) return;
     playSfx('click');
     if (popover?.uid === uid) {
       closePopover();
@@ -302,6 +546,7 @@ export function SurvivalTeam({
       }
 
       const selected = foreground && selectedView?.uid === view.uid;
+      const sellingPrice = selling?.uid === view.uid ? selling.price : null;
       const health = healthByUid.get(view.uid);
       const maxHp = health?.maxHp ?? view.stats.maxHp ?? 0;
       const currentHp = health?.currentHp ?? maxHp;
@@ -340,6 +585,16 @@ export function SurvivalTeam({
             display={view.display}
             align="end"
             className="relative z-10 min-h-0 flex-1"
+            selling={sellingPrice !== null}
+          />
+
+          <HostFeedback
+            pulseNonce={pulseNonceFor(view.uid)}
+            sellingPrice={sellingPrice}
+            gain={upgradeGain}
+            gainClassName="top-[4%]"
+            coinClassName="bottom-[54%]"
+            reduceMotion={reduceMotion}
           />
 
           <span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[45%] bg-gradient-to-t from-galatime-dark/90 via-galatime-dark/20 to-transparent" />
@@ -450,7 +705,11 @@ export function SurvivalTeam({
       {PLAYER_STAT_ORDER.map((stat, index) => {
         const label = t(`survival.characterPage.stats.${stat}`);
         const value = selectedView?.stats[stat] ?? 0;
+        const baseValue = Math.min(value, selectedView?.baseStats[stat] ?? value);
         const percent = meterPercent(value, SURVIVAL_STAT_DISPLAY_MAX[stat]);
+        const basePercent = meterPercent(baseValue, SURVIVAL_STAT_DISPLAY_MAX[stat]);
+        const extraPercent = Math.max(0, percent - basePercent);
+        const blinking = upgradePulse?.uid === selectedView?.uid;
         return (
           <li
             key={stat}
@@ -463,7 +722,7 @@ export function SurvivalTeam({
               </span>
             </div>
             <div
-              className="mt-1.5 h-2 bg-galatime-panelInset"
+              className="relative mt-1.5 h-2 bg-galatime-panelInset"
               role="progressbar"
               aria-label={label}
               aria-valuemin={0}
@@ -471,9 +730,20 @@ export function SurvivalTeam({
               aria-valuenow={value}
             >
               <div
-                className={`h-full transition-[width] duration-300 ${statQualityColor(percent)}`}
-                style={{ width: `${percent}%` }}
+                className={`absolute inset-y-0 left-0 transition-[width] duration-700 ease-out ${statQualityColor(basePercent)}`}
+                style={{ width: `${basePercent}%` }}
               />
+              {extraPercent > 0 && (
+                <div
+                  aria-hidden="true"
+                  className={`absolute inset-y-0 transition-[left,width,background-color] duration-700 ease-out motion-reduce:transition-none ${statQualityLightColor(percent)} ${blinking ? 'animate-stat-preview motion-reduce:animate-none' : ''}`}
+                  style={{ left: `${basePercent}%`, width: `${extraPercent}%` }}
+                >
+                  {blinking && (
+                    <span aria-hidden="true" className="absolute inset-y-0 right-0 w-0.5 bg-galatime-warningHover" />
+                  )}
+                </div>
+              )}
             </div>
           </li>
         );
@@ -524,6 +794,14 @@ export function SurvivalTeam({
       data-focus-spatial-scope
       className="grid h-full min-h-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)_20rem]"
     >
+      {upgradePulse && selectedView?.uid === upgradePulse.uid && (
+        <span key={upgradePulse.nonce} className="sr-only" aria-live="polite">
+          {t('survival.team.upgradeAnnounce', {
+            name: `${selectedView.display.name}${selectedView.copy}`,
+            percent: selectedView.upgradePercent,
+          })}
+        </span>
+      )}
       <section aria-label={t('survival.team.roster')} className="flex min-h-0 flex-col">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b-game border-galatime-line px-1 pb-2">
           <h2 className="text-xs uppercase tracking-[0.3em] text-galatime-inkMuted">
@@ -535,10 +813,13 @@ export function SurvivalTeam({
         </header>
         <ul className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto p-1.5">
           {roster.map((view, index) => {
-            const active = selectedView?.uid === view.uid && !view.resting;
+            const active = selectedView?.uid === view.uid && !view.resting && !view.dead;
             const inParty = view.line !== null;
             const inActiveLane = view.line === activeLane;
             const resting = view.resting;
+            const dead = view.dead;
+            const unavailable = resting || dead;
+            const sellingPrice = selling?.uid === view.uid ? selling.price : null;
             const rosterCharacterSize = 'aspect-[5/6] h-full w-auto max-w-full';
             const rosterMobSize = active
               ? 'h-14 w-14 group-hover:h-16 group-hover:w-16 sm:h-14 sm:w-14 sm:group-hover:h-16 sm:group-hover:w-16'
@@ -547,15 +828,15 @@ export function SurvivalTeam({
               <li key={view.uid}>
                 <button
                   type="button"
-                  data-party-interactive={resting ? undefined : 'true'}
-                  disabled={resting}
-                  aria-pressed={resting ? undefined : active}
-                  aria-label={`${view.display.name}${view.copy}${resting ? ` · ${t('survival.team.resting')}` : inParty ? ` · ${laneLabel(view.line!)}` : ''}`}
-                  onMouseEnter={resting ? undefined : () => playSfx('hover')}
-                  onClick={resting ? undefined : (event) => handleRecruitClick(view.uid, event)}
-                  {...(resting ? {} : focusNavAttributes({ id: `party-roster-${index}` }))}
+                  data-party-interactive={unavailable ? undefined : 'true'}
+                  disabled={unavailable}
+                  aria-pressed={unavailable ? undefined : active}
+                  aria-label={`${view.display.name}${view.copy}${dead ? ` · ${t('survival.team.dead')}` : resting ? ` · ${t('survival.team.resting')}` : inParty ? ` · ${laneLabel(view.line!)}` : ''}`}
+                  onMouseEnter={unavailable ? undefined : () => playSfx('hover')}
+                  onClick={unavailable ? undefined : (event) => handleRecruitClick(view.uid, event)}
+                  {...(unavailable ? {} : focusNavAttributes({ id: `party-roster-${index}` }))}
                   className={`group relative flex aspect-[5/6] w-full flex-col overflow-hidden bg-gradient-to-b transition-[filter,transform] duration-200 disabled:cursor-default ${
-                    resting
+                    unavailable
                       ? 'from-galatime-panelSunken to-galatime-dark opacity-60'
                       : `from-galatime-panelRaised to-galatime-panelSunken hover:-translate-y-0.5 focus-visible:-translate-y-0.5 hover:brightness-125 focus-visible:brightness-125 ${active ? 'brightness-110' : ''}`
                   }`}
@@ -565,19 +846,40 @@ export function SurvivalTeam({
                     className="min-h-0 flex-1"
                     characterSize={rosterCharacterSize}
                     mobSize={rosterMobSize}
+                    selling={sellingPrice !== null}
                   />
-                  {resting && (
+                  <HostFeedback
+                    pulseNonce={pulseNonceFor(view.uid)}
+                    sellingPrice={sellingPrice}
+                    gain={upgradeGain}
+                    gainClassName="top-[6%]"
+                    coinClassName="bottom-[40%]"
+                    reduceMotion={reduceMotion}
+                  />
+                  {unavailable && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-10 bg-galatime-dark/50"
+                      className={`pointer-events-none absolute inset-0 z-10 ${dead ? 'bg-galatime-dark/60' : 'bg-galatime-dark/50'}`}
                     />
+                  )}
+                  {dead && (
+                    <span className="pointer-events-none absolute left-1 top-1 z-20 bg-galatime-dark/85 px-1 text-2xs uppercase tracking-[0.12em] text-galatime-error">
+                      {t('survival.team.dead')}
+                    </span>
                   )}
                   {view.copy && (
                     <span className="relative z-10 text-center text-2xs text-galatime-inkMuted">
                       {view.copy}
                     </span>
                   )}
-                  {resting ? (
+                  {dead ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-1 top-1 z-20 flex size-4 items-center justify-center bg-galatime-dark"
+                    >
+                      <DeathIcon className="h-3 w-3 text-galatime-error" />
+                    </span>
+                  ) : resting ? (
                     <span
                       aria-hidden="true"
                       className="absolute right-1 top-1 z-20 flex size-4 items-center justify-center bg-galatime-dark"
@@ -594,7 +896,7 @@ export function SurvivalTeam({
                       />
                     </span>
                   ) : null}
-                  {!resting && (active ? (
+                  {!unavailable && (active ? (
                     <DialogueFrame inset="compact" cornerSize="sm" className="z-30" />
                   ) : (
                     <DialogueFrame
@@ -688,12 +990,24 @@ export function SurvivalTeam({
                   <ElementIcon id={selectedView.elements[0]} className="h-full w-full" />
                 </span>
               )}
-              <span className="flex size-20 shrink-0 items-end justify-center overflow-hidden bg-galatime-panelSunken">
-                <EntityArt
-                  display={selectedView.display}
-                  className="h-full w-full"
-                  characterSize="aspect-[5/6] h-[95%] w-auto max-w-none"
-                  mobSize="h-full w-full"
+              <span className="relative flex size-20 shrink-0">
+                <span className="flex size-20 shrink-0 items-end justify-center overflow-hidden bg-galatime-panelSunken">
+                  <EntityArt
+                    display={selectedView.display}
+                    className="h-full w-full"
+                    characterSize="aspect-[5/6] h-[95%] w-auto max-w-none"
+                    mobSize="h-full w-full"
+                    selling={selling?.uid === selectedView.uid}
+                  />
+                </span>
+                <HostFeedback
+                  pulseNonce={pulseNonceFor(selectedView.uid)}
+                  sellingPrice={selling?.uid === selectedView.uid ? selling.price : null}
+                  frameInset="edge"
+                  gain={upgradeGain}
+                  gainClassName="top-[4%]"
+                  coinClassName="bottom-1"
+                  reduceMotion={reduceMotion}
                 />
               </span>
               <span className="relative min-w-0">
@@ -731,12 +1045,6 @@ export function SurvivalTeam({
                 </div>
               )}
 
-              {!selectedView.arthur && selectedView.upgrades > 0 && (
-                <p className="text-xs text-galatime-accent">
-                  {t('survival.team.upgradeBonus', { percent: selectedView.upgradePercent })}
-                </p>
-              )}
-
               <div aria-label={t('survival.team.statsTitle')}>{statLedger}</div>
             </div>
           </>
@@ -767,8 +1075,18 @@ export function SurvivalTeam({
           onClose={closePopover}
           onStartPlacement={() => setPlacing(true)}
           onUpgrade={(uid) => {
+            const view = selectedView?.uid === uid ? selectedView : roster.find((entry) => entry.uid === uid);
+            if (!view || view.arthur || run.coins < view.upgradeCost) return;
             onUpgrade(uid);
-            closePopover();
+            setUpgradePulse((pulse) => ({
+              uid,
+              nonce: (pulse?.uid === uid ? pulse.nonce : 0) + 1,
+            }));
+            if (upgradeTimer.current !== null) window.clearTimeout(upgradeTimer.current);
+            upgradeTimer.current = window.setTimeout(() => {
+              upgradeTimer.current = null;
+              setUpgradePulse(null);
+            }, UPGRADE_PULSE_MS);
           }}
           onSell={() =>
             setSellTarget({
@@ -788,6 +1106,7 @@ export function SurvivalTeam({
       <CommonPopup
         open={sellTarget !== null}
         variant="danger"
+        zClassName="z-[70]"
         title={t('survival.team.sellTitle')}
         message={
           sellTarget
@@ -801,12 +1120,7 @@ export function SurvivalTeam({
         confirmAction={{
           label: t('survival.team.sellConfirm'),
           variant: 'danger',
-          onPress: () => {
-            if (!sellTarget) return;
-            onSell(sellTarget.uid, sellTarget.price);
-            setSellTarget(null);
-            closePopover();
-          },
+          onPress: confirmSell,
         }}
         cancelAction={{ label: t('common.cancel') }}
         onDismiss={() => setSellTarget(null)}
