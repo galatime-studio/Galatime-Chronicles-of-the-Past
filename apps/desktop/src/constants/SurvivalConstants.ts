@@ -81,13 +81,13 @@ export function survivalRecruitUpgradeCost(upgrades: number): number {
 /** Base coin price for one character to rest for a round. */
 export const SURVIVAL_REST_COST_BASE = 5;
 
-/** Extra coins added to the per-character rest price for every round advanced. */
-export const SURVIVAL_REST_COST_PER_ROUND = 1;
+/** Extra coins added to the per-character rest price for every boss defeated. */
+export const SURVIVAL_REST_COST_PER_BOSS = 5;
 
-/** Coin price for one character to rest at the given round: 5, 6, 7, … */
-export function survivalRestCost(round: number): number {
-    const safeRound = Number.isFinite(round) ? Math.max(1, Math.round(round)) : 1;
-    return SURVIVAL_REST_COST_BASE + (safeRound - 1) * SURVIVAL_REST_COST_PER_ROUND;
+/** Coin price for one character to rest: 5 before the first boss, 10 after it, 15 after the second, … */
+export function survivalRestCost(bossesDefeated: number): number {
+    const safeBosses = Number.isFinite(bossesDefeated) ? Math.max(0, Math.round(bossesDefeated)) : 0;
+    return SURVIVAL_REST_COST_BASE + safeBosses * SURVIVAL_REST_COST_PER_BOSS;
 }
 
 /** Rest recovery band caps: below 50% -> 90% max, below 80% -> 95%, else 100%. */
@@ -95,6 +95,25 @@ export const SURVIVAL_REST_RECOVERY_LOW_MAX = 0.9;
 export const SURVIVAL_REST_RECOVERY_MID_MAX = 0.95;
 export const SURVIVAL_REST_RECOVERY_THRESHOLD_LOW = 0.5;
 export const SURVIVAL_REST_RECOVERY_THRESHOLD_MID = 0.8;
+
+/** Fraction of max HP a character recovers at the end of a round it fought in. */
+export const SURVIVAL_ROUND_RECOVERY_FRACTION = 0.1;
+
+/** Fraction of max HP a character recovers at the end of a round it sat out. */
+export const SURVIVAL_IDLE_ROUND_RECOVERY_FRACTION = 0.25;
+
+/**
+ * Whole HP a character recovers at the end of a round: a participant gains
+ * `SURVIVAL_ROUND_RECOVERY_FRACTION`, an idle roster member gains
+ * `SURVIVAL_IDLE_ROUND_RECOVERY_FRACTION`, always at least one point.
+ */
+export function survivalRoundRecovery(maxHp: number, participated: boolean): number {
+    const safeMax = Math.max(1, Math.round(Number.isFinite(maxHp) ? maxHp : 1));
+    const fraction = participated
+        ? SURVIVAL_ROUND_RECOVERY_FRACTION
+        : SURVIVAL_IDLE_ROUND_RECOVERY_FRACTION;
+    return Math.max(1, Math.round(safeMax * fraction));
+}
 
 /** How much every enemy stat grows per round, on top of the previous round. */
 export const SURVIVAL_ROUND_SCALING = 0.12;
@@ -204,6 +223,17 @@ export const SURVIVAL_FIRST_BOSS_ROUND = 10;
 /** How many rounds separate one full boss from the next. */
 export const SURVIVAL_BOSS_INTERVAL = 9;
 
+/**
+ * Bosses already cleared before the given round: 0 up to and including the
+ * first boss round, then one more for every boss round strictly before it.
+ * Used to derive the count for saves written before it was persisted.
+ */
+export function survivalBossesDefeatedByRound(round: number): number {
+    const safeRound = Number.isFinite(round) ? Math.max(1, Math.round(round)) : 1;
+    if (safeRound <= SURVIVAL_FIRST_BOSS_ROUND) return 0;
+    return 1 + Math.floor((safeRound - 1 - SURVIVAL_FIRST_BOSS_ROUND) / SURVIVAL_BOSS_INTERVAL);
+}
+
 /** Stats multiplier applied to the mini boss mob on top of round scaling. */
 export const SURVIVAL_MINI_BOSS_STAT_SCALE = 1.2;
 
@@ -275,6 +305,7 @@ export function createDefaultSurvivalRun(): SurvivalRun {
         arenaId: SURVIVAL_DEFAULT_ARENA_ID,
         arenaCaveatId: null,
         pendingArenaChoice: null,
+        bossesDefeated: 0,
     };
 }
 
@@ -467,8 +498,9 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
     const roster = normalizeRoster(data.roster);
     const resting = normalizeResting(data.resting, roster);
     const arenaId = normalizeArenaId(data.arenaId);
+    const round = wholeNumber(data.round, 1, 1);
     return {
-        round: wholeNumber(data.round, 1, 1),
+        round,
         hp: typeof data.hp === 'number' && Number.isFinite(data.hp)
             ? Math.max(0, Math.round(data.hp))
             : null,
@@ -488,5 +520,6 @@ export function normalizeSurvivalRun(raw: unknown): SurvivalRun {
         arenaId,
         arenaCaveatId: normalizeArenaCaveatId(data.arenaCaveatId, arenaId),
         pendingArenaChoice: normalizePendingArenaChoice(data.pendingArenaChoice),
+        bossesDefeated: wholeNumber(data.bossesDefeated, survivalBossesDefeatedByRound(round)),
     };
 }

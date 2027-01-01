@@ -745,7 +745,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
             active: true,
         };
         if (canSkipSurvivalRound(nextRun)) {
-            const skipped = skipSurvivalRound(nextRun);
+            const skipped = skipSurvivalRound(nextRun, {
+                arthurMaxHp: maxHp,
+                memberMaxHp: recruitMaxHp,
+            });
             setSummary(null);
             setVictory(null);
             void persist({ ...record, survival: skipped }, 'immediate');
@@ -792,6 +795,7 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
         waveMobs,
         run,
         maxHp,
+        recruitMaxHp,
         characterStats,
         recruitStats,
         recruitInventories,
@@ -874,6 +878,10 @@ export function SurvivalRunScreen({ save, onSave, onQuit }: SurvivalRunScreenPro
                 enemiesPlaced,
                 vetusBookDropId,
                 arenaEconomy.economy.coinMultiplier ?? 1,
+                {
+                    arthurMaxHp: maxHp,
+                    memberMaxHp: recruitMaxHp,
+                },
             );
             const nextRun: SurvivalRun = survivalRoundKind(run.round) === 'boss'
                 ? {

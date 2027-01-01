@@ -35,8 +35,10 @@ import {
     SURVIVAL_TEAM_LINE_SIZE,
     createDefaultSurvivalRun,
     isItemRarity,
+    survivalBossesDefeatedByRound,
     survivalRecruitUpgradeCost,
     survivalRestCost,
+    survivalRoundRecovery,
     survivalWaveDangerTarget,
 } from '../../../constants/SurvivalConstants';
 import { MAX_UNITS_PER_LINE } from '../../../constants/CombatConstants';
@@ -92,6 +94,7 @@ import type {
     CombatEvent,
     CombatState,
     CombatStats,
+    CombatUnit,
 } from '../../../types/CombatType';
 
 /** One randomly composed wave. */
@@ -323,8 +326,18 @@ export function survivalRosterHealth(
     return members;
 }
 
-/** Coin price per resting character at a given round. */
+/** Coin price per resting character, by bosses defeated in this run. */
 export { survivalRestCost };
+
+/**
+ * Bosses cleared in `run`, falling back to the count implied by its round
+ * for runs built without the persisted counter.
+ */
+export function runBossesDefeated(run: SurvivalRun): number {
+    return typeof run.bossesDefeated === 'number' && Number.isFinite(run.bossesDefeated)
+        ? Math.max(0, Math.round(run.bossesDefeated))
+        : survivalBossesDefeatedByRound(run.round);
+}
 
 /** Fraction of maximum health a resting character is restored up to. */
 export function survivalRestTargetFraction(currentHp: number, maxHp: number): number {
@@ -341,6 +354,59 @@ export function survivalRestHealedHp(currentHp: number, maxHp: number): number {
     const current = Math.max(0, Math.min(safeMax, Math.round(currentHp)));
     const target = Math.round(safeMax * survivalRestTargetFraction(current, safeMax));
     return Math.min(safeMax, Math.max(current, target));
+}
+
+/** Health a character reaches after the end-of-round passive recovery. */
+export function survivalRecoveredHp(
+    currentHp: number,
+    maxHp: number,
+    participated: boolean,
+): number {
+    const safeMax = Math.max(1, Math.round(maxHp));
+    const current = Math.max(0, Math.min(safeMax, Math.round(currentHp)));
+    return Math.min(safeMax, current + survivalRoundRecovery(safeMax, participated));
+}
+
+/** Everything the end-of-round recovery needs to resolve idle max health pools. */
+export interface SurvivalRoundRecoveryContext {
+    /** Arthur's resolved max HP, used when he sat the round out. */
+    arthurMaxHp?: number;
+    /** Recruit max HP keyed by roster uid, used for members outside the fight. */
+    memberMaxHp?: SurvivalMemberMaxHp;
+}
+
+/**
+ * Applies the idle end-of-round recovery to every roster member in `run`.
+ *
+ * Used by the skipped-round path, where nobody fights: living roster members
+ * recover as non-participants; fallen recruits stay at zero.
+ */
+export function applySurvivalIdleRecovery(
+    run: SurvivalRun,
+    recovery: SurvivalRoundRecoveryContext = {},
+): SurvivalRun {
+    const arthurMaxHp = Math.max(1, Math.round(
+        run.maxHp > 0 ? run.maxHp : (recovery.arthurMaxHp ?? 1),
+    ));
+    const hp = run.hp === null
+        ? null
+        : survivalRecoveredHp(run.hp, arthurMaxHp, false);
+    const memberHp = { ...(run.memberHp ?? {}) };
+    for (const entry of run.roster) {
+        if (isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+        const stored = run.memberHp?.[entry.uid];
+        if (typeof stored === 'number' && Number.isFinite(stored) && stored <= 0) continue;
+        const rawMax = recovery.memberMaxHp?.[entry.uid];
+        if (typeof rawMax !== 'number' || !Number.isFinite(rawMax) || rawMax <= 0) continue;
+        const maxHp = Math.max(1, Math.round(rawMax));
+        const current = typeof stored === 'number' && Number.isFinite(stored)
+            ? Math.max(1, Math.min(maxHp, Math.round(stored)))
+            : maxHp;
+        const healed = survivalRecoveredHp(current, maxHp, false);
+        if (healed >= maxHp) delete memberHp[entry.uid];
+        else memberHp[entry.uid] = healed;
+    }
+    return { ...run, hp, memberHp };
 }
 
 /** Whether the selected active team members can be sent to rest now. */
@@ -362,7 +428,7 @@ export function canRestSurvivalMembers(
     ))) {
         return false;
     }
-    const cost = survivalRestCost(run.round) * selected.length;
+    const cost = survivalRestCost(runBossesDefeated(run)) * selected.length;
     if (!Number.isFinite(run.coins) || run.coins < cost) return false;
     if (
         survivalRoundKind(run.round) !== 'normal'
@@ -388,7 +454,7 @@ export function canRestSurvivalMembers(
 /**
  * Sends the selected active team members to rest for the round. They are
  * healed up to the band cap, removed from `team`, recorded in `resting` and
- * each one charges the round's rest price. The rest cannot be reverted.
+ * each one charges the rest price for the bosses defeated so far. The rest cannot be reverted.
  */
 export function restSurvivalMembers(
     run: SurvivalRun,
@@ -437,7 +503,7 @@ export function restSurvivalMembers(
         memberHp,
         team: run.team.filter((slot) => !selected.has(slot.uid)),
         resting,
-        coins: run.coins - survivalRestCost(run.round) * selected.size,
+        coins: run.coins - survivalRestCost(runBossesDefeated(run)) * selected.size,
     };
 }
 
@@ -479,13 +545,18 @@ export function canSkipSurvivalRound(run: SurvivalRun): boolean {
 
 /**
  * Skips a normal round when the whole party is resting: no fight, loot or
- * rewards, then the next round begins with everyone back from rest.
+ * rewards, everyone recovers the idle end-of-round health, then the next round
+ * begins with everyone back from rest.
  */
-export function skipSurvivalRound(run: SurvivalRun): SurvivalRun {
+export function skipSurvivalRound(
+    run: SurvivalRun,
+    recovery: SurvivalRoundRecoveryContext = {},
+): SurvivalRun {
     if (!canSkipSurvivalRound(run)) return run;
     const restored = restoreRestingToTeam(run);
+    const recovered = applySurvivalIdleRecovery(restored, recovery);
     return {
-        ...restored,
+        ...recovered,
         round: run.round + 1,
         purchased: [],
         active: true,
@@ -1955,7 +2026,9 @@ export function survivalVictoryIncome(enemiesDefeated: number): number {
  * else resets. A full-health recruit is dropped from `memberHp` so it reads as
  * untouched. A fallen recruit is removed from `team` and stays at `0` health in
  * `memberHp` — it is not auto-rested or healed and its rest price is not
- * charged; it only returns through a paid rest. The purse gains the fight's
+ * charged; it only returns through a paid rest. Every surviving roster member
+ * recovers at the end of the round: participants recover a share of max HP and
+ * members who sat out recover more; fallen recruits stay at zero. The purse gains the fight's
  * gold coins, the wave income when the caller reports the enemy count, and the
  * round's bonus when it was a mini boss or a boss. The arena/caveat coin
  * multiplier applies only to those earned rewards, never to the carried purse
@@ -1971,6 +2044,7 @@ export function resolveSurvivalVictory(
     enemiesDefeated?: number,
     vetusBookDropId?: string | null,
     coinMultiplier = 1,
+    recovery: SurvivalRoundRecoveryContext = {},
 ): SurvivalRun {
     const arthur = state.units.find((unit) => (
         unit.side === 'allies' && unit.entityId === SURVIVAL_CHARACTER_ID
@@ -2011,26 +2085,67 @@ export function resolveSurvivalVictory(
         allyByUnitId.set(`allies_${line}_${slot}_${entry.entityId}`, entry);
     }
 
-    const restored = restoreRestingToTeam(run);
-    let team = restored.team;
-    const memberHp = { ...(run.memberHp ?? {}) };
+    const participants = new Set(expectedAllies.map(({ entry }) => entry.uid));
+    const allyUnitByUid = new Map<string, CombatUnit>();
     for (const unit of state.units) {
         if (unit.side !== 'allies') continue;
         if (isSurvivalArthur(unit.entityType, unit.entityId)) continue;
         const entry = allyByUnitId.get(unit.id);
-        if (!entry || isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+        if (!entry || allyUnitByUid.has(entry.uid)) continue;
+        allyUnitByUid.set(entry.uid, unit);
+    }
 
-        const maxHp = Math.max(1, Math.round(unit.stats.maxHp));
-        // A unit taken out by a flee-below-HP effect stays `defeated` with
-        // positive HP, so the status decides as much as the health pool.
-        if (unit.currentHp <= 0 || (unit.status !== undefined && unit.status !== 'alive')) {
+    const restored = restoreRestingToTeam(run);
+    let team = restored.team;
+    const memberHp = { ...(run.memberHp ?? {}) };
+    for (const entry of run.roster) {
+        if (isSurvivalArthur(entry.entityType, entry.entityId)) continue;
+        const unit = allyUnitByUid.get(entry.uid);
+        // A unit taken out by a flee-below-HP effect keeps positive HP, so the
+        // status decides as much as the health pool.
+        if (unit && (unit.currentHp <= 0 || (unit.status !== undefined && unit.status !== 'alive'))) {
             team = team.filter((slot) => slot.uid !== entry.uid);
             memberHp[entry.uid] = 0;
             continue;
         }
-        const currentHp = Math.min(maxHp, Math.max(1, Math.round(unit.currentHp)));
-        if (currentHp >= maxHp) delete memberHp[entry.uid];
-        else memberHp[entry.uid] = currentHp;
+        const stored = run.memberHp?.[entry.uid];
+        // A fallen member stays dead until a paid rest revives it.
+        if (!unit && typeof stored === 'number' && Number.isFinite(stored) && stored <= 0) continue;
+
+        let maxHp: number | undefined;
+        if (unit) {
+            maxHp = Math.max(1, Math.round(unit.stats.maxHp));
+        } else {
+            const rawMax = recovery.memberMaxHp?.[entry.uid];
+            if (typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax > 0) {
+                maxHp = Math.max(1, Math.round(rawMax));
+            }
+        }
+        if (maxHp === undefined) continue;
+
+        const currentHp = unit
+            ? Math.min(maxHp, Math.max(1, Math.round(unit.currentHp)))
+            : typeof stored === 'number' && Number.isFinite(stored)
+                ? Math.min(maxHp, Math.max(1, Math.round(stored)))
+                : maxHp;
+        const healed = survivalRecoveredHp(currentHp, maxHp, participants.has(entry.uid));
+        if (healed >= maxHp) delete memberHp[entry.uid];
+        else memberHp[entry.uid] = healed;
+    }
+
+    let nextArthurHp = run.hp;
+    let nextArthurMaxHp = run.maxHp;
+    if (arthur) {
+        const maxHp = Math.max(1, Math.round(arthur.stats.maxHp));
+        const currentHp = Math.min(maxHp, Math.max(1, Math.round(arthur.currentHp)));
+        nextArthurHp = survivalRecoveredHp(currentHp, maxHp, true);
+        nextArthurMaxHp = maxHp;
+    } else if (run.hp !== null && Number.isFinite(run.hp)) {
+        const maxHp = Math.max(1, Math.round(
+            run.maxHp > 0 ? run.maxHp : (recovery.arthurMaxHp ?? 1),
+        ));
+        nextArthurHp = survivalRecoveredHp(run.hp, maxHp, false);
+        if (run.maxHp <= 0) nextArthurMaxHp = maxHp;
     }
 
     const baseReward = survivalRoundReward(round)
@@ -2042,8 +2157,8 @@ export function resolveSurvivalVictory(
     return {
         ...run,
         round: round + 1,
-        hp: arthur ? Math.max(1, Math.round(arthur.currentHp)) : run.hp,
-        maxHp: arthur ? Math.max(1, Math.round(arthur.stats.maxHp)) : run.maxHp,
+        hp: nextArthurHp,
+        maxHp: nextArthurMaxHp,
         memberHp,
         team,
         resting: [],
@@ -2052,6 +2167,7 @@ export function resolveSurvivalVictory(
         purchased: [],
         bestRound: Math.max(run.bestRound, round),
         active: true,
+        bossesDefeated: runBossesDefeated(run) + (survivalRoundKind(round) === 'boss' ? 1 : 0),
     };
 }
 

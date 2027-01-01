@@ -29,6 +29,7 @@ import {
     canRestSurvivalMembers,
     isSurvivalOfferPurchased,
     isSurvivalRecruitFallen,
+    runBossesDefeated,
     survivalItemSellPrice,
     survivalRestCost,
     survivalRestHealedHp,
@@ -164,7 +165,7 @@ export function SurvivalShop({
             || isSurvivalRecruitFallen(run, uid)
         )
     ));
-    const restCostPerCharacter = survivalRestCost(run.round);
+    const restCostPerCharacter = survivalRestCost(runBossesDefeated(run));
     const restTotalCost = restCostPerCharacter * selectedRest.length;
     const restMemberMaxHp = useMemo(
         () => Object.fromEntries(rosterHealth.map((member) => [member.uid, member.maxHp])),

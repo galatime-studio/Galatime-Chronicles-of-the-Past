@@ -107,6 +107,11 @@ const AttackCard: React.FC<AttackCardProps> = ({
     const { t } = useTranslation('combat');
     const { title, elementId, type, power, accuracy, mana_cost, stamina_cost, description, cooldownRemaining, cooldownTotal } = attack;
     const onCooldown = disabled && (cooldownRemaining ?? 0) > 0;
+    // A cooldown card keeps its readable ring only while the refusal is
+    // explained (the unit's own turn). An inert deck (another unit's turn or a
+    // resolving step) disables cards without a reason, so the card and its ring
+    // fall back to the same grayscale as the rest of the HUD.
+    const readableCooldown = onCooldown && Boolean(disabledReason);
     const cooldownFraction = onCooldown
         ? Math.max(0.05, Math.min(1, (cooldownRemaining ?? 1) / Math.max(1, cooldownTotal ?? cooldownRemaining ?? 1)))
         : 0;
@@ -202,7 +207,7 @@ const AttackCard: React.FC<AttackCardProps> = ({
             }}
             aria-disabled={disabled || undefined}
             title={disabled ? disabledReason : undefined}
-            className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? (onCooldown ? 'cursor-not-allowed opacity-85' : 'cursor-not-allowed opacity-35 grayscale') : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
+            className={`group h-full min-w-0 transition-[opacity,filter] duration-200 ${disabled ? (readableCooldown ? 'cursor-not-allowed opacity-85' : 'cursor-not-allowed opacity-35 grayscale') : dimmed ? 'cursor-pointer opacity-50 grayscale' : 'cursor-pointer'} ${className}`}
         >
             <div
                 className={`@container relative flex h-full w-full min-w-0 flex-row items-center gap-2 p-2 outline-game transition-colors @5xl:gap-3.5 @5xl:p-3 ${aimed ? 'bg-galatime-accent outline-galatime-accent' : disabled ? 'bg-galatime-panelSunken outline-galatime-line' : 'bg-galatime-panelCard outline-galatime-line hover:bg-galatime-panelInset hover:outline-galatime-lineStrong'}`}

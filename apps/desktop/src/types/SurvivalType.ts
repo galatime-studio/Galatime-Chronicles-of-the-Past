@@ -81,6 +81,8 @@ export interface SurvivalRun {
     arenaCaveatId: string | null;
     /** Pending two-way arena choice after a boss, or `null`. */
     pendingArenaChoice: SurvivalPendingArenaChoice | null;
+    /** Full bosses cleared in this run; drives the per-character rest price. */
+    bossesDefeated: number;
 }
 
 // ---------------------------------------------------------------------------

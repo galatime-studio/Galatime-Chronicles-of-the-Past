@@ -57,6 +57,7 @@ import {
 import {
     raiseSurvivalMaxHp,
     restSurvivalMembers,
+    runBossesDefeated,
     restoreRestingToTeam,
     survivalMemberCurrentHp,
     survivalCurrentHp,
@@ -1002,7 +1003,7 @@ function runMarket(
             const maxHp = currentMaxHp();
             const hp = survivalCurrentHp(run, maxHp);
             if (hp / maxHp >= HEAL_THRESHOLD) break;
-            const restPrice = survivalRestCost(run.round);
+            const restPrice = survivalRestCost(runBossesDefeated(run));
             const memberMaxHp = recruitMaxHpMap(run, context);
             const restUids = run.team.map((slot) => slot.uid).filter((uid) => {
                 const entry = run.roster.find((candidate) => candidate.uid === uid);
@@ -1085,7 +1086,7 @@ function runMarket(
                 if (entry.entityType === 'character' && entry.entityId === 'arthur') continue;
                 const upgrades = Math.max(0, Math.round(entry.upgrades ?? 0));
                 const cost = survivalRecruitNextUpgradeCost(entry);
-                if (run.coins - cost < survivalRestCost(run.round)) continue;
+                if (run.coins - cost < survivalRestCost(runBossesDefeated(run))) continue;
                 if (
                     !best
                     || cost < best.cost
@@ -1340,7 +1341,10 @@ async function simulateRun(
             totalXp += xpGained;
 
             const beforeCoins = startRun.coins;
-            nextRun = resolveSurvivalVictory(startRun, result.state, round, remainingInventory);
+            nextRun = resolveSurvivalVictory(startRun, result.state, round, remainingInventory, undefined, undefined, 1, {
+                arthurMaxHp: runMaxHp,
+                memberMaxHp: recruitMaxHpMap(run, context),
+            });
             if (coinMultiplier !== 1) {
                 const lootCoins = countGoldFromHistory(result.history);
                 nextRun = {
