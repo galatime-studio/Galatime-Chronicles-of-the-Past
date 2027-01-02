@@ -405,7 +405,7 @@ export function SurvivalShop({
             {/* Right column: one panel whose header and content follow the active shop view */}
             <section className="flex min-h-0 flex-col overflow-hidden">
                 <header className="flex shrink-0 items-center gap-2 border-b-game border-galatime-line px-1 pb-2">
-                    {view !== 'talk' ? (
+                    {view !== 'talk' || inTalk ? (
                         <CommonButton
                             variant="ghost"
                             size="sm"
@@ -414,7 +414,11 @@ export function SurvivalShop({
                             className="h-7 w-7 shrink-0 p-0"
                             onPress={() => {
                                 playSfx('click');
-                                onViewChange('talk');
+                                if (inTalk) {
+                                    handleDialogueExit();
+                                } else {
+                                    onViewChange('talk');
+                                }
                             }}
                         />
                     ) : (
